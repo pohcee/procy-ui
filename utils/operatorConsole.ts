@@ -272,12 +272,12 @@ const ATTENTION_LABELS: Record<string, string> = {
 	trial_ending: 'Trial ending',
 	devices_drop: 'Devices dropped',
 	signup_waiting: 'Signup waiting',
-	cross_org_tunnel_sources: 'Cross-organization tunnel sources',
+	cross_org_sources: 'Cross-organization tunnel sources',
 	open_tunnels: 'Tunnels open to any address',
 };
 
 /** Attention kinds explained on the Tunnel security page rather than an organization's tab. */
-const TUNNEL_ATTENTION = new Set(['cross_org_tunnel_sources', 'open_tunnels']);
+const TUNNEL_ATTENTION = new Set(['cross_org_sources', 'open_tunnels']);
 
 /** "Device limit" etc.; unknown kinds read as their words ("some_kind" → "Some kind"). */
 export const attentionLabel = (kind: string): string => {
