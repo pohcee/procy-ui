@@ -96,6 +96,10 @@
 						v-else-if="tab === 'activity'"
 						:id="id"
 					/>
+					<OrgTunnelsTab
+						v-else-if="tab === 'tunnels'"
+						:id="id"
+					/>
 					<OrgSettingsTab
 						v-else-if="tab === 'settings'"
 						:org="org"
@@ -139,6 +143,7 @@ import OrgMembersTab from '~/components/operator/console/OrgMembersTab.vue';
 import OrgOverviewTab from '~/components/operator/console/OrgOverviewTab.vue';
 import OrgSettingsTab from '~/components/operator/console/OrgSettingsTab.vue';
 import OrgTabs from '~/components/operator/console/OrgTabs.vue';
+import OrgTunnelsTab from '~/components/operator/console/OrgTunnelsTab.vue';
 import OrgAdminDialog from '~/components/operator/OrgAdminDialog.vue';
 import OrgBilling from '~/components/operator/OrgBilling.vue';
 import OrgLimitDialog from '~/components/operator/OrgLimitDialog.vue';
@@ -152,11 +157,14 @@ definePageMeta({ layout: 'operator' });
 const { $api } = useNuxtApp();
 const route = useRoute();
 const snackbar = useSnackbar();
-const { billing } = useCapabilities();
+const { billing, tunnelActivity } = useCapabilities();
 
 const id = computed(() => String(route.params.id ?? ''));
 const tab = computed(() => orgTab(route.query.tab));
-const tabs = ORG_TABS.map(value => ({ value, label: ORG_TAB_LABELS[value] }));
+// The Tunnels tab only where tunnel activity is recorded (a link to it elsewhere still shows its empty state).
+const tabs = computed(() => ORG_TABS
+	.filter(value => value !== 'tunnels' || tunnelActivity.value || tab.value === 'tunnels')
+	.map(value => ({ value, label: ORG_TAB_LABELS[value] })));
 
 const org = ref<Organization | null>(null);
 const loadError = ref<string | null>(null);

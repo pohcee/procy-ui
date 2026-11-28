@@ -14,10 +14,10 @@ export const useStatusStore = defineStore('status', {
 		hasCapability: state => (name: keyof ServerCapabilities): boolean =>
 			state.status?.capabilities?.[name] !== false,
 		/**
-		 * Whether an opt-in feature is on (`operator`, `usage`, `organizations`, `signup`, `billing`): only an explicit true counts, so servers that
+		 * Whether an opt-in feature is on (`operator`, `usage`, `organizations`, `signup`, `billing`, `tunnel_activity`): only an explicit true counts, so servers that
 		 * don't report it (standalone, older) show nothing new.
 		 */
-		isEnabled: state => (name: 'operator' | 'usage' | 'organizations' | 'signup' | 'billing'): boolean =>
+		isEnabled: state => (name: 'operator' | 'usage' | 'organizations' | 'signup' | 'billing' | 'tunnel_activity'): boolean =>
 			state.status?.capabilities?.[name] === true,
 	},
 	actions: {

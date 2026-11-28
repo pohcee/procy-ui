@@ -272,7 +272,12 @@ const ATTENTION_LABELS: Record<string, string> = {
 	trial_ending: 'Trial ending',
 	devices_drop: 'Devices dropped',
 	signup_waiting: 'Signup waiting',
+	cross_org_tunnel_sources: 'Cross-organization tunnel sources',
+	open_tunnels: 'Tunnels open to any address',
 };
+
+/** Attention kinds explained on the Tunnel security page rather than an organization's tab. */
+const TUNNEL_ATTENTION = new Set(['cross_org_tunnel_sources', 'open_tunnels']);
 
 /** "Device limit" etc.; unknown kinds read as their words ("some_kind" → "Some kind"). */
 export const attentionLabel = (kind: string): string => {
@@ -286,6 +291,7 @@ export const severityLabel = (s: Severity): string => (s === 'critical' ? 'Criti
 /** Where an attention item leads: the organization's tab that explains it, or the signup queue. */
 export const attentionLink = (item: AttentionItem): string | null => {
 	if (item.kind === 'signup_waiting') return '/operator/signups';
+	if (TUNNEL_ATTENTION.has(item.kind) || item.kind.includes('tunnel')) return '/operator/tunnels';
 	if (!item.organization) return null;
 	const tab: OrgTab = item.kind === 'transfer_cap' || item.kind === 'trial_ending'
 		? 'billing'
@@ -295,7 +301,7 @@ export const attentionLink = (item: AttentionItem): string | null => {
 
 // ---- organization detail tabs and links ----
 
-export const ORG_TABS = ['overview', 'devices', 'members', 'billing', 'activity', 'settings'] as const;
+export const ORG_TABS = ['overview', 'devices', 'members', 'billing', 'activity', 'tunnels', 'settings'] as const;
 export type OrgTab = typeof ORG_TABS[number];
 
 export const ORG_TAB_LABELS: Record<OrgTab, string> = {
@@ -304,6 +310,7 @@ export const ORG_TAB_LABELS: Record<OrgTab, string> = {
 	members: 'Members',
 	billing: 'Billing',
 	activity: 'Activity',
+	tunnels: 'Tunnels',
 	settings: 'Settings',
 };
 

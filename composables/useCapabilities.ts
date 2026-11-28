@@ -31,5 +31,8 @@ export const useCapabilities = () => {
 	/** Self-service signup, email confirmation, organization export and deletion (opt-in: only an explicit `signup: true` counts). */
 	const signup = computed(() => statusStore.isEnabled('signup'));
 
-	return { has, canCreateTunnels, operator, usage, organizations, billing, signup };
+	/** Tunnel connections are recorded: the Tunnel activity page, operator tunnel security (opt-in: only an explicit `tunnel_activity: true` counts). */
+	const tunnelActivity = computed(() => statusStore.isEnabled('tunnel_activity'));
+
+	return { has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity };
 };

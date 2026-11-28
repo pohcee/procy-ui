@@ -194,6 +194,8 @@ export interface ServerCapabilities {
 	signup?: boolean;
 	/** Billing plans and limits are on (Postgres with [billing] enabled): GET /billing, operator billing. Reported only when true. */
 	billing?: boolean;
+	/** Tunnel connections are recorded (GET /tunnel-activity; operator tunnel security in clusters). Reported only when true. */
+	tunnel_activity?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

@@ -24,6 +24,7 @@ import MembershipModule from '~/repository/modules/membership';
 import SignupModule from '~/repository/modules/signup';
 import BillingModule from '~/repository/modules/billing';
 import AccountModule from '~/repository/modules/account';
+import TunnelActivityModule from '~/repository/modules/tunnelActivity';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
 interface IApiInstance {
@@ -49,6 +50,7 @@ interface IApiInstance {
 	signup: SignupModule;
 	billing: BillingModule;
 	account: AccountModule;
+	tunnelActivity: TunnelActivityModule;
 }
 
 /**
@@ -122,6 +124,7 @@ export default defineNuxtPlugin(() => {
 		signup: new SignupModule(authFetcher),
 		billing: new BillingModule(apiFetcher),
 		account: new AccountModule(apiFetcher),
+		tunnelActivity: new TunnelActivityModule(apiFetcher),
 	};
 
 	return {

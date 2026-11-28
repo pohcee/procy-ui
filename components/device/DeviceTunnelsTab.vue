@@ -52,8 +52,12 @@
 							:key="tunnel.id"
 							class="hover:bg-app-hover"
 						>
-							<td :class="[tdClass, 'font-mono']">
-								{{ tunnel.acl || 'any' }}
+							<td :class="[tdClass, isOpenToAny(tunnel.acl) ? 'bg-app-warn-row text-[13px]' : 'font-mono']">
+								<OpenToAnyBadge v-if="isOpenToAny(tunnel.acl)" />
+								<span
+									v-else
+									class="break-all"
+								>{{ tunnel.acl }}</span>
 							</td>
 							<td :class="[tdClass, 'font-mono text-app-text']">
 								{{ tunnel.lport }}
@@ -83,6 +87,18 @@
 										:device-name="deviceName"
 										:client-id="id"
 									/>
+									<NuxtLink
+										v-if="tunnelActivity"
+										:to="activityLink(id, tunnel.id)"
+										:class="iconBtnClass"
+										title="Activity: who connected to this tunnel"
+										:aria-label="`Activity of the tunnel on port ${tunnel.lport}`"
+									>
+										<Waypoints
+											class="h-4 w-4"
+											aria-hidden="true"
+										/>
+									</NuxtLink>
 									<DropdownMenu>
 										<DropdownMenuTrigger as-child>
 											<button
@@ -236,9 +252,11 @@
 
 <script setup lang="ts">
 import { useTimeAgo, useClipboard } from '@vueuse/core';
-import { MoreHorizontal, Plus } from 'lucide-vue-next';
+import { MoreHorizontal, Plus, Waypoints } from 'lucide-vue-next';
+import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelConnectButton from '~/components/tunnels/TunnelConnectButton.vue';
 import type { StoredTunnel, Tunnel } from '~/types';
+import { activityLink, isOpenToAny } from '~/utils/tunnelActivity';
 
 const props = withDefaults(defineProps<{
 	id: string;
@@ -250,7 +268,7 @@ const props = withDefaults(defineProps<{
 defineEmits<{
 	(e: 'addtunnel'): void;
 }>();
-const { canCreateTunnels } = useCapabilities();
+const { canCreateTunnels, tunnelActivity } = useCapabilities();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const { copy } = useClipboard();
