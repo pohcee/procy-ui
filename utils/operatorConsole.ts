@@ -291,6 +291,7 @@ export const severityLabel = (s: Severity): string => (s === 'critical' ? 'Criti
 /** Where an attention item leads: the organization's tab that explains it, or the signup queue. */
 export const attentionLink = (item: AttentionItem): string | null => {
 	if (item.kind === 'signup_waiting') return '/operator/signups';
+	if (item.kind === 'cross_org_sources') return '/operator/tunnels?days=30'; // the server counts 30 days
 	if (TUNNEL_ATTENTION.has(item.kind) || item.kind.includes('tunnel')) return '/operator/tunnels';
 	if (!item.organization) return null;
 	const tab: OrgTab = item.kind === 'transfer_cap' || item.kind === 'trial_ending'

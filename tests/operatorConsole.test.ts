@@ -202,7 +202,7 @@ describe('attention', () => {
 	it('sends tunnel security items to the Tunnel security page', () => {
 		assert.equal(attentionLabel('cross_org_sources'), 'Cross-organization tunnel sources');
 		assert.equal(attentionLabel('open_tunnels'), 'Tunnels open to any address');
-		assert.equal(attentionLink(item('cross_org_sources', 'warning', null)), '/operator/tunnels');
+		assert.equal(attentionLink(item('cross_org_sources', 'warning', null)), '/operator/tunnels?days=30');
 		assert.equal(attentionLink(item('open_tunnels', 'info')), '/operator/tunnels');
 		assert.equal(attentionLink(item('tunnel_something_new', 'info', null)), '/operator/tunnels');
 	});
