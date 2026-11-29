@@ -108,20 +108,23 @@
 												</div>
 											</td>
 											<td class="border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px]">
-												<span
-													v-if="tunnel.openToAll"
-													class="inline-flex items-center gap-1.5 font-semibold text-app-warn"
-												>
-													<TriangleAlert
-														class="h-3.5 w-3.5"
-														aria-hidden="true"
-													/>
-													Any IP
-												</span>
+												<OpenToAnyBadge v-if="tunnel.openToAll" />
 												<span
 													v-else
 													class="break-all font-mono text-app-text"
 												>{{ tunnel.acl }}</span>
+												<NuxtLink
+													v-if="tunnelActivity"
+													:to="activityLink(tunnel.client_id, tunnel.id)"
+													class="mt-0.5 flex w-fit items-center gap-1 rounded text-xs font-medium text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+													:aria-label="`Activity of the tunnel to ${tunnel.client_name} on port ${tunnel.lport}`"
+												>
+													<Waypoints
+														class="h-3.5 w-3.5"
+														aria-hidden="true"
+													/>
+													Activity
+												</NuxtLink>
 											</td>
 											<td
 												:class="[
@@ -178,15 +181,7 @@
 											From
 										</dt>
 										<dd>
-											<span
-												v-if="tunnel.openToAll"
-												class="inline-flex items-center gap-1.5 font-semibold text-app-warn"
-											>
-												<TriangleAlert
-													class="h-3.5 w-3.5"
-													aria-hidden="true"
-												/>Any IP
-											</span>
+											<OpenToAnyBadge v-if="tunnel.openToAll" />
 											<span
 												v-else
 												class="break-all font-mono text-app-text"
@@ -213,6 +208,17 @@
 											@connect="select(tunnel)"
 											@close="triggerDeleteTunnel(tunnel)"
 										/>
+										<NuxtLink
+											v-if="tunnelActivity"
+											:to="activityLink(tunnel.client_id, tunnel.id)"
+											class="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-app-border-strong bg-app-surface px-3 text-[13px] font-medium text-app-text hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+										>
+											<Waypoints
+												class="h-3.5 w-3.5"
+												aria-hidden="true"
+											/>
+											Activity
+										</NuxtLink>
 									</div>
 								</li>
 							</ul>
@@ -257,7 +263,7 @@
 								class="h-4 w-4 shrink-0"
 								aria-hidden="true"
 							/>
-							Any IP address can use this port.
+							Open to any address: anyone on the internet can use this port.
 						</p>
 						<p
 							v-else
@@ -323,11 +329,13 @@
 import type { PropType } from 'vue';
 import { storeToRefs } from 'pinia';
 import { formatTimeAgo, useIntervalFn, useNow } from '@vueuse/core';
-import { ArrowLeftRight, Check, Copy, RefreshCw, TriangleAlert } from 'lucide-vue-next';
+import { ArrowLeftRight, Check, Copy, RefreshCw, TriangleAlert, Waypoints } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
+import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import type { Client, Tunnel } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { activityLink, isOpenToAny } from '~/utils/tunnelActivity';
 import { tunnelBytesLabel } from '~/utils/usage';
 
 const { $api } = useNuxtApp();
@@ -337,7 +345,7 @@ const statusStore = useStatusStore();
 const profileStore = useProfile();
 const tunnelStore = useTunnelStore();
 const { isAddingTunnel } = storeToRefs(tunnelStore);
-const { canCreateTunnels } = useCapabilities();
+const { canCreateTunnels, tunnelActivity } = useCapabilities();
 const { ip: profileIp } = storeToRefs(profileStore);
 
 const columns = ['Device', 'Service', 'Server port → device', 'Allowed from', 'Closes'];
@@ -440,7 +448,7 @@ const rows = computed<TunnelRow[]>(() => (fetchedTunnels.value ?? []).map((tunne
 		client_name: client?.name || tunnel.client_id,
 		badge: BADGES[scheme] ?? { label: (tunnel.scheme || tunnel.protocol || 'TCP').toUpperCase(), class: 'bg-app-chip text-app-text-2' },
 		destination: local ? `${tunnel.rport}` : `${tunnel.rhost}:${tunnel.rport}`,
-		openToAll: !tunnel.acl || tunnel.acl.split(',').some(a => ['0.0.0.0/0', '::/0', '0.0.0.0'].includes(a.trim())),
+		openToAll: isOpenToAny(tunnel.acl),
 		closes: closesInfo(tunnel),
 		createdAgo: [
 			(tunnel as Tunnel & { owner?: string }).owner ? `by ${(tunnel as Tunnel & { owner?: string }).owner}` : '',

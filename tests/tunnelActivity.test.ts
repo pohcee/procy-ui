@@ -1,0 +1,176 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+	activityLink, activityParams, activityQuery, connectionDuration, emptyFilters, formatConnectionDuration, formatSource,
+	hasActivityFilters, isOpenToAny, nodeLabel, operatorActivityLink, operatorActivityParams, operatorPeriod,
+	orgDisplayName, parseActivityQuery, parseActivitySummary, parseConnection, parseConnectionPage, parseCrossOrg,
+	parseOpenTunnels, parseOperatorActivityQuery, parseOperatorSummary, parseStatusList, protocolLabel, tunnelLabel,
+} from '../utils/tunnelActivity.ts';
+
+const row = (over: Record<string, unknown> = {}) => ({
+	id: 'k1',
+	client_id: 'c1',
+	client_name: 'web-1',
+	tunnel_id: '1',
+	node_id: 'procy-prod-usc1-1',
+	protocol: 'tcp',
+	scheme: 'ssh',
+	local_port: 20005,
+	remote: '127.0.0.1:22',
+	source_ip: '203.0.113.7',
+	source_port: 51234,
+	status: 'allowed',
+	reason: '',
+	attempts: 1,
+	started_at: '2026-11-28T10:00:00Z',
+	ended_at: null,
+	state: 'active',
+	bytes_to_device: 10,
+	bytes_to_user: 20,
+	source_familiar: true,
+	...over,
+});
+
+describe('parseConnection', () => {
+	it('reads the contract', () => {
+		const c = parseConnection(row());
+		assert.ok(c);
+		assert.equal(c.clientName, 'web-1');
+		assert.equal(c.localPort, 20005);
+		assert.equal(c.status, 'allowed');
+		assert.equal(c.state, 'active');
+		assert.equal(c.sourceFamiliar, true);
+		assert.equal(c.bytesToUser, 20);
+		assert.equal(c.org, '');
+	});
+	it('tolerates unknown and missing fields', () => {
+		const c = parseConnection({ status: 'weird', source_familiar: null, ended_at: '2026-11-28T10:01:00Z', attempts: 0, tunnel_id: 3 });
+		assert.ok(c);
+		assert.equal(c.status, '');
+		assert.equal(c.state, 'closed');
+		assert.equal(c.sourceFamiliar, null);
+		assert.equal(c.attempts, 1);
+		assert.equal(c.tunnelId, '3');
+		assert.equal(parseConnection('x'), null);
+	});
+	it('names the system tenant Operators', () => {
+		assert.equal(parseConnection(row({ org: '_system', org_name: '' }))?.orgName, 'Operators');
+		assert.equal(orgDisplayName('acme', 'Acme'), 'Acme');
+		assert.equal(orgDisplayName('acme', ''), 'acme');
+	});
+});
+
+describe('parseConnectionPage', () => {
+	it('uses meta.count', () => {
+		const p = parseConnectionPage({ data: [row(), row({ id: 'k2' })], meta: { count: 123 } });
+		assert.equal(p.rows.length, 2);
+		assert.equal(p.count, 123);
+	});
+	it('falls back to the page length', () => {
+		assert.equal(parseConnectionPage({ data: [row()] }).count, 1);
+		assert.deepEqual(parseConnectionPage(null), { rows: [], count: 0 });
+	});
+});
+
+describe('summaries', () => {
+	it('parses the organization summary', () => {
+		const s = parseActivitySummary({ data: { allowed: 4, denied: 2, denied_attempts: 9, failed: 1, active: 1, unfamiliar_sources: null, by_node: [{ node_id: 'n1', allowed: 4 }] } });
+		assert.equal(s.deniedAttempts, 9);
+		assert.equal(s.unfamiliarSources, null);
+		assert.equal(s.byNode[0]?.nodeId, 'n1');
+		assert.equal(parseActivitySummary({ data: { unfamiliar_sources: 0 } }).unfamiliarSources, 0);
+	});
+	it('parses the operator summary', () => {
+		const s = parseOperatorSummary({ data: { days: 30, totals: { allowed: 1 }, organizations: [{ org: 'a', org_name: 'A', open_tunnels: 2 }, { org: '' }], nodes: [], cross_org_signals: 3, open_tunnels: 2 } }, 7);
+		assert.equal(s.days, 30);
+		assert.equal(s.organizations.length, 1);
+		assert.equal(s.organizations[0]?.openTunnels, 2);
+		assert.equal(s.crossOrgSignals, 3);
+		assert.equal(parseOperatorSummary({}, 7).days, 7);
+	});
+	it('parses cross-org sources and open tunnels', () => {
+		const x = parseCrossOrg({ data: [{ org: 'a', source_ip: '198.51.100.1', connections: 3, tunnel_ids: ['1'], other_orgs: [{ org: '_system' }, { org: 'b', org_name: 'B' }] }] });
+		assert.deepEqual(x[0]?.otherOrgs.map(o => o.orgName), ['Operators', 'B']);
+		const t = parseOpenTunnels({ data: [{ org: 'a', client_id: 'c', tunnel_id: '2', local_port: 20005 }] });
+		assert.equal(t[0]?.localPort, 20005);
+		assert.deepEqual(parseOpenTunnels({ data: null }), []);
+	});
+});
+
+describe('display', () => {
+	it('formats sources', () => {
+		assert.equal(formatSource('203.0.113.7', 51234), '203.0.113.7:51234');
+		assert.equal(formatSource('2001:db8::1', 443), '[2001:db8::1]:443');
+		assert.equal(formatSource('203.0.113.7', 0), '203.0.113.7');
+		assert.equal(formatSource('', 0), '—');
+	});
+	it('formats durations', () => {
+		assert.equal(formatConnectionDuration(-5), '0 s');
+		assert.equal(formatConnectionDuration(45_000), '45 s');
+		assert.equal(formatConnectionDuration(192_000), '3 min 12 s');
+		assert.equal(formatConnectionDuration(120_000), '2 min');
+		assert.equal(formatConnectionDuration(3_900_000), '1 h 5 min');
+		assert.equal(formatConnectionDuration((2 * 24 + 3) * 3_600_000), '2 d 3 h');
+	});
+	it('measures connections', () => {
+		const now = new Date('2026-11-28T10:05:00Z');
+		const base = { startedAt: '2026-11-28T10:00:00Z', endedAt: null, state: 'active' as const, status: 'allowed' as const };
+		assert.deepEqual(connectionDuration(base, now), { label: '5 min', live: true });
+		assert.deepEqual(connectionDuration({ ...base, state: 'closed', endedAt: '2026-11-28T10:00:30Z' }, now), { label: '30 s', live: false });
+		assert.deepEqual(connectionDuration({ ...base, state: 'lost' }, now), { label: '—', live: false });
+		assert.deepEqual(connectionDuration({ ...base, status: 'denied' }, now), { label: '—', live: false });
+	});
+	it('labels tunnels, protocols and nodes', () => {
+		assert.equal(tunnelLabel({ localPort: 20005, remote: '127.0.0.1:22' }), ':20005 → 127.0.0.1:22');
+		assert.equal(tunnelLabel({ localPort: null, remote: '' }), '—');
+		assert.equal(protocolLabel('tcp', 'ssh'), 'TCP · SSH');
+		assert.equal(protocolLabel('proxy', 'rdp'), 'Proxy · RDP');
+		assert.equal(protocolLabel('udp', ''), 'UDP');
+		assert.equal(nodeLabel(''), 'This server');
+	});
+	it('spots tunnels open to any address', () => {
+		assert.equal(isOpenToAny(''), true);
+		assert.equal(isOpenToAny(null), true);
+		assert.equal(isOpenToAny('10.0.0.0/8, 0.0.0.0/0'), true);
+		assert.equal(isOpenToAny('203.0.113.7'), false);
+	});
+});
+
+describe('organization filters', () => {
+	it('round-trips the URL query', () => {
+		const f = parseActivityQuery({ status: 'failed,denied,bogus', state: 'lost', client_id: 'c1', tunnel_id: '1', range: '24h', page: '3' });
+		assert.deepEqual(f.status, ['denied', 'failed']);
+		assert.equal(f.state, 'lost');
+		assert.equal(f.range, '24h');
+		assert.equal(f.page, 2);
+		assert.deepEqual(activityQuery(f), { status: 'denied,failed', state: 'lost', client_id: 'c1', tunnel_id: '1', range: '24h', page: '3' });
+		assert.deepEqual(activityQuery(parseActivityQuery({ range: 'nope', page: '-1', state: 'x' })), {});
+		assert.equal(hasActivityFilters(emptyFilters()), false);
+		assert.equal(hasActivityFilters({ ...emptyFilters(), tunnelId: '1' }), true);
+		assert.deepEqual(parseStatusList(['allowed']), ['allowed']);
+	});
+	it('builds the API parameters', () => {
+		const now = new Date('2026-11-28T12:00:00Z');
+		const p = activityParams({ ...emptyFilters(), status: ['denied'], clientId: 'c1', range: '1h', page: 2 }, 50, now);
+		assert.equal(p['filter[status]'], 'denied');
+		assert.equal(p['filter[client_id]'], 'c1');
+		assert.equal(p['filter[since]'], '2026-11-28T11:00:00.000Z');
+		assert.equal(p['page[offset]'], '100');
+		assert.equal(p['page[limit]'], '50');
+	});
+	it('links to a tunnel', () => {
+		assert.equal(activityLink('c 1', '2'), '/tunnel-activity?client_id=c+1&tunnel_id=2');
+		assert.equal(activityLink(''), '/tunnel-activity');
+	});
+});
+
+describe('operator filters', () => {
+	it('parses periods and queries', () => {
+		assert.equal(operatorPeriod('30'), 30);
+		assert.equal(operatorPeriod('90'), 7);
+		const f = parseOperatorActivityQuery({ org: 'a', node: 'n1', status: 'allowed', source_ip: '1.2.3.4' });
+		assert.deepEqual(operatorActivityParams(f, 50, 100), { org: 'a', node: 'n1', status: 'allowed', source_ip: '1.2.3.4', limit: '50', offset: '100' });
+		assert.equal(operatorActivityLink({ node: 'n1' }), '/operator/tunnels?node=n1#connections');
+		assert.equal(operatorActivityLink({}), '/operator/tunnels#connections');
+	});
+});

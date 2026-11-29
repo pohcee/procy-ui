@@ -293,6 +293,17 @@
 						</AppCard>
 					</div>
 
+					<!-- Tunnel connections this server carried -->
+					<TunnelConnectionsCard
+						v-if="tunnelActivity"
+						:node="id"
+						title="Tunnel connections"
+						description="The latest tunnel connections through this server, newest first."
+						:per-page="10"
+						:full-list-link="operatorActivityLink({ node: id })"
+						empty-description="Connections to tunnels on this server's devices show here."
+					/>
+
 					<!-- Devices -->
 					<AppCard
 						flush
@@ -412,12 +423,14 @@ import OpSegmented from '~/components/operate/OpSegmented.vue';
 import ConsoleChart from '~/components/operator/console/ConsoleChart.vue';
 import InOutTile from '~/components/operator/console/InOutTile.vue';
 import ServerStatusPill from '~/components/operator/console/ServerStatusPill.vue';
+import TunnelConnectionsCard from '~/components/operator/console/TunnelConnectionsCard.vue';
 import UsageTile from '~/components/usage/UsageTile.vue';
 import { dateTime, orgConsoleLink, shortDate, timeAgo } from '~/utils/operatorConsole';
 import {
 	DEFAULT_SERVER_DAYS, SERVER_PERIODS, dayLabel, eventLabel, meteredSinceNote, rolesLabel, serverPeriod,
 	type ServerDetail, type ServerDevicePage,
 } from '~/utils/servers';
+import { operatorActivityLink } from '~/utils/tunnelActivity';
 import { formatCount } from '~/utils/usage';
 
 definePageMeta({ layout: 'operator' });
@@ -425,6 +438,7 @@ definePageMeta({ layout: 'operator' });
 const PER_PAGE = 25;
 
 const { $api } = useNuxtApp();
+const { tunnelActivity } = useCapabilities();
 const route = useRoute();
 const router = useRouter();
 

@@ -9,6 +9,10 @@ import {
 	type OrgStatsReport, type Overview, type StatsRange,
 } from '~/utils/operatorConsole';
 import {
+	operatorActivityParams, parseConnectionPage, parseCrossOrg, parseOpenTunnels, parseOperatorSummary,
+	type ConnectionPage, type CrossOrgSource, type OpenTunnel, type OperatorActivityFilters, type OperatorTunnelSummary,
+} from '~/utils/tunnelActivity';
+import {
 	parseServerDetail, parseServerDevices, parseServerList,
 	type ServerDetail, type ServerDevicePage, type ServerList,
 } from '~/utils/servers';
@@ -164,6 +168,28 @@ class OperatorModule extends HttpFactory {
 			'page[limit]': String(params.limit),
 			'page[offset]': String(params.offset),
 		})}`), params.offset);
+	}
+
+	// ---- Tunnel activity (clusters with capability `tunnel_activity`) ----
+
+	/** GET /operator/tunnel-activity?org&node&client_id&status&state&source_ip&limit&offset, newest first. */
+	async tunnelActivity(filters: Partial<OperatorActivityFilters>, params: { limit: number; offset: number }): Promise<ConnectionPage> {
+		return parseConnectionPage(await this.call<unknown>('GET', `/api/v1/operator/tunnel-activity${query(operatorActivityParams(filters, params.limit, params.offset))}`));
+	}
+
+	/** GET /operator/tunnel-activity/summary?days (1–30): totals, per organization and per server. */
+	async tunnelSummary(days: number): Promise<OperatorTunnelSummary> {
+		return parseOperatorSummary(await this.call<unknown>('GET', `/api/v1/operator/tunnel-activity/summary${query({ days: String(days) })}`), days);
+	}
+
+	/** GET /operator/tunnel-activity/cross-org?days (1–30): addresses that reached one organization's tunnels but signed in only to others. */
+	async tunnelCrossOrg(days: number): Promise<CrossOrgSource[]> {
+		return parseCrossOrg(await this.call<unknown>('GET', `/api/v1/operator/tunnel-activity/cross-org${query({ days: String(days) })}`));
+	}
+
+	/** GET /operator/tunnel-activity/open-tunnels: tunnels without an ACL on connected devices. */
+	async openTunnels(): Promise<OpenTunnel[]> {
+		return parseOpenTunnels(await this.call<unknown>('GET', '/api/v1/operator/tunnel-activity/open-tunnels'));
 	}
 
 	// ---- Signups and deletions (servers with [signup] enabled) ----
