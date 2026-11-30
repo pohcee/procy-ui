@@ -39,6 +39,11 @@
 					to="/privacy"
 					class="underline underline-offset-2 hover:text-app-text"
 				>Privacy</NuxtLink>
+
+				<template v-if="analytics.enabled">
+					·
+					<CookieSettingsLink />
+				</template>
 			</footer>
 		</div>
 
@@ -69,3 +74,7 @@
 		</aside>
 	</div>
 </template>
+
+<script setup lang="ts">
+const analytics = useAnalyticsState();
+</script>

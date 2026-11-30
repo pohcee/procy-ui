@@ -52,11 +52,10 @@
 									:class="link"
 								>{{ l.label }}</a>
 							</li>
-							<!-- The Legal column ends with the consent banner's "Cookie settings" link: pass it in this slot. -->
-							<slot
-								v-if="col.id === 'legal'"
-								name="legal"
-							/>
+							<!-- The Legal column ends with the consent banner's "Cookie settings" link (procy.sh's analytics only). -->
+							<li v-if="col.id === 'legal' && analytics.enabled">
+								<CookieSettingsLink />
+							</li>
 						</ul>
 					</nav>
 				</div>
@@ -124,5 +123,6 @@ const columns: { id: string; title: string; links: FooterLink[] }[] = [
 	},
 ];
 
+const analytics = useAnalyticsState();
 const link = 'rounded underline-offset-2 hover:text-app-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 </script>
