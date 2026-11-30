@@ -27,6 +27,10 @@
 		>
 			May we use Google Analytics cookies to count visits to these public pages? It’s analytics only: no advertising
 			cookies, and nothing from inside the app. Declining sends no analytics cookies.
+			<NuxtLink
+				to="/privacy#cookies"
+				class="underline underline-offset-2 hover:text-app-text"
+			>Privacy Policy</NuxtLink>
 		</p>
 		<div class="mt-3 flex gap-2">
 			<AppButton

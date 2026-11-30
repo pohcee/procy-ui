@@ -36,6 +36,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
 		if (!(await signupOffered())) return navigateTo('/auth', { replace: true });
 		return;
 	}
+	// An address that is no page at all shows the "Page not found" page (error.vue), signed in or not.
+	if (!token.value && !to.matched.length) return;
 	// The sign-in page and the signup pages (and the links of their emails) need no session.
 	if (!token.value && to?.name !== 'auth' && !isPublicPath(to.path)) {
 		abortNavigation();

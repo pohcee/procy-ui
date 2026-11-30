@@ -3,6 +3,7 @@
  * checks, the captcha providers and what a verification answer means. Shapes follow the server's OpenAPI
  * (api-doc/openapi/paths/signup*.yaml). Pure functions, tested in tests/signup.test.ts.
  */
+import { LEGAL_PATHS } from './legal.ts';
 
 export type CaptchaProvider = 'turnstile' | 'hcaptcha';
 
@@ -190,9 +191,10 @@ export const checkoutPlanFromQuery = (value: unknown): string | null => {
 
 /**
  * Routes reachable without signing in: the home page (exactly "/"), sign-in and signup (/auth/confirm-email asks to
- * sign in itself, then comes back; /auth/oidc finishes a Google sign-in, /auth/signup/google a Google signup).
+ * sign in itself, then comes back; /auth/oidc finishes a Google sign-in, /auth/signup/google a Google signup), and
+ * the legal pages (terms, privacy, security).
  */
-const PUBLIC_PATHS = ['/', '/auth', '/auth/oidc', '/auth/signup/google', '/signup', '/signup/verify', '/auth/signup/verify', '/auth/signup/cancel-deletion', '/auth/confirm-email'];
+const PUBLIC_PATHS: readonly string[] = ['/', '/auth', '/auth/oidc', '/auth/signup/google', '/signup', '/signup/verify', '/auth/signup/verify', '/auth/signup/cancel-deletion', '/auth/confirm-email', ...LEGAL_PATHS];
 
 /**
  * Where to go after signing in (`?next=`): only a path of this site (no scheme, no host, no `//`, no backslash),

@@ -18,6 +18,18 @@
 			aria-label="Main"
 			class="flex items-center gap-1 sm:gap-2"
 		>
+			<NuxtLink
+				to="/#features"
+				:class="[linkClass, 'hidden md:inline-flex']"
+			>
+				Features
+			</NuxtLink>
+			<NuxtLink
+				to="/#pricing"
+				:class="[linkClass, 'hidden md:inline-flex']"
+			>
+				Pricing
+			</NuxtLink>
 			<a
 				href="/docs/"
 				:class="[linkClass, 'hidden sm:inline-flex']"
@@ -25,8 +37,12 @@
 			<a
 				href="https://github.com/pohcee/procy-server"
 				rel="noopener"
-				:class="[linkClass, 'hidden sm:inline-flex']"
+				:class="[linkClass, 'hidden lg:inline-flex']"
 			>GitHub</a>
+			<span
+				class="mx-1 hidden h-5 w-px bg-app-border sm:block"
+				aria-hidden="true"
+			/>
 			<AppButton
 				to="/auth"
 				variant="ghost"

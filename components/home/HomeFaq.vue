@@ -1,0 +1,102 @@
+<!-- Questions people ask before they sign up; each answer follows the docs (linked where there is more). -->
+<template>
+	<HomeSection
+		id="faq"
+		title="Common questions"
+		tone="raised"
+	>
+		<template #lead>
+			Something else? Write to
+			<a
+				:href="`mailto:${LEGAL.supportContact}`"
+				:class="inlineLink"
+			>{{ LEGAL.supportContact }}</a>
+			or read the <a
+				href="/docs/"
+				:class="inlineLink"
+			>docs</a>.
+		</template>
+		<div class="max-w-3xl border-t border-app-border">
+			<details
+				v-for="q in questions"
+				:key="q.q"
+				class="group border-b border-app-border"
+			>
+				<summary class="flex cursor-pointer list-none items-start justify-between gap-6 rounded-lg py-5 text-[17px] font-semibold leading-snug text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent [&::-webkit-details-marker]:hidden">
+					{{ q.q }}
+					<ChevronDown
+						class="mt-0.5 h-5 w-5 shrink-0 text-app-text-3 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+						aria-hidden="true"
+					/>
+				</summary>
+				<div class="max-w-2xl pb-6 text-[15px] leading-relaxed text-app-text-3">
+					<p>{{ q.a }}</p>
+					<a
+						v-if="q.link"
+						:href="q.link.href"
+						:class="['mt-2 inline-block', inlineLink]"
+					>{{ q.link.label }}</a>
+				</div>
+			</details>
+		</div>
+	</HomeSection>
+</template>
+
+<script setup lang="ts">
+import { ChevronDown } from 'lucide-vue-next';
+import HomeSection from '~/components/home/HomeSection.vue';
+import { LEGAL } from '~/utils/legal';
+
+const props = withDefaults(defineProps<{ trialDays?: number }>(), { trialDays: 0 });
+
+interface Question {
+	q: string;
+	a: string;
+	link?: { label: string; href: string };
+}
+
+const questions = computed<Question[]>(() => [
+	{
+		q: 'What do I install on a device?',
+		a: 'The Procy client, a small program that runs as a service. The web interface gives you a one-line install command for Linux and Windows. On macOS and other systems you install it by hand.',
+		link: { label: 'Install and run a client', href: '/docs/devices/install-and-run-a-client/' },
+	},
+	{
+		q: 'Do I need to open ports on my firewall?',
+		a: 'No. Devices connect out to connect.procy.sh on port 80 or 443 and keep that connection open. Strict firewalls and proxies may need an allow rule for outbound traffic, and the people opening tunnels reach them on ports 20000 to 30000.',
+		link: { label: 'Network requirements', href: '/docs/hosted/network-requirements/' },
+	},
+	{
+		q: 'How do I sign up?',
+		a: 'Choose Start free trial, name your organization and continue with your Google account (Gmail or Google Workspace). A person reviews each new organization before it opens, and we email you when yours is ready.',
+		link: { label: 'Getting started on procy.sh', href: '/docs/hosted/getting-started/' },
+	},
+	{
+		q: 'What does it cost?',
+		a: `Every organization starts with a free trial${props.trialDays ? ` of ${props.trialDays} days` : ''}, with every feature and no payment method needed. Hosted Procy is in preview and paid plans are being finalized; when they start, payments go through Stripe. Running Procy on your own server is free.`,
+		link: { label: 'Billing and usage', href: '/docs/hosted/billing-and-usage/' },
+	},
+	{
+		q: 'Can Procy see what goes through my tunnels?',
+		a: 'No. For each tunnel connection Procy records only addresses, ports, byte counts and timing, so you can see who used it. Nothing that passes through a tunnel is read or kept, and the records are deleted after 30 days.',
+		link: { label: 'Tunnel activity', href: '/docs/remote-access/tunnel-activity/' },
+	},
+	{
+		q: 'Where is my data stored?',
+		a: 'On Google Cloud in the United States: servers in us-central1 (Iowa) and us-east1 (South Carolina), and the database in us-central1. Vault entries are encrypted with your organization’s own key.',
+		link: { label: 'Privacy Policy', href: '/privacy' },
+	},
+	{
+		q: 'Can I take my data with me, or delete it?',
+		a: 'Administrators can download the organization’s configuration as JSON at any time: users, groups, devices, tunnels, schedules and scripts. Deleting the organization suspends it at once and removes everything after 30 days, unless you cancel the deletion first.',
+		link: { label: 'Export or delete an organization', href: '/docs/hosted/organizations/#export-your-organization' },
+	},
+	{
+		q: 'Can I run Procy myself?',
+		a: 'Yes. Procy is open source under the AGPL-3.0, a fork of the open-source rport. A self-hosted server has the same features, with SQLite for a single server or Postgres for a cluster.',
+		link: { label: 'Self-hosting guide', href: '/docs/self-hosting/' },
+	},
+]);
+
+const inlineLink = 'rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
+</script>

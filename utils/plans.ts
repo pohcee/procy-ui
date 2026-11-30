@@ -107,6 +107,8 @@ export interface HomePlanCard {
 export interface HomePlans {
 	trial: { title: string; summary: string; detail: string };
 	plans: HomePlanCard[];
+	/** The trial's length in days, 0 when the server doesn't say (never promise a number then). */
+	trialDays: number;
 	/** No catalog (billing off, an older server, or unreachable): only the trial card and a note show. */
 	fallback: boolean;
 }
@@ -125,7 +127,7 @@ export const homePlans = (plans: PublicPlan[] | null, trialDaysFallback = 0): Ho
 				? trialPlan
 					? `Every new organization starts on ${trialPlan.name} for ${days} days. Add a payment method only if you stay.`
 					: `Every new organization starts with a ${days}-day trial. No payment method needed to start.`
-				: 'Start free. No payment method needed.',
+				: 'Try every feature with your whole team before you decide.',
 		},
 		plans: list.map(p => ({
 			id: p.id,
@@ -135,6 +137,7 @@ export const homePlans = (plans: PublicPlan[] | null, trialDaysFallback = 0): Ho
 			features: planFeatures(p),
 			trial: p.trial,
 		})),
+		trialDays: days,
 		fallback: list.length === 0,
 	};
 };
