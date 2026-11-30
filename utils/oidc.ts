@@ -191,8 +191,12 @@ export const lifetimeParam = (value: unknown): string | null =>
 
 // ---- Sign-in policy ----
 
-export type SignInMethod = 'both' | 'password' | 'oidc';
-export const SIGN_IN_METHODS: SignInMethod[] = ['both', 'password', 'oidc'];
+/** `service`: a service account, which never signs in and uses API tokens its administrators manage. */
+export type SignInMethod = 'both' | 'password' | 'oidc' | 'service';
+export const SIGN_IN_METHODS: SignInMethod[] = ['both', 'password', 'oidc', 'service'];
+/** The methods a person picks for themselves (PUT /me/sign-in): an administrator makes a service account. */
+export type OwnSignInMethod = Exclude<SignInMethod, 'service'>;
+export const OWN_SIGN_IN_METHODS: OwnSignInMethod[] = ['both', 'password', 'oidc'];
 
 /** A `sign_in` value of the API, or null when absent or unknown (standalone servers omit it). */
 export const parseSignIn = (v: unknown): SignInMethod | null =>
@@ -202,6 +206,7 @@ const SIGN_IN_LABELS: Record<SignInMethod, string> = {
 	both: 'Password and Google',
 	password: 'Password only',
 	oidc: 'Google only',
+	service: 'Service account (API tokens)',
 };
 
 export const signInLabel = (method: unknown): string => {
@@ -220,7 +225,19 @@ export const isSystemOrg = (orgId: string | null | undefined, operator = false):
 
 /** Whether a password belongs to the account at all (the password fields are shown). */
 export const passwordAllowed = (opts: { signIn?: SignInMethod | null; systemOrg?: boolean; orgRequiresOidc?: boolean }): boolean =>
-	!opts.systemOrg && !opts.orgRequiresOidc && opts.signIn !== 'oidc';
+	!opts.systemOrg && !opts.orgRequiresOidc && opts.signIn !== 'oidc' && opts.signIn !== 'service';
+
+/** Whether a member is a service account (its `sign_in`). */
+export const isServiceAccount = (signIn: unknown): boolean => signIn === 'service';
+
+/** A service account's name: any login without spaces, at most 200 characters. Null when acceptable. */
+export const serviceAccountNameError = (name: string): string | null => {
+	const v = name.trim();
+	if (!v) return 'Enter a name, such as ci-rollout.';
+	if (/\s/.test(v)) return 'A name has no spaces.';
+	if (v.length > 200) return 'At most 200 characters.';
+	return null;
+};
 
 /** GET /organization/sign-in → { require_oidc, oidc_enabled } ({ data: … } or bare), or null. */
 export interface OrgSignIn {

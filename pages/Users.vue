@@ -7,6 +7,17 @@
 	>
 		<template #actions>
 			<AppButton
+				v-if="signInSupported && !systemOrg"
+				variant="secondary"
+				@click="addUserModal?.openForService()"
+			>
+				<Bot
+					class="h-4 w-4"
+					aria-hidden="true"
+				/>
+				Add service account
+			</AppButton>
+			<AppButton
 				v-if="organizations"
 				@click="inviteOpen = true"
 			>
@@ -261,6 +272,7 @@
 				They will no longer be able to sign in.
 			</p>
 		</Modal>
+		<ServiceAccountTokens ref="serviceTokens" />
 		<ManageSessionModal
 			ref="manageSessionModal"
 			:username="activeUser?.username"
@@ -271,16 +283,17 @@
 </template>
 
 <script setup lang="ts">
-import { CircleAlert, Info, Pencil, Copy, Laptop, Link2Off, Plus, Trash2, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-vue-next';
+import { Bot, CircleAlert, Info, KeyRound, Pencil, Copy, Laptop, Link2Off, Plus, Trash2, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-vue-next';
 import { useClipboard } from '@vueuse/core';
 import AddUser from '@/components/users/AddUser.vue';
 import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
 import PendingInvitations from '~/components/users/PendingInvitations.vue';
 import { isSharedAccountRefusal, type InviteOutcome } from '~/utils/membership';
-import { isSystemOrg, parseSignIn, signInLabel } from '~/utils/oidc';
+import { isServiceAccount, isSystemOrg, parseSignIn, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
 import ManageSessionModal from '~/components/users/ManageSessionModal.vue';
+import ServiceAccountTokens from '~/components/users/ServiceAccountTokens.vue';
 
 const { copy } = useClipboard();
 const { $api } = useNuxtApp();
@@ -316,6 +329,7 @@ const activeUser = ref<User | null>(null);
 const userSessions = ref<UserSession[]>([]);
 
 const addUserModal = ref<InstanceType<typeof AddUser> | null>(null);
+const serviceTokens = ref<InstanceType<typeof ServiceAccountTokens> | null>(null);
 const manageSessionModal = ref<InstanceType<typeof ManageSessionModal> | null>(null);
 
 const openAddUserModal = () => {
@@ -367,7 +381,13 @@ const handleUserSave = async (data: UserPayload & { originalUsername?: string; a
 		}
 		else {
 			await $api.users.create(payload);
-			snackbar.add({ type: 'success', text: 'User created successfully' });
+			if (isServiceAccount(payload.sign_in)) {
+				snackbar.add({ type: 'success', text: `Service account ${payload.username} created: now give it a token` });
+				serviceTokens.value?.open(payload.username, true);
+			}
+			else {
+				snackbar.add({ type: 'success', text: 'User created successfully' });
+			}
 		}
 		await refresh();
 	}
@@ -424,10 +444,12 @@ const unlinkGoogle = async (user: User) => {
 };
 
 const rowActions = (user: User) => [
+	...(isServiceAccount(user.sign_in) ? [{ label: 'API tokens', icon: KeyRound, action: () => serviceTokens.value?.open(user.username) }] : []),
 	{ label: 'Edit', icon: Pencil, action: () => addUserModal.value?.openForEdit(user, sharedLogins.value.has(user.username)) },
 	{ label: 'Copy username', icon: Copy, action: () => copy(user.username) },
-	{ label: 'Manage sessions', icon: Laptop, action: () => openManageSessionModal(user) },
-	...(user.oidc_linked ? [{ label: 'Unlink Google account', icon: Link2Off, action: () => unlinkGoogle(user) }] : []),
+	// a service account has no sessions and no Google account
+	...(isServiceAccount(user.sign_in) ? [] : [{ label: 'Manage sessions', icon: Laptop, action: () => openManageSessionModal(user) }]),
+	...(user.oidc_linked && !isServiceAccount(user.sign_in) ? [{ label: 'Unlink Google account', icon: Link2Off, action: () => unlinkGoogle(user) }] : []),
 	organizations.value
 		? { label: 'Remove from organization', icon: UserMinus, danger: true, action: () => triggerDelete(user) }
 		: { label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(user) },
