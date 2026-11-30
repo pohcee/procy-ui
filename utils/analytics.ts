@@ -105,6 +105,13 @@ export const CONSENT_DEFAULTS = {
 /** The consent update of a choice: analytics only, the ads settings stay denied. */
 export const consentUpdate = (choice: ConsentChoice): { analytics_storage: ConsentChoice } => ({ analytics_storage: choice });
 
+/**
+ * Whether an answer re-sends the page view of the open page: the one sent when it loaded went out while consent was
+ * still denied (Google Analytics drops it or keeps it as a cookieless ping), so a first Accept counts it again.
+ */
+export const pageViewOnAccept = (before: ConsentChoice | null, choice: ConsentChoice): boolean =>
+	choice === 'granted' && before !== 'granted';
+
 /** The stored value of a choice. */
 export const serializeConsent = (choice: ConsentChoice, now: number): string => JSON.stringify({ v: 1, choice, at: now });
 

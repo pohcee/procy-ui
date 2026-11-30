@@ -1,5 +1,6 @@
 import {
-	CONSENT_KEY, consentUpdate, cookieDomains, gaCookieNames, serializeConsent, type ConsentChoice,
+	CONSENT_KEY, consentUpdate, cookieDomains, gaCookieNames, pageViewEvent, pageViewOnAccept, parseStoredConsent,
+	serializeConsent, type ConsentChoice,
 } from '~/utils/analytics';
 
 export interface AnalyticsState {
@@ -30,7 +31,9 @@ export const useAnalyticsConsent = () => {
 	const state = useAnalyticsState();
 
 	const choose = (choice: ConsentChoice) => {
+		let before: ConsentChoice | null = null;
 		try {
+			before = parseStoredConsent(window.localStorage.getItem(CONSENT_KEY), Date.now());
 			window.localStorage.setItem(CONSENT_KEY, serializeConsent(choice, Date.now()));
 		}
 		catch {
@@ -38,6 +41,10 @@ export const useAnalyticsConsent = () => {
 		}
 		window.gtag?.('consent', 'update', consentUpdate(choice));
 		if (choice === 'denied') dropGaCookies();
+		// The page view of this page went out before consent: count it now (Tag Manager pages only, clean URLs).
+		if (state.value.enabled && pageViewOnAccept(before, choice)) {
+			window.dataLayer?.push(pageViewEvent(window.location.pathname, window.location.origin, document.title));
+		}
 		state.value = { ...state.value, bannerOpen: false, fromSettings: false };
 	};
 
