@@ -54,6 +54,15 @@ class ClientsModule extends HttpFactory {
 		await this.call('DELETE', `${this.RESOURCE}/${encodeURIComponent(id)}`, undefined);
 	}
 
+	/**
+	 * Moves a device to another organization the user is an administrator of (Postgres servers); its credential
+	 * moves with it, so it reconnects there by itself. Refusals: 403 (not an administrator there), 409 (the target
+	 * is suspended or at its device limit, has the same client ID, or the credential is shared).
+	 */
+	async move(id: string, organization: string): Promise<unknown> {
+		return this.call<unknown>('POST', `${this.RESOURCE}/${encodeURIComponent(id)}/move`, { organization });
+	}
+
 	async getClientsName(clientsIds: Array<string>): Promise<ClientsResponse> {
 		return this.call<ClientsResponse>('GET',
 			`${this.RESOURCE}?sort=name&fields[clients]=name,id,connection_state,disconnected_at&page[limit]=${clientsIds.length}&page[offset]=0&filter[id]=${clientsIds.join(',')}`,

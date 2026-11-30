@@ -735,6 +735,12 @@
 			:devices="deleteTargets"
 			@deleted="onDeleted"
 		/>
+		<MoveDeviceDialog
+			v-if="moveTarget"
+			v-model="moveOpen"
+			:device="moveTarget"
+			@moved="onDeleted([moveTarget.id])"
+		/>
 		<AddClientModal
 			ref="addClientModal"
 			@save="handleCreateClientAccess"
@@ -771,6 +777,7 @@ import ThemedSelect from '~/components/custom/ThemedSelect.vue';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
+import MoveDeviceDialog from '~/components/device/MoveDeviceDialog.vue';
 import DeviceGroupPicker from '~/components/device/DeviceGroupPicker.vue';
 import DeviceRowDetails from '~/components/device/DeviceRowDetails.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
@@ -1097,11 +1104,19 @@ async function onRowAction(client: Client, action: string) {
 			await copy(client.id);
 			snackbar.add({ type: 'success', text: 'Client ID copied' });
 			break;
+		case 'move':
+			moveTarget.value = client;
+			moveOpen.value = true;
+			break;
 		case 'delete':
 			openDelete([client]);
 			break;
 	}
 }
+
+// --- moving a device to another organization (see MoveDeviceDialog); it leaves this list ---
+const moveOpen = ref(false);
+const moveTarget = ref<Client | null>(null);
 
 // --- deleting devices (offline only; see DeleteDevicesDialog) ---
 const deleteOpen = ref(false);
