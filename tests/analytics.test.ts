@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	analyticsAllowed, analyticsPath, CONSENT_DEFAULTS, CONSENT_MAX_AGE_MS, consentUpdate, cookieDomains, gaCookieNames,
-	gtmScriptUrl, needsFullPageLoad, pageViewEvent, parseGtmContainerId, parseStoredConsent, serializeConsent,
-	splitFullPath,
+	gtmScriptUrl, needsFullPageLoad, pageViewEvent, pageViewOnAccept, parseGtmContainerId, parseStoredConsent,
+	serializeConsent, splitFullPath,
 } from '../utils/analytics.ts';
 
 const at = (fullPath: string) => splitFullPath(fullPath);
@@ -138,5 +138,17 @@ describe('Google Analytics cookies', () => {
 		assert.deepEqual(cookieDomains('app.procy.sh'), ['app.procy.sh', 'procy.sh']);
 		assert.deepEqual(cookieDomains('localhost'), []);
 		assert.deepEqual(cookieDomains('127.0.0.1'), []);
+	});
+});
+
+describe('pageViewOnAccept', () => {
+	it('re-sends the open page on a first Accept', () => {
+		assert.equal(pageViewOnAccept(null, 'granted'), true);
+		assert.equal(pageViewOnAccept('denied', 'granted'), true);
+	});
+	it('not when already granted, nor on Decline', () => {
+		assert.equal(pageViewOnAccept('granted', 'granted'), false);
+		assert.equal(pageViewOnAccept(null, 'denied'), false);
+		assert.equal(pageViewOnAccept('granted', 'denied'), false);
 	});
 });
