@@ -42,9 +42,10 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { Cable, ClipboardCopy, FileClock, KeyRound, MoreHorizontal, RefreshCw, Star, Tags, Terminal, Trash2 } from 'lucide-vue-next';
+import { ArrowRightLeft, Cable, ClipboardCopy, FileClock, KeyRound, MoreHorizontal, RefreshCw, Star, Tags, Terminal, Trash2 } from 'lucide-vue-next';
 import type { Client } from '~/types';
 import { useFavoriteDevices } from '~/components/device/deviceHelpers';
+import { canOfferMove } from '~/utils/deviceMove';
 
 const props = defineProps<{
 	device?: Partial<Client>;
@@ -60,6 +61,10 @@ const emit = defineEmits<{
 
 const { isFavorite } = useFavoriteDevices();
 const { canCreateTunnels } = useCapabilities();
+const { orgs } = useMembership();
+const { isAdmin } = useIsAdmin();
+// only for administrators of more than one organization (the server checks the target)
+const canMove = computed(() => canOfferMove(orgs.value, isAdmin.value));
 
 interface MenuItem { id: string; label: string; icon: Component; danger?: boolean }
 
@@ -67,12 +72,14 @@ const items = computed<MenuItem[]>(() => {
 	const fav = isFavorite(props.device?.id);
 	const favItem = { id: 'favorite', label: fav ? 'Remove from favorites' : 'Add to favorites', icon: Star };
 	const deleteItem = { id: 'delete', label: 'Delete device…', icon: Trash2, danger: true };
+	const moveItems = canMove.value ? [{ id: 'move', label: 'Move to organization…', icon: ArrowRightLeft }] : [];
 	if (props.list) {
 		return [
 			{ id: 'command', label: 'Run command', icon: Terminal },
 			...(canCreateTunnels.value ? [{ id: 'tunnel', label: 'Open tunnel', icon: Cable }] : []),
 			favItem,
 			{ id: 'copy-id', label: 'Copy client ID', icon: ClipboardCopy },
+			...moveItems,
 			deleteItem,
 		];
 	}
@@ -83,6 +90,7 @@ const items = computed<MenuItem[]>(() => {
 		{ id: 'copy-id', label: 'Copy client ID', icon: ClipboardCopy },
 		{ id: 'audit', label: 'View audit log', icon: FileClock },
 		...(props.device?.client_auth_id ? [{ id: 'client-access', label: 'Client access credentials', icon: KeyRound }] : []),
+		...moveItems,
 		deleteItem,
 	];
 });

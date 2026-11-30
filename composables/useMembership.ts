@@ -40,14 +40,15 @@ export const useMembership = () => {
 	const current = computed(() => (orgs.value ? currentOrg(orgs.value) : null));
 
 	const switching = ref(false);
-	const switchTo = async (id: string) => {
+	/** Switches to organization id and opens `to` there (its device list by default). */
+	const switchTo = async (id: string, to = '/dashboard') => {
 		if (switching.value || id === current.value?.id) return;
 		switching.value = true;
 		try {
 			const newToken = await $api.membership.switchTo(id, switchLifetime(readSessionLifetime()));
 			if (newToken) setAuthCookies(newToken);
 			// Everything on screen belongs to the old organization: start over.
-			window.location.assign('/dashboard');
+			window.location.assign(to);
 		}
 		finally {
 			switching.value = false;

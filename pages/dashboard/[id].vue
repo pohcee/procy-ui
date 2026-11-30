@@ -146,6 +146,12 @@
 			:devices="[device]"
 			@deleted="navigateTo('/dashboard')"
 		/>
+		<MoveDeviceDialog
+			v-if="device?.id"
+			v-model="isMoveOpen"
+			:device="{ ...device, id: device.id }"
+			@stay="navigateTo('/dashboard')"
+		/>
 		<TagsLabelDialog
 			v-model="isTagsOpen"
 			v-model:model-value-client="device"
@@ -158,6 +164,7 @@ import { useClipboard } from '@vueuse/core';
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceHeader from '~/components/device/DeviceHeader.vue';
 import DeviceOverviewTab from '~/components/device/DeviceOverviewTab.vue';
+import MoveDeviceDialog from '~/components/device/MoveDeviceDialog.vue';
 import RunWorkspace from '~/components/run/RunWorkspace.vue';
 import RunHistory from '~/components/run/RunHistory.vue';
 import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
@@ -206,6 +213,7 @@ const queryTab = () => {
 const selectedTab = ref(queryTab());
 const isTagsOpen = ref(false);
 const isDeleteOpen = ref(false);
+const isMoveOpen = ref(false);
 const tablistEl = ref<HTMLElement | null>(null);
 const runHistory = ref<InstanceType<typeof RunHistory> | null>(null);
 // The new run shows up in the history once the device has started it.
@@ -266,6 +274,9 @@ async function onAction(action: string) {
 			break;
 		case 'client-access':
 			navigateTo(`/client-access#${device.value?.client_auth_id}`);
+			break;
+		case 'move':
+			isMoveOpen.value = true;
 			break;
 		case 'delete':
 			isDeleteOpen.value = true;
