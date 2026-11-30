@@ -1,44 +1,74 @@
 <template>
-	<div class="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-app-bg px-6 text-center font-sans text-app-text">
-		<img
-			src="/img/procy-raccoon.svg"
-			alt=""
-			width="139"
-			height="160"
-			class="block h-[160px] w-[139px]"
-		>
-		<div>
-			<p class="font-mono text-sm font-medium text-app-text-3">
-				{{ error?.statusCode ?? 'Error' }}
-			</p>
-			<h1 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-				{{ heading }}
-			</h1>
-			<p class="mx-auto mt-2 max-w-md text-sm text-app-text-3">
-				{{ detail }}
-			</p>
-		</div>
-		<AppButton @click="goHome">
-			Back to devices
-		</AppButton>
+	<div class="flex min-h-[100dvh] flex-col bg-app-bg font-sans text-app-text">
+		<!-- Signed out: the public header, so the page leads back to the home page, sign-in and signup. -->
+		<HomeHeader v-if="!signedIn" />
+		<main class="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
+			<div class="relative w-full max-w-3xl overflow-hidden rounded-[28px] bg-[#10161F] px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+				<div
+					class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(37,99,235,0.42),transparent_65%)]"
+					aria-hidden="true"
+				/>
+				<div class="relative flex flex-col items-center gap-6">
+					<img
+						src="/img/procy-raccoon.svg"
+						alt=""
+						width="139"
+						height="160"
+						class="block h-[140px] w-auto"
+					>
+					<div>
+						<p class="font-mono text-sm font-medium text-[#93B8FF]">
+							{{ error?.statusCode ?? 'Error' }}
+						</p>
+						<h1 class="mt-2 text-balance text-[30px] font-bold leading-tight tracking-[-0.022em] sm:text-[38px]">
+							{{ heading }}
+						</h1>
+						<p class="mx-auto mt-3 max-w-md text-pretty text-[15px] leading-relaxed text-[#C2CAD6]">
+							{{ detail }}
+						</p>
+					</div>
+					<div class="flex flex-wrap justify-center gap-3">
+						<AppButton @click="goHome">
+							{{ signedIn ? 'Back to devices' : 'Go to the home page' }}
+						</AppButton>
+						<button
+							v-if="!signedIn"
+							type="button"
+							class="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/25 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93B8FF]"
+							@click="signIn"
+						>
+							Sign in
+						</button>
+					</div>
+				</div>
+			</div>
+		</main>
 	</div>
 </template>
 
 <script setup lang="ts">
 import type { NuxtError } from '#app';
+import HomeHeader from '~/components/home/HomeHeader.vue';
+import { readAuthToken } from '~/utils/authToken';
 
 const props = defineProps<{ error: NuxtError | null }>();
 
 // error.vue renders instead of app.vue, so apply the user's theme here too.
 useTheme();
 
+const signedIn = ref(false);
+onMounted(() => {
+	signedIn.value = !!readAuthToken();
+});
+
 const notFound = computed(() => props.error?.statusCode === 404);
 const heading = computed(() => (notFound.value ? 'Page not found' : 'Something went wrong'));
 const detail = computed(() => (notFound.value
-	? 'This page doesn’t exist in Procy. It may have been removed or the link is out of date.'
+	? 'There’s no page at this address. It may have moved, or the link is out of date.'
 	: (props.error?.message || 'An unexpected error occurred.')));
 
 useHead({ title: computed(() => heading.value) });
 
-const goHome = () => clearError({ redirect: '/dashboard' });
+const goHome = () => clearError({ redirect: signedIn.value ? '/dashboard' : '/' });
+const signIn = () => clearError({ redirect: '/auth' });
 </script>

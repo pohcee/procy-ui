@@ -107,6 +107,8 @@ export default defineNuxtConfig({
 				'/auth/oidc',
 				// The end of a Google signup (<ui_url>/auth/signup/google#status=…).
 				'/auth/signup/google',
+				// The public legal pages (utils/legal.ts LEGAL_PATHS).
+				'/terms', '/privacy', '/security',
 				'/inventory', '/Inventory',
 			],
 		},

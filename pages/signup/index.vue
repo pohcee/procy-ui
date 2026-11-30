@@ -211,6 +211,18 @@
 						/>
 						Create organization
 					</button>
+					<p class="text-center text-[13px] text-app-text-3">
+						By creating an organization, you agree to the
+						<NuxtLink
+							to="/terms"
+							:class="consentLink"
+						>Terms of Service</NuxtLink>
+						and the
+						<NuxtLink
+							to="/privacy"
+							:class="consentLink"
+						>Privacy Policy</NuxtLink>.
+					</p>
 					<p
 						v-if="config.requireApproval"
 						class="text-center text-[13px] text-app-text-3"
@@ -342,5 +354,6 @@ useEventListener('pageshow', () => {
 	leaving.value = false;
 });
 
+const consentLink = 'rounded font-medium text-app-text-2 underline underline-offset-2 hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 const inputClass = 'h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface-2 px-3 text-[15px] text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25 sm:text-sm';
 </script>

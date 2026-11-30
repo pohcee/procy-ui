@@ -79,6 +79,7 @@ describe('homePlans', () => {
 		assert.match(h.trial.detail, /Team/);
 		assert.deepEqual(h.plans.map(p => [p.id, p.price, p.period]), [['free', 'Free', ''], ['team', '$29', 'a month']]);
 		assert.equal(h.plans[1]!.trial, true);
+		assert.equal(h.trialDays, 21);
 	});
 	it('falls back to the trial alone when there is no catalog', () => {
 		const h = homePlans(null);
@@ -86,7 +87,9 @@ describe('homePlans', () => {
 		assert.equal(h.trial.summary, 'No card needed', 'no trial known: no number of days');
 		assert.doesNotMatch(h.trial.detail, /\d/);
 		assert.deepEqual(h.plans, []);
+		assert.equal(h.trialDays, 0);
 		assert.equal(homePlans([], 30).trial.summary, '30 days, no card');
+		assert.equal(homePlans([], 30).trialDays, 30);
 		assert.equal(homePlans([]).fallback, true);
 	});
 });
