@@ -295,7 +295,7 @@ const pendingRef = ref<InstanceType<typeof PendingInvitations> | null>(null);
 const sharedLogins = ref(new Set<string>());
 
 const onInvited = async (outcome: InviteOutcome) => {
-	if (outcome.kind === 'new-account') await refresh();
+	if (outcome.kind !== 'pending') await refresh();
 	else await pendingRef.value?.reload();
 };
 

@@ -35,8 +35,15 @@ export interface Organization {
 export interface OrganizationAdmin {
 	organization: string;
 	username: string;
-	password: string;
+	password?: string;
 	password_expired: boolean;
+	new_account?: boolean;
+	/** An existing account was invited: an administrator once it accepts. */
+	pending?: boolean;
+	/** An existing account that is an administrator at once (the operator adding itself). */
+	joined?: boolean;
+	/** The new account has no password: it signs in with Google. */
+	no_password?: boolean;
 }
 
 export interface OperatorUsage {

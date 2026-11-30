@@ -135,6 +135,7 @@
 </template>
 
 <script setup lang="ts">
+import { isMemberNow, type InviteOutcome } from '~/utils/membership';
 import { ChevronLeft, CirclePause, CreditCard } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OrgActivityTab from '~/components/operator/console/OrgActivityTab.vue';
@@ -198,8 +199,8 @@ const onSaved = (saved: Organization, text: string) => {
 	org.value = { ...(org.value ?? saved), ...saved };
 	snackbar.add({ type: 'success', text });
 };
-const onAdminCreated = () => {
-	if (org.value) org.value = { ...org.value, user_count: (org.value.user_count ?? 0) + 1 };
+const onAdminCreated = (outcome: InviteOutcome) => {
+	if (org.value && isMemberNow(outcome)) org.value = { ...org.value, user_count: (org.value.user_count ?? 0) + 1 };
 	membersKey.value++;
 };
 </script>
