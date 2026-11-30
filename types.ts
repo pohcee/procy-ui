@@ -702,6 +702,8 @@ export interface AuthProviderInfo {
 	max_token_lifetime: number;
 	/** Sign in with Google, when the server has [oidc] enabled. */
 	oidc?: { enabled: boolean; button_label?: string; login_url?: string };
+	/** Analytics of the public pages, when the server has [api] gtm_container_id (utils/analytics.ts). */
+	analytics?: { gtm_container_id: string };
 }
 
 export interface AuthProviderResponse {

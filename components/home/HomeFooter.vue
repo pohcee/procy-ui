@@ -74,6 +74,9 @@
 					<ul class="mt-3 flex flex-col gap-2 text-app-text-3">
 						<li>Terms (coming soon)</li>
 						<li>Privacy (coming soon)</li>
+						<li v-if="analytics.enabled">
+							<CookieSettingsLink />
+						</li>
 						<li>© Procy</li>
 					</ul>
 				</div>
@@ -83,5 +86,6 @@
 </template>
 
 <script setup lang="ts">
+const analytics = useAnalyticsState();
 const link = 'rounded underline-offset-2 hover:text-app-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 </script>
