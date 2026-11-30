@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	adminEmailError, currentOrg, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
+	adminEmailError, currentOrg, inviteEmailNote, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
 	parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, sendsTwoFaCodes, showAdminTwoFa, showOrgSwitcher, switchLifetime,
 } from '../utils/membership.ts';
 
@@ -97,6 +97,20 @@ describe('inviteOutcome', () => {
 		assert.match(adminEmailError('jason') ?? '', /email address/);
 		assert.match(adminEmailError(' ') ?? '', /Enter/);
 		assert.match(adminEmailError('a b@x.test') ?? '', /spaces/);
+	});
+});
+
+describe('invitation emails', () => {
+	it('keeps whether the server emailed the login', () => {
+		assert.deepEqual(inviteOutcome({ data: { organization: 'acme', username: 'g@x.test', new_account: true, no_password: true, notified: true } }),
+			{ kind: 'google', username: 'g@x.test', organization: 'acme', notified: true });
+		assert.equal(inviteOutcome({ pending: true, username: 'e@x.test', notified: false }).notified, undefined);
+	});
+	it('says what happened to the email', () => {
+		assert.match(inviteEmailNote({ kind: 'pending', username: 'e@x.test', organization: 'a', notified: true }), /emailed e@x.test a link/);
+		assert.match(inviteEmailNote({ kind: 'new-account', username: 'n@x.test', organization: 'a', password: 'p', notified: true }), /doesn't hold the password/);
+		assert.match(inviteEmailNote({ kind: 'google', username: 'g@x.test', organization: 'a' }), /No email was sent/);
+		assert.equal(inviteEmailNote({ kind: 'joined', username: 'me@x.test', organization: 'a' }), '');
 	});
 });
 

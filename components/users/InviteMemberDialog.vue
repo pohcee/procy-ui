@@ -111,6 +111,18 @@
 			</p>
 		</div>
 
+		<p
+			v-if="outcome && inviteEmailNote(outcome)"
+			class="mt-3 flex items-center gap-2 text-[13px] text-app-text-2"
+			role="status"
+		>
+			<Mail
+				class="h-4 w-4 shrink-0 text-app-text-3"
+				aria-hidden="true"
+			/>
+			{{ inviteEmailNote(outcome) }}
+		</p>
+
 		<template #footer>
 			<template v-if="outcome">
 				<div class="flex-1" />
@@ -139,13 +151,13 @@
 
 <script setup lang="ts">
 import Multiselect from '@vueform/multiselect';
-import { CircleCheck, MailCheck } from 'lucide-vue-next';
+import { CircleCheck, Mail, MailCheck } from 'lucide-vue-next';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OneTimePassword from '~/components/users/OneTimePassword.vue';
 import type { UserGroup } from '~/types';
-import { inviteLoginError, type InviteOutcome } from '~/utils/membership';
+import { inviteEmailNote, inviteLoginError, type InviteOutcome } from '~/utils/membership';
 
 const props = defineProps<{ modelValue: boolean; groups: UserGroup[] }>();
 const emit = defineEmits<{

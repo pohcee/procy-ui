@@ -671,6 +671,8 @@ export interface ConsoleInvitation {
 	groups: string[];
 	invitedBy: string;
 	createdAt: string | null;
+	/** Set by a resend: whether the invitee was emailed. */
+	notified?: boolean;
 }
 
 export const parseConsoleInvitation = (r: unknown): ConsoleInvitation | null => {
@@ -685,6 +687,7 @@ export const parseConsoleInvitation = (r: unknown): ConsoleInvitation | null => 
 		groups: strList(o.groups),
 		invitedBy: str(o.invited_by),
 		createdAt: strOrNull(o.created_at),
+		...(o.notified === true ? { notified: true } : {}),
 	};
 };
 

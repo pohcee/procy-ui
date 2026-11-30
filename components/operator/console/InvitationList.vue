@@ -1,5 +1,5 @@
 <template>
-	<!-- Pending invitations with Resend (renews it; no email exists) and Revoke (after a confirmation). -->
+	<!-- Pending invitations with Resend (renews it and emails the invitee when the server can) and Revoke (after a confirmation). -->
 	<div>
 		<OpEmpty
 			v-if="invitations === null || error || !invitations.length"
@@ -185,8 +185,10 @@ const revoking = ref<ConsoleInvitation | null>(null);
 const resend = async (inv: ConsoleInvitation) => {
 	busy.value = key(inv);
 	try {
-		await $api.operator.resendInvitation(inv.organization, inv.username);
-		snackbar.add({ type: 'success', text: `Renewed the invitation of ${inv.username}; it's at the top of their list (no email is sent).` });
+		const renewed = await $api.operator.resendInvitation(inv.organization, inv.username);
+		snackbar.add({ type: 'success', text: renewed?.notified
+			? `Renewed the invitation of ${inv.username} and emailed them.`
+			: `Renewed the invitation of ${inv.username}; it's at the top of their list (no email was sent).` });
 		emit('changed');
 	}
 	catch (e) {
