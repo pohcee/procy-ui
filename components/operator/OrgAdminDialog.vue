@@ -52,7 +52,7 @@
 			<OpField
 				label="Email address"
 				for-id="org-admin-email"
-				help="Their Google account's address, or any email address for password sign-in."
+				:help="org?.require_oidc === true ? 'Their Google account\'s address: this organization requires Google sign-in.' : 'Their Google account\'s address, or any email address for password sign-in.'"
 				:error="touched ? emailError : null"
 			>
 				<OpInput
@@ -75,8 +75,9 @@
 			>
 				Add myself ({{ me }})
 			</button>
+			<!-- Only where a new password account would get codes sent to it (see showAdminTwoFa) -->
 			<button
-				v-if="!showMore"
+				v-if="showTwoFa && !showMore"
 				type="button"
 				class="self-start text-[13px] text-app-text-3 hover:underline"
 				@click="showMore = true"
@@ -84,7 +85,7 @@
 				Two-factor delivery…
 			</button>
 			<OpField
-				v-else
+				v-else-if="showTwoFa"
 				label="2FA delivery"
 				for-id="org-admin-2fa"
 				hint="(new password accounts, when the server sends 2FA codes)"
@@ -155,7 +156,7 @@ import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OneTimePassword from '~/components/users/OneTimePassword.vue';
 import type { Organization } from '~/repository/modules/operator';
-import { adminEmailError, inviteOutcome, type InviteOutcome } from '~/utils/membership';
+import { adminEmailError, inviteOutcome, sendsTwoFaCodes, showAdminTwoFa, type InviteOutcome } from '~/utils/membership';
 
 const props = defineProps<{ org: Organization | null }>();
 const emit = defineEmits<{
@@ -166,6 +167,7 @@ const emit = defineEmits<{
 const { $api } = useNuxtApp();
 const { profile } = storeToRefs(useProfile());
 const membership = useMembership();
+const statusStore = useStatusStore();
 
 const email = ref('');
 const twoFaSendTo = ref('');
@@ -181,6 +183,12 @@ const copied = ref(false);
 const me = computed(() => profile.value?.username ?? '');
 const orgName = computed(() => props.org?.name || props.org?.id || '');
 const emailError = computed(() => adminEmailError(email.value));
+// A 2FA delivery address only matters for a new password account on a server that sends codes; a Google-only
+// administrator never uses one.
+const showTwoFa = computed(() => showAdminTwoFa({
+	requireOidc: props.org?.require_oidc,
+	twoFaOn: sendsTwoFaCodes(statusStore.status),
+}));
 const title = computed(() => {
 	switch (outcome.value?.kind) {
 		case 'new-account': return 'Administrator created';
@@ -209,10 +217,12 @@ const submit = async () => {
 	error.value = null;
 	// Google sign-in matches the address case-insensitively; one spelling keeps accounts from doubling up.
 	const login = email.value.trim().toLowerCase();
+	// Never sent while the field is hidden, even if something was typed before it went away.
+	const sendTo = showTwoFa.value ? twoFaSendTo.value.trim() : '';
 	try {
 		const res = inviteOutcome(await $api.operator.addAdmin(props.org.id, {
 			username: login,
-			...(twoFaSendTo.value.trim() ? { two_fa_send_to: twoFaSendTo.value.trim() } : {}),
+			...(sendTo ? { two_fa_send_to: sendTo } : {}),
 		}), login);
 		outcome.value = res;
 		emit('created', res.kind === 'new-account' ? { ...res, password: '' } : res);

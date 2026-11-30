@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	adminEmailError, currentOrg, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
-	parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, showOrgSwitcher, switchLifetime,
+	parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, sendsTwoFaCodes, showAdminTwoFa, showOrgSwitcher, switchLifetime,
 } from '../utils/membership.ts';
 
 describe('parseOrgList', () => {
@@ -97,6 +97,23 @@ describe('inviteOutcome', () => {
 		assert.match(adminEmailError('jason') ?? '', /email address/);
 		assert.match(adminEmailError(' ') ?? '', /Enter/);
 		assert.match(adminEmailError('a b@x.test') ?? '', /spaces/);
+	});
+});
+
+describe('administrator 2FA delivery', () => {
+	it('knows whether the server sends codes to an address', () => {
+		assert.equal(sendsTwoFaCodes({ two_fa_enabled: true, two_fa_delivery_method: 'smtp' }), true);
+		assert.equal(sendsTwoFaCodes({ two_fa_enabled: true, two_fa_delivery_method: 'totp_authenticator_app' }), false);
+		assert.equal(sendsTwoFaCodes({ two_fa_enabled: false, two_fa_delivery_method: '' }), false);
+		assert.equal(sendsTwoFaCodes({}), null);
+		assert.equal(sendsTwoFaCodes(undefined), null);
+	});
+	it('offers the address only when a new password account would get codes', () => {
+		assert.equal(showAdminTwoFa({ twoFaOn: true }), true);
+		assert.equal(showAdminTwoFa({ requireOidc: false, twoFaOn: null }), true);
+		assert.equal(showAdminTwoFa({ requireOidc: true, twoFaOn: true }), false);
+		assert.equal(showAdminTwoFa({ requireOidc: true, twoFaOn: null }), false);
+		assert.equal(showAdminTwoFa({ requireOidc: false, twoFaOn: false }), false);
 	});
 });
 
