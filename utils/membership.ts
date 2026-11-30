@@ -109,25 +109,39 @@ export const parseMembers = (raw: unknown): OrgMember[] => listOf(raw).flatMap((
 }).sort((a, b) => a.username.localeCompare(b.username));
 
 /** What inviting a login did (POST /organization/members → OrganizationInvited; operators: POST …/admins). */
-export type InviteOutcome
+export type InviteOutcome = (
 	/** A new account, a member at once, with a generated password shown only this once. */
-	= | { kind: 'new-account'; username: string; organization: string; password: string }
+	| { kind: 'new-account'; username: string; organization: string; password: string }
 	/** A new account without a password, a member at once: it signs in with Google as its email address. */
-		| { kind: 'google'; username: string; organization: string }
+	| { kind: 'google'; username: string; organization: string }
 	/** An existing account that is a member at once (an operator adding itself). */
-		| { kind: 'joined'; username: string; organization: string }
+	| { kind: 'joined'; username: string; organization: string }
 	/** An existing account: a member once its owner accepts. */
-		| { kind: 'pending'; username: string; organization: string };
+	| { kind: 'pending'; username: string; organization: string }
+) & {
+	/** The server emailed the login about it (left out when it didn't). */
+	notified?: boolean;
+};
 
 export const inviteOutcome = (raw: unknown, fallbackUsername = ''): InviteOutcome => {
 	const o = obj(obj(raw)?.data) ?? obj(raw) ?? {};
 	const username = str(o.username) || fallbackUsername;
 	const organization = str(o.organization);
 	const password = str(o.password);
-	if (o.new_account === true && password) return { kind: 'new-account', username, organization, password };
-	if (o.new_account === true && o.no_password === true) return { kind: 'google', username, organization };
+	const mailed = o.notified === true ? { notified: true } : {};
+	if (o.new_account === true && password) return { kind: 'new-account', username, organization, password, ...mailed };
+	if (o.new_account === true && o.no_password === true) return { kind: 'google', username, organization, ...mailed };
 	if (o.joined === true) return { kind: 'joined', username, organization };
-	return { kind: 'pending', username, organization };
+	return { kind: 'pending', username, organization, ...mailed };
+};
+
+/** What the dialog says about the email after adding or inviting someone ("" when there is nothing to say). */
+export const inviteEmailNote = (o: InviteOutcome): string => {
+	if (o.kind === 'joined') return '';
+	if (!o.notified) return 'No email was sent: let them know yourself.';
+	if (o.kind === 'pending') return `We emailed ${o.username} a link to accept the invitation.`;
+	if (o.kind === 'new-account') return `We emailed ${o.username} how to sign in. The email doesn't hold the password: give it to them yourself.`;
+	return `We emailed ${o.username} how to sign in.`;
 };
 
 /** Whether an outcome made the login a member right away (it counts in the organization's members). */

@@ -128,7 +128,7 @@
 		<AppCard
 			flush
 			title="Pending invitations"
-			description="Invitations have no email: the invitee sees them in the app after signing in. Resend renews an invitation (it moves to the top of their list); no email is sent."
+			description="The invitee sees invitations in the app after signing in, and gets an email when the server sends them. Resend renews an invitation (it moves to the top of their list) and emails it again."
 		>
 			<InvitationList
 				:invitations="invitations"

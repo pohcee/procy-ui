@@ -2,7 +2,7 @@
 	<new-page-wrapper>
 		<AppPage
 			title="Invitations"
-			description="Pending invitations of existing accounts into organizations, newest first. Invitations have no email: the invitee sees them in the app after signing in. Resend renews one (it moves to the top of their list)."
+			description="Pending invitations of existing accounts into organizations, newest first. The invitee sees them in the app after signing in, and gets an email when the server sends them. Resend renews one (it moves to the top of their list) and emails it again."
 		>
 			<template #actions>
 				<AppButton
