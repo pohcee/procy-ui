@@ -143,6 +143,29 @@ export const adminEmailError = (login: string): string | null => {
 	return null;
 };
 
+/** The 2FA fields of GET /status (`two_fa_enabled` is also true for an authenticator app, which has no address). */
+export interface TwoFaStatus {
+	two_fa_enabled?: boolean;
+	two_fa_delivery_method?: string;
+}
+
+/**
+ * Whether the server sends 2FA codes to an address (email or phone), so a "2FA delivery" address matters.
+ * An authenticator app (TOTP) needs none. Null when the status doesn't say (not loaded, older server).
+ */
+export const sendsTwoFaCodes = (s: TwoFaStatus | null | undefined): boolean | null => {
+	if (typeof s?.two_fa_enabled !== 'boolean') return null;
+	return s.two_fa_enabled && s.two_fa_delivery_method !== 'totp_authenticator_app';
+};
+
+/**
+ * Whether the "Add an administrator" dialog offers a 2FA delivery address. It only applies to a new account
+ * with a password when the server sends codes, so not in an organization that requires Google sign-in (its
+ * new accounts get no password) nor when the server sends none. Unknown (`twoFaOn` null) still offers it.
+ */
+export const showAdminTwoFa = ({ requireOidc, twoFaOn }: { requireOidc?: boolean; twoFaOn: boolean | null }): boolean =>
+	requireOidc !== true && twoFaOn !== false;
+
 /** A login to invite: normally an email address; no spaces, at most 200 characters. Null when acceptable. */
 export const inviteLoginError = (login: string): string | null => {
 	const v = login.trim();
