@@ -1,47 +1,93 @@
 <template>
 	<OpDialog
 		:model-value="!!org"
-		:title="created ? 'Administrator created' : `Add an administrator to ${org?.name ?? ''}`"
-		:description="created ? undefined : 'A user in the organization\'s Administrators group, with a generated password they change at their first sign-in.'"
+		:title="title"
+		:description="outcome ? undefined : `They sign in with this address. An existing account, yours included, keeps its own sign-in.`"
 		size="md"
-		:as-form="!created"
+		:as-form="!outcome"
 		@update:model-value="!$event && close()"
 		@submit="submit"
 	>
-		<!-- Step 2: the one-time password -->
+		<!-- New account with a password (organizations that allow passwords): shown only this once -->
 		<OneTimePassword
-			v-if="created"
+			v-if="outcome?.kind === 'new-account'"
 			v-model:copied="copied"
-			:organization="created.organization"
-			:username="created.username"
-			:password="created.password"
+			:organization="outcome.organization"
+			:username="outcome.username"
+			:password="outcome.password"
 			lost-hint="It can't be shown again; if it's lost, create another administrator."
 		/>
 
-		<!-- Step 1: the form -->
+		<!-- Anything else: no password to hand over -->
+		<div
+			v-else-if="outcome"
+			class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-blue-bg p-3.5 text-sm text-app-text"
+			role="status"
+		>
+			<component
+				:is="outcome.kind === 'pending' ? MailCheck : CircleCheck"
+				class="mt-px h-[18px] w-[18px] shrink-0 text-app-blue"
+				aria-hidden="true"
+			/>
+			<span v-if="outcome.kind === 'joined'">
+				You are now an administrator of <span class="font-semibold">{{ orgName }}</span>. Open it below, or later from
+				the organization menu at the bottom left. When you sign in with Google you choose which organization to open.
+			</span>
+			<span v-else-if="outcome.kind === 'google'">
+				<span class="font-semibold">{{ outcome.username }}</span> is an administrator of
+				<span class="font-semibold">{{ orgName }}</span> and can sign in with Google now. There is no password.
+			</span>
+			<span v-else>
+				<span class="font-semibold">{{ outcome.username }}</span> already has an account. They become an administrator
+				when they accept the invitation, which they see after signing in (no email is sent). Until then it is listed
+				under pending invitations.
+			</span>
+		</div>
+
+		<!-- The form -->
 		<div
 			v-else
 			class="flex flex-col gap-4"
 		>
 			<OpField
-				label="Username"
-				for-id="org-admin-username"
-				help="Unique across all organizations."
-				:error="touched && !username.trim() ? 'Enter a username.' : null"
+				label="Email address"
+				for-id="org-admin-email"
+				help="Their Google account's address, or any email address for password sign-in."
+				:error="touched ? emailError : null"
 			>
 				<OpInput
-					id="org-admin-username"
-					v-model="username"
+					id="org-admin-email"
+					v-model="email"
+					type="email"
+					autocomplete="off"
 					autocapitalize="none"
 					spellcheck="false"
-					:invalid="touched && !username.trim()"
+					placeholder="name@example.com"
+					:invalid="touched && !!emailError"
 					@blur="touched = true"
 				/>
 			</OpField>
+			<button
+				v-if="me && !showMore"
+				type="button"
+				class="self-start text-[13px] font-medium text-app-blue hover:underline"
+				@click="email = me"
+			>
+				Add myself ({{ me }})
+			</button>
+			<button
+				v-if="!showMore"
+				type="button"
+				class="self-start text-[13px] text-app-text-3 hover:underline"
+				@click="showMore = true"
+			>
+				Two-factor delivery…
+			</button>
 			<OpField
+				v-else
 				label="2FA delivery"
 				for-id="org-admin-2fa"
-				hint="(when the server sends 2FA codes)"
+				hint="(new password accounts, when the server sends 2FA codes)"
 				help="Email address or phone number the codes go to."
 			>
 				<OpInput
@@ -60,11 +106,27 @@
 			</p>
 		</div>
 
+		<p
+			v-if="outcome && error"
+			role="alert"
+			class="mt-3 rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
+		>
+			{{ error }}
+		</p>
+
 		<template #footer>
-			<template v-if="created">
+			<template v-if="outcome">
 				<div class="flex-1" />
+				<AppButton
+					v-if="outcome.kind === 'joined'"
+					variant="secondary"
+					:disabled="switching"
+					@click="openOrg"
+				>
+					Open {{ orgName }}
+				</AppButton>
 				<AppButton @click="close">
-					{{ copied ? 'Done' : 'I have saved the password' }}
+					{{ outcome.kind === 'new-account' && !copied ? 'I have saved the password' : 'Done' }}
 				</AppButton>
 			</template>
 			<template v-else>
@@ -79,7 +141,7 @@
 					type="submit"
 					:disabled="saving"
 				>
-					{{ saving ? 'Creating…' : 'Create administrator' }}
+					{{ saving ? 'Adding…' : 'Add administrator' }}
 				</AppButton>
 			</template>
 		</template>
@@ -87,64 +149,100 @@
 </template>
 
 <script setup lang="ts">
+import { CircleCheck, MailCheck } from 'lucide-vue-next';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OneTimePassword from '~/components/users/OneTimePassword.vue';
-import type { Organization, OrganizationAdmin } from '~/repository/modules/operator';
+import type { Organization } from '~/repository/modules/operator';
+import { adminEmailError, inviteOutcome, type InviteOutcome } from '~/utils/membership';
 
 const props = defineProps<{ org: Organization | null }>();
 const emit = defineEmits<{
 	(e: 'close'): void;
-	(e: 'created', admin: OrganizationAdmin): void;
+	(e: 'created', outcome: InviteOutcome): void;
 }>();
 
 const { $api } = useNuxtApp();
+const { profile } = storeToRefs(useProfile());
+const membership = useMembership();
 
-const username = ref('');
+const email = ref('');
 const twoFaSendTo = ref('');
+const showMore = ref(false);
 const touched = ref(false);
 const saving = ref(false);
+const switching = ref(false);
 const error = ref<string | null>(null);
-// Held only while this dialog is open; cleared on close so the password isn't kept in memory.
-const created = ref<OrganizationAdmin | null>(null);
+// Held only while this dialog is open; cleared on close so a password isn't kept in memory.
+const outcome = ref<InviteOutcome | null>(null);
 const copied = ref(false);
+
+const me = computed(() => profile.value?.username ?? '');
+const orgName = computed(() => props.org?.name || props.org?.id || '');
+const emailError = computed(() => adminEmailError(email.value));
+const title = computed(() => {
+	switch (outcome.value?.kind) {
+		case 'new-account': return 'Administrator created';
+		case 'google': return 'Administrator added';
+		case 'joined': return `You administer ${orgName.value}`;
+		case 'pending': return 'Invitation sent';
+		default: return `Add an administrator to ${orgName.value}`;
+	}
+});
 
 watch(() => props.org, (org) => {
 	if (!org) return;
-	username.value = '';
+	email.value = '';
 	twoFaSendTo.value = '';
+	showMore.value = false;
 	touched.value = false;
 	error.value = null;
-	created.value = null;
+	outcome.value = null;
 	copied.value = false;
 });
 
 const submit = async () => {
 	touched.value = true;
-	if (!props.org || !username.value.trim() || saving.value || created.value) return;
+	if (!props.org || emailError.value || saving.value || outcome.value) return;
 	saving.value = true;
 	error.value = null;
+	// Google sign-in matches the address case-insensitively; one spelling keeps accounts from doubling up.
+	const login = email.value.trim().toLowerCase();
 	try {
-		const admin = await $api.operator.addAdmin(props.org.id, {
-			username: username.value.trim(),
+		const res = inviteOutcome(await $api.operator.addAdmin(props.org.id, {
+			username: login,
 			...(twoFaSendTo.value.trim() ? { two_fa_send_to: twoFaSendTo.value.trim() } : {}),
-		});
-		created.value = admin;
-		emit('created', { ...admin, password: '' });
+		}), login);
+		outcome.value = res;
+		emit('created', res.kind === 'new-account' ? { ...res, password: '' } : res);
+		if (res.kind === 'joined') membership.reload();
 	}
 	catch (e) {
-		error.value = httpStatusOf(e) === 409
-			? 'The organization is suspended; reactivate it first.'
-			: `Couldn't create the administrator: ${apiErrorMessage(e)}`;
+		const status = httpStatusOf(e);
+		error.value = status === 409
+			? (apiErrorMessage(e).includes('member') ? `${login} is a member of ${orgName.value} already.` : 'The organization is suspended; reactivate it first.')
+			: `Couldn't add the administrator: ${apiErrorMessage(e)}`;
 	}
 	finally {
 		saving.value = false;
 	}
 };
 
+const openOrg = async () => {
+	if (!props.org) return;
+	switching.value = true;
+	try {
+		await membership.switchTo(props.org.id);
+	}
+	catch (e) {
+		error.value = `Couldn't open ${orgName.value}: ${apiErrorMessage(e)}`;
+		switching.value = false;
+	}
+};
+
 const close = () => {
-	created.value = null;
+	outcome.value = null;
 	copied.value = false;
 	emit('close');
 };

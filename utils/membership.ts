@@ -108,10 +108,14 @@ export const parseMembers = (raw: unknown): OrgMember[] => listOf(raw).flatMap((
 	return [{ username, groups: strList(o.groups), organizations: n, ...(signIn ? { sign_in: signIn } : {}) }];
 }).sort((a, b) => a.username.localeCompare(b.username));
 
-/** What inviting a login did (POST /organization/members → OrganizationInvited). */
+/** What inviting a login did (POST /organization/members → OrganizationInvited; operators: POST …/admins). */
 export type InviteOutcome
 	/** A new account, a member at once, with a generated password shown only this once. */
 	= | { kind: 'new-account'; username: string; organization: string; password: string }
+	/** A new account without a password, a member at once: it signs in with Google as its email address. */
+		| { kind: 'google'; username: string; organization: string }
+	/** An existing account that is a member at once (an operator adding itself). */
+		| { kind: 'joined'; username: string; organization: string }
 	/** An existing account: a member once its owner accepts. */
 		| { kind: 'pending'; username: string; organization: string };
 
@@ -121,7 +125,22 @@ export const inviteOutcome = (raw: unknown, fallbackUsername = ''): InviteOutcom
 	const organization = str(o.organization);
 	const password = str(o.password);
 	if (o.new_account === true && password) return { kind: 'new-account', username, organization, password };
+	if (o.new_account === true && o.no_password === true) return { kind: 'google', username, organization };
+	if (o.joined === true) return { kind: 'joined', username, organization };
 	return { kind: 'pending', username, organization };
+};
+
+/** Whether an outcome made the login a member right away (it counts in the organization's members). */
+export const isMemberNow = (o: InviteOutcome): boolean => o.kind !== 'pending';
+
+/** An administrator to add: an email address, since Google sign-in finds the account by it. Null when acceptable. */
+export const adminEmailError = (login: string): string | null => {
+	const v = login.trim();
+	if (!v) return 'Enter their email address.';
+	if (/\s/.test(v)) return 'An email address has no spaces.';
+	if (!/^[^@]+@[^@]+\.[^@]+$/.test(v)) return 'Enter an email address, like name@example.com.';
+	if (v.length > 200) return 'At most 200 characters.';
+	return null;
 };
 
 /** A login to invite: normally an email address; no spaces, at most 200 characters. Null when acceptable. */

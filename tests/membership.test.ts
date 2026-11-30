@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	currentOrg, inviteLoginError, inviteOutcome, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
+	adminEmailError, currentOrg, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
 	parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, showOrgSwitcher, switchLifetime,
 } from '../utils/membership.ts';
 
@@ -85,6 +85,18 @@ describe('inviteOutcome', () => {
 		assert.deepEqual(inviteOutcome({ data: { organization: 'acme', username: 'e@x.test', new_account: false, pending: true } }), { kind: 'pending', username: 'e@x.test', organization: 'acme' });
 		assert.equal(inviteOutcome({ new_account: true }, 'who').kind, 'pending');
 		assert.equal(inviteOutcome(undefined, 'who').username, 'who');
+	});
+	it('is google for a new account without a password, joined for an operator adding itself', () => {
+		assert.deepEqual(inviteOutcome({ data: { organization: 'acme', username: 'g@x.test', new_account: true, no_password: true } }), { kind: 'google', username: 'g@x.test', organization: 'acme' });
+		assert.deepEqual(inviteOutcome({ organization: 'acme', username: 'op@x.test', joined: true }), { kind: 'joined', username: 'op@x.test', organization: 'acme' });
+		assert.equal(isMemberNow({ kind: 'joined', username: 'a', organization: 'b' }), true);
+		assert.equal(isMemberNow({ kind: 'pending', username: 'a', organization: 'b' }), false);
+	});
+	it('asks administrators for an email address', () => {
+		assert.equal(adminEmailError('jason@enlyt.test'), null);
+		assert.match(adminEmailError('jason') ?? '', /email address/);
+		assert.match(adminEmailError(' ') ?? '', /Enter/);
+		assert.match(adminEmailError('a b@x.test') ?? '', /spaces/);
 	});
 });
 

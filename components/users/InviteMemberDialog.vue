@@ -17,6 +17,21 @@
 			lost-hint="It can't be shown again; if it's lost, remove the member and invite them again."
 		/>
 
+		<!-- New Google-only account: a member at once, no password -->
+		<div
+			v-else-if="outcome && outcome.kind !== 'pending'"
+			class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-blue-bg p-3.5 text-sm text-app-text"
+			role="status"
+		>
+			<CircleCheck
+				class="mt-px h-[18px] w-[18px] shrink-0 text-app-blue"
+				aria-hidden="true"
+			/>
+			<span>
+				<span class="font-semibold">{{ outcome.username }}</span> is a member now and signs in with Google. There is no password.
+			</span>
+		</div>
+
 		<!-- Existing account: waiting for its owner -->
 		<div
 			v-else-if="outcome?.kind === 'pending'"
@@ -124,7 +139,7 @@
 
 <script setup lang="ts">
 import Multiselect from '@vueform/multiselect';
-import { MailCheck } from 'lucide-vue-next';
+import { CircleCheck, MailCheck } from 'lucide-vue-next';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
@@ -155,6 +170,7 @@ const loginError = computed(() => inviteLoginError(username.value));
 const title = computed(() => {
 	if (outcome.value?.kind === 'new-account') return 'Account created';
 	if (outcome.value?.kind === 'pending') return 'Invitation sent';
+	if (outcome.value) return 'Member added';
 	return 'Invite a member';
 });
 
@@ -175,7 +191,8 @@ const submit = async () => {
 	saving.value = true;
 	error.value = null;
 	try {
-		const login = username.value.trim();
+		// emails are matched case-insensitively at Google sign-in: one spelling keeps accounts from doubling up
+		const login = username.value.trim().includes('@') ? username.value.trim().toLowerCase() : username.value.trim();
 		const res = await $api.membership.invite({
 			username: login,
 			groups: picked.value,

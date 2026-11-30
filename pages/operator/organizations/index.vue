@@ -335,6 +335,7 @@
 </template>
 
 <script setup lang="ts">
+import { isMemberNow, type InviteOutcome } from '~/utils/membership';
 import {
 	Building2, ChevronDown, ChevronsUpDown, ChevronUp, Eye, Gauge, Pause, Play, Plus, RefreshCw, Search, UserPlus,
 } from 'lucide-vue-next';
@@ -347,7 +348,7 @@ import OrgDeviceLimit from '~/components/operator/OrgDeviceLimit.vue';
 import OrgLimitDialog from '~/components/operator/OrgLimitDialog.vue';
 import OrgStatusDialog from '~/components/operator/OrgStatusDialog.vue';
 import OrgStatusPill from '~/components/operator/OrgStatusPill.vue';
-import type { Organization, OrganizationAdmin } from '~/repository/modules/operator';
+import type { Organization } from '~/repository/modules/operator';
 import { accountPill } from '~/utils/billing';
 import {
 	billingStatusesOf, dateTime, orgSortDefaultDir, filterOrgs, orgConsoleLink, shortDate, sortOrgs, sourceLabel, timeAgo,
@@ -468,8 +469,9 @@ const onCreated = (org: Organization) => {
 	snackbar.add({ type: 'success', text: `Created ${org.name || org.id}. Add its first administrator next.` });
 	adminOrg.value = orgs.value.find(o => o.id === org.id) ?? org;
 };
-const onAdminCreated = (admin: OrganizationAdmin) => {
-	const org = orgs.value.find(o => o.id === admin.organization);
+const onAdminCreated = (outcome: InviteOutcome) => {
+	if (!isMemberNow(outcome)) return;
+	const org = orgs.value.find(o => o.id === outcome.organization);
 	if (org) replace({ ...org, user_count: (org.user_count ?? 0) + 1 });
 };
 </script>
