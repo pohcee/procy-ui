@@ -50,7 +50,10 @@
 						/>
 					</button>
 				</div>
-				<div class="flex min-w-0 items-center gap-2 sm:justify-end">
+				<div
+					v-if="!needsNewPassword"
+					class="flex min-w-0 items-center gap-2 sm:justify-end"
+				>
 					<dt class="text-[13px] text-app-text-3">
 						Password
 					</dt>
@@ -70,60 +73,113 @@
 					</button>
 				</div>
 			</dl>
-			<div class="flex flex-col gap-1.5">
-				<p class="text-[13px] font-medium text-app-text-2">
-					How does the client connect?
+			<p
+				v-if="passwordGenerated && !needsNewPassword"
+				class="-mt-3 text-xs text-app-text-3"
+			>
+				Copy the new password now: it can't be shown again.
+			</p>
+			<div
+				v-if="needsNewPassword"
+				class="flex flex-col gap-3 rounded-[10px] bg-app-warn-bg p-3 text-[13px] text-app-warn"
+				role="note"
+			>
+				<p class="flex items-start gap-2.5">
+					<AlertTriangle
+						class="mt-px h-4 w-4 shrink-0"
+						aria-hidden="true"
+					/>
+					<span class="min-w-0 flex-1">
+						The password of this client access is stored only as a hash, so it can't be shown again.
+						A new password replaces it. Any device already using the old password stops connecting
+						until it is reinstalled or reconfigured with the new one.
+					</span>
 				</p>
-				<CustomThemedSelect
-					v-model="selectedConnectUrl"
-					label="Connect URL"
-					placeholder="Select..."
-					:options="connectUrlOptions"
-				/>
-			</div>
-			<fieldset class="flex flex-col gap-1">
-				<legend class="mb-1 text-[13px] font-medium text-app-text-2">
-					Installer options
-				</legend>
-				<label
-					v-for="option in INSTALLER_OPTIONS"
-					:key="option.id"
-					class="flex min-h-9 cursor-pointer select-none items-center gap-2.5 text-sm text-app-text"
+				<p
+					v-if="newPasswordError"
+					role="alert"
+					class="rounded-xl border border-app-danger/30 bg-app-danger-bg px-4 py-3 text-sm text-app-danger"
 				>
-					<input
-						v-model="selectedOptions[option.id]"
-						type="checkbox"
-						class="h-[18px] w-[18px] flex-none cursor-pointer rounded border-app-border-strong accent-app-accent"
-					>
-					<span v-if="option.id !== 'tacoscript'">{{ option.label }}</span>
-					<span v-else>Install Tacoscript along with the RPort client</span>
-				</label>
-				<p class="mt-1 text-xs text-app-text-3">
-					The install link is only valid for a limited time.
+					{{ newPasswordError }}
 				</p>
-			</fieldset>
-			<ClientsInstallationCommand
-				:linux-code="linuxCode"
-				:windows-code="windowsCode"
-				:disabled="false"
-			/>
+				<div>
+					<AppButton
+						size="sm"
+						:disabled="generatingPassword"
+						@click="generateNewPassword"
+					>
+						<Loader2
+							v-if="generatingPassword"
+							class="h-4 w-4 animate-spin"
+							aria-hidden="true"
+						/>
+						Generate a new password
+					</AppButton>
+				</div>
+			</div>
+			<template v-else>
+				<div class="flex flex-col gap-1.5">
+					<p class="text-[13px] font-medium text-app-text-2">
+						How does the client connect?
+					</p>
+					<CustomThemedSelect
+						v-model="selectedConnectUrl"
+						label="Connect URL"
+						placeholder="Select..."
+						:options="connectUrlOptions"
+					/>
+				</div>
+				<fieldset class="flex flex-col gap-1">
+					<legend class="mb-1 text-[13px] font-medium text-app-text-2">
+						Installer options
+					</legend>
+					<label
+						v-for="option in INSTALLER_OPTIONS"
+						:key="option.id"
+						class="flex min-h-9 cursor-pointer select-none items-center gap-2.5 text-sm text-app-text"
+					>
+						<input
+							v-model="selectedOptions[option.id]"
+							type="checkbox"
+							class="h-[18px] w-[18px] flex-none cursor-pointer rounded border-app-border-strong accent-app-accent"
+						>
+						<span v-if="option.id !== 'tacoscript'">{{ option.label }}</span>
+						<span v-else>Install Tacoscript along with the RPort client</span>
+					</label>
+					<p class="mt-1 text-xs text-app-text-3">
+						The install link is only valid for a limited time.
+					</p>
+				</fieldset>
+				<ClientsInstallationCommand
+					:linux-code="linuxCode"
+					:windows-code="windowsCode"
+					:disabled="false"
+				/>
+			</template>
 		</div>
 	</Modal>
 </template>
 
 <script setup lang="ts">
-import { Copy, Loader2 } from 'lucide-vue-next';
+import { AlertTriangle, Copy, Loader2 } from 'lucide-vue-next';
 import { useClipboard } from '@vueuse/core';
 import type { ClientAuth, INstallerOptionId, ServerStatus } from '~/types';
 import { INSTALLER_OPTIONS } from '~/constants';
 import Modal from '~/components/Modal.vue';
 import { useInstaller } from '~/composables/useInstaller';
+import { installPasswordStep, newPasswordErrorMessage, newPasswordOf } from '~/utils/installPassword';
 
 const isOpen = ref(false);
 const client = ref<Partial<ClientAuth> | null>(null);
 const status = ref<ServerStatus | null>(null);
 const selectedConnectUrl = ref('');
+// a credential whose password the UI doesn't know (stored only as a hash) needs a new one before pairing
+const needsNewPassword = computed(() => !!client.value && installPasswordStep(client.value.password) === 'offer-new-password');
+const generatingPassword = ref(false);
+const passwordGenerated = ref(false);
+const newPasswordError = ref<string | null>(null);
 
+const { $api } = useNuxtApp();
 const { isLoading, error: installError, installers, fetchInstaller } = useInstaller();
 const { has } = useCapabilities();
 const { copy } = useClipboard({ legacy: true });
@@ -145,9 +201,17 @@ const close = () => {
 	client.value = null;
 	status.value = null;
 	selectedConnectUrl.value = '';
+	resetNewPassword();
+};
+const resetNewPassword = () => {
+	generatingPassword.value = false;
+	passwordGenerated.value = false;
+	newPasswordError.value = null;
 };
 const open = async (clientAccess: Partial<ClientAuth> | undefined, statusServer: ServerStatus) => {
 	isOpen.value = true;
+	resetNewPassword();
+	installError.value = null;
 	client.value = clientAccess ?? null;
 	status.value = statusServer;
 	const [firstUrl] = statusServer.connect_url ?? [];
@@ -187,8 +251,35 @@ function initializeOptions() {
 	});
 }
 
+// generateNewPassword replaces the credential's password with one the server generates, shows it and requests the
+// pairing code with it.
+async function generateNewPassword() {
+	const id = client.value?.id;
+	if (!id || generatingPassword.value) return;
+	generatingPassword.value = true;
+	newPasswordError.value = null;
+	try {
+		const password = newPasswordOf(await $api.clientAuth.newPassword(id));
+		if (client.value?.id !== id) return; // the dialog was closed or reopened meanwhile
+		client.value = { ...client.value, password };
+		passwordGenerated.value = true;
+	}
+	catch (e) {
+		newPasswordError.value = newPasswordErrorMessage(e);
+		return;
+	}
+	finally {
+		generatingPassword.value = false;
+	}
+	await updateInstaller();
+}
+
 async function updateInstaller() {
 	if (!client.value?.id || !selectedConnectUrl.value || !status.value?.fingerprint) {
+		return;
+	}
+	if (needsNewPassword.value) {
+		// pairing needs the password: the dialog offers a new one first
 		return;
 	}
 	if (!has('pairing')) {
