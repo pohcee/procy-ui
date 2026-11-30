@@ -504,7 +504,7 @@ import { storeToRefs } from 'pinia';
 import { useLocalStorage } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
-import { authMethodLabel, isSystemOrg, parseSignIn, passwordAllowed, signInLabel, SIGN_IN_METHODS, type SignInMethod } from '~/utils/oidc';
+import { authMethodLabel, isSystemOrg, OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, signInLabel, type OwnSignInMethod } from '~/utils/oidc';
 
 const store = useProfile();
 const { profile } = storeToRefs(store);
@@ -520,11 +520,11 @@ const sessionMethod = computed(() => authMethodLabel(profile.value?.auth_method)
 const systemOrg = computed(() => isSystemOrg(current.value?.id, operator.value));
 /** No password change for Google-only accounts and platform operators. */
 const showPasswordChange = computed(() => passwordAllowed({ signIn: mySignIn.value, systemOrg: systemOrg.value }));
-const signInChoice = ref<SignInMethod>('both');
+const signInChoice = ref<OwnSignInMethod>('both');
 watch(mySignIn, (value) => {
-	if (value) signInChoice.value = value;
+	if (value && value !== 'service') signInChoice.value = value;
 }, { immediate: true });
-const signInOptions = computed(() => SIGN_IN_METHODS.map(value => ({
+const signInOptions = computed(() => OWN_SIGN_IN_METHODS.map(value => ({
 	value,
 	label: signInLabel(value),
 	disabled: value === 'oidc' && !profile.value?.oidc_linked,

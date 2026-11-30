@@ -1,5 +1,5 @@
 import { HttpFactory } from '~/repository/factory';
-import type { UserPayload, User, UserListResponse, UserSessionResponse } from '~/types';
+import type { APITokenPayload, APITokenResponse, APITokensResponse, UserPayload, User, UserListResponse, UserSessionResponse } from '~/types';
 
 class UsersModule extends HttpFactory {
 	private RESOURCE = '/api/v1/users';
@@ -58,6 +58,24 @@ class UsersModule extends HttpFactory {
 	}
 
 	/** Unpins the user's Google account (its next Google sign-in links one again). */
+	// ---- A service account's API tokens (administrators; Postgres servers) ----
+
+	public async tokens(username: string): Promise<APITokensResponse> {
+		return this.call<APITokensResponse>('GET', `${this.RESOURCE}/${encodeURIComponent(username)}/tokens`, undefined);
+	}
+
+	public async createToken(username: string, payload: APITokenPayload): Promise<APITokenResponse> {
+		return this.call<APITokenResponse>('POST', `${this.RESOURCE}/${encodeURIComponent(username)}/tokens`, payload);
+	}
+
+	public async updateToken(username: string, payload: APITokenPayload): Promise<APITokenResponse> {
+		return this.call<APITokenResponse>('PUT', `${this.RESOURCE}/${encodeURIComponent(username)}/tokens/${encodeURIComponent(payload.prefix ?? '')}`, payload);
+	}
+
+	public async deleteToken(username: string, prefix: string): Promise<void> {
+		await this.call('DELETE', `${this.RESOURCE}/${encodeURIComponent(username)}/tokens/${encodeURIComponent(prefix)}`, undefined);
+	}
+
 	public async unlinkOidc(username: string): Promise<void> {
 		await this.call('DELETE', `${this.RESOURCE}/${encodeURIComponent(username)}/oidc-identity`, undefined);
 	}

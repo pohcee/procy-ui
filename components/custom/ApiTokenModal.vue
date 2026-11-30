@@ -1,7 +1,7 @@
 <template>
 	<SettingsDialog
 		v-model="isOpen"
-		:title="createdToken ? 'Token created' : (isEditing ? 'Edit API token' : 'New API token')"
+		:title="createdToken ? 'Token created' : (isEditing ? 'Edit API token' : (owner ? `New API token for ${owner}` : 'New API token'))"
 		:submit-text="isEditing ? 'Update' : 'Create'"
 		:submit-disabled="!name || isSaving"
 		@submit="save"
@@ -15,7 +15,9 @@
 				/>
 				<div>
 					<strong class="font-semibold text-app-text">Copy this token now.</strong>
-					You won’t be able to see it again.
+					You won’t be able to see it again.<template v-if="owner">
+						Send it with basic authentication as <code class="font-mono">{{ owner }}:&lt;token&gt;</code>.
+					</template>
 				</div>
 			</div>
 			<div class="st-field">
@@ -112,6 +114,10 @@ import { useClipboard } from '@vueuse/core';
 import { Check, Copy, TriangleAlert } from 'lucide-vue-next';
 import type { APIToken, APITokenPayload } from '~/types';
 
+const props = defineProps<{
+	/** A service account whose tokens an administrator manages; unset: the signed-in user's own tokens. */
+	owner?: string;
+}>();
 const emit = defineEmits(['saved']);
 
 const { $api } = useNuxtApp();
@@ -170,13 +176,14 @@ const save = async () => {
 		};
 		if (editingPrefix.value) {
 			payload.prefix = editingPrefix.value;
-			await $api.profile.update(payload);
+			if (props.owner) await $api.users.updateToken(props.owner, payload);
+			else await $api.profile.update(payload);
 			snackbar.add({ type: 'success', text: 'Token updated' });
 			emit('saved');
 			close();
 		}
 		else {
-			const response = await $api.profile.create(payload);
+			const response = props.owner ? await $api.users.createToken(props.owner, payload) : await $api.profile.create(payload);
 			createdToken.value = response.data.token ?? null;
 			if (!createdToken.value) {
 				emit('saved');
@@ -184,8 +191,9 @@ const save = async () => {
 			}
 		}
 	}
-	catch {
-		snackbar.add({ type: 'error', text: 'Failed to save token' });
+	catch (e) {
+		const message = apiErrorTitle(e);
+		snackbar.add({ type: 'error', text: `Failed to save token${message ? `: ${message}` : ''}` });
 	}
 	finally {
 		isSaving.value = false;

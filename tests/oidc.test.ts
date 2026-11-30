@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	authMethodLabel, DEFAULT_OIDC_BUTTON_LABEL, DEFAULT_OIDC_LOGIN_URL, isOidcRequiredError, isSystemOrg, lifetimeParam,
 	oidcErrorMessage, oidcLoginHref, oidcTokenErrorMessage, oidcTokenOutcome, parseOidcFragment, parseOidcProvider,
-	parseOrgSignIn, parseSignIn, passwordAllowed, safeReturnTo, signInLabel,
+	isServiceAccount, parseOrgSignIn, parseSignIn, passwordAllowed, safeReturnTo, serviceAccountNameError, signInLabel,
 	googleSignupHref, parseGoogleSignupFragment, googleSignupErrorMessage,
 } from '../utils/oidc.ts';
 
@@ -153,6 +153,16 @@ describe('sign-in methods', () => {
 		assert.equal(passwordAllowed({ signIn: 'oidc' }), false);
 		assert.equal(passwordAllowed({ signIn: 'password', systemOrg: true }), false);
 		assert.equal(passwordAllowed({ signIn: 'both', orgRequiresOidc: true }), false);
+	});
+	it('knows service accounts: API tokens only, any name', () => {
+		assert.equal(parseSignIn('service'), 'service');
+		assert.equal(signInLabel('service'), 'Service account (API tokens)');
+		assert.equal(passwordAllowed({ signIn: 'service' }), false);
+		assert.equal(isServiceAccount('service'), true);
+		assert.equal(isServiceAccount('both'), false);
+		assert.equal(serviceAccountNameError('sb-ci-rollout'), null);
+		assert.match(serviceAccountNameError(' ') ?? '', /Enter a name/);
+		assert.match(serviceAccountNameError('ci bot') ?? '', /spaces/);
 	});
 });
 

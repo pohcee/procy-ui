@@ -1,7 +1,7 @@
 <template>
 	<Modal
 		v-model="isOpen"
-		:title="action === 'edit' ? 'Edit user' : 'New user'"
+		:title="action === 'edit' ? 'Edit user' : (creatingService ? 'New service account' : 'New user')"
 		ok-text="Save"
 		cancel-text="Cancel"
 		:show-cancel="true"
@@ -13,16 +13,34 @@
 				<label
 					class="st-label"
 					:for="`${uid}-username`"
-				>Username</label>
+				>{{ creatingService ? 'Name' : 'Username' }}</label>
 				<input
 					:id="`${uid}-username`"
 					v-model="user.username"
 					class="st-ctl"
 					type="text"
 					autocomplete="off"
+					:placeholder="creatingService ? 'ci-rollout' : undefined"
 					:readonly="shared"
 				>
+				<span
+					v-if="creatingService"
+					class="st-help"
+				>Any name without spaces, such as the job that uses it. It doesn’t need to be an email address.</span>
+				<span
+					v-if="creatingService && nameError && user.username"
+					class="st-error"
+					role="alert"
+				>{{ nameError }}</span>
 			</div>
+			<p
+				v-if="creatingService"
+				class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
+				role="note"
+			>
+				A service account never signs in: no password, no Google. Its groups decide what it may do. After you create
+				it, you create its API tokens here; jobs send one as <code class="font-mono">name:token</code>.
+			</p>
 			<div class="st-field">
 				<label
 					class="st-label"
@@ -43,7 +61,7 @@
 				</div>
 			</div>
 			<div
-				v-if="signInSupported && !systemOrg"
+				v-if="signInSupported && !systemOrg && !creatingService"
 				class="st-field"
 			>
 				<label
@@ -152,7 +170,7 @@ import type { PropType } from 'vue';
 import Modal from '~/components/Modal.vue';
 import { randomPassword } from '@/lib/utils';
 import type { User, UserGroup } from '~/types';
-import { parseSignIn, passwordAllowed, signInLabel, SIGN_IN_METHODS, type SignInMethod } from '~/utils/oidc';
+import { parseSignIn, passwordAllowed, serviceAccountNameError, signInLabel, SIGN_IN_METHODS, type SignInMethod } from '~/utils/oidc';
 
 const uid = useId();
 const isOpen = ref(false);
@@ -200,12 +218,19 @@ const user = ref({
 	signIn: 'both' as SignInMethod,
 });
 
+/** Creating a service account (openForService): a name and groups only. */
+const creatingService = computed(() => action.value === 'create' && user.value.signIn === 'service');
+const nameError = computed(() => serviceAccountNameError(user.value.username));
 const signInOptions = computed(() => SIGN_IN_METHODS.map(value => ({
 	value,
 	label: signInLabel(value),
-	disabled: (value === 'oidc' && !props.oidcEnabled) || (value === 'password' && props.orgRequiresOidc),
+	disabled: (value === 'oidc' && !props.oidcEnabled) || (value === 'password' && props.orgRequiresOidc)
+		|| (value === 'service' && shared.value),
 })));
 const signInHelp = computed(() => {
+	if (user.value.signIn === 'service') {
+		return 'Never signs in: its sessions end and its password stops working. Its existing API tokens keep working; administrators manage them.';
+	}
 	if (props.orgRequiresOidc) return 'This organization requires Google sign-in.';
 	if (user.value.signIn === 'oidc') return 'Signs in with the Google account of this email address; no password.';
 	return 'Google sign-in uses the Google account of the username’s email address.';
@@ -225,6 +250,14 @@ const open = () => {
 	originalUsername.value = '';
 	user.value = { username: '', groups: [], password: '', confirmPassword: '', signIn: props.orgRequiresOidc ? 'oidc' : 'both' };
 	generatePassword();
+	isOpen.value = true;
+};
+
+const openForService = () => {
+	action.value = 'create';
+	shared.value = false;
+	originalUsername.value = '';
+	user.value = { username: '', groups: [], password: '', confirmPassword: '', signIn: 'service' };
 	isOpen.value = true;
 };
 
@@ -250,8 +283,9 @@ const generatePassword = async () => {
 
 const save = () => {
 	if (showPassword.value && user.value.password !== user.value.confirmPassword) return;
+	if (creatingService.value && nameError.value) return;
 	emit('save', {
-		username: user.value.username,
+		username: creatingService.value ? user.value.username.trim() : user.value.username,
 		...(showPassword.value ? { password: user.value.password } : {}),
 		...(props.signInSupported && !props.systemOrg ? { sign_in: user.value.signIn } : {}),
 		groups: user.value.groups,
@@ -263,7 +297,7 @@ const save = () => {
 const close = () => {
 	isOpen.value = false;
 };
-defineExpose({ open, openForEdit });
+defineExpose({ open, openForEdit, openForService });
 </script>
 
 <style src="@vueform/multiselect/themes/default.css"></style>

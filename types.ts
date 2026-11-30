@@ -222,7 +222,7 @@ export interface Profile {
 	effective_user_permissions: Permissions;
 	group_permissions_enabled: boolean;
 	/** How this login may sign in here (Postgres servers; omitted standalone). */
-	sign_in?: 'both' | 'password' | 'oidc';
+	sign_in?: 'both' | 'password' | 'oidc' | 'service';
 	/** How the current session signed in. */
 	auth_method?: 'password' | 'oidc';
 	/** A Google account is linked (pinned) to this login. */
@@ -254,7 +254,7 @@ export interface User {
 	effective_user_permissions: Permissions;
 	effective_extended_permissions: EffectiveExtendedPermissions;
 	/** How the user may sign in to this organization (Postgres servers; omitted standalone). */
-	sign_in?: 'both' | 'password' | 'oidc';
+	sign_in?: 'both' | 'password' | 'oidc' | 'service';
 	/** A Google account is linked (pinned) to this login (Postgres servers). */
 	oidc_linked?: boolean;
 }
@@ -264,7 +264,7 @@ export interface UserPayload {
 	groups: string[];
 	/** Optional where the user signs in with Google only. */
 	password?: string;
-	sign_in?: 'both' | 'password' | 'oidc';
+	sign_in?: 'both' | 'password' | 'oidc' | 'service';
 }
 
 export interface UserGroup {
