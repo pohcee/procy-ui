@@ -2,6 +2,8 @@
 	<NuxtLayout>
 		<NuxtPage />
 	</NuxtLayout>
+	<!-- Public pages of a server with analytics on only (plugins/analytics.client.ts). -->
+	<AnalyticsConsent />
 </template>
 
 <script setup lang="ts">
