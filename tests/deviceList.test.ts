@@ -58,6 +58,10 @@ describe('newestVersion / isOutdated', () => {
 	it('finds the newest version in the fleet', () => {
 		assert.equal(newestVersion(['0.9.12', '0.14.2', '', undefined, '0.14.2-alpha.1', '0.10.0']), '0.14.2');
 		assert.equal(newestVersion([]), '');
+		// the published version joins the fleet's (dashboard): newer than every device, it flags them all
+		assert.equal(newestVersion(['0.9.31', '0.9.14', '0.21.1']), '0.21.1');
+		assert.equal(isOutdated('0.9.31', newestVersion(['0.9.31', '0.21.1'])), true);
+		assert.equal(newestVersion(['0.9.31', undefined, '']), '0.9.31');
 	});
 	it('flags versions older than the newest', () => {
 		assert.equal(isOutdated('0.9.12', '0.14.2'), true);

@@ -527,7 +527,7 @@
 											<span
 												v-if="row.client.version"
 												:class="['inline-flex items-center gap-1', row.outdated ? 'font-medium text-app-warn' : 'text-app-text-2']"
-												:title="row.outdated ? `Older than the newest client in this fleet (${newest})` : undefined"
+												:title="row.outdated ? `Older than the newest client (${newest})` : undefined"
 											>
 												<CircleArrowUp
 													v-if="row.outdated"
@@ -922,7 +922,13 @@ async function refresh() {
 
 onMounted(refresh);
 
-const newest = computed(() => newestVersion(clients.value.map(c => c.version)));
+// The newest of the fleet's clients and the published client (what the update script installs), so a release
+// flags every older client before the first device runs it.
+onMounted(() => statusStore.ensureStatus());
+const newest = computed(() => newestVersion([
+	...clients.value.map(c => c.version),
+	statusStore.status?.latest_client_version,
+]));
 
 /** Counts of distinct values. */
 function tally(values: string[]): Map<string, number> {
