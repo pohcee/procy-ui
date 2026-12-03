@@ -94,7 +94,7 @@ import type { Client } from '~/types';
 
 const props = defineProps<{
 	client: Client;
-	/** Newest client version in the fleet. */
+	/** Newest client version: the fleet's or the published one. */
 	newest: string;
 }>();
 const emit = defineEmits<{

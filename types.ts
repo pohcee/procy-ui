@@ -156,6 +156,8 @@ export interface ServerStatus {
 	pairing_url: string;
 	/** true when rportd serves pairing itself (pairing_url then needs the API token) */
 	pairing_builtin?: boolean;
+	/** Client version on the downloads site's stable channel (what the update script installs); '' or absent while unknown. */
+	latest_client_version?: string;
 	tunnel_host: string;
 	tunnel_proxy_enabled: boolean;
 	two_fa_delivery_method: string;

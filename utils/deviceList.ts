@@ -121,7 +121,7 @@ export function platformOf(client: DeviceLike): string {
 
 export interface MatchContext {
 	isFavorite: (id: string) => boolean;
-	/** Newest client version in the fleet, for the 'outdated' version filter. */
+	/** Newest client version (the fleet's or the published one), for the 'outdated' version filter. */
 	newest: string;
 }
 
