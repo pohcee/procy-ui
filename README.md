@@ -3,7 +3,7 @@
     <img src="./public/img/procy-hero.svg" alt="Procy: the clever raccoon sneaking a secure tunnel under a firewall to a server" width="100%">
 </p>
 
-<h1 align="center"> Procy UI <sup><em>alpha</em></sup> </h1>
+<h1 align="center"> Procy UI </h1>
 
 <p align="center">
 Manage remote systems with ease
@@ -12,20 +12,19 @@ Manage remote systems with ease
 <br/>
 
 <p align="center">
-    <a href="https://discord.gg/HQ4wMQmzcu"><img src="https://img.shields.io/badge/chat-discord-blue?style=flat&logo=discord" alt="discord chat"></a>
-</p>
-
-<p align="center">
     <img src="./public/procy-screenshot.png" alt="Procy screenshot" width="800" height="auto" />
 </p>
 
 # Procy UI
 
+> Procy UI continues [openrport-ui](https://github.com/openrport/openrport-ui), the web UI of the OpenRPort project,
+> built by Castro Alhdo and the openrport-ui authors. See [NOTICE](NOTICE).
+
 - [Website and documentation](https://procy.sh/docs/)
 - [Procy server](https://github.com/pohcee/procy-server)
 
 Welcome to the web UI of Procy, an open-source remote server manager without the hassle of VPNs. Procy takes its name from *Procyon callidus*, Latin for "the clever raccoon"; read the
-[naming story](https://procy.sh/docs/#why-procy). This project is designed using Nuxt 3 to create a seamless and responsive user interface for managing remote systems securely.
+[naming story](https://procy.sh/docs/#why-procy). This project is built with Nuxt 4 to create a seamless and responsive user interface for managing remote systems securely.
 
 ## Getting started
 ---
@@ -74,4 +73,12 @@ sudo systemctl restart rportd
 ```
 
 ### Credits
-- Thanks to [Johan Cabeza](https://github.com/cryptodev4) for the great work on the design.
+- Procy UI started as [openrport-ui](https://github.com/openrport/openrport-ui). Thanks to Castro Alhdo and the
+  OpenRPort contributors for the foundation.
+- Thanks to [Johan Cabeza](https://github.com/cryptodev4) for the great work on the original design.
+
+## License
+
+Procy UI is licensed under the [GNU Affero General Public License v3.0](LICENSE). It is a modified version of
+openrport-ui, which is also AGPL-3.0; see [NOTICE](NOTICE). If you run a modified version as a network service, you
+must offer its source code to that service's users.
