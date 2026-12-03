@@ -1,0 +1,17 @@
+Procy UI
+Copyright (c) 2026 Procy authors
+
+Procy UI is licensed under the GNU Affero General Public License, version 3
+(SPDX: AGPL-3.0). See LICENSE.
+
+Procy UI is a modified version of openrport-ui
+(https://github.com/openrport/openrport-ui), the web UI of the OpenRPort
+project, which is also licensed under the AGPL-3.0:
+
+  Copyright for portions held by Castro Alhdo and the openrport-ui
+  authors, 2024.
+
+Procy has modified the work since 2026, including renaming and rebranding it,
+redesigning the interface, and adding features such as the script and command
+library, Google/OIDC sign-in, organizations and billing. The git history
+records each change and its author.
