@@ -18,11 +18,11 @@ export interface DeviceLike {
 	ipv4?: string[] | null;
 	groups?: string[] | null;
 	tags?: string[] | null;
-	updates_status?: { updates_available?: number; security_updates_available?: number } | null;
+	updates_status?: { updates_available?: number; security_updates_available?: number; reboot_pending?: boolean } | null;
 }
 
 export type StatusFilter = 'any' | 'online' | 'offline';
-export type UpdatesFilter = 'any' | 'pending' | 'security' | 'unreported';
+export type UpdatesFilter = 'any' | 'pending' | 'security' | 'reboot' | 'unreported';
 export type SortKey = 'name' | 'status' | 'ip' | 'version' | 'groups' | 'updates' | 'security';
 export type SortDir = 'asc' | 'desc';
 export interface DeviceSort { key: SortKey; dir: SortDir }
@@ -54,7 +54,7 @@ export const DEFAULT_FILTERS: Readonly<DeviceFilters> = Object.freeze({
 export const DEFAULT_SORT: Readonly<DeviceSort> = Object.freeze({ key: 'name', dir: 'asc' });
 
 const STATUS_VALUES: StatusFilter[] = ['any', 'online', 'offline'];
-const UPDATES_VALUES: UpdatesFilter[] = ['any', 'pending', 'security', 'unreported'];
+const UPDATES_VALUES: UpdatesFilter[] = ['any', 'pending', 'security', 'reboot', 'unreported'];
 const SORT_KEYS: SortKey[] = ['name', 'status', 'ip', 'version', 'groups', 'updates', 'security'];
 
 export function isOnline(client: DeviceLike): boolean {
@@ -140,6 +140,7 @@ export function matchesFilters(client: DeviceLike, f: DeviceFilters, ctx: MatchC
 		else if (!status) return false;
 		else if (f.updates === 'pending' && !(status.updates_available ?? 0)) return false;
 		else if (f.updates === 'security' && !(status.security_updates_available ?? 0)) return false;
+		else if (f.updates === 'reboot' && status.reboot_pending !== true) return false;
 	}
 	if (f.tags.length && !f.tags.every(t => (client.tags ?? []).includes(t))) return false;
 	const q = f.q.trim().toLowerCase();
@@ -276,6 +277,7 @@ const UPDATES_LABELS: Record<UpdatesFilter, string> = {
 	any: '',
 	pending: 'Updates pending',
 	security: 'Security updates',
+	reboot: 'Reboot pending',
 	unreported: 'Updates not reported',
 };
 

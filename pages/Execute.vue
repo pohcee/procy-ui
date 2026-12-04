@@ -7,6 +7,7 @@
 			<div class="flex flex-col gap-5">
 				<RunWorkspace
 					:initial-client-ids="initialClientIds"
+					:initial-entry-id="initialEntryId"
 					@run-started="refreshHistorySoon"
 					@run-finished="runHistory?.refresh()"
 				/>
@@ -35,5 +36,10 @@ const initialClientIds = computed(() => {
 		.flatMap(v => (v ?? '').split(','))
 		.map(v => v.trim())
 		.filter(Boolean);
+});
+// ?entry=<library entry id> opens in library mode with that entry chosen (the user still clicks Run).
+const initialEntryId = computed(() => {
+	const raw = route.query.entry;
+	return (Array.isArray(raw) ? raw[0] : raw)?.trim() || undefined;
 });
 </script>

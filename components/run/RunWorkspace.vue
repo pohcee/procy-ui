@@ -390,6 +390,8 @@ const props = defineProps<{
 	clientId?: string;
 	/** Execute page: devices to start with as targets (e.g. a selection from the device list). */
 	initialClientIds?: string[];
+	/** Execute page: a library entry to start with (library mode, entry chosen; the user still clicks Run). */
+	initialEntryId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -466,6 +468,16 @@ const setMode = async (value: Mode) => {
 		snackbar.add({ type: 'error', text: 'Failed to load the library' });
 	}
 };
+
+// /execute?entry=<id> (e.g. "Restart N" on the device list): open in library mode with that entry chosen.
+// Nothing runs until the user clicks Run.
+onMounted(async () => {
+	const id = props.initialEntryId;
+	if (!id) return;
+	await setMode('library');
+	if (entries.value.some(e => e.id === id)) entryId.value = id;
+	else if (entries.value.length) snackbar.add({ type: 'error', text: 'That library entry no longer exists; pick one to run' });
+});
 
 /** Fetches what the preview needs for the current targets (devices by id, tag matches, group members). */
 const loadTargets = async () => {

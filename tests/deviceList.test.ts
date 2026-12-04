@@ -114,6 +114,13 @@ describe('matchesFilters', () => {
 		assert.deepEqual([none, pending, sec, zero].map(d => matchesFilters(d, filters({ updates: 'security' }), ctx)), [false, false, true, false]);
 		assert.deepEqual([none, pending, sec, zero].map(d => matchesFilters(d, filters({ updates: 'unreported' }), ctx)), [true, false, false, false]);
 	});
+	it('filters by reboot pending', () => {
+		const none = device();
+		const reboot = device({ updates_status: { updates_available: 0, security_updates_available: 0, reboot_pending: true } });
+		const noReboot = device({ updates_status: { updates_available: 5, security_updates_available: 2, reboot_pending: false } });
+		const unknown = device({ updates_status: { updates_available: 5, security_updates_available: 2 } });
+		assert.deepEqual([none, reboot, noReboot, unknown].map(d => matchesFilters(d, filters({ updates: 'reboot' }), ctx)), [false, true, false, false]);
+	});
 	it('requires every selected tag', () => {
 		const f = filters({ tags: ['prod', 'eu'] });
 		assert.equal(matchesFilters(device({ tags: ['prod', 'eu', 'x'] }), f, ctx), true);
@@ -198,6 +205,13 @@ describe('URL query round trip', () => {
 		assert.equal(query.sort, '-version');
 		assert.deepEqual(filtersFromQuery(query), { filters: f, sort: { key: 'version', dir: 'desc' } });
 	});
+	it('round-trips the reboot-pending filter', () => {
+		const f = filters({ updates: 'reboot' });
+		const query = filtersToQuery(f, { key: 'name', dir: 'asc' });
+		assert.equal(query.updates, 'reboot');
+		assert.equal(filtersFromQuery({ updates: 'reboot' }).filters.updates, 'reboot');
+		assert.deepEqual(filtersFromQuery(query).filters, f);
+	});
 	it('ignores invalid values', () => {
 		const parsed = filtersFromQuery({ status: 'bogus', updates: 'x', sort: '-nope', os: ['linux', 'darwin'] });
 		assert.equal(parsed.filters.status, 'any');
@@ -216,6 +230,11 @@ describe('active filter chips', () => {
 		assert.deepEqual(without.tags, ['b']);
 		assert.equal(removeFilterChip(f, chips[0]!).status, 'any');
 		assert.equal(removeFilterChip(f, chips[1]!).group, 'all');
+	});
+	it('labels the reboot-pending filter', () => {
+		const chips = activeFilterChips(filters({ updates: 'reboot' }));
+		assert.deepEqual(chips.map(c => c.label), ['Reboot pending']);
+		assert.equal(removeFilterChip(filters({ updates: 'reboot' }), chips[0]!).updates, 'any');
 	});
 	it('labels favorites and exact versions', () => {
 		const chips = activeFilterChips(filters({ group: 'favorites', version: '0.9.1' }));
