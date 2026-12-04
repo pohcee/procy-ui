@@ -3,11 +3,14 @@
 	<div class="flex h-[100dvh] flex-col bg-app-bg text-app-text lg:flex-row">
 		<!-- Desktop sidebar -->
 		<aside class="hidden w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-app-border-subtle bg-app-nav px-3.5 py-5 lg:flex">
-			<div class="px-1.5">
-				<AppBrand to="/operator" />
-				<p class="mt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8C96A5]">
-					Operator console
-				</p>
+			<div class="flex flex-col gap-4">
+				<div class="px-1.5">
+					<AppBrand to="/operator" />
+					<p class="mt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8C96A5]">
+						Operator console
+					</p>
+				</div>
+				<AppOrgSwitcher />
 			</div>
 			<OperatorNav class="flex-1" />
 			<AppUserMenu />
@@ -67,6 +70,7 @@
 							/>
 						</button>
 					</div>
+					<AppOrgSwitcher />
 					<OperatorNav
 						class="flex-1"
 						@navigate="menuOpen = false"
