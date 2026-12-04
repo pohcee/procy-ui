@@ -2,8 +2,11 @@
 	<div class="flex h-[100dvh] flex-col bg-app-bg text-app-text lg:flex-row">
 		<!-- Desktop sidebar -->
 		<aside class="hidden w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-app-border-subtle bg-app-nav px-3.5 py-5 lg:flex">
-			<div class="px-1.5">
-				<AppBrand />
+			<div class="flex flex-col gap-4">
+				<div class="px-1.5">
+					<AppBrand />
+				</div>
+				<AppOrgSwitcher />
 			</div>
 			<AppNav class="flex-1" />
 			<AppUserMenu />
@@ -60,6 +63,7 @@
 							/>
 						</button>
 					</div>
+					<AppOrgSwitcher />
 					<AppNav
 						class="flex-1"
 						@navigate="menuOpen = false"

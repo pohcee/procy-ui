@@ -46,6 +46,21 @@ export const loginNeedsOrgChoice = (data: unknown): OrgRef[] | null => {
 /** The switcher is shown only to users of more than one organization. */
 export const showOrgSwitcher = (orgs: OrgRef[] | null | undefined): boolean => (orgs?.length ?? 0) > 1;
 
+/** The platform operators' organization: not a customer organization, shown apart in the switcher. */
+export const OPERATORS_ORG = '_system';
+
+/**
+ * The switcher's two groups: customer organizations (by name) and the platform operators' organization, which
+ * is listed apart since switching to it opens the operator console, not an organization's devices.
+ */
+export const groupOrgs = (orgs: OrgRef[] | null | undefined): { orgs: OrgRef[]; platform: OrgRef | null } => {
+	const list = orgs ?? [];
+	return {
+		orgs: list.filter(o => o.id !== OPERATORS_ORG).sort((a, b) => a.name.localeCompare(b.name)),
+		platform: list.find(o => o.id === OPERATORS_ORG) ?? null,
+	};
+};
+
 /** The current organization of the list: the one marked current, else the one with `currentId`. */
 export const currentOrg = (orgs: OrgRef[], currentId?: string | null): OrgRef | null =>
 	orgs.find(o => o.current) ?? (currentId ? orgs.find(o => o.id === currentId) ?? null : null);

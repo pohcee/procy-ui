@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	adminEmailError, currentOrg, inviteEmailNote, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
+	adminEmailError, currentOrg, groupOrgs, inviteEmailNote, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
 	parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, sendsTwoFaCodes, showAdminTwoFa, showOrgSwitcher, switchLifetime,
 } from '../utils/membership.ts';
 
@@ -38,6 +38,13 @@ describe('switcher helpers', () => {
 		assert.equal(showOrgSwitcher([{ id: 'a', name: 'A' }]), false);
 		assert.equal(showOrgSwitcher([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]), true);
 		assert.equal(showOrgSwitcher(null), false);
+	});
+	it('lists the platform operators apart from the organizations, which are sorted by name', () => {
+		const g = groupOrgs([{ id: 'sb', name: 'SafeBridge' }, { id: '_system', name: 'Platform operators' }, { id: 'default', name: 'Default' }]);
+		assert.deepEqual(g.orgs.map(o => o.id), ['default', 'sb']);
+		assert.equal(g.platform?.id, '_system');
+		assert.deepEqual(groupOrgs([{ id: 'a', name: 'A' }]), { orgs: [{ id: 'a', name: 'A' }], platform: null });
+		assert.deepEqual(groupOrgs(null), { orgs: [], platform: null });
 	});
 	it('finds the current organization', () => {
 		const list = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', current: true }];
