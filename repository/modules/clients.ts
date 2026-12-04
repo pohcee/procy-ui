@@ -49,6 +49,14 @@ class ClientsModule extends HttpFactory {
 		);
 	}
 
+	/**
+	 * Asks a connected client to re-scan its packages and push a new updates status (204). It is asynchronous: the
+	 * new status shows up in the client's `updates_status.refreshed` seconds to a minute later.
+	 */
+	async refreshUpdatesStatus(id: string): Promise<void> {
+		await this.call('POST', `${this.RESOURCE}/${encodeURIComponent(id)}/updates-status`, undefined);
+	}
+
 	/** Deletes a device. The server only deletes offline devices (400 for a connected one). */
 	async delete(id: string): Promise<void> {
 		await this.call('DELETE', `${this.RESOURCE}/${encodeURIComponent(id)}`, undefined);

@@ -369,6 +369,20 @@
 							· checked {{ relativeTime(device.updates_status.refreshed) }}
 						</p>
 					</div>
+					<AppButton
+						v-if="device?.updates_status && isClientOnline(device)"
+						variant="secondary"
+						size="sm"
+						:disabled="isRefreshing"
+						title="Ask the device to check for updates again"
+						@click="refreshUpdates"
+					>
+						<RefreshCw
+							:class="['h-3.5 w-3.5', isRefreshing ? 'animate-spin' : '']"
+							aria-hidden="true"
+						/>
+						{{ isRefreshing ? 'Refreshing…' : 'Refresh' }}
+					</AppButton>
 				</div>
 				<template v-if="device?.updates_status">
 					<div
@@ -461,9 +475,9 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronRight, ShieldAlert, Tag } from 'lucide-vue-next';
+import { ChevronRight, RefreshCw, ShieldAlert, Tag } from 'lucide-vue-next';
 import UsageMeter from '~/components/device/UsageMeter.vue';
-import { relativeTime, updatesInfo } from '~/components/device/deviceHelpers';
+import { isClientOnline, relativeTime, updatesInfo } from '~/components/device/deviceHelpers';
 import { bytesToSize, formatedDate } from '~/lib/utils';
 import type { AuditLog, Client, ClientMetric, DiskUsage } from '~/types';
 
@@ -551,6 +565,7 @@ const hiddenIpCount = computed(() => (showAllIps.value ? 0 : Math.max(0, allIps.
 const labels = computed(() => Object.entries(props.device?.labels ?? {}));
 
 const updates = computed(() => updatesInfo(props.device));
+const { isRefreshing, refresh: refreshUpdates } = useUpdatesStatusRefresh(() => props.device);
 const summaries = computed(() => props.device?.updates_status?.update_summaries ?? []);
 const showAllUpdates = ref(false);
 const visibleSummaries = computed(() => (showAllUpdates.value ? summaries.value : summaries.value.slice(0, 5)));

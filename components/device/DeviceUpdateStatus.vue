@@ -2,6 +2,21 @@
 	<AppCard title="Updates status">
 		<template #actions>
 			<AppButton
+				v-if="online"
+				variant="secondary"
+				size="sm"
+				:disabled="isRefreshing"
+				title="Ask the device to check for updates again"
+				@click="refreshStatus"
+			>
+				<RefreshCw
+					:class="['h-3.5 w-3.5', isRefreshing ? 'animate-spin' : '']"
+					aria-hidden="true"
+				/>
+				{{ isRefreshing ? 'Refreshing…' : 'Refresh' }}
+			</AppButton>
+			<AppButton
+				v-else
 				variant="secondary"
 				size="sm"
 				:disabled="isLoading"
@@ -135,6 +150,7 @@
 
 <script setup lang="ts">
 import { RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-vue-next';
+import { isClientOnline } from '~/components/device/deviceHelpers';
 import { formatedDate } from '~/lib/utils';
 import type { Client } from '~/types';
 
@@ -145,12 +161,14 @@ const props = defineProps<{
 const clientStore = useClientStore();
 const updateConfirm = ref(false);
 const isLoading = ref(false);
+const online = computed(() => !!props.device?.updates_status && isClientOnline(props.device));
+const { isRefreshing, refresh: refreshStatus } = useUpdatesStatusRefresh(() => props.device);
 
 const viewUpdates = () => {
 	updateConfirm.value = true;
 };
 
-// Re-reads the client (its updates_status is refreshed by the rport client on its own schedule).
+// Offline device: re-reads the client (a connected one is asked to re-scan instead, see refreshStatus).
 async function reload() {
 	if (!props.device?.id) return;
 	isLoading.value = true;

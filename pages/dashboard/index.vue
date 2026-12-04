@@ -345,6 +345,19 @@
 								Delete{{ selectedOffline ? ` ${selectedOffline} offline` : '' }}
 							</AppButton>
 							<AppButton
+								v-if="restartEntryId"
+								variant="secondary"
+								size="sm"
+								:disabled="!selectedOnlineIds.length"
+								@click="restartSelection"
+							>
+								<Power
+									class="h-4 w-4"
+									aria-hidden="true"
+								/>
+								Restart {{ selectedOnlineIds.length }}
+							</AppButton>
+							<AppButton
 								size="sm"
 								:disabled="!selectedOnlineIds.length"
 								@click="runOnSelection"
@@ -762,6 +775,7 @@ import {
 	ChevronsUpDown,
 	CircleArrowUp,
 	Plus,
+	Power,
 	RefreshCw,
 	Search,
 	Settings2,
@@ -851,6 +865,7 @@ const updatesOptions: { value: UpdatesFilter; label: string }[] = [
 	{ value: 'any', label: 'Any' },
 	{ value: 'pending', label: 'Updates pending' },
 	{ value: 'security', label: 'Security updates pending' },
+	{ value: 'reboot', label: 'Reboot pending' },
 	{ value: 'unreported', label: 'Not reported' },
 ];
 const densityOptions: { id: Density; label: string }[] = [
@@ -1066,6 +1081,28 @@ function toggleExpanded(id: string) {
 function runOnSelection() {
 	if (!selectedOnlineIds.value.length) return;
 	navigateTo({ path: '/execute', query: { clients: selectedOnlineIds.value } });
+}
+
+// The built-in "restart" library entry (older servers don't have one: no Restart button then).
+const runLibrary = useRunLibrary();
+const restartEntryId = ref('');
+async function loadRestartEntry() {
+	try {
+		restartEntryId.value = (await runLibrary.listAll()).find(e => e.builtinKey === 'restart')?.id ?? '';
+	}
+	catch {
+		restartEntryId.value = '';
+	}
+}
+// Only needed once something is selected.
+watch(() => selectedIds.value.length > 0, (any) => {
+	if (any && !restartEntryId.value) loadRestartEntry();
+}, { immediate: true });
+
+/** Opens Execute with the selected online devices and the Restart entry chosen; the user reviews and clicks Run. */
+function restartSelection() {
+	if (!selectedOnlineIds.value.length || !restartEntryId.value) return;
+	navigateTo({ path: '/execute', query: { clients: selectedOnlineIds.value, entry: restartEntryId.value } });
 }
 
 function toggleSort(key: SortKey) {
