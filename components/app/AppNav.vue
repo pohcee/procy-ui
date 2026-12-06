@@ -46,11 +46,14 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, Monitor, Settings, Terminal, Waypoints } from 'lucide-vue-next';
+import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, Settings, Terminal, Waypoints } from 'lucide-vue-next';
 import type { Capability } from '~/composables/useCapabilities';
 
 /** Public documentation; absolute so it also works on servers that don't host the docs. */
 const DOCS_URL = 'https://procy.sh/docs/';
+
+/** The Procy community on Discord: questions, help and announcements. */
+const COMMUNITY_URL = 'https://discord.gg/uyTU7WkCrx';
 
 interface NavItem {
 	label: string;
@@ -104,6 +107,7 @@ const allSections: NavSection[] = [
 				match: ['/users', '/user-groups', '/client-access', '/client-groups', '/vault', '/api-tokens', '/info', '/organization'],
 			},
 			{ label: 'Docs', to: DOCS_URL, icon: LifeBuoy, external: true },
+			{ label: 'Community', to: COMMUNITY_URL, icon: MessagesSquare, external: true },
 		],
 	},
 ];
