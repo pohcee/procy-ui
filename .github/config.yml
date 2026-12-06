@@ -7,11 +7,11 @@
 newIssueWelcomeComment: >
   Hello There! Thanks for opening your first issue on this repo!
   
-  A heads-up: **We use Github Issues only for tracking bugs**. Talk about new features is also acceptable. This helps _a lot_ in keeping our focus on improving Backpack. **If you issue is not a bug/feature, please help us out by closing the issue yourself and posting in the appropriate medium (see below)**. If you're not sure where it fits, it's ok, a community member will probably reply to help you with that.
+  A heads-up: **We use Github Issues only for tracking bugs**. Talk about new features is also acceptable. This helps _a lot_ in keeping our focus on improving Procy. **If you issue is not a bug/feature, please help us out by closing the issue yourself and posting in the appropriate medium (see below)**. If you're not sure where it fits, it's ok, a community member will probably reply to help you with that.
   
   Procy communication channels:
     - Bug Reports, Feature Requests - GitHub Issues (here);
-    - Questions, DiscussionsQuick help (_How do I do X_) - [Discord](https://discord.gg/HQ4wMQmzcu)
+    - Questions, discussions, quick help (_How do I do X_) - [Discord](https://discord.gg/uyTU7WkCrx)
   
   Thank You
   
@@ -48,7 +48,7 @@ firstPRMergeComment: >
   
   If you want to help the community in other ways, you can:
     - **give your opinion on other Github Issues & PRs**;
-    - **chat with others** in the [Discord](https://discord.gg/HQ4wMQmzcu) server;
+    - **chat with others** in the [Discord](https://discord.gg/uyTU7WkCrx) server;
   
   Again. Thank you for the PR. Keep pushing 'em to us :-)
   
