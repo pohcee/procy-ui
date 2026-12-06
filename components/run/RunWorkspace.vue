@@ -642,7 +642,13 @@ const execute = (spec: LastRun, clientIds: string[], groupIds: string[], tags: J
 	hasRun.value = true;
 	startedAt.value = new Date();
 	lastRun.value = spec;
-	tracker.start();
+	// What the server's record of this run must look like, so a run started just before
+	// (e.g. another entry on the same devices) isn't shown as this one.
+	const byDevicesOnly = !groupIds.length && !tags;
+	tracker.start({
+		...(spec.mode === 'library' ? { libraryEntryId: spec.entryId } : { isScript: spec.kind === 'script' }),
+		...(byDevicesOnly ? { clientIds } : {}),
+	});
 	emit('run-started');
 	if (spec.mode === 'library') {
 		ranEntryName.value = spec.entryName;
