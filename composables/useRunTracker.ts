@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
 import type { CommandResult } from '~/types';
-import { findStartedRun, mergeRunJobs, mergeSocketMessages, runState } from '~/utils/runHistory';
+import { findStartedRuns, jobsMatchRun, mergeRunJobs, mergeSocketMessages, runState, type RunExpectation } from '~/utils/runHistory';
 
 const POLL_MS = 4000;
 /** How long to look for the server's record of a run before saying it has none. */
@@ -27,6 +27,7 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 
 	const taken = new Set<string>();
 	let startedAt = 0;
+	let expected: RunExpectation | null = null;
 	let generation = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let ticker: ReturnType<typeof setInterval> | undefined;
@@ -72,21 +73,41 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 	const poll = async (gen: number) => {
 		if (gen !== generation) return;
 		try {
+			// The socket names the run once a device reports; it wins over a guess from the list.
+			const fromSocket = socketJobs.value.find(j => j.multi_job_id)?.multi_job_id;
+			if (fromSocket && fromSocket !== multiJobId.value) {
+				multiJobId.value = fromSocket;
+				polled.value = [];
+				fetched.value = new Map();
+			}
+			let jobsOfRun: CommandResult[] | null = null;
 			if (!multiJobId.value) {
-				const fromSocket = socketJobs.value.find(j => j.multi_job_id)?.multi_job_id;
-				if (fromSocket) multiJobId.value = fromSocket;
-				else {
-					const res = await $api.jobs.listRuns({ perPage: 10, createdBy: profile.profile?.username || undefined });
+				const res = await $api.jobs.listRuns({ perPage: 10, createdBy: profile.profile?.username || undefined });
+				if (gen !== generation) return;
+				// A run started just before this one (by you, elsewhere) can qualify too: take the
+				// first whose device jobs are what was started here.
+				for (const jid of findStartedRuns(res.data ?? [], startedAt, profile.profile?.username, taken)) {
+					const jobsRes = await $api.jobs.listRunJobs(jid);
 					if (gen !== generation) return;
-					const found = findStartedRun(res.data ?? [], startedAt, profile.profile?.username, taken);
-					if (found) multiJobId.value = found;
+					const listed = jobsRes.data ?? [];
+					if (!listed.length) break; // not dispatched yet: look again next round
+					if (!jobsMatchRun(listed, expected)) {
+						taken.add(jid);
+						continue;
+					}
+					multiJobId.value = jid;
+					jobsOfRun = listed;
+					break;
 				}
-				if (multiJobId.value) taken.add(multiJobId.value);
 			}
 			if (multiJobId.value) {
-				const res = await $api.jobs.listRunJobs(multiJobId.value);
-				if (gen !== generation) return;
-				polled.value = res.data ?? [];
+				taken.add(multiJobId.value);
+				if (!jobsOfRun) {
+					const res = await $api.jobs.listRunJobs(multiJobId.value);
+					if (gen !== generation) return;
+					jobsOfRun = res.data ?? [];
+				}
+				polled.value = jobsOfRun;
 				await fetchMissingOutput(gen);
 				if (gen !== generation) return;
 			}
@@ -110,11 +131,12 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 		timer = setTimeout(() => poll(gen), POLL_MS);
 	};
 
-	/** Starts following a run that was started just now. */
-	const start = () => {
+	/** Starts following a run that was started just now, described by `expect`. */
+	const start = (expect: RunExpectation | null = null) => {
 		stop();
 		generation++;
 		startedAt = Date.now();
+		expected = expect;
 		multiJobId.value = null;
 		polled.value = [];
 		fetched.value = new Map();

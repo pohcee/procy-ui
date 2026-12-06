@@ -5,6 +5,8 @@ import {
 	codeExcerpt,
 	exitCodeOf,
 	findStartedRun,
+	findStartedRuns,
+	jobsMatchRun,
 	formatDuration,
 	jobDurationMs,
 	lastRunState,
@@ -213,5 +215,40 @@ describe('findStartedRun', () => {
 	});
 	it('allows for some clock skew', () => {
 		assert.equal(findStartedRun(runs, T0 + 20_000, 'admin'), 'mine');
+	});
+});
+
+describe('findStartedRuns', () => {
+	it('lists every qualifying run, oldest first', () => {
+		const runs = [
+			{ jid: 'b', started_at: iso(T0 + 5000), created_by: 'admin' },
+			{ jid: 'a', started_at: iso(T0 - 10_000), created_by: 'admin' },
+		];
+		assert.deepEqual(findStartedRuns(runs, T0, 'admin'), ['a', 'b']);
+		assert.deepEqual(findStartedRuns(runs, T0, 'admin', new Set(['a'])), ['b']);
+	});
+});
+
+describe('jobsMatchRun', () => {
+	const entryJobs = [
+		{ jid: '1', client_id: 'c1', library_entry_id: 'os-updates' },
+		{ jid: '2', client_id: 'c2', library_entry_id: 'os-updates' },
+	];
+	it('tells a run of another library entry apart', () => {
+		assert.equal(jobsMatchRun(entryJobs, { libraryEntryId: 'os-updates' }), true);
+		assert.equal(jobsMatchRun(entryJobs, { libraryEntryId: 'client-update' }), false);
+	});
+	it('tells code from a library run, and a script from a command', () => {
+		assert.equal(jobsMatchRun(entryJobs, { isScript: true }), false);
+		assert.equal(jobsMatchRun([{ client_id: 'c1', is_script: true }], { isScript: true }), true);
+		assert.equal(jobsMatchRun([{ client_id: 'c1', is_script: false }], { isScript: true }), false);
+	});
+	it('checks the devices when the run targeted devices', () => {
+		assert.equal(jobsMatchRun(entryJobs, { libraryEntryId: 'os-updates', clientIds: ['c1', 'c2', 'c3'] }), true);
+		assert.equal(jobsMatchRun(entryJobs, { libraryEntryId: 'os-updates', clientIds: ['c1'] }), false);
+	});
+	it('accepts when there is nothing to compare', () => {
+		assert.equal(jobsMatchRun([], { libraryEntryId: 'x' }), true);
+		assert.equal(jobsMatchRun(entryJobs, null), true);
 	});
 });

@@ -277,20 +277,57 @@ export interface MultiJobSummaryLike {
 }
 
 /**
- * The multi-device job the server made for a run started at `startedAt` by `user`: the oldest
- * one by them, not from a schedule, that started no earlier than a few seconds before (clocks
- * of browser and server differ a little) and isn't already taken by another run.
+ * The multi-device jobs the server may have made for a run started at `startedAt` by `user`,
+ * oldest first: theirs, not from a schedule, started no earlier than a few seconds before (clocks
+ * of browser and server differ a little) and not already taken by another run. More than one
+ * can qualify (a run started just before this one), so check each with `jobsMatchRun`.
  */
+export const findStartedRuns = (
+	summaries: MultiJobSummaryLike[],
+	startedAt: number,
+	user: string | undefined,
+	taken: Set<string> = new Set(),
+	skewMs = 30_000,
+): string[] => summaries
+	.filter(s => !s.schedule_id && !taken.has(s.jid) && (!user || s.created_by === user))
+	.filter(s => toMs(s.started_at) >= startedAt - skewMs)
+	.sort((a, b) => toMs(a.started_at) - toMs(b.started_at))
+	.map(s => s.jid);
+
+/** The oldest of `findStartedRuns`, or null. */
 export const findStartedRun = (
 	summaries: MultiJobSummaryLike[],
 	startedAt: number,
 	user: string | undefined,
 	taken: Set<string> = new Set(),
 	skewMs = 30_000,
-): string | null => {
-	const candidates = summaries
-		.filter(s => !s.schedule_id && !taken.has(s.jid) && (!user || s.created_by === user))
-		.filter(s => toMs(s.started_at) >= startedAt - skewMs)
-		.sort((a, b) => toMs(a.started_at) - toMs(b.started_at));
-	return candidates[0]?.jid ?? null;
+): string | null => findStartedRuns(summaries, startedAt, user, taken, skewMs)[0] ?? null;
+
+/** What a run was started with, to tell its server record from another run's. */
+export interface RunExpectation {
+	/** A library run of this entry; absent for a command or script. */
+	libraryEntryId?: string;
+	/** For a command or script: whether it ran as a script. */
+	isScript?: boolean;
+	/** The devices, when the run targeted devices only (no groups or tags). */
+	clientIds?: string[];
+}
+
+/**
+ * Whether the device jobs of a server run are the run described by `expect`. True when there
+ * is nothing to compare (no expectation, or no jobs listed yet).
+ */
+export const jobsMatchRun = (jobs: JobLike[], expect?: RunExpectation | null): boolean => {
+	if (!expect || !jobs.length) return true;
+	const devices = expect.clientIds?.length ? new Set(expect.clientIds) : null;
+	return jobs.every((job) => {
+		if (expect.libraryEntryId) {
+			if (job.library_entry_id !== expect.libraryEntryId) return false;
+		}
+		else {
+			if (job.library_entry_id) return false;
+			if (expect.isScript !== undefined && !!job.is_script !== expect.isScript) return false;
+		}
+		return !devices || !job.client_id || devices.has(job.client_id);
+	});
 };
