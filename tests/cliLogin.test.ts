@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	cliLoginErrorMessage, closedMessage, formatCodeInput, formatRequestTime, isCliLoginPath, isExpired, normalizeUserCode,
+	cliLoginErrorMessage, closedMessage, needsTypedCode, typedCodeMatches, formatCodeInput, formatRequestTime, isCliLoginPath, isExpired, normalizeUserCode,
 	parseCliLogin, signInPathFor,
 } from '../utils/cliLogin.ts';
 import { safeNext } from '../utils/signup.ts';
@@ -40,7 +40,7 @@ describe('parseCliLogin', () => {
 	};
 	const parsed = {
 		userCode: 'ABCD-EFGH', clientName: 'procy-cli 1.2.3', ip: '192.0.2.7', userAgent: 'procy-cli/1.2.3 (linux)',
-		createdAt: '2026-12-12T10:00:00Z', expiresAt: '2026-12-12T10:10:00Z', state: 'pending',
+		createdAt: '2026-12-12T10:00:00Z', expiresAt: '2026-12-12T10:10:00Z', state: 'pending', sameIp: false,
 	};
 	it('reads the request, bare or under data', () => {
 		assert.deepEqual(parseCliLogin(body), parsed);
@@ -49,6 +49,12 @@ describe('parseCliLogin', () => {
 	it('keeps known states and treats others as pending', () => {
 		assert.equal(parseCliLogin({ ...body, state: 'denied' })?.state, 'denied');
 		assert.equal(parseCliLogin({ ...body, state: 'weird' })?.state, 'pending');
+	});
+	it('counts same_ip only when explicitly true', () => {
+		assert.equal(parseCliLogin({ ...body, same_ip: true })?.sameIp, true);
+		assert.equal(parseCliLogin({ ...body, same_ip: false })?.sameIp, false);
+		assert.equal(parseCliLogin({ ...body, same_ip: 'true' })?.sameIp, false);
+		assert.equal(parseCliLogin(body)?.sameIp, false);
 	});
 	it('is null without a code', () => {
 		assert.equal(parseCliLogin({}), null);
@@ -113,5 +119,24 @@ describe('formatRequestTime', () => {
 		assert.match(formatRequestTime('2026-12-12T10:00:00Z', 'en-GB'), /2026/);
 		assert.equal(formatRequestTime('not a time'), 'not a time');
 		assert.equal(formatRequestTime(''), '');
+	});
+});
+
+describe('typed code confirmation (device-code phishing)', () => {
+	it('is required unless the request came from the same IP address', () => {
+		assert.equal(needsTypedCode({ sameIp: true }), false);
+		assert.equal(needsTypedCode({ sameIp: false }), true);
+		assert.equal(needsTypedCode(parseCliLogin({ user_code: 'ABCD-EFGH' })!), true);
+	});
+	it('matches the request code in any case, with or without the dash', () => {
+		assert.equal(typedCodeMatches('ABCD-EFGH', 'ABCD-EFGH'), true);
+		assert.equal(typedCodeMatches('abcdefgh', 'ABCD-EFGH'), true);
+		assert.equal(typedCodeMatches(' abcd efgh ', 'ABCD-EFGH'), true);
+	});
+	it('rejects another, partial or empty code', () => {
+		assert.equal(typedCodeMatches('ABCD-EFGJ', 'ABCD-EFGH'), false);
+		assert.equal(typedCodeMatches('ABCD', 'ABCD-EFGH'), false);
+		assert.equal(typedCodeMatches('', 'ABCD-EFGH'), false);
+		assert.equal(typedCodeMatches('', ''), false);
 	});
 });

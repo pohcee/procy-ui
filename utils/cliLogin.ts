@@ -1,7 +1,7 @@
 /**
  * `procy login` (pohcee/procy#27): the CLI asks the server for a sign-in request and shows a short code; the user
  * opens /cli-login?code=ABCD-EFGH here, signed in, and approves or denies it. Server routes (session only):
- *   GET  /api/v1/cli-login/{user_code}         → { user_code, client_name, ip, user_agent, created_at, expires_at, state }
+ *   GET  /api/v1/cli-login/{user_code}         → { user_code, client_name, ip, user_agent, created_at, expires_at, state, same_ip }
  *   POST /api/v1/cli-login/{user_code}/approve
  *   POST /api/v1/cli-login/{user_code}/deny
  * Pure functions, tested in tests/cliLogin.test.ts.
@@ -22,6 +22,11 @@ export interface CliLoginRequest {
 	createdAt: string;
 	expiresAt: string;
 	state: CliLoginState;
+	/**
+	 * The CLI asked from the same IP address as this browser. Only an explicit true counts: otherwise the code may
+	 * have been sent by someone else (device-code phishing), so the user must type the code from their terminal.
+	 */
+	sameIp: boolean;
 }
 
 const STATES: readonly CliLoginState[] = ['pending', 'approved', 'denied', 'expired'];
@@ -62,7 +67,17 @@ export const parseCliLogin = (raw: unknown): CliLoginRequest | null => {
 		createdAt: str(o.created_at),
 		expiresAt: str(o.expires_at),
 		state,
+		sameIp: o.same_ip === true,
 	};
+};
+
+/** Whether the user must type the code from their terminal before approving (not from the same IP address). */
+export const needsTypedCode = (req: Pick<CliLoginRequest, 'sameIp'>): boolean => req.sameIp !== true;
+
+/** Whether a typed code is the request's code (any case, dash or spaces optional). */
+export const typedCodeMatches = (typed: string, userCode: string): boolean => {
+	const t = normalizeUserCode(typed);
+	return t !== null && t === normalizeUserCode(userCode);
 };
 
 /** Whether a request has expired by its `expires_at` (the server's state may not say so yet). */

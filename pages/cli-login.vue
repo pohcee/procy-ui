@@ -135,6 +135,24 @@
 					<p class="mt-1 text-sm text-app-text-3">
 						Approve only if you started procy login yourself and the code matches the one in your terminal.
 					</p>
+					<p class="mt-1 text-sm font-medium text-app-text">
+						Never approve a code that someone else sent you.
+					</p>
+
+					<div
+						v-if="mustType"
+						class="mt-4 flex gap-3 rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
+						role="alert"
+					>
+						<TriangleAlert
+							class="mt-0.5 h-5 w-5 shrink-0"
+							aria-hidden="true"
+						/>
+						<p>
+							This sign-in was started from a different network (IP {{ request.ip || 'unknown' }}). Only approve if you
+							started procy login yourself on that machine. Never approve a code someone sent you.
+						</p>
+					</div>
 
 					<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[10px] bg-app-surface-2 p-4 text-[13px]">
 						<dt class="text-app-text-3">
@@ -177,6 +195,38 @@
 						</template>
 					</dl>
 
+					<div
+						v-if="mustType"
+						class="mt-4 flex flex-col gap-1.5"
+					>
+						<label
+							for="cli-confirm-code"
+							class="text-[13px] font-medium text-app-text-2"
+						>Type the code shown in your terminal to approve</label>
+						<input
+							id="cli-confirm-code"
+							:value="confirmTyped"
+							name="confirm-code"
+							type="text"
+							autocomplete="off"
+							autocapitalize="characters"
+							spellcheck="false"
+							maxlength="9"
+							placeholder="XXXX-XXXX"
+							aria-describedby="cli-confirm-code-hint"
+							:aria-invalid="confirmMismatch ? 'true' : undefined"
+							:class="inputClass"
+							@input="onConfirmType"
+						>
+						<p
+							id="cli-confirm-code-hint"
+							:class="['text-[13px]', confirmMismatch ? 'text-app-danger' : 'text-app-text-3']"
+							aria-live="polite"
+						>
+							{{ confirmMismatch ? 'That isn’t the code of this request. Type the code your terminal shows.' : 'Approve is enabled once the code matches.' }}
+						</p>
+					</div>
+
 					<p
 						v-if="actionError"
 						class="mt-4 rounded-[10px] bg-app-danger-bg px-3 py-2 text-[13px] text-app-danger"
@@ -198,7 +248,7 @@
 							{{ busy === 'deny' ? 'Denying…' : 'Deny' }}
 						</AppButton>
 						<AppButton
-							:disabled="!!busy"
+							:disabled="!!busy || !canApprove"
 							@click="answer('approve')"
 						>
 							{{ busy === 'approve' ? 'Approving…' : 'Approve' }}
@@ -211,11 +261,11 @@
 </template>
 
 <script setup lang="ts">
-import { CircleAlert, CircleCheck, CircleX, LoaderCircle } from 'lucide-vue-next';
+import { CircleAlert, CircleCheck, CircleX, LoaderCircle, TriangleAlert } from 'lucide-vue-next';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	CLI_LOGIN_PATH, cliLoginErrorMessage, closedMessage, formatCodeInput, formatRequestTime, normalizeUserCode,
-	type CliLoginRequest,
+	CLI_LOGIN_PATH, cliLoginErrorMessage, closedMessage, formatCodeInput, formatRequestTime, needsTypedCode,
+	normalizeUserCode, typedCodeMatches, type CliLoginRequest,
 } from '~/utils/cliLogin';
 
 // The code is a one-time secret: no referrer for anything linked from here.
@@ -247,6 +297,19 @@ const result = ref<Result | null>(null);
 const busy = ref<'approve' | 'deny' | null>(null);
 const actionError = ref('');
 
+// A prefilled link is no proof the user started the sign-in (someone may have sent it): from another network the
+// code must be typed from the terminal before Approve is enabled.
+const confirmTyped = ref('');
+const mustType = computed(() => !!request.value && needsTypedCode(request.value));
+const confirmMatches = computed(() => !!request.value && typedCodeMatches(confirmTyped.value, request.value.userCode));
+const confirmMismatch = computed(() => confirmTyped.value.replace(/[^A-Za-z0-9]/g, '').length === 8 && !confirmMatches.value);
+const canApprove = computed(() => !mustType.value || confirmMatches.value);
+const onConfirmType = (ev: Event) => {
+	const el = ev.target as HTMLInputElement;
+	confirmTyped.value = formatCodeInput(el.value);
+	el.value = confirmTyped.value;
+};
+
 const resultTone = computed(() => {
 	switch (result.value?.kind) {
 		case 'approved': return 'bg-app-ok-bg text-app-ok';
@@ -274,6 +337,7 @@ const load = async () => {
 	result.value = null;
 	request.value = null;
 	actionError.value = '';
+	confirmTyped.value = '';
 	try {
 		const req = await $api.cliLogin.get(c);
 		if (!req) {
@@ -295,6 +359,7 @@ const load = async () => {
 const answer = async (action: 'approve' | 'deny') => {
 	const req = request.value;
 	if (!req || busy.value) return;
+	if (action === 'approve' && !canApprove.value) return;
 	busy.value = action;
 	actionError.value = '';
 	try {
