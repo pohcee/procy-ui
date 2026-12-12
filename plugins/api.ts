@@ -25,6 +25,8 @@ import SignupModule from '~/repository/modules/signup';
 import BillingModule from '~/repository/modules/billing';
 import AccountModule from '~/repository/modules/account';
 import TunnelActivityModule from '~/repository/modules/tunnelActivity';
+import CliLoginModule from '~/repository/modules/cliLogin';
+import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
 interface IApiInstance {
@@ -51,6 +53,7 @@ interface IApiInstance {
 	billing: BillingModule;
 	account: AccountModule;
 	tunnelActivity: TunnelActivityModule;
+	cliLogin: CliLoginModule;
 }
 
 /**
@@ -62,7 +65,7 @@ const rootRelative = (request: unknown) => (typeof request === 'string' && !/^([
 	? `/${request}`
 	: request);
 
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((nuxtApp) => {
 	const config = useRuntimeConfig();
 	const fetchOptions: FetchOptions = {
 		baseURL: config.public.apiUrl,
@@ -94,7 +97,8 @@ export default defineNuxtPlugin(() => {
 				// Clear the cookies now so the auth middleware doesn't see the stale token.
 				setAuthCookies(null);
 				useTokenStore().authenticated = false;
-				await navigateTo('/auth');
+				// The CLI sign-in page comes back to itself (with its code) after signing in again.
+				await navigateTo(signInPathFor(nuxtApp.$router.currentRoute.value.fullPath));
 			}
 		},
 	};
@@ -125,6 +129,7 @@ export default defineNuxtPlugin(() => {
 		billing: new BillingModule(apiFetcher),
 		account: new AccountModule(apiFetcher),
 		tunnelActivity: new TunnelActivityModule(apiFetcher),
+		cliLogin: new CliLoginModule(apiFetcher),
 	};
 
 	return {

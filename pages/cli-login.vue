@@ -1,0 +1,363 @@
+<!--
+	`procy login` (pohcee/procy#27): the CLI shows a code and opens /cli-login?code=ABCD-EFGH. Signed out, the auth
+	middleware sends the visitor to sign in and back here with the code (utils/cliLogin.ts signInPathFor). Signed in,
+	the request is shown and the user approves or denies it for the login and organization of this session.
+-->
+<template>
+	<new-page-wrapper>
+		<AppPage
+			title="Sign in the Procy CLI"
+			description="Approve a sign-in that procy login started in a terminal. The CLI gets a session for your login in the current organization."
+		>
+			<div class="flex w-full max-w-[640px] flex-col gap-4">
+				<!-- No code yet (or not a valid one): type it. -->
+				<AppCard
+					v-if="!code"
+					title="Enter the code"
+					description="The code the CLI shows, such as ABCD-EFGH."
+				>
+					<form
+						class="flex flex-col gap-3 sm:flex-row sm:items-end"
+						novalidate
+						@submit.prevent="submitCode"
+					>
+						<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+							<label
+								for="cli-code"
+								class="text-[13px] font-medium text-app-text-2"
+							>Code</label>
+							<input
+								id="cli-code"
+								ref="codeInput"
+								:value="typed"
+								name="code"
+								type="text"
+								inputmode="text"
+								autocomplete="one-time-code"
+								autocapitalize="characters"
+								spellcheck="false"
+								maxlength="9"
+								placeholder="ABCD-EFGH"
+								:aria-invalid="typedError ? 'true' : undefined"
+								:aria-describedby="typedError ? 'cli-code-error' : undefined"
+								:class="inputClass"
+								@input="onType"
+							>
+						</div>
+						<AppButton type="submit">
+							Continue
+						</AppButton>
+					</form>
+					<p
+						v-if="typedError"
+						id="cli-code-error"
+						class="mt-2 text-[13px] text-app-danger"
+						role="alert"
+					>
+						{{ typedError }}
+					</p>
+				</AppCard>
+
+				<!-- Loading the request. -->
+				<AppCard v-else-if="phase === 'loading'">
+					<div
+						class="flex items-center justify-center gap-2 py-8 text-sm text-app-text-3"
+						role="status"
+					>
+						<LoaderCircle
+							class="h-4 w-4 animate-spin"
+							aria-hidden="true"
+						/>
+						Loading the sign-in request…
+					</div>
+				</AppCard>
+
+				<!-- Done, refused, expired or failed: one result card. -->
+				<AppCard v-else-if="result">
+					<div class="flex items-start gap-4">
+						<span
+							:class="['inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', resultTone]"
+							aria-hidden="true"
+						>
+							<CircleCheck
+								v-if="result.kind === 'approved'"
+								class="h-6 w-6"
+							/>
+							<CircleX
+								v-else-if="result.kind === 'denied'"
+								class="h-6 w-6"
+							/>
+							<CircleAlert
+								v-else
+								class="h-6 w-6"
+							/>
+						</span>
+						<div
+							class="min-w-0"
+							:role="result.kind === 'error' ? 'alert' : 'status'"
+						>
+							<h2 class="text-lg font-semibold text-app-text">
+								{{ result.title }}
+							</h2>
+							<p class="mt-1 text-sm text-app-text-3">
+								{{ result.text }}
+							</p>
+						</div>
+					</div>
+					<div
+						v-if="result.kind === 'error'"
+						class="mt-5 flex flex-wrap gap-2"
+					>
+						<AppButton
+							v-if="result.retry"
+							variant="secondary"
+							@click="load"
+						>
+							Try again
+						</AppButton>
+						<AppButton
+							variant="secondary"
+							@click="enterAnother"
+						>
+							Enter another code
+						</AppButton>
+					</div>
+				</AppCard>
+
+				<!-- A pending request: who asks, and approve or deny. -->
+				<AppCard v-else-if="request">
+					<h2
+						id="cli-login-question"
+						class="text-lg font-semibold text-app-text"
+					>
+						{{ question }}
+					</h2>
+					<p class="mt-1 text-sm text-app-text-3">
+						Approve only if you started procy login yourself and the code matches the one in your terminal.
+					</p>
+
+					<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[10px] bg-app-surface-2 p-4 text-[13px]">
+						<dt class="text-app-text-3">
+							Code
+						</dt>
+						<dd class="font-mono text-[15px] font-semibold tracking-wider text-app-text">
+							{{ request.userCode }}
+						</dd>
+						<dt class="text-app-text-3">
+							Client
+						</dt>
+						<dd class="break-words text-app-text">
+							{{ request.clientName || 'Procy CLI' }}
+						</dd>
+						<dt class="text-app-text-3">
+							IP address
+						</dt>
+						<dd class="font-mono text-app-text">
+							{{ request.ip || '—' }}
+						</dd>
+						<dt class="text-app-text-3">
+							User agent
+						</dt>
+						<dd class="break-all font-mono text-app-text">
+							{{ request.userAgent || '—' }}
+						</dd>
+						<dt class="text-app-text-3">
+							Requested
+						</dt>
+						<dd class="text-app-text">
+							<time :datetime="request.createdAt">{{ formatRequestTime(request.createdAt) || '—' }}</time>
+						</dd>
+						<template v-if="orgName">
+							<dt class="text-app-text-3">
+								Organization
+							</dt>
+							<dd class="text-app-text">
+								{{ orgName }}
+							</dd>
+						</template>
+					</dl>
+
+					<p
+						v-if="actionError"
+						class="mt-4 rounded-[10px] bg-app-danger-bg px-3 py-2 text-[13px] text-app-danger"
+						role="alert"
+					>
+						{{ actionError }}
+					</p>
+
+					<div
+						class="mt-5 flex flex-wrap justify-end gap-2"
+						role="group"
+						aria-labelledby="cli-login-question"
+					>
+						<AppButton
+							variant="secondary"
+							:disabled="!!busy"
+							@click="answer('deny')"
+						>
+							{{ busy === 'deny' ? 'Denying…' : 'Deny' }}
+						</AppButton>
+						<AppButton
+							:disabled="!!busy"
+							@click="answer('approve')"
+						>
+							{{ busy === 'approve' ? 'Approving…' : 'Approve' }}
+						</AppButton>
+					</div>
+				</AppCard>
+			</div>
+		</AppPage>
+	</new-page-wrapper>
+</template>
+
+<script setup lang="ts">
+import { CircleAlert, CircleCheck, CircleX, LoaderCircle } from 'lucide-vue-next';
+import { httpStatusOf } from '~/utils/apiStatus';
+import {
+	CLI_LOGIN_PATH, cliLoginErrorMessage, closedMessage, formatCodeInput, formatRequestTime, normalizeUserCode,
+	type CliLoginRequest,
+} from '~/utils/cliLogin';
+
+// The code is a one-time secret: no referrer for anything linked from here.
+useHead({ title: 'Sign in the Procy CLI', meta: [{ name: 'referrer', content: 'no-referrer' }] });
+
+const route = useRoute();
+const router = useRouter();
+const { $api } = useNuxtApp();
+const profileStore = useProfile();
+const { current } = useMembership();
+
+const inputClass = 'h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface-2 px-3 font-mono text-[15px] uppercase tracking-wider text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25 sm:text-sm';
+
+/** The code of the address (`?code=`), normalized, or null. */
+const code = computed(() => normalizeUserCode(route.query.code));
+
+const login = computed(() => profileStore.profile?.username || '');
+const orgName = computed(() => current.value?.name || '');
+const question = computed(() => {
+	const who = login.value || 'your login';
+	return orgName.value ? `Sign in the Procy CLI as ${who} in ${orgName.value}?` : `Sign in the Procy CLI as ${who}?`;
+});
+
+type Result = { kind: 'approved' | 'denied' | 'closed' | 'error'; title: string; text: string; retry?: boolean };
+
+const phase = ref<'loading' | 'ready'>('loading');
+const request = ref<CliLoginRequest | null>(null);
+const result = ref<Result | null>(null);
+const busy = ref<'approve' | 'deny' | null>(null);
+const actionError = ref('');
+
+const resultTone = computed(() => {
+	switch (result.value?.kind) {
+		case 'approved': return 'bg-app-ok-bg text-app-ok';
+		case 'denied': return 'bg-app-muted text-app-text-3';
+		case 'closed': return 'bg-app-warn-bg text-app-warn';
+		default: return 'bg-app-danger-bg text-app-danger';
+	}
+});
+
+const failWith = (e: unknown, retry = false) => {
+	const status = httpStatusOf(e);
+	const gone = status === 404 || status === 410;
+	result.value = {
+		kind: 'error',
+		title: gone ? 'Code not found or expired' : 'Couldn’t load the sign-in request',
+		text: cliLoginErrorMessage(status, apiErrorTitle(e)),
+		retry: retry && !gone && status !== 400,
+	};
+};
+
+const load = async () => {
+	const c = code.value;
+	if (!c) return;
+	phase.value = 'loading';
+	result.value = null;
+	request.value = null;
+	actionError.value = '';
+	try {
+		const req = await $api.cliLogin.get(c);
+		if (!req) {
+			result.value = { kind: 'error', title: 'Couldn’t load the sign-in request', text: 'The server sent an answer this page doesn’t understand.', retry: true };
+			return;
+		}
+		const closed = closedMessage(req);
+		if (closed) result.value = { kind: 'closed', ...closed };
+		else request.value = req;
+	}
+	catch (e) {
+		failWith(e, true);
+	}
+	finally {
+		phase.value = 'ready';
+	}
+};
+
+const answer = async (action: 'approve' | 'deny') => {
+	const req = request.value;
+	if (!req || busy.value) return;
+	busy.value = action;
+	actionError.value = '';
+	try {
+		if (action === 'approve') {
+			await $api.cliLogin.approve(req.userCode);
+			result.value = { kind: 'approved', title: 'The CLI is signed in', text: 'The CLI is signed in. You can close this tab.' };
+		}
+		else {
+			await $api.cliLogin.deny(req.userCode);
+			result.value = { kind: 'denied', title: 'Denied', text: 'Denied. The CLI was not signed in. You can close this tab.' };
+		}
+	}
+	catch (e) {
+		const status = httpStatusOf(e);
+		// Gone meanwhile (expired, answered elsewhere): the request can't be answered any more.
+		if (status === 404 || status === 410 || status === 409) failWith(e);
+		else actionError.value = `Couldn’t ${action} the sign-in: ${cliLoginErrorMessage(status, apiErrorTitle(e))}`;
+	}
+	finally {
+		busy.value = null;
+	}
+};
+
+// Typing a code.
+const typed = ref(typeof route.query.code === 'string' ? formatCodeInput(route.query.code) : '');
+const typedError = ref(typeof route.query.code === 'string' && route.query.code && !normalizeUserCode(route.query.code) ? 'That isn’t a complete code. A code has 8 letters and digits, such as ABCD-EFGH.' : '');
+const codeInput = ref<HTMLInputElement | null>(null);
+
+const onType = (ev: Event) => {
+	const el = ev.target as HTMLInputElement;
+	typed.value = formatCodeInput(el.value);
+	el.value = typed.value;
+	typedError.value = '';
+};
+
+const submitCode = async () => {
+	const c = normalizeUserCode(typed.value);
+	if (!c) {
+		typedError.value = 'Enter the 8 letters and digits the CLI shows, such as ABCD-EFGH.';
+		codeInput.value?.focus();
+		return;
+	}
+	await router.replace({ path: CLI_LOGIN_PATH, query: { code: c } });
+};
+
+const enterAnother = async () => {
+	typed.value = '';
+	typedError.value = '';
+	await router.replace({ path: CLI_LOGIN_PATH });
+	await nextTick();
+	codeInput.value?.focus();
+};
+
+watch(code, (c) => {
+	if (c) load();
+	else {
+		request.value = null;
+		result.value = null;
+	}
+}, { immediate: true });
+
+onMounted(() => {
+	if (!profileStore.profile?.username) profileStore.fetchProfile();
+	if (!code.value) codeInput.value?.focus();
+});
+</script>
