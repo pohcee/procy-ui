@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
 		heading="API tokens"
-		description="Personal tokens for scripts and integrations that call the API as you."
+		description="Personal tokens for scripts and integrations that call the API as you. The Procy CLI needs none: run procy login and approve it in this browser."
 	>
 		<template #actions>
 			<AppButton @click="tokenModal?.openForCreate()">

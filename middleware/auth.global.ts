@@ -1,6 +1,7 @@
 import { readAuthToken } from '~/utils/authToken';
 import { isPublicPath } from '~/utils/signup';
 import { isConsolePath, legacyOperatorRedirect } from '~/utils/operatorConsole';
+import { signInPathFor } from '~/utils/cliLogin';
 
 // Whether this server offers signup (GET /api/v1/signup), asked once per page load.
 let offered: Promise<boolean> | null = null;
@@ -41,7 +42,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
 	// The sign-in page and the signup pages (and the links of their emails) need no session.
 	if (!token.value && to?.name !== 'auth' && !isPublicPath(to.path)) {
 		abortNavigation();
-		return navigateTo('/auth');
+		// The CLI sign-in page (/cli-login?code=…) is opened signed out from a terminal: come back to it after.
+		return navigateTo(signInPathFor(to.fullPath));
 	}
 	// The operator pages moved into the console (/organizations?id=X → /operator/organizations/X, …).
 	const moved = token.value ? legacyOperatorRedirect(to.path, to.query) : null;
