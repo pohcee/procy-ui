@@ -88,7 +88,7 @@ const features = [
 	{
 		icon: Activity,
 		title: 'Monitoring',
-		text: 'CPU, memory, IO, disk fill levels and running processes for every device. Pull the data through the API to feed your own alerting.',
+		text: 'CPU, memory, IO and disk fill levels for every device. Pull the data through the API to feed your own alerting.',
 		doc: '/docs/devices/monitoring/',
 	},
 	{

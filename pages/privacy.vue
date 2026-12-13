@@ -48,8 +48,8 @@
 					and country once, from the device itself, to set them as labels.
 				</li>
 				<li>
-					Monitoring data, unless you turn it off: CPU, memory and IO usage, disk fill levels, the list of running
-					processes, and optionally network bandwidth.
+					Monitoring data, unless you turn it off: CPU, memory and IO usage, disk fill levels, and optionally network
+					bandwidth.
 				</li>
 				<li>The summary of pending operating system updates.</li>
 				<li>When each device connected and disconnected.</li>
