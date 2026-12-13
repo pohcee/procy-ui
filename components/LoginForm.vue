@@ -13,6 +13,41 @@
 			</p>
 		</div>
 
+		<!-- How long the session lasts: first, because it applies to both ways of signing in below. -->
+		<div class="flex flex-col gap-1.5">
+			<label
+				for="rememberMe"
+				class="text-[13px] font-medium text-app-text-2"
+			>Remember me for</label>
+			<div class="relative">
+				<select
+					id="rememberMe"
+					v-model="user.remember_me"
+					:aria-describedby="oidc ? 'rememberMeHint' : undefined"
+					:class="[inputClass, 'cursor-pointer appearance-none pr-10']"
+				>
+					<option
+						v-for="option in rememberMeOptions"
+						:key="option.value"
+						:value="option.value"
+					>
+						{{ option.label }}
+					</option>
+				</select>
+				<ChevronDown
+					class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-text-3"
+					aria-hidden="true"
+				/>
+			</div>
+			<p
+				v-if="oidc"
+				id="rememberMeHint"
+				class="text-xs text-app-text-3"
+			>
+				Applies to “{{ oidc.buttonLabel }}” and to signing in with your username and password.
+			</p>
+		</div>
+
 		<!-- Sign in with Google ([oidc] enabled): a full-page navigation to the server, which sends the browser to Google. -->
 		<div
 			v-if="oidc"
@@ -103,31 +138,6 @@
 					required
 					:class="inputClass"
 				>
-			</div>
-			<div class="flex flex-col gap-1.5">
-				<label
-					for="rememberMe"
-					class="text-[13px] font-medium text-app-text-2"
-				>Remember me for</label>
-				<div class="relative">
-					<select
-						id="rememberMe"
-						v-model="user.remember_me"
-						:class="[inputClass, 'cursor-pointer appearance-none pr-10']"
-					>
-						<option
-							v-for="option in rememberMeOptions"
-							:key="option.value"
-							:value="option.value"
-						>
-							{{ option.label }}
-						</option>
-					</select>
-					<ChevronDown
-						class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-text-3"
-						aria-hidden="true"
-					/>
-				</div>
 			</div>
 		</div>
 
