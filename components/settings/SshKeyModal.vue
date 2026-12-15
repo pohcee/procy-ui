@@ -327,7 +327,10 @@ const readKeyFile = async (event: Event) => {
 		problems.value = { ...problems.value, privateKey: 'This file is too large for a private key.' };
 		return;
 	}
-	form.value.privateKey = await file.text();
+	const filling = form.value;
+	const text = await file.text();
+	if (form.value !== filling) return; // closed meanwhile
+	form.value.privateKey = text;
 	const { privateKey } = sshKeyProblems(form.value);
 	problems.value = { ...problems.value, privateKey };
 	form.value.name ||= file.name;

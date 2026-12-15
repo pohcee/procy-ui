@@ -19,11 +19,11 @@
 				</p>
 			</div>
 			<ThemedSelect
-				v-if="keys.length"
+				v-if="methods.length > 1"
 				id="sign-in-with"
 				v-model="method"
 				label="Sign in with"
-				:options="[{ value: 0, label: 'Password' }, ...keys.map(k => ({ value: k.id, label: `My key “${k.name}”` }))]"
+				:options="methods"
 			/>
 			<SessionField
 				ref="userField"
@@ -86,6 +86,12 @@ const password = ref('');
 const save = ref(false);
 /** The id of an SSH key, or 0 for a password. */
 const method = ref(props.keyId ?? 0);
+const methods = computed(() => {
+	const own = props.keys.map(k => ({ value: k.id, label: `My key “${k.name}”` }));
+	// the list may be missing: it is still loading, or that failed
+	if (props.keyId && !props.keys.some(k => k.id === props.keyId)) own.unshift({ value: props.keyId, label: 'My key' });
+	return [{ value: 0, label: 'Password' }, ...own];
+});
 watch(method, (id) => {
 	const login = props.keys.find(k => k.id === id)?.username;
 	if (login) name.value = login;

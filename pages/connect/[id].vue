@@ -414,6 +414,7 @@ const { session, state } = useRemoteSession({
 	},
 	onReady(ready) {
 		info.value = ready;
+		if (!ready.resumed) keyPassphrases.worked(ready.keyId);
 		if (ready.gap) view.value?.cut();
 		if (ready.truncated) setTimeout(() => session.redraw(), 400);
 		if (ready.replaced) say('The earlier session had ended. This is a new one.');
