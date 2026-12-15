@@ -81,9 +81,11 @@ export const endMessage = (state: SessionState, deviceName: string, kind: Sessio
 	return { title: 'Session ended', text: state.code ? `Exit code ${state.code}.` : '', retry: 'Reconnect' };
 };
 
-export const authReasonText = (reason: AuthReason, deviceName: string): string => ({
+export const authReasonText = (reason: AuthReason, deviceName: string, desktop = false): string => ({
 	none_saved: `${deviceName} has no saved sign-in you can use.`,
-	refused: 'That sign-in wasn’t accepted. Check the username and password, and the code if you were asked for one.',
+	refused: desktop
+		? 'That sign-in wasn’t accepted. Check the username and password. A domain account is written as DOMAIN\\name.'
+		: 'That sign-in wasn’t accepted. Check the username and password, and the code if you were asked for one.',
 	vault_locked: 'The saved sign-in can’t be read while the vault is locked. Enter it here, or ask an administrator to unlock the vault.',
 }[reason]);
 

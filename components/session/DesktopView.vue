@@ -123,6 +123,12 @@ function begin() {
 			next.display.getElement().style.display = '';
 			askedSize = '';
 			sizeSoon();
+			if (drawnPointer.value && !pointer.x && !pointer.y) {
+				// Its corner is a poor place to look for it.
+				const { width, height } = picture.value;
+				Object.assign(pointer, { x: Math.round(width / 2), y: Math.round(Math.min(height, room.value.height / view.value.scale) / 2) });
+				sendPointer();
+			}
 			emit('shown');
 		},
 		onResize(width, height) {

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { endMessage, promptParts, sessionTitle } from '../utils/sessionMessages.ts';
+import { authReasonText, endMessage, promptParts, sessionTitle } from '../utils/sessionMessages.ts';
 import type { EndReason, ErrorCode } from '../utils/remoteSessionProtocol.ts';
 
 const failed = (code: string, message = '') => endMessage({ kind: 'error', code: code as ErrorCode, message }, 'web-01')!;
@@ -60,6 +60,10 @@ describe('a remote desktop', () => {
 		assert.match(ended('desktop_taken').text, /one at a time/);
 		assert.match(ended('connection_lost').text, /win-01/);
 		assert.equal(ended('disconnected').title, 'Disconnected');
+	});
+	it('explains a refused sign-in without one-time codes', () => {
+		assert.match(authReasonText('refused', 'win-01', true), /DOMAIN\\name/);
+		assert.doesNotMatch(authReasonText('refused', 'win-01', true), /code/);
 	});
 	it('has a title of its own', () => {
 		assert.equal(sessionTitle('win-01', '', { kind: 'ready' }, 'rdp'), 'win-01 · Desktop');

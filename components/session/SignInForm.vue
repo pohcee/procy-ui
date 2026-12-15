@@ -1,7 +1,7 @@
 <template>
 	<SessionCard
 		:title="`Sign in to ${deviceName}`"
-		:text="authReasonText(reason, deviceName)"
+		:text="authReasonText(reason, deviceName, desktop)"
 	>
 		<form
 			class="mt-4 flex flex-col gap-3.5"
