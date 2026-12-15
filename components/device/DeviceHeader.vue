@@ -94,6 +94,10 @@
 
 				<!-- Desktop actions -->
 				<div class="hidden flex-wrap items-center gap-2.5 md:flex">
+					<ConnectButton
+						:device="device"
+						variant="header"
+					/>
 					<AppButton
 						v-if="canCreateTunnels"
 						variant="secondary"
@@ -105,7 +109,11 @@
 						/>
 						Open tunnel
 					</AppButton>
-					<AppButton @click="emit('action', 'command')">
+					<!-- One main button: the terminal, where it is offered. -->
+					<AppButton
+						:variant="terminal ? 'secondary' : 'primary'"
+						@click="emit('action', 'command')"
+					>
 						<Terminal
 							class="h-4 w-4"
 							aria-hidden="true"
@@ -121,10 +129,17 @@
 			</div>
 
 			<!-- Phone actions -->
-			<div :class="['mt-3.5 grid gap-2.5 md:hidden', canCreateTunnels ? 'grid-cols-2' : 'grid-cols-1']">
+			<div :class="['mt-3.5 grid gap-2.5 md:hidden', ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][Number(canCreateTunnels) + Number(terminal)]]">
+				<ConnectButton
+					:device="device"
+					variant="phone"
+				/>
 				<button
 					type="button"
-					class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-app-accent text-[15px] font-semibold text-white hover:bg-app-accent-hover"
+					:class="[
+						'inline-flex h-12 items-center justify-center gap-2 rounded-xl text-[15px]',
+						terminal ? 'border border-app-border-strong bg-app-surface font-medium text-app-text hover:bg-app-hover' : 'bg-app-accent font-semibold text-white hover:bg-app-accent-hover',
+					]"
 					@click="emit('action', 'command')"
 				>
 					<Terminal
@@ -155,15 +170,19 @@
 <script setup lang="ts">
 import { Cable, ChevronLeft, Star, Terminal } from 'lucide-vue-next';
 import ClientIcon from '~/components/device/ClientIcon.vue';
+import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import { isClientOnline, osLabel, relativeTime, useFavoriteDevices } from '~/components/device/deviceHelpers';
 import type { Client } from '~/types';
+import { hasTerminalButton } from '~/utils/connectSession';
 
 const props = defineProps<{
 	device: Client;
 	deviceId?: string;
 }>();
 const { canCreateTunnels } = useCapabilities();
+const { canConnect } = useConnect();
+const terminal = computed(() => canConnect.value && hasTerminalButton(props.device));
 
 const emit = defineEmits<{
 	(e: 'action', action: string): void;
