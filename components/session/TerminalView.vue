@@ -1,18 +1,18 @@
 <template>
 	<div
-		class="relative min-h-0 min-w-0 flex-1 overflow-hidden"
+		class="relative min-h-0 min-w-0 flex-1 overflow-clip"
 		:style="{ background: theme.background }"
 	>
 		<!-- The terminal fills this box exactly; the padding is outside, so that its size in cells comes out right. -->
 		<div
 			ref="host"
-			:class="['absolute inset-x-2 bottom-1 top-1.5 touch-none select-none overflow-hidden', touch ? 'inset-x-1' : '']"
+			:class="['absolute inset-x-2 bottom-1 top-1.5 touch-none select-none overflow-clip', touch ? 'inset-x-1' : '']"
 			style="-webkit-touch-callout: none"
 		/>
 		<!-- Phone: what to do with a selection -->
 		<div
 			v-if="touch && selected"
-			class="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 overflow-hidden rounded-xl border border-app-border bg-app-surface text-app-text shadow-lg"
+			:class="['absolute left-1/2 z-10 flex -translate-x-1/2 overflow-hidden rounded-xl border border-app-border bg-app-surface text-app-text shadow-lg', selectedAbove ? 'bottom-3' : 'top-3']"
 			role="toolbar"
 			aria-label="Selection"
 		>
@@ -85,6 +85,8 @@ const FONT_WAIT_MS = 400;
 
 const host = ref<HTMLElement | null>(null);
 const selected = ref(false);
+/** The selection is in the upper half: its buttons go to the bottom, where they don't cover it. */
+const selectedAbove = ref(false);
 const searchResult = ref({ index: -1, count: 0 });
 const theme = computed(() => terminalTheme(props.settings.colors, props.dark));
 
@@ -233,6 +235,8 @@ async function setup() {
 	t.onTitleChange(title => emit('title', title));
 	t.onSelectionChange(() => {
 		selected.value = t.hasSelection();
+		const from = t.getSelectionPosition()?.start.y ?? 0;
+		selectedAbove.value = from - t.buffer.active.viewportY < t.rows / 2;
 		copySelectedSoon();
 	});
 	search.onDidChangeResults((r) => {
