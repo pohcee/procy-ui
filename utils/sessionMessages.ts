@@ -22,6 +22,7 @@ const ERRORS: Record<string, (name: string) => SessionMessage> = {
 	host_key_rejected: name => ({ title: 'Not connected', text: `The identity of ${name} changed and wasn’t accepted, so nothing was sent to it.`, retry: 'Try again' }),
 	bad_request: () => ({ title: 'Couldn’t open the terminal', text: 'The server didn’t understand the request. Reload the page, and check the address if you typed it.', retry: 'Try again', other: true }),
 	resume_failed: () => ({ title: 'This session is gone', text: 'The server no longer has it.', retry: 'Reconnect' }),
+	refused: () => ({ title: 'Couldn’t open the terminal', text: 'The server refused it.', retry: 'Try again' }),
 	unreachable: () => ({ title: 'Can’t reach the server', text: 'Check your internet connection. If other pages work, a proxy or firewall may be blocking websockets.', retry: 'Try again' }),
 	connection_lost: () => ({ title: 'Connection lost', text: 'The connection dropped before the terminal was open.', retry: 'Try again' }),
 	internal: () => ({ title: 'Something went wrong', text: 'The server couldn’t open the terminal. Please try again.', retry: 'Try again' }),
@@ -29,21 +30,26 @@ const ERRORS: Record<string, (name: string) => SessionMessage> = {
 
 const ENDS: Record<string, (name: string) => SessionMessage> = {
 	disconnected: () => ({ title: 'Disconnected', text: '', retry: 'Reconnect' }),
+	disconnected_away: () => ({ title: 'Disconnected', text: 'The connection was away. If the server didn’t get the message, it ends the session within 5 minutes.', retry: 'Reconnect' }),
 	cancelled: () => ({ title: 'Not connected', text: '', retry: 'Connect' }),
 	idle: () => ({ title: 'Session ended', text: 'Nothing happened in it for a long time.', retry: 'Reconnect' }),
 	access_lost: name => ({ title: 'Session ended', text: `You signed out, or no longer have access to ${name}.`, retry: 'Reconnect' }),
 	device_offline: name => ({ title: 'Session ended', text: `${name} went offline.`, retry: 'Reconnect' }),
 	server_stopping: () => ({ title: 'Session ended', text: 'The server restarted.', retry: 'Reconnect' }),
 	taken_over: () => ({ title: 'Continued elsewhere', text: 'This session was opened in another window.', retry: 'New session' }),
-	expired: () => ({ title: 'Session ended', text: 'You were away too long, so the server closed it.', retry: 'Reconnect' }),
+	expired: () => ({ title: 'Session ended', text: 'The server no longer has it.', retry: 'Reconnect' }),
 	lost: () => ({ title: 'Connection lost', text: 'The server couldn’t be reached for 5 minutes, so the session is closed.', retry: 'Reconnect' }),
 };
+
+/** Codes with several causes: the server says which. */
+const IN_OWN_WORDS = new Set(['bad_request', 'sign_in_failed', 'host_key_rejected', 'refused']);
 
 /** The message for an ended or failed session, else null. */
 export const endMessage = (state: SessionState, deviceName: string): SessionMessage | null => {
 	if (state.kind === 'error') {
 		const known = ERRORS[state.code];
 		// An unknown code comes from a newer server: its own words are better than a guess.
+		if (known && state.message && IN_OWN_WORDS.has(state.code)) return { ...known(deviceName), text: state.message };
 		return known ? known(deviceName) : { ...ERRORS.internal!(deviceName), text: state.message || ERRORS.internal!(deviceName).text };
 	}
 	if (state.kind !== 'ended') return null;

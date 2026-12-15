@@ -8,15 +8,15 @@ import {
 describe('parseTerminal', () => {
 	it('fills in the defaults', () => {
 		assert.deepEqual(parseTerminal(null), {
-			font_size: 14, colors: 'match', cursor: 'block', cursor_blink: true, scrollback: 5000, copy_on_select: false,
+			font_size: 14, colors: 'match', cursor: 'block', cursor_blink: true, scrollback: 5000, copy_on_select: false, screen_reader: false,
 		});
 		assert.deepEqual(parseTerminal({ font_size: 18 }), { ...DEFAULT_TERMINAL, font_size: 18 });
 	});
 	it('keeps valid values and replaces unusable ones', () => {
-		const t = { font_size: 11, colors: 'dark', cursor: 'bar', cursor_blink: false, scrollback: 0, copy_on_select: true };
+		const t = { font_size: 11, colors: 'dark', cursor: 'bar', cursor_blink: false, scrollback: 0, copy_on_select: true, screen_reader: true };
 		assert.deepEqual(parseTerminal(t), t);
 		assert.deepEqual(
-			parseTerminal({ font_size: 'big', colors: 3, cursor: 'spinner', cursor_blink: 'no', scrollback: -5, copy_on_select: 1 }),
+			parseTerminal({ font_size: 'big', colors: 3, cursor: 'spinner', cursor_blink: 'no', scrollback: -5, copy_on_select: 1, screen_reader: 'on' }),
 			DEFAULT_TERMINAL,
 		);
 		assert.equal(parseTerminal({ font_size: 1000 }).font_size, 14);

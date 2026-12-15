@@ -116,6 +116,15 @@
 						>
 						Copy text when it is selected
 					</label>
+					<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
+						<input
+							:checked="terminal.screen_reader"
+							type="checkbox"
+							class="st-check"
+							@change="save({ screen_reader: ($event.target as HTMLInputElement).checked })"
+						>
+						Screen reader support
+					</label>
 				</div>
 			</div>
 		</details>

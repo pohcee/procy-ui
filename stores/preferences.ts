@@ -100,6 +100,8 @@ export const usePreferencesStore = defineStore('preferences', () => {
 
 		// Once per user: values chosen in this browser before the server kept them.
 		const username = profileStore.profile?.username ?? '';
+		// Whose values these are isn't known: tried again with the next load().
+		if (!username) throw new Error('The profile isn’t loaded.');
 		let unsaved: PreferencesPatch | null = localValuesToCopy(doc, local(), { owner: localOwner.value || null, username });
 		if (unsaved) {
 			try {
@@ -111,7 +113,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 			}
 			if (current !== session) return;
 		}
-		if (!unsaved && username) localOwner.value = username;
+		if (!unsaved) localOwner.value = username;
 		applyLocally(overlayPatch(parsePreferences(doc), mergePatches(unsaved ?? {}, queue.pending() ?? {})));
 		onServer.value = true;
 	};

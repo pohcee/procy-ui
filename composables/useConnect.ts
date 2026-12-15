@@ -6,10 +6,8 @@ import { useMediaQuery } from '@vueuse/core';
  */
 export const useConnect = () => {
 	const { browserTerminal } = useCapabilities();
-	const { profile } = storeToRefs(useProfile());
-	// Loads the profile when nothing else has.
-	useIsAdmin();
-	const mayConnect = computed(() => profile.value?.effective_user_permissions?.tunnels === true);
+	const { can } = usePermissions();
+	const mayConnect = computed(() => can('tunnels'));
 	const canConnect = computed(() => browserTerminal.value && mayConnect.value);
 	const phone = useMediaQuery('(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)');
 	const target = computed(() => (phone.value ? undefined : '_blank'));

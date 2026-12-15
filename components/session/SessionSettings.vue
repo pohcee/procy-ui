@@ -95,6 +95,15 @@
 					>
 					Copy when text is selected
 				</label>
+				<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+					<input
+						type="checkbox"
+						class="h-[18px] w-[18px] rounded accent-app-accent"
+						:checked="settings.screen_reader"
+						@change="change({ screen_reader: !settings.screen_reader })"
+					>
+					Screen reader support
+				</label>
 			</div>
 			<AppButton
 				v-if="changed"

@@ -218,7 +218,10 @@
 			@cancel="answerClipboard(false)"
 		>
 			<p>A program on the device wants to replace what is on your clipboard with this:</p>
-			<pre class="max-h-40 min-h-0 overflow-auto whitespace-pre-wrap break-all rounded-[10px] border border-app-border bg-app-surface-2 p-3 font-mono text-[13px] leading-normal text-app-text">{{ clipboard.slice(0, 2000) }}</pre>
+			<pre class="max-h-40 min-h-0 overflow-auto whitespace-pre-wrap break-all rounded-[10px] border border-app-border bg-app-surface-2 p-3 font-mono text-[13px] leading-normal text-app-text">{{ clipboard.slice(0, CLIPBOARD_SHOWN) }}</pre>
+			<p v-if="clipboard.length > CLIPBOARD_SHOWN">
+				Only the beginning is shown. The whole text has {{ clipboard.length.toLocaleString() }} characters.
+			</p>
 			<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-app-text">
 				<input
 					v-model="rememberClipboard"
@@ -295,7 +298,9 @@ const deviceId = String(route.params.id);
 const view = ref<InstanceType<typeof TerminalView> | null>(null);
 const target = ref<SessionTarget>(targetFromQuery(route.query));
 const choosing = ref(target.value.other === true);
-const newHref = computed(() => router.resolve(connectPath(deviceId, { ...target.value, other: undefined })).href);
+/** The username typed for this connection. It isn't in the address, so another window has to ask for it. */
+const chosenUser = ref('');
+const newHref = computed(() => router.resolve(connectPath(deviceId, { ...target.value, other: chosenUser.value ? true : undefined })).href);
 
 // ---- The device ----
 
@@ -317,18 +322,18 @@ const question = ref(0);
 const { session, state } = useRemoteSession({
 	storageKey: () => sessionStorageKey(deviceId, target.value),
 	size: () => view.value?.size() ?? { cols: 80, rows: 24 },
-	onOutput(bytes, done) {
+	onOutput(bytes, done, replay) {
 		hasOutput.value = true;
-		if (view.value) view.value.write(bytes, done);
+		if (view.value) view.value.write(bytes, done, replay);
 		else done();
 	},
 	onReady(ready) {
 		info.value = ready;
-		if (ready.replay) view.value?.quiet(1500);
 		if (ready.gap) view.value?.cut();
 		if (ready.truncated) setTimeout(() => session.redraw(), 400);
 		if (ready.replaced) say('The earlier session had ended. This is a new one.');
 		else if (ready.gap) say('Some output from while you were away is missing.');
+		else if (ready.inputLost) say('The connection dropped while you were typing. Check whether your last input arrived.');
 		else if (ready.notice) say(ready.notice, 12_000);
 		focusTerminal();
 	},
@@ -339,12 +344,12 @@ const end = computed(() => endMessage(state.value, deviceName.value));
 
 const { browserTerminal } = useCapabilities();
 const { mayConnect, phone } = useConnect();
-const { profile } = storeToRefs(useProfile());
+const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
 const unavailable = computed(() => {
 	if (missing.value) return { title: 'Device not found', text: 'It may have been removed, or you don’t have access to it.' };
 	if (statusStore.status?.version && !browserTerminal.value) return { title: 'No terminals here', text: 'This server doesn’t offer terminals in the browser yet.' };
-	if (profile.value?.username && !mayConnect.value) return { title: 'You can’t open terminals', text: 'This needs the Tunnels permission. Ask an administrator for it.' };
+	if (profileReady.value && !mayConnect.value) return { title: 'You can’t open terminals', text: 'This needs the Tunnels permission. Ask an administrator for it.' };
 	return null;
 });
 watch(unavailable, (reason) => {
@@ -352,7 +357,7 @@ watch(unavailable, (reason) => {
 });
 
 /** Opens a session. `resume`: the page was loaded, so this tab may have had one. */
-async function connect(resume = false, secret: Pick<OpenRequest, 'username' | 'password'> = {}) {
+async function connect(resume = false, signIn: Pick<OpenRequest, 'username' | 'password'> = { username: session.username }) {
 	await nextTick();
 	await view.value?.ready;
 	if (!view.value || unavailable.value) return;
@@ -360,7 +365,8 @@ async function connect(resume = false, secret: Pick<OpenRequest, 'username' | 'p
 	info.value = null;
 	programTitle.value = '';
 	const { credentialId, host, port } = target.value;
-	await session.start({ clientId: deviceId, credentialId, host, port, ...secret }, resume);
+	await session.start({ clientId: deviceId, credentialId, host, port, ...signIn }, resume);
+	chosenUser.value = session.username;
 }
 
 function connectOther(next: SessionTarget, username: string, password: string) {
@@ -537,18 +543,20 @@ function closeDialog() {
 	focusTerminal();
 }
 
+const CLIPBOARD_SHOWN = 2000;
 const clipboard = ref<string | null>(null);
 const rememberClipboard = ref(false);
 let clipboardRule: 'ask' | 'allow' | 'deny' = 'ask';
 async function onClipboard(text: string) {
-	if (!text || clipboardRule === 'deny') return;
+	// While the question is open its text stays: what is allowed is what was shown.
+	if (!text || clipboardRule === 'deny' || clipboard.value !== null) return;
 	if (clipboardRule === 'allow') {
 		if (await navigator.clipboard?.writeText(text).then(() => true, () => false)) {
 			say('Copied');
 			return;
 		}
 	}
-	clipboard.value = text;
+	clipboard.value ??= text;
 }
 async function answerClipboard(allow: boolean) {
 	const text = clipboard.value;
@@ -590,13 +598,11 @@ const change = (patch: Partial<TerminalPreferences>) => {
 	changes.value = { ...changes.value, ...patch };
 };
 async function saveDefault() {
-	const patch = changes.value;
-	try {
-		await preferences.saveTerminal(patch);
+	if (await preferences.saveTerminal(changes.value)) {
 		changes.value = {};
 		say('Saved');
 	}
-	catch {
+	else {
 		say('Couldn’t save. Check your connection and try again.');
 	}
 }

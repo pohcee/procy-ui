@@ -5,7 +5,8 @@
  * output, text is JSON with a `type`.
  *
  * Rules that matter:
- * - the session id and resume token go to the tab's session storage, nothing else does; a password is sent and dropped;
+ * - the session id, resume token and chosen username go to the tab's session storage, nothing else does; a password is
+ *   sent and dropped;
  * - the new token is stored before it is confirmed (`token_received`), so a drop in between can still use the old one;
  * - `received` counts output bytes, so a resume continues exactly where the screen is.
  */
@@ -14,13 +15,15 @@ export type ErrorCode
 	= | 'bad_request' | 'device_offline' | 'target_not_allowed' | 'target_unreachable' | 'server_updating'
 		| 'sign_in_failed' | 'credential_not_found' | 'credential_wrong_address' | 'too_many_sessions' | 'resume_failed'
 		| 'host_key_rejected' | 'internal'
-		// This side: the server can't be reached at all, or the connection dropped before the session was up.
-		| 'unreachable' | 'connection_lost';
+		// This side: the server can't be reached at all, the connection dropped before the session was up, or the server
+		// refused the websocket itself.
+		| 'unreachable' | 'connection_lost' | 'refused';
 
 export type EndReason
 	= | 'exited' | 'disconnected' | 'idle' | 'access_lost' | 'device_offline' | 'server_stopping' | 'taken_over'
-		// This side: the server no longer has the session, five minutes went by without a connection, or the user stopped.
-		| 'expired' | 'lost' | 'cancelled';
+		// This side: the server no longer has the session, five minutes went by without a connection, or the user stopped
+		// (while the connection was away, so the server may not know yet).
+		| 'expired' | 'lost' | 'cancelled' | 'disconnected_away';
 
 export type AuthReason = 'none_saved' | 'refused' | 'vault_locked';
 
@@ -64,11 +67,14 @@ export interface ReadyInfo {
 	truncated: boolean;
 	/** A stored session couldn't be resumed, so this is a new one. */
 	replaced: boolean;
+	/** The connection dropped right after something was typed, which may not have arrived. */
+	inputLost: boolean;
 }
 
 export interface SocketLike {
 	binaryType: string;
 	readonly readyState: number;
+	readonly bufferedAmount?: number;
 	onopen: (() => void) | null;
 	onmessage: ((event: { data: unknown }) => void) | null;
 	onclose: (() => void) | null;
@@ -108,10 +114,16 @@ export interface RemoteSessionOptions {
 	clock?: SessionClock;
 	onState: (state: SessionState) => void;
 	onReady?: (info: ReadyInfo) => void;
-	/** Output as bytes (a character may be split over two calls). Call `done` once it is on the screen. */
-	onOutput: (bytes: Uint8Array, done: () => void) => void;
-	/** The socket couldn't be opened; the caller can check whether the user is still signed in. */
-	onUnreachable?: () => void;
+	/**
+	 * Output as bytes (a character may be split over two calls). Call `done` once it is on the screen. `replay`: it was
+	 * printed before the page was loaded.
+	 */
+	onOutput: (bytes: Uint8Array, done: () => void, replay: boolean) => void;
+	/**
+	 * The socket couldn't be opened, and a browser doesn't say why. The caller can ask the server: a text means that it
+	 * refuses, so trying again is pointless.
+	 */
+	onUnreachable?: () => Promise<string | null> | undefined;
 }
 
 /** Large input goes out in frames of this size. */
@@ -124,6 +136,8 @@ const PONG_WITHIN_MS = 10 * 1000;
 /** After the phone or laptop wakes up, a dead connection should be noticed quickly. */
 const WAKE_PONG_WITHIN_MS = 4 * 1000;
 const CONNECT_WITHIN_MS = 15 * 1000;
+/** For ending a session whose connection is away. */
+const END_WITHIN_MS = 20 * 1000;
 const OPEN_ATTEMPTS = 4;
 /**
  * A websocket can't be told to wait, so when the screen falls this far behind, the connection is dropped and resumed
@@ -147,7 +161,8 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 type Message = Record<string, unknown> & { type?: unknown };
-interface Saved { id: string; token: string }
+/** `username`: the one the user chose, for when the session turns out to be gone. */
+interface Saved { id: string; token: string; username?: string }
 type Phase = 'none' | 'opening' | 'resuming' | 'live';
 
 export class RemoteSession {
@@ -166,9 +181,16 @@ export class RemoteSession {
 	private received = 0;
 	private skip = 0;
 	private pending = 0;
+	/** Where the output printed before the page was loaded ends. */
+	private replayEnd = 0;
 	private paused = false;
 	private held: Uint8Array[] = [];
 	private heldBytes = 0;
+	/** Woken up, and the server hasn't answered yet: what is sent now could be lost. */
+	private checking = false;
+	/** Input went out, and nothing has come back since. */
+	private unanswered = false;
+	private inputLost = false;
 	private sentSize = '';
 	private attempt = 0;
 	private droppedAt = 0;
@@ -192,6 +214,11 @@ export class RemoteSession {
 		return this.current.kind === 'ready' || this.current.kind === 'reconnecting';
 	}
 
+	/** The username the user chose for this session, or ''. Who opens the next one in its place has to ask for the same. */
+	get username(): string {
+		return this.request?.username ?? '';
+	}
+
 	/** Opens a session; with `resume`, first tries the one this tab had before the page was loaded. */
 	async start(request: OpenRequest, resume = false): Promise<void> {
 		this.reset();
@@ -204,6 +231,7 @@ export class RemoteSession {
 			if (run !== this.run || this.disposed) return;
 			if (mine) {
 				this.saved = saved;
+				if (saved.username && !request.username) this.request = { ...request, username: saved.username };
 				this.fresh = true;
 				this.connect('resuming');
 				return;
@@ -217,8 +245,43 @@ export class RemoteSession {
 	/** Ends the session at once. It is never resumed. */
 	disconnect(): void {
 		const live = this.live;
+		const away = live && this.phase !== 'live' ? this.saved : null;
 		if (this.socket?.readyState === OPEN) this.sendJson({ type: 'disconnect' });
-		this.finish({ kind: 'ended', reason: live ? 'disconnected' : 'cancelled', code: null });
+		const received = this.received;
+		this.finish({ kind: 'ended', reason: away ? 'disconnected_away' : live ? 'disconnected' : 'cancelled', code: null });
+		if (away) this.endElsewhere(away, received);
+	}
+
+	/** Comes back to a session once, only to end it. If that fails, the server ends it after the resume time. */
+	private endElsewhere(saved: Saved, received: number): void {
+		let socket: SocketLike;
+		try {
+			socket = this.o.openSocket(this.o.url());
+		}
+		catch {
+			return;
+		}
+		const close = () => {
+			this.clock.clearTimeout(timer);
+			socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+			try {
+				socket.close();
+			}
+			catch {
+				// Already closed.
+			}
+		};
+		const timer = this.clock.setTimeout(close, END_WITHIN_MS);
+		socket.binaryType = 'arraybuffer';
+		socket.onclose = socket.onerror = close;
+		socket.onopen = () => socket.send(JSON.stringify({
+			type: 'resume', session_id: saved.id, token: saved.token, received, ...this.o.size(),
+		}));
+		socket.onmessage = ({ data }) => {
+			if (typeof data !== 'string') return;
+			if (data.includes('"type":"ready"')) socket.send(JSON.stringify({ type: 'disconnect' }));
+			else if (/"type":"(exit|error)"/.test(data)) close();
+		};
 	}
 
 	/** The page goes away. The session stays on the server for a while and this tab can come back to it. */
@@ -252,11 +315,14 @@ export class RemoteSession {
 	/** Sends terminal input. Returns false when it can't be sent or kept for later. */
 	input(bytes: Uint8Array): boolean {
 		if (!this.live || !bytes.length) return false;
-		if (this.phase === 'live' && this.socket?.readyState === OPEN) {
+		const open = this.phase === 'live' && this.socket?.readyState === OPEN;
+		const fits = this.heldBytes + bytes.length <= MAX_HELD_INPUT_BYTES;
+		if (open && (!this.checking || !fits)) {
+			this.sendHeld();
 			this.sendInput(bytes);
 			return true;
 		}
-		if (this.heldBytes + bytes.length > MAX_HELD_INPUT_BYTES) return false;
+		if (!fits) return false;
 		this.held.push(bytes);
 		this.heldBytes += bytes.length;
 		return true;
@@ -285,7 +351,10 @@ export class RemoteSession {
 	/** The network is back, or the tab is visible again: don't wait for the next attempt or ping. */
 	wake(): void {
 		if (this.current.kind === 'reconnecting') this.retryNow();
-		else if (this.phase === 'live' && this.pongTimer === null) this.ping(WAKE_PONG_WITHIN_MS);
+		else if (this.phase === 'live' && !this.checking) {
+			this.checking = true;
+			this.ping(WAKE_PONG_WITHIN_MS);
+		}
 	}
 
 	retryNow(): void {
@@ -352,17 +421,19 @@ export class RemoteSession {
 			port: r.port || undefined,
 			save: r.save || undefined,
 		});
-		// The password has done its job; a later attempt asks for it again.
-		if (r.password) this.request = { ...r, username: undefined, password: undefined, save: undefined };
+		// The password has done its job; a later attempt asks for it again. The username stays: without it the server would
+		// sign in with a saved credential, as somebody else.
+		if (r.password) this.request = { ...r, password: undefined, save: undefined };
 	}
 
 	/** The connection is gone (or never came up) without the server saying why. */
 	private dropped(opened: boolean): void {
 		const phase = this.phase;
+		if (phase === 'live') this.inputLost ||= this.unanswered;
 		this.closeSocket();
 		this.stopTimers();
 		if (this.disposed || phase === 'none') return;
-		if (!opened) this.o.onUnreachable?.();
+		if (!opened) this.askWhy();
 
 		if (phase === 'opening') {
 			const asked = this.current.kind !== 'connecting';
@@ -401,10 +472,24 @@ export class RemoteSession {
 		this.setState({ kind: 'reconnecting', attempt: this.attempt, retryAt: this.clock.now() + wait });
 	}
 
+	private askWhy(): void {
+		const run = this.run;
+		this.o.onUnreachable?.()?.then((message) => {
+			if (message && run === this.run && !this.disposed && this.phase !== 'live') {
+				this.finish({ kind: 'error', code: 'refused', message });
+			}
+		}, () => {});
+	}
+
 	// ---- Messages ----
 
 	private receive(data: unknown): void {
 		this.clearTimer('pongTimer');
+		this.unanswered = false;
+		if (this.checking) {
+			this.checking = false;
+			if (this.phase === 'live') this.sendHeld();
+		}
 		if (typeof data !== 'string') {
 			if (data instanceof ArrayBuffer) this.output(new Uint8Array(data));
 			else if (data instanceof Uint8Array) this.output(data);
@@ -474,8 +559,9 @@ export class RemoteSession {
 			this.received = offset;
 			this.skip = 0;
 		}
+		this.replayEnd = replay ? num(m.end) ?? 0 : 0;
 		// Stored first, confirmed after: until the confirmation arrives the server accepts the old token as well.
-		this.save({ id, token });
+		this.save({ id, token, username: this.username || undefined });
 		this.clearTimer('connectTimer');
 		this.phase = 'live';
 		this.fresh = false;
@@ -485,20 +571,19 @@ export class RemoteSession {
 		if (!resumed) void this.o.claims?.claim(id);
 		const replaced = this.replaced;
 		this.replaced = false;
+		const inputLost = this.inputLost;
+		this.inputLost = false;
 		this.setState({ kind: 'ready' });
 		this.o.onReady?.({
 			username: str(m.username),
 			credentialId: num(m.credential_id),
 			credentialLabel: str(m.credential_label),
 			notice: str(m.notice),
-			resumed, replay, gap, replaced,
+			resumed, replay, gap, replaced, inputLost,
 			truncated: resumed && m.truncated === true,
 		});
 		this.resize();
-		const held = this.held;
-		this.held = [];
-		this.heldBytes = 0;
-		held.forEach(bytes => this.sendInput(bytes));
+		this.sendHeld();
 	}
 
 	private failed(code: ErrorCode, message: string): void {
@@ -515,6 +600,13 @@ export class RemoteSession {
 			this.finish({ kind: 'ended', reason: 'expired', code: null });
 			return;
 		}
+		if (code === 'host_key_rejected' && this.current.kind === 'host_key' && !this.current.canAccept) {
+			// Follows at once when this user may not accept the key: the question already says so, with both fingerprints.
+			this.phase = 'none';
+			this.stopTimers();
+			this.closeSocket();
+			return;
+		}
 		this.finish({ kind: 'error', code, message });
 	}
 
@@ -526,6 +618,21 @@ export class RemoteSession {
 			bytes = bytes.subarray(drop);
 			if (!bytes.length) return;
 		}
+		const old = this.replayEnd - this.received;
+		if (old > 0 && old < bytes.length) {
+			this.print(bytes.subarray(0, old), true);
+			bytes = bytes.subarray(old);
+		}
+		this.print(bytes, old >= bytes.length && old > 0);
+		if (this.pending > OUTPUT_HIGH_BYTES && !this.paused) {
+			this.paused = true;
+			this.stopTimers();
+			this.closeSocket();
+			this.phase = 'resuming';
+		}
+	}
+
+	private print(bytes: Uint8Array, replay: boolean): void {
 		const size = bytes.length;
 		const run = this.run;
 		this.received += size;
@@ -537,18 +644,19 @@ export class RemoteSession {
 				this.paused = false;
 				this.connect('resuming');
 			}
-		});
-		if (this.pending > OUTPUT_HIGH_BYTES && !this.paused) {
-			this.paused = true;
-			this.stopTimers();
-			this.closeSocket();
-			this.phase = 'resuming';
-		}
+		}, replay);
 	}
 
 	// ---- Sending ----
 
+	private sendHeld(): void {
+		const held = this.held;
+		this.clearHeld();
+		held.forEach(bytes => this.sendInput(bytes));
+	}
+
 	private sendInput(bytes: Uint8Array): void {
+		this.unanswered = true;
 		for (let i = 0; i < bytes.length; i += INPUT_FRAME_BYTES) {
 			this.socket?.send(bytes.subarray(i, i + INPUT_FRAME_BYTES));
 		}
@@ -568,8 +676,18 @@ export class RemoteSession {
 		this.schedulePing();
 		// Only a running session is dropped for silence: before that the server may be waiting for the device.
 		if (this.phase !== 'live') return;
+		this.awaitPong(within);
+	}
+
+	private awaitPong(within: number): void {
 		this.clearTimer('pongTimer');
-		this.pongTimer = this.clock.setTimeout(() => this.dropped(true), within);
+		const before = this.socket?.bufferedAmount ?? 0;
+		this.pongTimer = this.clock.setTimeout(() => {
+			this.pongTimer = null;
+			// The ping waits behind a large paste: as long as that moves, the connection works.
+			if ((this.socket?.bufferedAmount ?? 0) < before) this.awaitPong(PONG_WITHIN_MS);
+			else this.dropped(true);
+		}, within);
 	}
 
 	// ---- State ----
@@ -598,6 +716,8 @@ export class RemoteSession {
 		this.clearHeld();
 		this.saved = null;
 		this.fresh = false;
+		this.inputLost = false;
+		this.replayEnd = 0;
 		this.replaced = false;
 		this.received = 0;
 		this.skip = 0;
@@ -615,6 +735,8 @@ export class RemoteSession {
 	private closeSocket(): void {
 		const socket = this.socket;
 		this.socket = null;
+		this.checking = false;
+		this.unanswered = false;
 		if (!socket) return;
 		socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
 		try {
@@ -643,7 +765,7 @@ export class RemoteSession {
 		try {
 			const raw = JSON.parse(this.o.store?.getItem(this.o.storageKey()) ?? 'null') as Partial<Saved> | null;
 			return raw && typeof raw.id === 'string' && raw.id && typeof raw.token === 'string' && raw.token
-				? { id: raw.id, token: raw.token }
+				? { id: raw.id, token: raw.token, username: str(raw.username) || undefined }
 				: null;
 		}
 		catch {

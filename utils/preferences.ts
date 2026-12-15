@@ -14,6 +14,8 @@ export interface TerminalPreferences {
 	/** Lines. */
 	scrollback: number;
 	copy_on_select: boolean;
+	/** Describes the output to screen readers, which makes the terminal slower. */
+	screen_reader: boolean;
 }
 
 export interface Preferences {
@@ -32,6 +34,7 @@ export const COMMAND_HISTORY_MAX = 200;
 export const DEFAULT_COMMAND_HISTORY = 50;
 export const DEFAULT_TERMINAL: Readonly<TerminalPreferences> = Object.freeze({
 	font_size: 14, colors: 'match', cursor: 'block', cursor_blink: true, scrollback: 5000, copy_on_select: false,
+	screen_reader: false,
 });
 
 const record = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? raw as Record<string, unknown> : {});
@@ -58,6 +61,7 @@ export const parseTerminal = (raw: unknown): TerminalPreferences => {
 		cursor_blink: typeof t.cursor_blink === 'boolean' ? t.cursor_blink : d.cursor_blink,
 		scrollback: wholeNumber(t.scrollback, 0, 1_000_000, d.scrollback),
 		copy_on_select: typeof t.copy_on_select === 'boolean' ? t.copy_on_select : d.copy_on_select,
+		screen_reader: typeof t.screen_reader === 'boolean' ? t.screen_reader : d.screen_reader,
 	};
 };
 

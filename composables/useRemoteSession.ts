@@ -1,5 +1,6 @@
 import { useEventListener } from '@vueuse/core';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { apiErrorMessage, apiErrorTitle } from '~/utils/apiError';
 import { readAuthToken } from '~/utils/authToken';
 import { RemoteSession, type ReadyInfo, type SessionState, type SocketLike } from '~/utils/remoteSessionProtocol';
 import { browserClaims } from '~/utils/sessionClaim';
@@ -7,7 +8,7 @@ import { browserClaims } from '~/utils/sessionClaim';
 interface Options {
 	storageKey: () => string;
 	size: () => { cols: number; rows: number };
-	onOutput: (bytes: Uint8Array, done: () => void) => void;
+	onOutput: (bytes: Uint8Array, done: () => void, replay: boolean) => void;
 	onReady: (info: ReadyInfo) => void;
 }
 
@@ -25,22 +26,25 @@ export const useRemoteSession = (options: Options) => {
 		// Blocked: a reload opens a new session.
 	}
 
+	const address = () => `${apiBaseUrl(config.public.apiUrl).origin}/api/v1/ws/remote-sessions?access_token=${encodeURIComponent(readAuthToken() ?? '')}`;
 	const session = new RemoteSession({
 		...options,
-		url: () => {
-			const url = apiBaseUrl(config.public.apiUrl);
-			return `${url.protocol === 'http:' ? 'ws:' : 'wss:'}//${url.host}/api/v1/ws/remote-sessions?access_token=${encodeURIComponent(readAuthToken() ?? '')}`;
-		},
+		url: () => address().replace(/^http/, 'ws'),
 		openSocket: url => new WebSocket(url) as unknown as SocketLike,
 		store,
 		claims: browserClaims(),
 		onState: (s) => {
 			state.value = s;
 		},
-		// A refused websocket doesn't say why. If the sign-in has expired, this request gets a 401, and the API client
-		// then goes to the sign-in page and back here (plugins/api.ts).
-		onUnreachable: () => {
-			$api.profile.get().catch(() => {});
+		// If the sign-in has expired, the first request gets a 401, and the API client then goes to the sign-in page and
+		// back here (plugins/api.ts). The second asks for the same address without a websocket: what stands in the way of
+		// one (the plan, a permission) answers that with its reason, and otherwise the server only misses the upgrade (400).
+		onUnreachable: async () => {
+			await $api.profile.get();
+			const response = await fetch(address());
+			if (![402, 403, 404].includes(response.status)) return null;
+			const error = { data: await response.json() };
+			return apiErrorTitle(error) && apiErrorMessage(error);
 		},
 	});
 

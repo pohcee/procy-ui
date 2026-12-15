@@ -98,7 +98,7 @@ let phoneInput: PhoneInput | null = null;
 let observer: ResizeObserver | null = null;
 const cleanups: (() => void)[] = [];
 /** While old output is replayed, the terminal's answers to it and its clipboard requests are dropped. */
-let quietUntil = 0;
+let replaying = 0;
 
 const encoder = new TextEncoder();
 const send = (data: string) => {
@@ -106,7 +106,7 @@ const send = (data: string) => {
 };
 
 function typed(data: string) {
-	if (isTerminalReply(data) && performance.now() < quietUntil) return;
+	if (replaying > 0 && isTerminalReply(data)) return;
 	const sticky = applySticky(data, props.modifiers);
 	if (sticky.used) emit('stickyUsed');
 	send(sticky.data);
@@ -211,6 +211,7 @@ async function setup() {
 		macOptionClickForcesSelection: true,
 		minimumContrastRatio: minimumContrast(theme.value),
 		rightClickSelectsWord: false,
+		screenReaderMode: s.screen_reader,
 		scrollback: s.scrollback,
 		theme: theme.value,
 		// Links a program marks itself can say one thing and open another: the page shows the real address first.
@@ -245,7 +246,7 @@ async function setup() {
 	t.parser.registerOscHandler(52, (data) => {
 		const body = data.slice(data.indexOf(';') + 1);
 		// "?" asks for the clipboard's content, which is never given away.
-		if (body && body !== '?' && performance.now() >= quietUntil) {
+		if (body && body !== '?' && replaying === 0) {
 			try {
 				emit('clipboard', new TextDecoder().decode(Uint8Array.from(atob(body), c => c.charCodeAt(0))));
 			}
@@ -304,12 +305,15 @@ function keyEvent(e: KeyboardEvent): boolean {
 }
 
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
+/** What the search has selected: that isn't copied. */
+let found = '';
+const selection = () => JSON.stringify(term?.getSelectionPosition() ?? null);
 function copySelectedSoon() {
 	if (!props.settings.copy_on_select || props.touch) return;
 	clearTimeout(copyTimer);
 	copyTimer = setTimeout(() => {
 		const text = term?.getSelection();
-		if (text) navigator.clipboard?.writeText(text).then(() => emit('copied'), () => {});
+		if (text && selection() !== found) navigator.clipboard?.writeText(text).then(() => emit('copied'), () => {});
 	}, 250);
 }
 
@@ -442,6 +446,7 @@ watch(() => [props.settings, theme.value] as const, ([s, colors]) => {
 	term.options.cursorStyle = s.cursor;
 	term.options.cursorBlink = s.cursor_blink;
 	term.options.scrollback = s.scrollback;
+	term.options.screenReaderMode = s.screen_reader;
 	if (term.options.fontSize !== s.font_size) {
 		term.options.fontSize = s.font_size;
 		fitSoon();
@@ -492,9 +497,16 @@ function text(): string {
 defineExpose({
 	ready,
 	size: () => ({ cols: term?.cols ?? 80, rows: term?.rows ?? 24 }),
-	write(bytes: Uint8Array, done: () => void) {
-		if (term) term.write(bytes, done);
-		else done();
+	write(bytes: Uint8Array, done: () => void, replay = false) {
+		if (!term) {
+			done();
+			return;
+		}
+		if (replay) replaying++;
+		term.write(bytes, () => {
+			if (replay) replaying--;
+			done();
+		});
 	},
 	/** Cuts off a sequence that was lost half-way, so that the output after a gap is read from its start. */
 	cut: () => term?.write('\x18'),
@@ -502,10 +514,6 @@ defineExpose({
 	/** A line between the output of one session and the next. */
 	divide: (label: string) => plain(`\r\n\x1b[2m── ${label} ──\x1b[0m\r\n`),
 	clear: () => term?.reset(),
-	/** Old output follows: don't answer its questions again. */
-	quiet(ms: number) {
-		quietUntil = performance.now() + ms;
-	},
 	focus: () => term?.focus(),
 	press(key: KeyName | { text: string }, mods: Modifiers = {}) {
 		if (!term) return;
@@ -535,6 +543,7 @@ defineExpose({
 		};
 		if (direction === 'next') search?.findNext(query, options);
 		else search?.findPrevious(query, options);
+		found = selection();
 	},
 	endSearch() {
 		search?.clearDecorations();

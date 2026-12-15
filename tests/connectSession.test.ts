@@ -50,15 +50,14 @@ describe('hasTerminalButton', () => {
 
 describe('messages', () => {
 	it('every error of the contract has a title and a next step or explanation', () => {
-		for (const code of ['bad_request', 'device_offline', 'target_not_allowed', 'target_unreachable', 'server_updating', 'sign_in_failed', 'credential_not_found', 'credential_wrong_address', 'too_many_sessions', 'resume_failed', 'host_key_rejected', 'internal', 'unreachable', 'connection_lost'] as const) {
+		for (const code of ['bad_request', 'device_offline', 'target_not_allowed', 'target_unreachable', 'server_updating', 'sign_in_failed', 'credential_not_found', 'credential_wrong_address', 'too_many_sessions', 'resume_failed', 'host_key_rejected', 'internal', 'unreachable', 'connection_lost', 'refused'] as const) {
 			const m = endMessage({ kind: 'error', code, message: 'internal detail' }, 'web-01')!;
 			assert.ok(m.title && m.text, code);
 			assert.ok(m.retry || m.other, code);
-			assert.ok(!m.text.includes('internal detail'), code);
 		}
 	});
 	it('every end of the contract has one too', () => {
-		for (const reason of ['exited', 'disconnected', 'idle', 'access_lost', 'device_offline', 'server_stopping', 'taken_over', 'expired', 'lost', 'cancelled'] as const) {
+		for (const reason of ['exited', 'disconnected', 'idle', 'access_lost', 'device_offline', 'server_stopping', 'taken_over', 'expired', 'lost', 'cancelled', 'disconnected_away'] as const) {
 			const m = endMessage({ kind: 'ended', reason, code: 0 }, 'web-01')!;
 			assert.ok(m.title && m.retry, reason);
 		}

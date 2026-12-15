@@ -44,6 +44,7 @@ class FakeClock implements SessionClock {
 class FakeSocket implements SocketLike {
 	binaryType = '';
 	readyState = 0;
+	bufferedAmount = 0;
 	onopen: (() => void) | null = null;
 	onmessage: ((event: { data: unknown }) => void) | null = null;
 	onclose: (() => void) | null = null;
@@ -191,6 +192,59 @@ describe('opening a session', () => {
 		assert.ok(!JSON.stringify(t.store.data).includes('hunter2'));
 	});
 
+	it('keeps the chosen username for a second attempt, so that nobody else is signed in', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev', username: 'root', password: 'hunter2', save: true });
+		t.last().open();
+		t.last().drop();
+		t.clock.advance(1000);
+		t.last().open();
+		const open = t.last().json[0]!;
+		assert.equal(open.username, 'root');
+		assert.ok(!('password' in open) && !('save' in open));
+		assert.equal(t.session.username, 'root');
+	});
+
+	it('shows why the server refuses the websocket', async () => {
+		const t = setup({ onUnreachable: async () => 'The organization is read-only.' });
+		await t.session.start({ clientId: 'dev' });
+		t.last().drop();
+		await Promise.resolve();
+		await Promise.resolve();
+		assert.deepEqual(t.state(), { kind: 'error', code: 'refused', message: 'The organization is read-only.' });
+		t.clock.advance(60_000);
+		assert.equal(t.sockets.length, 1);
+	});
+
+	it('ignores a refusal that arrives after another start', async () => {
+		let answer = (_: string) => {};
+		const t = setup({ onUnreachable: () => new Promise((resolve) => {
+			answer = resolve;
+		}) });
+		await t.session.start({ clientId: 'dev' });
+		t.last().drop();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		answer('No.');
+		await new Promise(resolve => setImmediate(resolve));
+		assert.equal(t.state().kind, 'connecting');
+	});
+
+	it('keeps showing a changed host key that this user can’t accept', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.last().message({ type: 'host_key_changed', old_fingerprint: 'SHA256:a', new_fingerprint: 'SHA256:b', can_accept: false });
+		const socket = t.last();
+		socket.message({ type: 'error', code: 'host_key_rejected', message: 'no' });
+		assert.equal(t.state().kind, 'host_key');
+		assert.ok(socket.closed);
+		t.clock.advance(60_000);
+		assert.equal(t.sockets.length, 1);
+		t.session.disconnect();
+		assert.deepEqual(t.state(), { kind: 'ended', reason: 'cancelled', code: null });
+	});
+
 	it('asks for a sign-in and sends it', async () => {
 		const t = setup();
 		await t.session.start({ clientId: 'dev' });
@@ -240,7 +294,7 @@ describe('opening a session', () => {
 
 	it('tries again when the server can’t be reached, then says so', async () => {
 		let asked = 0;
-		const t = setup({ onUnreachable: () => asked++ });
+		const t = setup({ onUnreachable: () => void asked++ });
 		await t.session.start({ clientId: 'dev' });
 		t.last().drop();
 		assert.equal(t.state().kind, 'connecting');
@@ -497,6 +551,72 @@ describe('staying connected', () => {
 		assert.equal(t.sockets.length, 2);
 	});
 
+	it('holds input while it checks the connection after waking up', async () => {
+		const t = setup();
+		await t.live();
+		t.session.wake();
+		assert.equal(t.session.input(bytes('l')), true);
+		assert.equal(t.last().binary.length, 0);
+		t.last().message({ type: 'pong' });
+		assert.equal(text(t.last().binary), 'l');
+		t.last().output('l');
+		// No answer: it goes out on the next connection.
+		t.session.wake();
+		t.session.input(bytes('s'));
+		t.clock.advance(4000);
+		t.session.wake();
+		t.last().open();
+		t.ready({ resumed: true, offset: 1 });
+		assert.equal(text(t.last().binary), 's');
+		assert.equal(t.infos.at(-1)!.inputLost, false);
+	});
+
+	it('keeps the order when there is too much input to hold', async () => {
+		const t = setup();
+		await t.live();
+		t.session.wake();
+		t.session.input(bytes('a'));
+		assert.equal(t.session.input(new Uint8Array(MAX_HELD_INPUT_BYTES).fill(98)), true);
+		t.session.input(bytes('c'));
+		t.last().message({ type: 'pong' });
+		const sent = text(t.last().binary);
+		assert.equal(sent.length, MAX_HELD_INPUT_BYTES + 2);
+		assert.ok(/^ab+c$/.test(sent));
+	});
+
+	it('says when input may not have arrived', async () => {
+		const t = setup();
+		await t.live();
+		t.session.input(bytes('ls\r'));
+		t.last().drop();
+		t.clock.advance(1000);
+		t.last().open();
+		t.ready({ resumed: true, offset: 0 });
+		assert.equal(t.infos.at(-1)!.inputLost, true);
+		t.session.input(bytes('x'));
+		t.last().output('x');
+		t.last().drop();
+		t.clock.advance(1000);
+		t.last().open();
+		t.ready({ resumed: true, offset: 1 });
+		assert.equal(t.infos.at(-1)!.inputLost, false);
+	});
+
+	it('waits for a large paste that is still going out', async () => {
+		const t = setup();
+		await t.live();
+		t.last().bufferedAmount = 3_000_000;
+		t.clock.advance(PING_EVERY_MS);
+		t.last().bufferedAmount = 2_000_000;
+		t.clock.advance(10_000);
+		t.last().bufferedAmount = 1_000_000;
+		t.clock.advance(10_000);
+		assert.equal(t.state().kind, 'ready');
+		// Nothing moves any more.
+		t.clock.advance(15_000);
+		assert.equal(t.state().kind, 'reconnecting');
+	});
+
 	it('reconnects when asked, without a second attempt at the same time', async () => {
 		const t = setup();
 		await t.live();
@@ -517,6 +637,37 @@ describe('staying connected', () => {
 		assert.equal(t.store.data.k, undefined);
 		t.clock.advance(600_000);
 		assert.equal(t.sockets.length, 1);
+	});
+
+	it('disconnect while the connection is away comes back once to end it', async () => {
+		const t = setup();
+		await t.live();
+		t.last().output('abc');
+		t.last().drop();
+		t.session.disconnect();
+		assert.deepEqual(t.state(), { kind: 'ended', reason: 'disconnected_away', code: null });
+		assert.equal(t.store.data.k, undefined);
+		assert.equal(t.sockets.length, 2);
+		const socket = t.last();
+		socket.open();
+		assert.equal(socket.json[0]!.type, 'resume');
+		assert.equal(socket.json[0]!.token, 't1');
+		t.ready({ resumed: true, offset: 3 });
+		assert.equal(socket.types().at(-1), 'disconnect');
+		socket.message({ type: 'exit', reason: 'disconnected' });
+		assert.ok(socket.closed);
+		assert.equal(t.state().kind, 'ended');
+		assert.equal(t.infos.length, 1);
+	});
+
+	it('gives up ending a session in the background', async () => {
+		const t = setup();
+		await t.live();
+		t.last().drop();
+		t.session.disconnect();
+		t.clock.advance(60_000);
+		assert.ok(t.last().closed);
+		assert.equal(t.sockets.length, 2);
 	});
 
 	it('an exit ends it without reconnecting', async () => {
@@ -546,6 +697,40 @@ describe('after a reload', () => {
 		t.clock.advance(1000);
 		t.last().open();
 		assert.equal(t.last().json[0]!.received, 903);
+	});
+
+	it('marks the output that was printed before', async () => {
+		const marks: [string, boolean][] = [];
+		const t = setup({
+			store: memoryStore(stored()),
+			onOutput: (b, done, replay) => {
+				marks.push([new TextDecoder().decode(b), replay]);
+				done();
+			},
+		});
+		await t.session.start({ clientId: 'dev' }, true);
+		t.last().open();
+		t.ready({ resumed: true, offset: 10, end: 14 });
+		t.last().output('ab');
+		t.last().output('cdNEW');
+		t.last().output('more');
+		assert.deepEqual(marks, [['ab', true], ['cd', true], ['NEW', false], ['more', false]]);
+	});
+
+	it('remembers the chosen username for when the session is gone', async () => {
+		const store = memoryStore();
+		const a = setup({ store });
+		await a.session.start({ clientId: 'dev', username: 'root', password: 'hunter2' });
+		a.last().open();
+		a.ready();
+		assert.ok(!JSON.stringify(store.data).includes('hunter2'));
+		const b = setup({ store });
+		await b.session.start({ clientId: 'dev' }, true);
+		b.last().open();
+		b.last().message({ type: 'error', code: 'resume_failed', message: '' });
+		b.last().open();
+		assert.equal(b.last().json[0]!.type, 'open');
+		assert.equal(b.last().json[0]!.username, 'root');
 	});
 
 	it('opens a new session when the stored one is gone', async () => {
