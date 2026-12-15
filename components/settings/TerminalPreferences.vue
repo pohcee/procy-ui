@@ -125,18 +125,11 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next';
 import { withCurrent, type TerminalPreferences } from '~/utils/preferences';
+import { TERMINAL_COLORS } from '~/utils/terminalThemes';
 
 const FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 18, 20, 24];
 const SCROLLBACK_LINES = [1000, 5000, 10_000, 50_000];
-// The colour schemes of the terminal page.
-const COLORS = [
-	{ value: 'match', label: 'Match Procy' },
-	{ value: 'dark', label: 'Dark' },
-	{ value: 'light', label: 'Light' },
-	{ value: 'black', label: 'Black' },
-	{ value: 'solarized-dark', label: 'Solarized dark' },
-	{ value: 'solarized-light', label: 'Solarized light' },
-];
+const COLORS: { value: string; label: string }[] = TERMINAL_COLORS.map(c => ({ value: c.id, label: c.label }));
 
 const preferences = usePreferencesStore();
 const { terminal } = preferences;
