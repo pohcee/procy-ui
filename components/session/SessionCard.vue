@@ -10,7 +10,7 @@
 			</h1>
 			<p
 				v-if="text"
-				class="mt-1.5 text-pretty text-sm leading-relaxed text-app-text-2"
+				class="mt-1.5 whitespace-pre-line text-pretty break-words text-sm leading-relaxed text-app-text-2"
 			>
 				{{ text }}
 			</p>

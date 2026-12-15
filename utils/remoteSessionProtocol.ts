@@ -33,8 +33,9 @@ export type SessionState
 	= | { kind: 'idle' }
 		| { kind: 'connecting' }
 		| { kind: 'signing_in' }
-		| { kind: 'auth'; username: string; canSave: boolean; reason: AuthReason }
-		| { kind: 'prompt'; instruction: string; prompts: PromptField[] }
+		| { kind: 'auth'; username: string; canSave: boolean; reason: AuthReason; said: string }
+		/** `retry`: the answers before were refused. */
+		| { kind: 'prompt'; instruction: string; prompts: PromptField[]; retry: boolean }
 		| { kind: 'host_key'; oldFingerprint: string; newFingerprint: string; canAccept: boolean }
 		| { kind: 'ready' }
 		/** `retryAt` is null while an attempt is under way. */
@@ -512,6 +513,7 @@ export class RemoteSession {
 					username: str(m.username),
 					canSave: m.can_save === true,
 					reason: m.reason === 'refused' || m.reason === 'vault_locked' ? m.reason : 'none_saved',
+					said: str(m.said),
 				});
 				break;
 			case 'prompt':
@@ -520,6 +522,7 @@ export class RemoteSession {
 					instruction: str(m.instruction),
 					prompts: (Array.isArray(m.prompts) ? m.prompts as Record<string, unknown>[] : [])
 						.map(p => ({ text: str(p?.text), echo: p?.echo === true })),
+					retry: m.retry === true,
 				});
 				break;
 			case 'host_key_changed':

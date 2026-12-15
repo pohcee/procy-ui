@@ -250,12 +250,12 @@ describe('opening a session', () => {
 		await t.session.start({ clientId: 'dev' });
 		t.last().open();
 		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: true, reason: 'none_saved' });
-		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: true, reason: 'none_saved' });
+		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: true, reason: 'none_saved', said: '' });
 		t.session.signIn('ubuntu', 'pw', true);
 		assert.deepEqual(t.last().json.at(-1), { type: 'auth', username: 'ubuntu', password: 'pw', save: true });
 		assert.equal(t.state().kind, 'signing_in');
-		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: false, reason: 'refused' });
-		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: false, reason: 'refused' });
+		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: false, reason: 'refused', said: 'Closed today.' });
+		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: false, reason: 'refused', said: 'Closed today.' });
 	});
 
 	it('shows prompts (a one-time code) and sends the answers', async () => {
@@ -263,9 +263,12 @@ describe('opening a session', () => {
 		await t.session.start({ clientId: 'dev' });
 		t.last().open();
 		t.last().message({ type: 'prompt', instruction: 'Two-factor', prompts: [{ text: 'Code: ', echo: true }, { text: 'PIN: ', echo: false }] });
-		assert.deepEqual(t.state(), { kind: 'prompt', instruction: 'Two-factor', prompts: [{ text: 'Code: ', echo: true }, { text: 'PIN: ', echo: false }] });
+		assert.deepEqual(t.state(), { kind: 'prompt', instruction: 'Two-factor', prompts: [{ text: 'Code: ', echo: true }, { text: 'PIN: ', echo: false }], retry: false });
 		t.session.answer(['123', '9']);
 		assert.deepEqual(t.last().json.at(-1), { type: 'answers', answers: ['123', '9'] });
+		t.last().message({ type: 'prompt', instruction: '', prompts: [{ text: 'Code: ', echo: true }], retry: true });
+		const again = t.state();
+		assert.ok(again.kind === 'prompt' && again.retry);
 	});
 
 	it('accepts a changed host key only when allowed', async () => {

@@ -1,16 +1,30 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { endMessage } from '../utils/sessionMessages.ts';
+import { endMessage, promptParts } from '../utils/sessionMessages.ts';
 import type { ErrorCode } from '../utils/remoteSessionProtocol.ts';
 
 const failed = (code: string, message = '') => endMessage({ kind: 'error', code: code as ErrorCode, message }, 'web-01')!;
 
+describe('promptParts', () => {
+	it('keeps the server’s explanation apart from the question', () => {
+		assert.deepEqual(promptParts('Verification code: '), { before: '', label: 'Verification code' });
+		assert.deepEqual(promptParts('You must change your password.\nChanging password for jane.\nCurrent password: '),
+			{ before: 'You must change your password.\nChanging password for jane.', label: 'Current password' });
+		assert.deepEqual(promptParts(' \n'), { before: '', label: 'Answer' });
+	});
+});
+
 describe('endMessage', () => {
 	it('shows the server’s reason where one code has many', () => {
-		for (const code of ['bad_request', 'sign_in_failed', 'host_key_rejected', 'refused']) {
+		for (const code of ['bad_request', 'target_unreachable', 'sign_in_failed', 'host_key_rejected', 'refused']) {
 			assert.equal(failed(code, 'Because of this.').text, 'Because of this.', code);
 			assert.ok(failed(code).text, code);
 		}
+	});
+	it('doesn’t say that nothing answered when the server did', () => {
+		const m = failed('target_unreachable', 'The SSH server at 127.0.0.1:22 only offers outdated encryption (key exchange). Update it to connect.');
+		assert.match(m.text, /outdated encryption/);
+		assert.doesNotMatch(m.title, /answer/);
 	});
 	it('explains the others itself', () => {
 		assert.match(failed('device_offline', 'The device is not connected.').text, /Try again when it is back online/);

@@ -7,6 +7,17 @@
 			class="mt-4 flex flex-col gap-3.5"
 			@submit.prevent="submit"
 		>
+			<div
+				v-if="said"
+				class="max-h-40 overflow-y-auto rounded-[10px] border border-app-border bg-app-surface-2 px-3 py-2.5 text-sm leading-relaxed text-app-text-2"
+			>
+				<p class="text-[13px] font-medium text-app-text-3">
+					Message from {{ deviceName }}
+				</p>
+				<p class="whitespace-pre-line break-words text-app-text">
+					{{ said }}
+				</p>
+			</div>
 			<SessionField
 				ref="userField"
 				v-model="name"
@@ -54,7 +65,7 @@ import SessionField from '~/components/session/SessionField.vue';
 import type { AuthReason } from '~/utils/remoteSessionProtocol';
 import { authReasonText } from '~/utils/sessionMessages';
 
-const props = defineProps<{ deviceName: string; username: string; canSave: boolean; reason: AuthReason }>();
+const props = defineProps<{ deviceName: string; username: string; canSave: boolean; reason: AuthReason; said: string }>();
 const emit = defineEmits<{
 	(e: 'submit', username: string, password: string, save: boolean): void;
 	(e: 'cancel'): void;
