@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	aclIncludes, chooseUsername, createTunnelOpener, IDLE_MINUTES, normalizeIp, OwnAppError, problemText, reusableTunnel,
+	aclIncludes, chooseUsername, createTunnelOpener, deviceCredential, IDLE_MINUTES, normalizeIp, OwnAppError, problemText, reusableTunnel,
 	sessionMethod, sshCommandLine, tunnelAccessText, usableUsername, type TunnelApi,
 } from '../utils/ownApp.ts';
 import type { Credential, Tunnel, TunnelPayload } from '../types.ts';
@@ -106,6 +106,14 @@ describe('usernames', () => {
 		assert.equal(chooseUsername('ubuntu', { saved: 'ubuntu', used: 'jo' }, 'root'), 'jo');
 		assert.equal(chooseUsername('admin', { saved: 'ubuntu', used: 'jo' }, 'root'), 'admin');
 		assert.equal(chooseUsername('', { saved: '', used: 'jo' }), 'jo');
+	});
+});
+
+describe('deviceCredential', () => {
+	it('skips those for machines behind the device', () => {
+		const behind = credential({ type: 'rdp', settings: { host: '192.168.1.5' } });
+		assert.equal(deviceCredential([behind, credential()], 'rdp'), undefined);
+		assert.equal(deviceCredential([behind, credential({ id: 7, type: 'rdp', settings: { host: '127.0.0.1' } })], 'rdp')?.id, 7);
 	});
 });
 
