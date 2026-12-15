@@ -161,6 +161,7 @@ describe('opening a session', () => {
 		t.ready({ notice: 'Signed in with the second credential.' });
 		assert.equal(t.state().kind, 'ready');
 		assert.equal(t.infos[0]!.username, 'ubuntu');
+		assert.deepEqual([t.infos[0]!.sessionId, t.infos[0]!.filesToken], ['s1', '']);
 		assert.equal(t.infos[0]!.credentialLabel, 'Main');
 		assert.equal(t.infos[0]!.notice, 'Signed in with the second credential.');
 		assert.equal(t.last().binaryType, 'arraybuffer');

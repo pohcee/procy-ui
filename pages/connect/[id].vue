@@ -6,6 +6,7 @@
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		<SessionBar
 			v-show="!fullscreen || barShown"
+			:inert="covered"
 			:class="fullscreen ? 'absolute inset-x-0 top-0 z-30' : ''"
 			:style="{ paddingTop: fullscreen ? undefined : 'env(safe-area-inset-top)', height: fullscreen ? undefined : `calc(${phone ? 44 : 40}px + env(safe-area-inset-top))` }"
 			:device-name="deviceName"
@@ -16,20 +17,27 @@
 			:can-fullscreen="canFullscreen"
 			:fullscreen="fullscreen"
 			:settings-open="settingsOpen"
+			:has-files="canFiles"
+			:files-open="filesOpen"
+			:files-busy="uploading"
 			:key-bar="keyBar"
 			:new-href="newHref"
 			@back="goBack"
+			@files="filesOpen ? closeFiles() : openFiles()"
 			@search="openSearch"
 			@settings="settingsOpen = !settingsOpen"
 			@fullscreen="toggleFullscreen"
-			@disconnect="session.disconnect()"
+			@disconnect="disconnect"
 			@refocus="focusTerminal"
 			@press="(key, mods) => view?.press(key, mods)"
 			@menu="onMenu"
 			@mouseleave="barShown = false"
 		/>
 
-		<main class="relative flex min-h-0 flex-1 flex-col">
+		<main
+			:class="['relative flex min-h-0 flex-1 flex-col', filesOpen && !phone ? 'mr-[clamp(300px,36vw,440px)]' : '']"
+			:inert="covered"
+		>
 			<!-- Full screen: the bar comes back at the top edge. -->
 			<div
 				v-if="fullscreen && !barShown"
@@ -195,10 +203,20 @@
 				@retry="connect()"
 				@other="choosing = true"
 			/>
+
+			<!-- Beside the terminal, in the room that the margin leaves -->
+			<FilesPanel
+				v-if="filesOpen && !phone"
+				:files="files"
+				:live="!!address"
+				:phone="false"
+				@close="closeFiles"
+			/>
 		</main>
 
 		<KeyBar
 			v-if="keyBar && live"
+			:inert="covered"
 			:ctrl="ctrl"
 			:alt="alt"
 			:keyboard-open="keyboardOpen"
@@ -207,6 +225,41 @@
 			@paste="view?.pasteFromClipboard()"
 		/>
 
+		<FilesPanel
+			v-if="filesOpen && phone"
+			:files="files"
+			:live="!!address"
+			phone
+			@close="closeFiles"
+		/>
+		<SessionDialog
+			v-if="files.question.value"
+			:key="files.question.value.key"
+			title="Replace the file on the device?"
+			cancel-text="Skip"
+			@cancel="answerReplace(false)"
+		>
+			<p class="break-all font-mono text-[13px] text-app-text">
+				{{ showName(joinPath(files.question.value.folder, files.question.value.name)) }}
+			</p>
+			<p>There is already a file with this name.</p>
+			<label
+				v-if="files.queue.rest"
+				class="flex min-h-11 cursor-pointer items-center gap-2.5 text-app-text"
+			>
+				<input
+					v-model="sameForRest"
+					type="checkbox"
+					class="h-[18px] w-[18px] rounded accent-app-accent"
+				>
+				Do the same for the rest of the files
+			</label>
+			<template #ok>
+				<AppButton @click="answerReplace(true)">
+					Replace
+				</AppButton>
+			</template>
+		</SessionDialog>
 		<PasteWarning
 			v-if="pasting"
 			:text="pasting.text"
@@ -263,6 +316,7 @@
 <script setup lang="ts">
 import { useEventListener, useIntervalFn, useMediaQuery } from '@vueuse/core';
 import { LoaderCircle, X } from 'lucide-vue-next';
+import FilesPanel from '~/components/session/FilesPanel.vue';
 import HostKeyChanged from '~/components/session/HostKeyChanged.vue';
 import KeyBar from '~/components/session/KeyBar.vue';
 import OtherConnection from '~/components/session/OtherConnection.vue';
@@ -282,8 +336,10 @@ import { httpStatusOf } from '~/utils/apiStatus';
 import { copyText } from '~/utils/clipboard';
 import { connectPath, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
+import { joinPath, showName } from '~/utils/sessionFiles';
 import { endMessage, sessionTitle } from '~/utils/sessionMessages';
 import { needsPasteWarning, type KeyName, type Modifiers } from '~/utils/terminalKeys';
+import { isActive, uploadSummary } from '~/utils/uploadQueue';
 
 definePageMeta({
 	layout: 'session',
@@ -344,7 +400,7 @@ const live = computed(() => state.value.kind === 'ready' || state.value.kind ===
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
 const end = computed(() => endMessage(state.value, deviceName.value));
 
-const { browserTerminal } = useCapabilities();
+const { browserTerminal, sessionFiles } = useCapabilities();
 const { mayConnect, phone } = useConnect();
 const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
@@ -369,6 +425,15 @@ async function connect(resume = false, signIn: Pick<OpenRequest, 'username' | 'p
 	const { credentialId, host, port } = target.value;
 	await session.start({ clientId: deviceId, credentialId, host, port, ...signIn }, resume);
 	chosenUser.value = session.username;
+}
+
+async function disconnect() {
+	// While the connection is still there, the server can remove what has arrived of an upload.
+	if (uploading.value) {
+		files.queue.cancelAll();
+		await new Promise(done => setTimeout(done, 700));
+	}
+	session.disconnect();
 }
 
 function connectOther(next: SessionTarget, username: string, password: string) {
@@ -574,6 +639,34 @@ function closeLink() {
 	focusTerminal();
 }
 
+// ---- Files ----
+
+const address = computed(() => (live.value && info.value?.filesToken ? { sessionId: info.value.sessionId, token: info.value.filesToken } : null));
+const files = useSessionFiles(address);
+const filesOpen = ref(false);
+const sameForRest = ref(false);
+/** The panel is over everything else. */
+const covered = computed(() => filesOpen.value && phone.value);
+// Once open, the panel stays at the end of a session: it shows how the uploads went.
+const canFiles = computed(() => sessionFiles.value && (!!address.value || filesOpen.value));
+const uploading = computed(() => files.uploads.value.some(isActive));
+watch(uploading, (now) => {
+	if (!now && !filesOpen.value && files.uploads.value.length) say(`${uploadSummary(files.uploads.value)}.`, 8000);
+});
+function openFiles() {
+	settingsOpen.value = false;
+	filesOpen.value = true;
+}
+function closeFiles() {
+	filesOpen.value = false;
+	focusTerminal();
+}
+function answerReplace(replace: boolean) {
+	const all = sameForRest.value;
+	sameForRest.value = false;
+	files.queue.answer(replace, all);
+}
+
 // ---- Search, settings, menu ----
 
 const searching = ref(false);
@@ -646,7 +739,7 @@ function onMenu(action: BarAction) {
 			else choosing.value = true;
 			break;
 		case 'disconnect':
-			session.disconnect();
+			void disconnect();
 			break;
 	}
 }

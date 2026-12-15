@@ -28,6 +28,24 @@
 		>{{ username }}</span>
 		<div class="flex-1" />
 
+		<button
+			v-if="hasFiles"
+			type="button"
+			:class="phone ? 'inline-flex h-11 w-11 flex-none items-center justify-center text-app-text-2' : 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text'"
+			:aria-label="phone ? (filesBusy ? 'Files, uploading' : 'Files') : undefined"
+			title="Files of the device"
+			:aria-expanded="filesOpen"
+			@click="emit('files')"
+		>
+			<component
+				:is="filesBusy && !filesOpen ? LoaderCircle : Folder"
+				:class="[phone ? 'h-5 w-5' : 'h-4 w-4', filesBusy && !filesOpen ? 'animate-spin motion-reduce:animate-none' : '']"
+				aria-hidden="true"
+			/>
+			<template v-if="!phone">
+				Files
+			</template>
+		</button>
 		<template v-if="!phone">
 			<button
 				type="button"
@@ -161,7 +179,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import {
-	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Keyboard, Maximize, Minimize, Plus, Search, Settings, SlidersHorizontal, Unplug,
+	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Folder, Keyboard, LoaderCircle, Maximize, Minimize, Plus, Search, Settings, SlidersHorizontal, Unplug,
 } from 'lucide-vue-next';
 import type { SessionState } from '~/utils/remoteSessionProtocol';
 import type { KeyName, Modifiers } from '~/utils/terminalKeys';
@@ -177,11 +195,15 @@ const props = defineProps<{
 	canFullscreen: boolean;
 	fullscreen: boolean;
 	settingsOpen: boolean;
+	/** The server offers the files of the device. */
+	hasFiles: boolean;
+	filesOpen: boolean;
+	filesBusy: boolean;
 	keyBar: boolean;
 	newHref: string;
 }>();
 const emit = defineEmits<{
-	(e: 'back' | 'search' | 'settings' | 'fullscreen' | 'disconnect' | 'refocus'): void;
+	(e: 'back' | 'files' | 'search' | 'settings' | 'fullscreen' | 'disconnect' | 'refocus'): void;
 	(e: 'press', key: KeyName | { text: string }, mods: Modifiers): void;
 	(e: 'menu', action: BarAction): void;
 }>();

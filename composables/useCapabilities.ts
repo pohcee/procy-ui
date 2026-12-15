@@ -38,11 +38,13 @@ export const useCapabilities = () => {
 	const credentials = computed(() => statusStore.isEnabled('credentials'));
 	/** A terminal in the browser (opt-in: only an explicit `browser_terminal: true` counts). */
 	const browserTerminal = computed(() => statusStore.isEnabled('browser_terminal'));
+	/** Files of the device in a terminal window (opt-in: only an explicit `session_files: true` counts). */
+	const sessionFiles = computed(() => statusStore.isEnabled('session_files'));
 	/** A remote desktop in the browser (opt-in: only an explicit `remote_desktop: true` counts). */
 	const remoteDesktop = computed(() => statusStore.isEnabled('remote_desktop'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
-		credentials, browserTerminal, remoteDesktop,
+		credentials, browserTerminal, sessionFiles, remoteDesktop,
 	};
 };
