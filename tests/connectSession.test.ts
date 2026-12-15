@@ -15,6 +15,8 @@ describe('the session page’s address', () => {
 		assert.deepEqual(targetFromQuery({ type: 'ssh', credential: '4', host: '10.0.0.9', port: '2222' }), { credentialId: 4, host: '10.0.0.9', port: 2222 });
 		assert.deepEqual(targetFromQuery({ other: '1', port: '99999', credential: 'x', host: ['h', 'i'] }), { other: true, host: 'h' });
 		assert.deepEqual(targetFromQuery({}), {});
+		assert.equal(connectPath('d1', { keyId: 7, port: 2222 }), '/connect/d1?type=ssh&key=7&port=2222');
+		assert.deepEqual(targetFromQuery({ key: '7', port: '2222' }), { keyId: 7, port: 2222 });
 	});
 	it('reads ports', () => {
 		assert.equal(parsePort('22'), 22);
@@ -25,6 +27,8 @@ describe('the session page’s address', () => {
 	});
 	it('keeps each target’s session apart', () => {
 		assert.notEqual(sessionStorageKey('d', {}), sessionStorageKey('d', { port: 2222 }));
+		assert.notEqual(sessionStorageKey('d', { keyId: 2 }), sessionStorageKey('d', { credentialId: 2 }));
+		assert.notEqual(sessionStorageKey('d', { keyId: 2 }), sessionStorageKey('d', {}));
 		assert.equal(sessionStorageKey('d', { other: true }), sessionStorageKey('d', {}));
 	});
 	it('is where a sign-in returns to', () => {

@@ -24,7 +24,7 @@
 		<span
 			v-if="username"
 			class="ml-2 min-w-0 flex-none truncate text-[13px] text-app-text-3"
-			:title="credentialLabel ? `Signed in with “${credentialLabel}”` : undefined"
+			:title="keyName ? `Signed in with your key “${keyName}”` : credentialLabel ? `Signed in with “${credentialLabel}”` : undefined"
 		>{{ username }}</span>
 		<div class="flex-1" />
 
@@ -179,17 +179,21 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import {
-	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Folder, Keyboard, LoaderCircle, Maximize, Minimize, Plus, Search, Settings, SlidersHorizontal, Unplug,
+	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Folder, Keyboard, KeyRound, LoaderCircle, Maximize, Minimize, Plus, Search, Settings, SlidersHorizontal, Unplug,
 } from 'lucide-vue-next';
 import type { SessionState } from '~/utils/remoteSessionProtocol';
 import type { KeyName, Modifiers } from '~/utils/terminalKeys';
 
-export type BarAction = 'paste' | 'copy' | 'search' | 'settings' | 'download' | 'keybar' | 'other' | 'disconnect';
+export type BarAction = 'paste' | 'copy' | 'search' | 'settings' | 'download' | 'keybar' | 'add-key' | 'other' | 'disconnect';
 
 const props = defineProps<{
 	deviceName: string;
 	username: string;
 	credentialLabel: string;
+	/** The user's own SSH key that signed in. */
+	keyName: string;
+	/** Offer to put the user's SSH key on the device. */
+	canAddKey: boolean;
 	state: SessionState;
 	phone: boolean;
 	canFullscreen: boolean;
@@ -210,7 +214,7 @@ const emit = defineEmits<{
 
 const live = computed(() => props.state.kind === 'ready' || props.state.kind === 'reconnecting');
 const status = computed(() => ({
-	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer',
+	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer', passphrase: 'Waiting for a passphrase',
 	host_key: 'Identity changed', ready: 'Connected', reconnecting: 'Reconnecting', ended: 'Disconnected', error: 'Not connected',
 }[props.state.kind]));
 const dot = computed(() => {
@@ -242,6 +246,7 @@ const items = computed(() => {
 		{ id: 'settings', label: 'Settings', icon: Settings, when: props.phone },
 		{ id: 'keybar', label: props.keyBar ? 'Hide the key bar' : 'Show the key bar', icon: Keyboard },
 		{ id: 'download', label: 'Download the output', icon: Download },
+		{ id: 'add-key', label: 'Add my key to this device…', icon: KeyRound, when: props.canAddKey },
 		{ id: 'other', label: 'Other connection…', icon: SlidersHorizontal },
 		{ id: 'disconnect', label: 'Disconnect', icon: Unplug, danger: true, when: props.phone && live.value },
 	];

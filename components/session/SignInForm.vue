@@ -1,7 +1,7 @@
 <template>
 	<SessionCard
 		:title="`Sign in to ${deviceName}`"
-		:text="authReasonText(reason, deviceName)"
+		:text="text"
 	>
 		<form
 			class="mt-4 flex flex-col gap-3.5"
@@ -18,19 +18,27 @@
 					{{ said }}
 				</p>
 			</div>
+			<ThemedSelect
+				v-if="keys.length"
+				id="sign-in-with"
+				v-model="method"
+				label="Sign in with"
+				:options="[{ value: 0, label: 'Password' }, ...keys.map(k => ({ value: k.id, label: `My key “${k.name}”` }))]"
+			/>
 			<SessionField
 				ref="userField"
 				v-model="name"
 				label="Username"
 			/>
 			<SessionField
+				v-if="!method"
 				ref="passwordField"
 				v-model="password"
 				label="Password"
 				secret
 			/>
 			<label
-				v-if="canSave"
+				v-if="canSave && !method"
 				class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-app-text"
 			>
 				<input
@@ -60,27 +68,39 @@
 </template>
 
 <script setup lang="ts">
+import ThemedSelect from '~/components/custom/ThemedSelect.vue';
 import SessionCard from '~/components/session/SessionCard.vue';
 import SessionField from '~/components/session/SessionField.vue';
-import type { AuthReason } from '~/utils/remoteSessionProtocol';
-import { authReasonText } from '~/utils/sessionMessages';
+import type { SshKey } from '~/types';
 
-const props = defineProps<{ deviceName: string; username: string; canSave: boolean; reason: AuthReason; said: string }>();
+/** `text`: why it is asked. `keys`: the user's own SSH keys. `keyId`: one of them that only lacks a username. */
+const props = defineProps<{ deviceName: string; username: string; canSave: boolean; text: string; said: string; keys: SshKey[]; keyId: number | null }>();
 const emit = defineEmits<{
 	(e: 'submit', username: string, password: string, save: boolean): void;
+	(e: 'key', keyId: number, username: string): void;
 	(e: 'cancel'): void;
 }>();
 
 const name = ref(props.username);
 const password = ref('');
 const save = ref(false);
+/** The id of an SSH key, or 0 for a password. */
+const method = ref(props.keyId ?? 0);
+watch(method, (id) => {
+	const login = props.keys.find(k => k.id === id)?.username;
+	if (login) name.value = login;
+});
 const userField = ref<InstanceType<typeof SessionField> | null>(null);
 const passwordField = ref<InstanceType<typeof SessionField> | null>(null);
 
-onMounted(() => (name.value ? passwordField : userField).value?.focus());
+onMounted(() => (name.value && !method.value ? passwordField : userField).value?.focus());
 
 function submit() {
 	if (!name.value.trim()) return;
+	if (method.value) {
+		emit('key', method.value, name.value.trim());
+		return;
+	}
 	emit('submit', name.value.trim(), password.value, props.canSave && save.value);
 	password.value = '';
 }

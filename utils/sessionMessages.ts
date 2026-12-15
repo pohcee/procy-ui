@@ -16,7 +16,7 @@ const ERRORS: Record<string, (name: string) => SessionMessage> = {
 	target_not_allowed: name => ({ title: 'This address isn’t allowed', text: `The Procy client on ${name} doesn’t allow connections to this address (its tunnel_allowed setting).`, retry: '', other: true }),
 	server_updating: () => ({ title: 'The server is being updated', text: 'Terminals will work again in a few minutes.', retry: 'Try again' }),
 	sign_in_failed: name => ({ title: 'Sign-in failed', text: `${name} didn’t accept the username and password or key. Check them and try again.`, retry: 'Try again', other: true }),
-	credential_not_found: () => ({ title: 'This credential is gone', text: 'It was deleted, or you can’t use it. Connect with another sign-in.', retry: '', other: true }),
+	credential_not_found: () => ({ title: 'This sign-in is gone', text: 'The saved credential or key was deleted, or you can’t use it. Connect with another one.', retry: '', other: true }),
 	credential_wrong_address: () => ({ title: 'This credential belongs to another address', text: 'A saved credential is only sent to the address it was saved for. Use another sign-in here.', retry: '', other: true }),
 	too_many_sessions: () => ({ title: 'Too many open terminals', text: 'You have reached the limit. Disconnect one you no longer need, then try again.', retry: 'Try again' }),
 	host_key_rejected: name => ({ title: 'Not connected', text: `The identity of ${name} changed and wasn’t accepted, so nothing was sent to it.`, retry: 'Try again' }),
@@ -63,6 +63,13 @@ export const authReasonText = (reason: AuthReason, deviceName: string): string =
 	refused: 'That sign-in wasn’t accepted. Check the username and password, and the code if you were asked for one.',
 	vault_locked: 'The saved sign-in can’t be read while the vault is locked. Enter it here, or ask an administrator to unlock the vault.',
 }[reason]);
+
+/** Why the user has to sign in by hand. What is known of their own SSH keys comes first. */
+export const signInText = (state: SessionState & { kind: 'auth' }, deviceName: string): string => {
+	if (state.keyId !== null && !state.notice) return `Which username does your SSH key sign in with on ${deviceName}?`;
+	if (!state.notice) return authReasonText(state.reason, deviceName);
+	return state.reason === 'refused' ? state.notice : `${state.notice} ${authReasonText(state.reason, deviceName)}`;
+};
 
 /** A question of the SSH server: its last line names the field, what comes before explains it. */
 export const promptParts = (text: string): { before: string; label: string } => {

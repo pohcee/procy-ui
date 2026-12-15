@@ -158,6 +158,28 @@
 				</div>
 
 				<div
+					v-if="offersSshKeys"
+					class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+				>
+					<h3 class="st-group-title">
+						SSH keys
+					</h3>
+					<p class="flex items-center gap-1.5 text-sm text-app-text-2">
+						<template v-if="sshKeyList">
+							{{ keyCount(sshKeyList.length) }} ·
+						</template>
+						<button
+							type="button"
+							class="-my-2 min-h-11 rounded-lg font-medium text-app-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
+							aria-label="Manage SSH keys"
+							@click="showSshKeys()"
+						>
+							Manage
+						</button>
+					</p>
+				</div>
+
+				<div
 					data-group="rdp"
 					class="mt-2 flex flex-col gap-4"
 				>
@@ -292,6 +314,12 @@
 				</div>
 			</form>
 		</AppCard>
+
+		<SshKeysCard
+			v-if="offersSshKeys"
+			v-model:keys="sshKeyList"
+			:other-organizations="(orgs?.length ?? 0) > 1"
+		/>
 
 		<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
 			<!-- Profile -->
@@ -588,10 +616,13 @@ import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
 import PreferencesHeading from '~/components/settings/PreferencesHeading.vue';
+import SshKeysCard from '~/components/settings/SshKeysCard.vue';
 import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
 import { useOpenSessionsIn, useSessionMethods } from '~/composables/useOwnApp';
 import { appName } from '~/utils/ownApp';
 import { authMethodLabel, isSystemOrg, OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, signInLabel, type OwnSignInMethod } from '~/utils/oidc';
+import { keyCount } from '~/utils/sshKeys';
+import type { SshKey } from '~/types';
 import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
 
 const store = useProfile();
@@ -599,8 +630,8 @@ const { profile } = storeToRefs(store);
 const preferences = usePreferencesStore();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { signup, operator, browserTerminal } = useCapabilities();
-const { current } = useMembership();
+const { signup, operator, browserTerminal, sshKeys } = useCapabilities();
+const { current, orgs } = useMembership();
 
 // ---- Sign-in method (GET /me → sign_in, auth_method, oidc_linked; PUT /me/sign-in) ----
 const mySignIn = computed(() => parseSignIn(profile.value?.sign_in));
@@ -674,6 +705,17 @@ const keyboardLayoutOptions = [
 	{ value: 'es-latam-qwerty', label: 'Spanish (Latin American)' },
 	{ value: 'tr-tr-qwerty', label: 'Turkish-Q' },
 ];
+
+// ---- The user's SSH keys ----
+const offersSshKeys = computed(() => sshKeys.value && !systemOrg.value);
+/** Loaded by the card, null until then. */
+const sshKeyList = ref<SshKey[] | null>(null);
+const showSshKeys = () => document.getElementById('ssh-keys')?.scrollIntoView({ behavior: 'smooth' });
+// A link to them, such as the terminal's. The card only shows once the server has said that it has keys.
+const route = useRoute();
+watch(() => sshKeyList.value !== null, (loaded) => {
+	if (loaded && route.hash === '#ssh-keys') nextTick(showSshKeys);
+}, { once: true });
 
 // ---- Preferences (stores/preferences.ts), saved as they are changed ----
 // What was changed on another device since the page loaded.

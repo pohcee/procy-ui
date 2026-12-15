@@ -273,6 +273,7 @@
 			</p>
 		</Modal>
 		<ServiceAccountTokens ref="serviceTokens" />
+		<UserSshKeys ref="userSshKeys" />
 		<ManageSessionModal
 			ref="manageSessionModal"
 			:username="activeUser?.username"
@@ -283,7 +284,7 @@
 </template>
 
 <script setup lang="ts">
-import { Bot, CircleAlert, Info, KeyRound, Pencil, Copy, Laptop, Link2Off, Plus, Trash2, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-vue-next';
+import { Bot, CircleAlert, FileKey, Info, KeyRound, Pencil, Copy, Laptop, Link2Off, Plus, Trash2, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-vue-next';
 import { useClipboard } from '@vueuse/core';
 import AddUser from '@/components/users/AddUser.vue';
 import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
@@ -294,12 +295,13 @@ import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
 import ManageSessionModal from '~/components/users/ManageSessionModal.vue';
 import ServiceAccountTokens from '~/components/users/ServiceAccountTokens.vue';
+import UserSshKeys from '~/components/users/UserSshKeys.vue';
 
 const { copy } = useClipboard();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 // Postgres servers: accounts may belong to several organizations (members, invitations).
-const { organizations, operator } = useCapabilities();
+const { organizations, operator, sshKeys } = useCapabilities();
 const statusStore = useStatusStore();
 const { current } = useMembership();
 const inviteOpen = ref(false);
@@ -330,6 +332,7 @@ const userSessions = ref<UserSession[]>([]);
 
 const addUserModal = ref<InstanceType<typeof AddUser> | null>(null);
 const serviceTokens = ref<InstanceType<typeof ServiceAccountTokens> | null>(null);
+const userSshKeys = ref<InstanceType<typeof UserSshKeys> | null>(null);
 const manageSessionModal = ref<InstanceType<typeof ManageSessionModal> | null>(null);
 
 const openAddUserModal = () => {
@@ -449,6 +452,9 @@ const rowActions = (user: User) => [
 	{ label: 'Copy username', icon: Copy, action: () => copy(user.username) },
 	// a service account has no sessions and no Google account
 	...(isServiceAccount(user.sign_in) ? [] : [{ label: 'Manage sessions', icon: Laptop, action: () => openManageSessionModal(user) }]),
+	...(sshKeys.value && !systemOrg.value && !isServiceAccount(user.sign_in)
+		? [{ label: 'SSH keys', icon: FileKey, action: () => userSshKeys.value?.open(user.username) }]
+		: []),
 	...(user.oidc_linked && !isServiceAccount(user.sign_in) ? [{ label: 'Unlink Google account', icon: Link2Off, action: () => unlinkGoogle(user) }] : []),
 	organizations.value
 		? { label: 'Remove from organization', icon: UserMinus, danger: true, action: () => triggerDelete(user) }

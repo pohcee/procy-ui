@@ -40,11 +40,13 @@ export const useCapabilities = () => {
 	const browserTerminal = computed(() => statusStore.isEnabled('browser_terminal'));
 	/** Files of the device in a terminal window (opt-in: only an explicit `session_files: true` counts). */
 	const sessionFiles = computed(() => statusStore.isEnabled('session_files'));
+	/** The user's own SSH keys (opt-in: only an explicit `ssh_keys: true` counts). */
+	const sshKeys = computed(() => statusStore.isEnabled('ssh_keys'));
 	/** A remote desktop in the browser (opt-in: only an explicit `remote_desktop: true` counts). */
 	const remoteDesktop = computed(() => statusStore.isEnabled('remote_desktop'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
-		credentials, browserTerminal, sessionFiles, remoteDesktop,
+		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop,
 	};
 };

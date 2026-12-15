@@ -1,6 +1,6 @@
 <!--
 	A terminal on a device, in its own tab (full screen on a phone): /connect/<device>?type=ssh, optionally with
-	credential, host and port. It connects at once; only what the server asks for is shown on the way.
+	credential or key, host and port. It connects at once; only what the server asks for is shown on the way.
 -->
 <template>
 	<div class="relative flex min-h-0 flex-1 flex-col">
@@ -12,6 +12,8 @@
 			:device-name="deviceName"
 			:username="info?.username ?? ''"
 			:credential-label="info?.credentialLabel ?? ''"
+			:key-name="info?.keyName ?? ''"
+			:can-add-key="sshKeys && state.kind === 'ready' && !info?.keyId"
 			:state="state"
 			:phone="phone"
 			:can-fullscreen="canFullscreen"
@@ -171,9 +173,12 @@
 				:device-name="deviceName"
 				:username="state.username"
 				:can-save="state.canSave"
-				:reason="state.reason"
+				:text="signInText(state, deviceName)"
 				:said="state.said"
+				:keys="ownKeys ?? []"
+				:key-id="state.keyId"
 				@submit="(username, password, save) => session.signIn(username, password, save)"
+				@key="(keyId, username) => session.signInWithKey(keyId, username)"
 				@cancel="session.disconnect()"
 			/>
 			<SessionPrompt
@@ -184,6 +189,16 @@
 				:prompts="state.prompts"
 				:retry="state.retry"
 				@submit="answers => session.answer(answers)"
+				@cancel="session.disconnect()"
+			/>
+			<KeyPassphrase
+				v-else-if="state.kind === 'passphrase'"
+				:key="`passphrase-${question}`"
+				:label="state.label"
+				:wrong="state.wrong"
+				:can-skip="state.canSkip"
+				@submit="unlock"
+				@skip="session.unlockKey(null)"
 				@cancel="session.disconnect()"
 			/>
 			<HostKeyChanged
@@ -266,6 +281,15 @@
 			@paste="confirmPaste"
 			@cancel="closeDialog"
 		/>
+		<AddKeyDialog
+			v-if="addingKey"
+			:device-name="deviceName"
+			:username="info?.username ?? ''"
+			:keys="ownKeys"
+			:failed="keysFailed"
+			@add="addKey"
+			@cancel="closeAddKey"
+		/>
 		<SessionDialog
 			v-if="clipboard !== null"
 			:title="`Let ${deviceName} copy to your clipboard?`"
@@ -316,9 +340,11 @@
 <script setup lang="ts">
 import { useEventListener, useIntervalFn, useMediaQuery } from '@vueuse/core';
 import { LoaderCircle, X } from 'lucide-vue-next';
+import AddKeyDialog from '~/components/session/AddKeyDialog.vue';
 import FilesPanel from '~/components/session/FilesPanel.vue';
 import HostKeyChanged from '~/components/session/HostKeyChanged.vue';
 import KeyBar from '~/components/session/KeyBar.vue';
+import KeyPassphrase from '~/components/session/KeyPassphrase.vue';
 import OtherConnection from '~/components/session/OtherConnection.vue';
 import PasteWarning from '~/components/session/PasteWarning.vue';
 import SearchBar from '~/components/session/SearchBar.vue';
@@ -331,13 +357,14 @@ import SessionSettings from '~/components/session/SessionSettings.vue';
 import SignInForm from '~/components/session/SignInForm.vue';
 import TerminalView from '~/components/session/TerminalView.vue';
 import type { TerminalPreferences } from '~/utils/preferences';
-import type { Client } from '~/types';
+import type { Client, SshKey } from '~/types';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { copyText } from '~/utils/clipboard';
 import { connectPath, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
+import { keyPassphrases } from '~/utils/keyPassphrases';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { joinPath, showName } from '~/utils/sessionFiles';
-import { endMessage, sessionTitle } from '~/utils/sessionMessages';
+import { endMessage, sessionTitle, signInText } from '~/utils/sessionMessages';
 import { needsPasteWarning, type KeyName, type Modifiers } from '~/utils/terminalKeys';
 import { isActive, uploadSummary } from '~/utils/uploadQueue';
 
@@ -395,12 +422,13 @@ const { session, state } = useRemoteSession({
 		else if (ready.notice) say(ready.notice, 12_000);
 		focusTerminal();
 	},
+	onKeyAdded: (_ok, message) => say(message, 12_000),
 });
 const live = computed(() => state.value.kind === 'ready' || state.value.kind === 'reconnecting');
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
 const end = computed(() => endMessage(state.value, deviceName.value));
 
-const { browserTerminal, sessionFiles } = useCapabilities();
+const { browserTerminal, sessionFiles, sshKeys } = useCapabilities();
 const { mayConnect, phone } = useConnect();
 const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
@@ -422,8 +450,8 @@ async function connect(resume = false, signIn: Pick<OpenRequest, 'username' | 'p
 	if (hasOutput.value) view.value.divide('New session');
 	info.value = null;
 	programTitle.value = '';
-	const { credentialId, host, port } = target.value;
-	await session.start({ clientId: deviceId, credentialId, host, port, ...signIn }, resume);
+	const { credentialId, keyId, host, port } = target.value;
+	await session.start({ clientId: deviceId, credentialId, keyId, host, port, ...signIn }, resume);
 	chosenUser.value = session.username;
 }
 
@@ -456,12 +484,53 @@ onMounted(() => {
 });
 
 watch(state, (now, before) => {
-	if (now.kind === 'auth' || now.kind === 'prompt') question.value++;
+	if (now.kind === 'passphrase') {
+		if (now.wrong) keyPassphrases.forget(now.keyId);
+		const known = keyPassphrases.get(now.keyId);
+		if (known !== undefined) {
+			session.unlockKey(known);
+			return;
+		}
+	}
+	if (now.kind === 'auth') loadKeys();
+	if (now.kind === 'auth' || now.kind === 'prompt' || now.kind === 'passphrase') question.value++;
 	if ((now.kind === 'ended' || now.kind === 'error') && (before.kind === 'ready' || before.kind === 'reconnecting')) {
 		view.value?.plain();
 		ctrl.value = alt.value = 'off';
 	}
 });
+
+// ---- The user's SSH keys ----
+
+/** Null until they are loaded, which only some questions need. */
+const ownKeys = ref<SshKey[] | null>(null);
+const keysFailed = ref(false);
+async function loadKeys() {
+	if (!sshKeys.value) return;
+	try {
+		ownKeys.value = await $api.sshKeys.list();
+		keysFailed.value = false;
+	}
+	catch {
+		ownKeys.value ??= [];
+		keysFailed.value = true;
+	}
+}
+function unlock(passphrase: string, remember: boolean) {
+	if (state.value.kind !== 'passphrase') return;
+	if (remember) keyPassphrases.remember(state.value.keyId, passphrase);
+	session.unlockKey(passphrase);
+}
+
+const addingKey = ref(false);
+function addKey(keyId: number) {
+	closeAddKey();
+	say(session.addKey(keyId) ? 'Adding your key…' : 'Not added: the connection is away.');
+}
+function closeAddKey() {
+	addingKey.value = false;
+	focusTerminal();
+}
 
 const now = ref(Date.now());
 useIntervalFn(() => {
@@ -732,6 +801,11 @@ function onMenu(action: BarAction) {
 			break;
 		case 'download':
 			download();
+			break;
+		case 'add-key':
+			ownKeys.value = null;
+			addingKey.value = true;
+			loadKeys();
 			break;
 		case 'other':
 			// A running session stays; on a phone there is only this window.
