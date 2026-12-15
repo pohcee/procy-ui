@@ -46,6 +46,9 @@ describe('hasTerminalButton', () => {
 		assert.equal(hasTerminalButton({ id: 'a', os_kernel: 'windows' }), false);
 		assert.equal(hasTerminalButton(null), false);
 	});
+	it('waits for the device: its page starts with an empty one', () => {
+		assert.equal(hasTerminalButton({}), false);
+	});
 });
 
 describe('messages', () => {
