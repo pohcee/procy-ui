@@ -34,5 +34,8 @@ export const useCapabilities = () => {
 	/** Tunnel connections are recorded: the Tunnel activity page, operator tunnel security (opt-in: only an explicit `tunnel_activity: true` counts). */
 	const tunnelActivity = computed(() => statusStore.isEnabled('tunnel_activity'));
 
-	return { has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity };
+	/** Terminals open in the browser (opt-in: only an explicit `browser_terminal: true` counts). */
+	const browserTerminal = computed(() => statusStore.isEnabled('browser_terminal'));
+
+	return { has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity, browserTerminal };
 };

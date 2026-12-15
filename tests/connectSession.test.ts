@@ -1,0 +1,102 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { connectPath, hasTerminalButton, isConnectPath, parsePort, sessionStorageKey, targetFromQuery } from '../utils/connectSession.ts';
+import { signInPathFor } from '../utils/cliLogin.ts';
+import { safeReturnTo } from '../utils/oidc.ts';
+import { safeNext } from '../utils/signup.ts';
+import { authReasonText, endMessage, sessionTitle } from '../utils/sessionMessages.ts';
+import { minimumContrast, TERMINAL_COLORS, terminalTheme } from '../utils/terminalThemes.ts';
+
+describe('the session page’s address', () => {
+	it('holds the device and target and reads them back', () => {
+		assert.equal(connectPath('a b/c'), '/connect/a%20b%2Fc?type=ssh');
+		assert.equal(connectPath('d1', { credentialId: 4, host: '10.0.0.9', port: 2222 }), '/connect/d1?type=ssh&credential=4&host=10.0.0.9&port=2222');
+		assert.deepEqual(targetFromQuery({ type: 'ssh', credential: '4', host: '10.0.0.9', port: '2222' }), { credentialId: 4, host: '10.0.0.9', port: 2222 });
+		assert.deepEqual(targetFromQuery({ other: '1', port: '99999', credential: 'x', host: ['h', 'i'] }), { other: true, host: 'h' });
+		assert.deepEqual(targetFromQuery({}), {});
+	});
+	it('reads ports', () => {
+		assert.equal(parsePort('22'), 22);
+		assert.equal(parsePort(2222), 2222);
+		assert.equal(parsePort('0'), undefined);
+		assert.equal(parsePort('70000'), undefined);
+		assert.equal(parsePort('22a'), undefined);
+	});
+	it('keeps each target’s session apart', () => {
+		assert.notEqual(sessionStorageKey('d', {}), sessionStorageKey('d', { port: 2222 }));
+		assert.equal(sessionStorageKey('d', { other: true }), sessionStorageKey('d', {}));
+	});
+	it('is where a sign-in returns to', () => {
+		assert.equal(isConnectPath('/connect/d1?type=ssh'), true);
+		assert.equal(isConnectPath('/connect/'), false);
+		assert.equal(isConnectPath('/connections/d1'), false);
+		const path = connectPath('d1', { port: 2222 });
+		const signIn = signInPathFor(path);
+		const next = new URL(signIn, 'https://example.com').searchParams.get('next');
+		assert.equal(safeNext(next), path);
+		assert.equal(safeReturnTo(next), path);
+	});
+});
+
+describe('hasTerminalButton', () => {
+	it('is for everything but Windows', () => {
+		assert.equal(hasTerminalButton({ id: 'a', os_kernel: 'linux' }), true);
+		assert.equal(hasTerminalButton({ id: 'a', os_kernel: 'darwin' }), true);
+		assert.equal(hasTerminalButton({ id: 'a' }), true);
+		assert.equal(hasTerminalButton({ id: 'a', os_kernel: 'windows' }), false);
+		assert.equal(hasTerminalButton(null), false);
+	});
+});
+
+describe('messages', () => {
+	it('every error of the contract has a title and a next step or explanation', () => {
+		for (const code of ['bad_request', 'device_offline', 'target_not_allowed', 'target_unreachable', 'server_updating', 'sign_in_failed', 'credential_not_found', 'credential_wrong_address', 'too_many_sessions', 'resume_failed', 'host_key_rejected', 'internal', 'unreachable', 'connection_lost'] as const) {
+			const m = endMessage({ kind: 'error', code, message: 'internal detail' }, 'web-01')!;
+			assert.ok(m.title && m.text, code);
+			assert.ok(m.retry || m.other, code);
+			assert.ok(!m.text.includes('internal detail'), code);
+		}
+	});
+	it('every end of the contract has one too', () => {
+		for (const reason of ['exited', 'disconnected', 'idle', 'access_lost', 'device_offline', 'server_stopping', 'taken_over', 'expired', 'lost', 'cancelled'] as const) {
+			const m = endMessage({ kind: 'ended', reason, code: 0 }, 'web-01')!;
+			assert.ok(m.title && m.retry, reason);
+		}
+		assert.equal(endMessage({ kind: 'ended', reason: 'exited', code: 130 }, 'x')!.text, 'Exit code 130.');
+		assert.equal(endMessage({ kind: 'ready' }, 'x'), null);
+	});
+	it('uses the words of a newer server for an unknown code', () => {
+		assert.equal(endMessage({ kind: 'error', code: 'quota' as 'internal', message: 'Your plan has no terminals.' }, 'x')!.text, 'Your plan has no terminals.');
+	});
+	it('explains why a sign-in is needed', () => {
+		assert.match(authReasonText('none_saved', 'web-01'), /web-01/);
+		assert.match(authReasonText('refused', 'web-01'), /wasn’t accepted/);
+		assert.match(authReasonText('vault_locked', 'web-01'), /vault/);
+	});
+});
+
+describe('sessionTitle', () => {
+	it('always starts with the device', () => {
+		assert.equal(sessionTitle('web-01', '', { kind: 'connecting' }), 'web-01 · Terminal');
+		assert.equal(sessionTitle('web-01', 'vim notes', { kind: 'ready' }), 'web-01 · vim notes');
+		assert.equal(sessionTitle('web-01', 'Your bank', { kind: 'ended', reason: 'exited', code: 0 }), 'web-01 · Disconnected');
+	});
+	it('drops marks that could hide or reorder it', () => {
+		assert.equal(sessionTitle('web-01', '\u202Ekcab\x07\n', { kind: 'ready' }), 'web-01 · kcab');
+		assert.ok(sessionTitle('web-01', 'x'.repeat(5000), { kind: 'ready' }).length < 100);
+	});
+});
+
+describe('terminal colours', () => {
+	it('match the app unless one is chosen', () => {
+		assert.notEqual(terminalTheme('match', true).background, terminalTheme('match', false).background);
+		assert.equal(terminalTheme('no-such', true), terminalTheme('match', true));
+		for (const { id } of TERMINAL_COLORS) {
+			if (id !== 'match') assert.equal(terminalTheme(id, true), terminalTheme(id, false), id);
+		}
+	});
+	it('keep text readable on a light background', () => {
+		assert.equal(minimumContrast(terminalTheme('light', true)), 4.5);
+		assert.equal(minimumContrast(terminalTheme('dark', true)), 1);
+	});
+});

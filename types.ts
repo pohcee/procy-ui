@@ -198,6 +198,8 @@ export interface ServerCapabilities {
 	billing?: boolean;
 	/** Tunnel connections are recorded (GET /tunnel-activity; operator tunnel security in clusters). Reported only when true. */
 	tunnel_activity?: boolean;
+	/** Terminals open in the browser (GET /ws/remote-sessions). Reported only when true. */
+	browser_terminal?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

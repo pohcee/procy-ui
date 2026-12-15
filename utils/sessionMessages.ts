@@ -1,0 +1,76 @@
+/** What the session window says for each state: short, and with a next step. */
+import type { AuthReason, SessionState } from './remoteSessionProtocol.ts';
+
+export interface SessionMessage {
+	title: string;
+	text: string;
+	/** Label of the button that opens a new session, or '' when trying again can't help. */
+	retry: string;
+	/** Offer "Other connection…" (another port or sign-in). */
+	other?: boolean;
+}
+
+const ERRORS: Record<string, (name: string) => SessionMessage> = {
+	device_offline: name => ({ title: `${name} is offline`, text: 'It isn’t connected to Procy right now. Try again when it is back online.', retry: 'Try again' }),
+	target_unreachable: name => ({ title: 'No SSH server answered', text: `Nothing on ${name} answers at this address. Check that its SSH server is installed and running, and that the port is right.`, retry: 'Try again', other: true }),
+	target_not_allowed: name => ({ title: 'This address isn’t allowed', text: `The Procy client on ${name} doesn’t allow connections to this address (its tunnel_allowed setting).`, retry: '', other: true }),
+	server_updating: () => ({ title: 'The server is being updated', text: 'Terminals will work again in a few minutes.', retry: 'Try again' }),
+	sign_in_failed: name => ({ title: 'Sign-in failed', text: `${name} didn’t accept the username and password or key. Check them and try again.`, retry: 'Try again', other: true }),
+	credential_not_found: () => ({ title: 'This credential is gone', text: 'It was deleted, or you can’t use it. Connect with another sign-in.', retry: '', other: true }),
+	credential_wrong_address: () => ({ title: 'This credential belongs to another address', text: 'A saved credential is only sent to the address it was saved for. Use another sign-in here.', retry: '', other: true }),
+	too_many_sessions: () => ({ title: 'Too many open terminals', text: 'You have reached the limit. Disconnect one you no longer need, then try again.', retry: 'Try again' }),
+	host_key_rejected: name => ({ title: 'Not connected', text: `The identity of ${name} changed and wasn’t accepted, so nothing was sent to it.`, retry: 'Try again' }),
+	bad_request: () => ({ title: 'Couldn’t open the terminal', text: 'The server didn’t understand the request. Reload the page, and check the address if you typed it.', retry: 'Try again', other: true }),
+	resume_failed: () => ({ title: 'This session is gone', text: 'The server no longer has it.', retry: 'Reconnect' }),
+	unreachable: () => ({ title: 'Can’t reach the server', text: 'Check your internet connection. If other pages work, a proxy or firewall may be blocking websockets.', retry: 'Try again' }),
+	connection_lost: () => ({ title: 'Connection lost', text: 'The connection dropped before the terminal was open.', retry: 'Try again' }),
+	internal: () => ({ title: 'Something went wrong', text: 'The server couldn’t open the terminal. Please try again.', retry: 'Try again' }),
+};
+
+const ENDS: Record<string, (name: string) => SessionMessage> = {
+	disconnected: () => ({ title: 'Disconnected', text: '', retry: 'Reconnect' }),
+	cancelled: () => ({ title: 'Not connected', text: '', retry: 'Connect' }),
+	idle: () => ({ title: 'Session ended', text: 'Nothing happened in it for a long time.', retry: 'Reconnect' }),
+	access_lost: name => ({ title: 'Session ended', text: `You signed out, or no longer have access to ${name}.`, retry: 'Reconnect' }),
+	device_offline: name => ({ title: 'Session ended', text: `${name} went offline.`, retry: 'Reconnect' }),
+	server_stopping: () => ({ title: 'Session ended', text: 'The server restarted.', retry: 'Reconnect' }),
+	taken_over: () => ({ title: 'Continued elsewhere', text: 'This session was opened in another window.', retry: 'New session' }),
+	expired: () => ({ title: 'Session ended', text: 'You were away too long, so the server closed it.', retry: 'Reconnect' }),
+	lost: () => ({ title: 'Connection lost', text: 'The server couldn’t be reached for 5 minutes, so the session is closed.', retry: 'Reconnect' }),
+};
+
+/** The message for an ended or failed session, else null. */
+export const endMessage = (state: SessionState, deviceName: string): SessionMessage | null => {
+	if (state.kind === 'error') {
+		const known = ERRORS[state.code];
+		// An unknown code comes from a newer server: its own words are better than a guess.
+		return known ? known(deviceName) : { ...ERRORS.internal!(deviceName), text: state.message || ERRORS.internal!(deviceName).text };
+	}
+	if (state.kind !== 'ended') return null;
+	const known = ENDS[state.reason];
+	if (known) return known(deviceName);
+	return { title: 'Session ended', text: state.code ? `Exit code ${state.code}.` : '', retry: 'Reconnect' };
+};
+
+export const authReasonText = (reason: AuthReason, deviceName: string): string => ({
+	none_saved: `${deviceName} has no saved sign-in you can use.`,
+	refused: 'That sign-in wasn’t accepted. Check the username and password.',
+	vault_locked: 'The saved sign-in can’t be read while the vault is locked. Enter it here, or ask an administrator to unlock the vault.',
+}[reason]);
+
+/** Control characters and the invisible marks that reorder text, which could disguise a title. */
+// eslint-disable-next-line no-control-regex
+const HIDDEN = /[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+
+/**
+ * The tab's title. Programs on the device can set one, but never instead of the device's name: a host must not be able
+ * to look like another tab.
+ */
+export const sessionTitle = (deviceName: string, programTitle: string, state: SessionState): string => {
+	const live = state.kind === 'ready' || state.kind === 'reconnecting';
+	const program = programTitle.replace(HIDDEN, '').trim().slice(0, 80);
+	const suffix = !live
+		? (state.kind === 'ended' || state.kind === 'error' ? 'Disconnected' : 'Terminal')
+		: state.kind === 'reconnecting' ? 'Reconnecting…' : program || 'Terminal';
+	return `${deviceName.replace(HIDDEN, '') || 'Device'} · ${suffix}`;
+};

@@ -1,0 +1,56 @@
+/** Addresses of the session page (pages/connect/[id].vue), and who is offered which session. */
+import { platformOf, type DeviceLike } from './deviceList.ts';
+
+const CONNECT_PREFIX = '/connect/';
+
+/** What a session's address can say. Never a username or password: addresses end up in histories and logs. */
+export interface ConnectTarget {
+	credentialId?: number;
+	host?: string;
+	port?: number;
+	/** Ask for the target and sign-in first ("Other connection…"). */
+	other?: boolean;
+}
+
+export const connectPath = (deviceId: string, target: ConnectTarget = {}): string => {
+	const q = new URLSearchParams({ type: 'ssh' });
+	if (target.credentialId) q.set('credential', String(target.credentialId));
+	if (target.host) q.set('host', target.host);
+	if (target.port) q.set('port', String(target.port));
+	if (target.other) q.set('other', '1');
+	return `${CONNECT_PREFIX}${encodeURIComponent(deviceId)}?${q.toString()}`;
+};
+
+const one = (v: unknown): string => {
+	const s = Array.isArray(v) ? v[0] : v;
+	return typeof s === 'string' ? s.trim() : '';
+};
+
+export const parsePort = (v: unknown): number | undefined => {
+	const s = typeof v === 'number' ? String(v) : one(v);
+	if (!/^\d{1,5}$/.test(s)) return undefined;
+	const n = Number(s);
+	return n >= 1 && n <= 65535 ? n : undefined;
+};
+
+export const targetFromQuery = (query: Record<string, unknown>): ConnectTarget => {
+	const credential = one(query.credential);
+	const target: ConnectTarget = {
+		credentialId: /^\d+$/.test(credential) ? Number(credential) : undefined,
+		host: one(query.host) || undefined,
+		port: parsePort(query.port),
+		other: one(query.other) === '1' || undefined,
+	};
+	return Object.fromEntries(Object.entries(target).filter(([, v]) => v !== undefined));
+};
+
+export const isConnectPath = (path: string): boolean =>
+	path.toLowerCase().startsWith(CONNECT_PREFIX) && path.length > CONNECT_PREFIX.length;
+
+/** Where this tab keeps the session of an address, so a reload finds it. Another target is another session. */
+export const sessionStorageKey = (deviceId: string, target: ConnectTarget): string =>
+	['procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? ''].join('|');
+
+/** Windows devices offer a terminal from the menu only: few run an SSH server. */
+export const hasTerminalButton = (device: DeviceLike | null | undefined): boolean =>
+	!!device && platformOf(device) !== 'windows';
