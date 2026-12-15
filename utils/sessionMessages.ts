@@ -12,7 +12,7 @@ export interface SessionMessage {
 
 const ERRORS: Record<string, (name: string) => SessionMessage> = {
 	device_offline: name => ({ title: `${name} is offline`, text: 'It isn’t connected to Procy right now. Try again when it is back online.', retry: 'Try again' }),
-	target_unreachable: name => ({ title: 'No SSH server answered', text: `Nothing on ${name} answers at this address. Check that its SSH server is installed and running, and that the port is right.`, retry: 'Try again', other: true }),
+	target_unreachable: name => ({ title: 'Couldn’t connect', text: `Nothing on ${name} answers at this address. Check that its SSH server is installed and running, and that the port is right.`, retry: 'Try again', other: true }),
 	target_not_allowed: name => ({ title: 'This address isn’t allowed', text: `The Procy client on ${name} doesn’t allow connections to this address (its tunnel_allowed setting).`, retry: '', other: true }),
 	server_updating: () => ({ title: 'The server is being updated', text: 'Terminals will work again in a few minutes.', retry: 'Try again' }),
 	sign_in_failed: name => ({ title: 'Sign-in failed', text: `${name} didn’t accept the username and password or key. Check them and try again.`, retry: 'Try again', other: true }),
@@ -42,7 +42,7 @@ const ENDS: Record<string, (name: string) => SessionMessage> = {
 };
 
 /** Codes with several causes: the server says which. */
-const IN_OWN_WORDS = new Set(['bad_request', 'sign_in_failed', 'host_key_rejected', 'refused']);
+const IN_OWN_WORDS = new Set(['bad_request', 'target_unreachable', 'sign_in_failed', 'host_key_rejected', 'refused']);
 
 /** The message for an ended or failed session, else null. */
 export const endMessage = (state: SessionState, deviceName: string): SessionMessage | null => {
@@ -60,9 +60,16 @@ export const endMessage = (state: SessionState, deviceName: string): SessionMess
 
 export const authReasonText = (reason: AuthReason, deviceName: string): string => ({
 	none_saved: `${deviceName} has no saved sign-in you can use.`,
-	refused: 'That sign-in wasn’t accepted. Check the username and password.',
+	refused: 'That sign-in wasn’t accepted. Check the username and password, and the code if you were asked for one.',
 	vault_locked: 'The saved sign-in can’t be read while the vault is locked. Enter it here, or ask an administrator to unlock the vault.',
 }[reason]);
+
+/** A question of the SSH server: its last line names the field, what comes before explains it. */
+export const promptParts = (text: string): { before: string; label: string } => {
+	const lines = text.trim().split('\n');
+	const label = lines.pop()!.trim().replace(/\s*[:：]$/, '');
+	return { before: lines.join('\n').trim(), label: label || 'Answer' };
+};
 
 /** Control characters and the invisible marks that reorder text, which could disguise a title. */
 // eslint-disable-next-line no-control-regex

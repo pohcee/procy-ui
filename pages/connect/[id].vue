@@ -164,6 +164,7 @@
 				:username="state.username"
 				:can-save="state.canSave"
 				:reason="state.reason"
+				:said="state.said"
 				@submit="(username, password, save) => session.signIn(username, password, save)"
 				@cancel="session.disconnect()"
 			/>
@@ -173,6 +174,7 @@
 				:device-name="deviceName"
 				:instruction="state.instruction"
 				:prompts="state.prompts"
+				:retry="state.retry"
 				@submit="answers => session.answer(answers)"
 				@cancel="session.disconnect()"
 			/>
