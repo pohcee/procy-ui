@@ -9,6 +9,14 @@
 			@submit.prevent="submit"
 		>
 			<ThemedSelect
+				v-if="browserTerminal && remoteDesktop"
+				id="connect-type"
+				:model-value="desktop ? 'rdp' : 'ssh'"
+				label="Type"
+				:options="TYPES"
+				@update:model-value="switchType"
+			/>
+			<ThemedSelect
 				v-if="saved.length"
 				id="connect-sign-in"
 				v-model="signIn"
@@ -28,7 +36,7 @@
 					v-model="port"
 					label="Port"
 					numeric
-					placeholder="22"
+					:placeholder="desktop ? '3389' : '22'"
 				/>
 			</div>
 			<template v-if="signIn === TYPED">
@@ -43,6 +51,20 @@
 					label="Password"
 					secret
 				/>
+				<label
+					v-if="desktop"
+					class="flex min-h-11 cursor-pointer items-start gap-2.5 text-sm text-app-text"
+				>
+					<input
+						v-model="withoutNla"
+						type="checkbox"
+						class="mt-px h-[18px] w-[18px] flex-none rounded accent-app-accent"
+					>
+					<span>
+						Allow a machine without NLA
+						<span class="block text-[13px] text-app-text-3">Linux (xrdp) has none. Windows without network level authentication should turn it on instead.</span>
+					</span>
+				</label>
 			</template>
 			<p
 				v-if="problem"
@@ -74,13 +96,17 @@ import ThemedSelect from '~/components/custom/ThemedSelect.vue';
 import SessionCard from '~/components/session/SessionCard.vue';
 import SessionField from '~/components/session/SessionField.vue';
 import type { Credential } from '~/types';
-import { parsePort, type SessionTarget } from '~/utils/connectSession';
+import { connectPath, parsePort, type SessionTarget } from '~/utils/connectSession';
 
-const props = defineProps<{ deviceId: string; deviceName: string; target: SessionTarget }>();
+const props = defineProps<{ deviceId: string; deviceName: string; target: SessionTarget; desktop?: boolean; withoutNla?: boolean }>();
 const emit = defineEmits<{
-	(e: 'connect', target: SessionTarget, username: string, password: string): void;
+	(e: 'connect', target: SessionTarget, username: string, password: string, withoutNla: boolean): void;
 	(e: 'cancel'): void;
 }>();
+
+const { browserTerminal, remoteDesktop } = useCapabilities();
+const TYPES: { value: 'ssh' | 'rdp'; label: string }[] = [{ value: 'ssh', label: 'Terminal (SSH)' }, { value: 'rdp', label: 'Remote desktop (RDP)' }];
+const switchType = (type: 'ssh' | 'rdp') => navigateTo(connectPath(props.deviceId, { other: true }, type), { replace: true });
 
 const TYPED = 'typed';
 const signIn = ref(props.target.credentialId ? String(props.target.credentialId) : TYPED);
@@ -88,6 +114,7 @@ const host = ref(props.target.host ?? '');
 const port = ref(props.target.port ? String(props.target.port) : '');
 const username = ref('');
 const password = ref('');
+const withoutNla = ref(props.withoutNla === true);
 const problem = ref('');
 
 const { $api } = useNuxtApp();
@@ -102,7 +129,7 @@ const choices = computed(() => [
 
 onMounted(async () => {
 	try {
-		saved.value = (await $api.credentials.list(props.deviceId)).filter(c => c.type === 'ssh');
+		saved.value = (await $api.credentials.list(props.deviceId)).filter(c => c.type === (props.desktop ? 'rdp' : 'ssh'));
 	}
 	catch {
 		// A server without credentials: type the sign-in.
@@ -113,7 +140,7 @@ onMounted(async () => {
 function submit() {
 	problem.value = '';
 	if (signIn.value !== TYPED) {
-		emit('connect', { credentialId: Number(signIn.value) }, '', '');
+		emit('connect', { credentialId: Number(signIn.value) }, '', '', false);
 		return;
 	}
 	if (port.value.trim() && !parsePort(port.value.trim())) {
@@ -124,7 +151,7 @@ function submit() {
 		problem.value = 'Enter the password as well.';
 		return;
 	}
-	emit('connect', { host: host.value.trim() || undefined, port: parsePort(port.value.trim()) }, username.value.trim(), password.value);
+	emit('connect', { host: host.value.trim() || undefined, port: parsePort(port.value.trim()) }, username.value.trim(), password.value, withoutNla.value);
 	password.value = '';
 }
 </script>

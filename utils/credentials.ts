@@ -25,6 +25,9 @@ export interface CredentialForm {
 	/** '' = the usual port of the type. */
 	port: number | '';
 	firstCommand: string;
+	security: '' | 'nla' | 'tls';
+	keyboard: string;
+	console: boolean;
 }
 
 export const emptyCredentialForm = (): CredentialForm => ({
@@ -41,6 +44,9 @@ export const emptyCredentialForm = (): CredentialForm => ({
 	host: '',
 	port: '',
 	firstCommand: '',
+	security: '',
+	keyboard: '',
+	console: false,
 });
 
 /** The form for an existing credential; its secret fields are empty, which keeps the stored secret. */
@@ -56,6 +62,9 @@ export const formFromCredential = (c: Credential): CredentialForm => ({
 	host: c.settings?.host ?? '',
 	port: c.settings?.port || '',
 	firstCommand: c.settings?.first_command ?? '',
+	security: c.settings?.security ?? '',
+	keyboard: c.settings?.keyboard ?? '',
+	console: c.settings?.console === true,
 });
 
 /** An edit that leaves the secret fields empty and the kind as it is keeps the stored secret. */
@@ -72,6 +81,13 @@ const settingsOf = (form: CredentialForm): CredentialSettings => {
 		...(host ? { host } : {}),
 		...(form.port ? { port: form.port } : {}),
 		...(command && form.type === 'ssh' ? { first_command: command } : {}),
+		...(form.type === 'rdp'
+			? {
+					...(form.security ? { security: form.security } : {}),
+					...(form.keyboard ? { keyboard: form.keyboard } : {}),
+					...(form.console ? { console: true } : {}),
+				}
+			: {}),
 	};
 };
 

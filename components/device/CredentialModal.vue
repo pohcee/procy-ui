@@ -269,7 +269,7 @@
 					class="h-4 w-4 transition-transform group-open:rotate-90"
 					aria-hidden="true"
 				/>
-				More: {{ form.type === 'ssh' ? 'address, port, first command' : 'address, port' }}
+				More: {{ form.type === 'ssh' ? 'address, port, first command' : remoteDesktop ? 'address, port, security, keyboard' : 'address, port' }}
 			</summary>
 			<div class="mt-3 flex flex-col gap-4">
 				<div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_9rem]">
@@ -342,6 +342,75 @@
 						class="st-help"
 					>Typed into the terminal after signing in. Don’t put a password here: it isn’t hidden.</span>
 				</div>
+				<template v-else-if="remoteDesktop">
+					<div class="st-field">
+						<label
+							class="st-label"
+							:for="`${uid}-security`"
+						>Security</label>
+						<select
+							:id="`${uid}-security`"
+							v-model="form.security"
+							class="st-ctl"
+							:aria-describedby="`${uid}-security-help`"
+						>
+							<option value="">
+								Require NLA on Windows
+							</option>
+							<option value="nla">
+								Always require NLA
+							</option>
+							<option value="tls">
+								Allow a machine without NLA
+							</option>
+						</select>
+						<span
+							:id="`${uid}-security-help`"
+							:class="form.security === 'tls' ? 'text-xs font-medium text-app-warn' : 'st-help'"
+						>{{ form.security === 'tls'
+							? 'Without network level authentication only the remembered certificate protects this password. Better turn NLA on in Windows; Linux (xrdp) doesn’t have it.'
+							: 'Network level authentication (NLA) checks the sign-in before a desktop is opened. Windows offers it, Linux (xrdp) doesn’t.' }}</span>
+					</div>
+					<div class="st-field">
+						<label
+							class="st-label"
+							:for="`${uid}-keyboard`"
+						>Keyboard</label>
+						<select
+							:id="`${uid}-keyboard`"
+							v-model="form.keyboard"
+							class="st-ctl"
+						>
+							<option value="">
+								As each person has it
+							</option>
+							<option
+								v-for="k in DESKTOP_KEYBOARDS"
+								:key="k.value"
+								:value="k.value"
+							>
+								{{ k.label }}
+							</option>
+						</select>
+					</div>
+					<div>
+						<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
+							<input
+								v-model="form.console"
+								type="checkbox"
+								class="st-check"
+								:aria-describedby="`${uid}-console-help`"
+							>
+							Connect to the console session
+						</label>
+						<p
+							:id="`${uid}-console-help`"
+							class="st-help pl-[28px]"
+						>
+							Administrators only: for administration of a Windows Server (mstsc /admin).
+						</p>
+					</div>
+				</template>
 			</div>
 		</details>
 	</SettingsDialog>
@@ -354,6 +423,7 @@ import {
 	accountName, credentialErrorMessage, credentialInput, credentialProblems, DEFAULT_PORT, defaultLocked, emptyCredentialForm,
 	formFromCredential, groupChoices, typeLabel, type CredentialForm, type CredentialProblems,
 } from '~/utils/credentials';
+import { DESKTOP_KEYBOARDS } from '~/utils/desktopKeyboards';
 import type { Credential, CredentialSecretKind } from '~/types';
 
 const props = defineProps<{
@@ -420,7 +490,7 @@ const open = (credential: Credential | null) => {
 	Object.assign(form, credential ? formFromCredential(credential) : emptyCredentialForm());
 	error.value = '';
 	tried.value = false;
-	moreOpen.value = !!(form.host || form.port || form.firstCommand);
+	moreOpen.value = !!(form.host || form.port || form.firstCommand || form.security || form.keyboard || form.console);
 	isOpen.value = true;
 	void loadGroups();
 };

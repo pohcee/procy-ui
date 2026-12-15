@@ -1,26 +1,33 @@
 /**
- * One terminal session over `GET /ws/remote-sessions`: opening it, the questions on the way (sign-in, host key,
- * prompts), and staying connected. Plain TypeScript: the socket, the clock, the storage and the check for other tabs
- * are injected, so tests drive every path (tests/remoteSessionProtocol.test.ts). Frames: binary is terminal input and
- * output, text is JSON with a `type`.
+ * One session over `GET /ws/remote-sessions`, a terminal or a remote desktop: opening it, the questions on the way
+ * (sign-in, host key, prompts), and staying connected. Plain TypeScript: the socket, the clock, the storage and the
+ * check for other tabs are injected, so tests drive every path (tests/remoteSessionProtocol.test.ts). Frames: binary is
+ * input and output, text is JSON with a `type`.
  *
  * Rules that matter:
  * - the session id, resume token and chosen username go to the tab's session storage, nothing else does; a password is
  *   sent and dropped;
  * - the new token is stored before it is confirmed (`token_received`), so a drop in between can still use the old one;
  * - `received` counts output bytes, so a resume continues exactly where the screen is.
+ *
+ * A desktop's output can't be continued in the middle. Its resume signs in to the machine again, which takes a moment
+ * and can fail for a while, and starts with an empty screen. What was clicked or typed while the connection was away is
+ * dropped: it was meant for another picture.
  */
+
+import type { SessionKind } from './ownApp.ts';
 
 export type ErrorCode
 	= | 'bad_request' | 'device_offline' | 'target_not_allowed' | 'target_unreachable' | 'server_updating'
 		| 'sign_in_failed' | 'credential_not_found' | 'credential_wrong_address' | 'too_many_sessions' | 'resume_failed'
-		| 'host_key_rejected' | 'internal'
+		| 'host_key_rejected' | 'server_busy' | 'desktop_unavailable' | 'nla_required' | 'internal'
 		// This side: the server can't be reached at all, the connection dropped before the session was up, or the server
 		// refused the websocket itself.
 		| 'unreachable' | 'connection_lost' | 'refused';
 
 export type EndReason
 	= | 'exited' | 'disconnected' | 'idle' | 'access_lost' | 'device_offline' | 'server_stopping' | 'taken_over'
+		| 'desktop_taken' | 'connection_lost'
 		// This side: the server no longer has the session, five minutes went by without a connection, or the user stopped
 		// (while the connection was away, so the server may not know yet).
 		| 'expired' | 'lost' | 'cancelled' | 'disconnected_away';
@@ -38,8 +45,8 @@ export type SessionState
 		| { kind: 'prompt'; instruction: string; prompts: PromptField[]; retry: boolean }
 		| { kind: 'host_key'; oldFingerprint: string; newFingerprint: string; canAccept: boolean }
 		| { kind: 'ready' }
-		/** `retryAt` is null while an attempt is under way. */
-		| { kind: 'reconnecting'; attempt: number; retryAt: number | null }
+		/** `retryAt` is null while an attempt is under way. `problem`: what the server said about the last one. */
+		| { kind: 'reconnecting'; attempt: number; retryAt: number | null; problem?: ErrorCode }
 		| { kind: 'ended'; reason: EndReason; code: number | null }
 		| { kind: 'error'; code: ErrorCode; message: string };
 
@@ -52,6 +59,18 @@ export interface OpenRequest {
 	host?: string;
 	port?: number;
 	save?: boolean;
+	/** Desktops: 'tls' allows a machine without NLA for a sign-in that is typed. */
+	security?: 'tls';
+}
+
+/** How a desktop is shown. Sent with each connection to it, so a resume can change it. */
+export interface DesktopOptions {
+	width: number;
+	height: number;
+	keyboard: string;
+	timezone: string;
+	quality: 'low' | 'balanced' | 'best';
+	sound: boolean;
 }
 
 export interface ReadyInfo {
@@ -109,8 +128,11 @@ export interface RemoteSessionOptions {
 	/** The websocket address, asked again for each connection (the access token may have changed). */
 	url: () => string;
 	openSocket: (url: string) => SocketLike;
+	/** A terminal (the default) or a desktop. */
+	kind?: SessionKind;
 	/** The terminal's current size. */
-	size: () => { cols: number; rows: number };
+	size?: () => { cols: number; rows: number };
+	desktop?: () => DesktopOptions;
 	/** Where this tab keeps the session, per device and target. */
 	storageKey: () => string;
 	store?: SessionStore | null;
@@ -143,6 +165,10 @@ const CONNECT_WITHIN_MS = 15 * 1000;
 /** For ending a session whose connection is away. */
 const END_WITHIN_MS = 20 * 1000;
 const OPEN_ATTEMPTS = 4;
+/** Signing in to a desktop again, from the last word of the server on. */
+export const DESKTOP_WITHIN_MS = 60 * 1000;
+/** After these the server no longer has the session. Others, such as an offline device, may pass. */
+const ENDS_DESKTOP = new Set<ErrorCode>(['sign_in_failed', 'host_key_rejected', 'bad_request', 'too_many_sessions']);
 /**
  * A websocket can't be told to wait, so when the screen falls this far behind, the connection is dropped and resumed
  * once it has caught up. The server keeps the recent output meanwhile. (xterm.js itself throws data away at 50 MB.)
@@ -198,6 +224,9 @@ export class RemoteSession {
 	private sentSize = '';
 	private attempt = 0;
 	private droppedAt = 0;
+	/** Why the server couldn't bring a desktop back at the last attempt. */
+	private problem: { code: ErrorCode; message: string } | null = null;
+	private readonly rdp: boolean;
 	private retryTimer: unknown = null;
 	private connectTimer: unknown = null;
 	private pingTimer: unknown = null;
@@ -207,6 +236,7 @@ export class RemoteSession {
 	constructor(options: RemoteSessionOptions) {
 		this.o = options;
 		this.clock = options.clock ?? systemClock;
+		this.rdp = options.kind === 'rdp';
 	}
 
 	get state(): SessionState {
@@ -279,7 +309,7 @@ export class RemoteSession {
 		socket.binaryType = 'arraybuffer';
 		socket.onclose = socket.onerror = close;
 		socket.onopen = () => socket.send(JSON.stringify({
-			type: 'resume', session_id: saved.id, token: saved.token, received, ...this.o.size(),
+			type: 'resume', session_id: saved.id, token: saved.token, received, ...this.view(),
 		}));
 		socket.onmessage = ({ data }) => {
 			if (typeof data !== 'string') return;
@@ -316,10 +346,15 @@ export class RemoteSession {
 		this.setState({ kind: 'signing_in' });
 	}
 
-	/** Sends terminal input. Returns false when it can't be sent or kept for later. */
+	/** Sends input. Returns false when it can't be sent or kept for later. */
 	input(bytes: Uint8Array): boolean {
 		if (!this.live || !bytes.length) return false;
 		const open = this.phase === 'live' && this.socket?.readyState === OPEN;
+		if (this.rdp) {
+			// As it is: each frame holds whole instructions.
+			if (open) this.socket!.send(bytes);
+			return open;
+		}
 		const fits = this.heldBytes + bytes.length <= MAX_HELD_INPUT_BYTES;
 		if (open && (!this.checking || !fits)) {
 			this.sendHeld();
@@ -334,8 +369,8 @@ export class RemoteSession {
 
 	/** Tells the server the terminal's size, if it changed. */
 	resize(): void {
-		if (this.phase !== 'live') return;
-		const { cols, rows } = this.o.size();
+		if (this.phase !== 'live' || this.rdp) return;
+		const { cols, rows } = this.size();
 		if (`${cols}x${rows}` === this.sentSize) return;
 		this.sentSize = `${cols}x${rows}`;
 		this.sendJson({ type: 'resize', cols, rows });
@@ -346,8 +381,8 @@ export class RemoteSession {
 	 * from output that starts in the middle.
 	 */
 	redraw(): void {
-		if (this.phase !== 'live') return;
-		const { cols, rows } = this.o.size();
+		if (this.phase !== 'live' || this.rdp) return;
+		const { cols, rows } = this.size();
 		this.sendJson({ type: 'resize', cols, rows: Math.max(1, rows - 1) });
 		this.sendJson({ type: 'resize', cols, rows });
 	}
@@ -359,6 +394,26 @@ export class RemoteSession {
 			this.checking = true;
 			this.ping(WAKE_PONG_WITHIN_MS);
 		}
+	}
+
+	/** Desktops: signs in again with the options as they are now. Most of them can't change during a connection. */
+	restart(): void {
+		if (!this.rdp || this.phase !== 'live') return;
+		this.stopTimers();
+		this.closeSocket();
+		this.attempt = 0;
+		this.droppedAt = this.clock.now();
+		this.setState({ kind: 'reconnecting', attempt: 0, retryAt: null });
+		this.connect('resuming');
+	}
+
+	private size(): { cols: number; rows: number } {
+		return this.o.size?.() ?? { cols: 80, rows: 24 };
+	}
+
+	/** What the first frame says about the view. */
+	private view(): object {
+		return this.rdp ? { desktop: this.o.desktop?.() } : this.size();
 	}
 
 	retryNow(): void {
@@ -373,7 +428,7 @@ export class RemoteSession {
 		this.closeSocket();
 		this.phase = phase;
 		if (this.current.kind === 'reconnecting') {
-			this.setState({ kind: 'reconnecting', attempt: this.current.attempt, retryAt: null });
+			this.setState({ ...this.current, retryAt: null });
 		}
 		let socket: SocketLike;
 		try {
@@ -395,6 +450,7 @@ export class RemoteSession {
 			opened = true;
 			// A resume is answered at once; opening may wait for the user, so its limit ends here.
 			if (phase === 'opening') this.clearTimer('connectTimer');
+			else if (this.rdp) this.awaitDesktop();
 			this.sendFirst(phase);
 			this.schedulePing();
 		};
@@ -405,25 +461,31 @@ export class RemoteSession {
 		socket.onerror = drop;
 	}
 
+	private awaitDesktop(): void {
+		this.clearTimer('connectTimer');
+		this.connectTimer = this.clock.setTimeout(() => this.dropped(true), DESKTOP_WITHIN_MS);
+	}
+
 	private sendFirst(phase: 'opening' | 'resuming'): void {
-		const { cols, rows } = this.o.size();
+		const { cols, rows } = this.size();
 		this.sentSize = `${cols}x${rows}`;
 		if (phase === 'resuming' && this.saved) {
 			this.sendJson({
 				type: 'resume', session_id: this.saved.id, token: this.saved.token,
-				received: this.fresh ? 0 : this.received, cols, rows,
+				received: this.fresh ? 0 : this.received, ...this.view(),
 			});
 			return;
 		}
 		const r = this.request!;
 		this.sendJson({
-			type: 'open', client_id: r.clientId, kind: 'ssh', cols, rows,
+			type: 'open', client_id: r.clientId, kind: this.rdp ? 'rdp' : 'ssh', ...this.view(),
 			credential_id: r.credentialId,
 			username: r.username || undefined,
 			password: r.password || undefined,
 			host: r.host || undefined,
 			port: r.port || undefined,
 			save: r.save || undefined,
+			security: r.security,
 		});
 		// The password has done its job; a later attempt asks for it again. The username stays: without it the server would
 		// sign in with a saved credential, as somebody else.
@@ -462,7 +524,7 @@ export class RemoteSession {
 		}
 		// Checked after an attempt, never before one: a phone that slept for an hour still tries once.
 		if (this.attempt > 0 && this.clock.now() - this.droppedAt >= RESUME_WINDOW_MS) {
-			this.finish({ kind: 'ended', reason: 'lost', code: null });
+			this.finish(this.problem ? { kind: 'error', ...this.problem } : { kind: 'ended', reason: 'lost', code: null });
 			return;
 		}
 		this.attempt++;
@@ -473,7 +535,9 @@ export class RemoteSession {
 			this.connect('resuming');
 		}, wait);
 		this.paused = false;
-		this.setState({ kind: 'reconnecting', attempt: this.attempt, retryAt: this.clock.now() + wait });
+		this.setState({
+			kind: 'reconnecting', attempt: this.attempt, retryAt: this.clock.now() + wait, ...(this.problem ? { problem: this.problem.code } : {}),
+		});
 	}
 
 	private askWhy(): void {
@@ -509,6 +573,7 @@ export class RemoteSession {
 		switch (m.type) {
 			case 'status':
 				if (this.phase === 'opening') this.setState({ kind: m.stage === 'signing_in' ? 'signing_in' : 'connecting' });
+				else if (this.phase === 'resuming' && this.rdp) this.awaitDesktop();
 				break;
 			case 'auth_required':
 				this.setState({
@@ -553,9 +618,9 @@ export class RemoteSession {
 		const token = str(m.resume_token);
 		const resumed = m.resumed === true;
 		const offset = num(m.offset) ?? 0;
-		const replay = resumed && this.fresh;
+		const replay = resumed && this.fresh && !this.rdp;
 		let gap = false;
-		if (resumed && !this.fresh) {
+		if (resumed && !this.fresh && !this.rdp) {
 			gap = offset > this.received;
 			// The server may start earlier than asked: what is on the screen already isn't shown twice.
 			this.skip = Math.max(0, this.received - offset);
@@ -573,6 +638,7 @@ export class RemoteSession {
 		this.fresh = false;
 		this.attempt = 0;
 		this.droppedAt = 0;
+		this.problem = null;
 		this.sendJson({ type: 'token_received' });
 		if (!resumed) void this.o.claims?.claim(id);
 		const replaced = this.replaced;
@@ -608,6 +674,12 @@ export class RemoteSession {
 			this.finish({ kind: 'ended', reason: 'expired', code: null });
 			return;
 		}
+		if (this.rdp && this.phase === 'resuming' && !this.fresh && !ENDS_DESKTOP.has(code)) {
+			// The session is still there, only its machine isn't.
+			this.problem = { code, message };
+			this.dropped(true);
+			return;
+		}
 		if (code === 'host_key_rejected' && this.current.kind === 'host_key' && !this.current.canAccept) {
 			// Follows at once when this user may not accept the key: the question already says so, with both fingerprints.
 			this.phase = 'none';
@@ -632,7 +704,8 @@ export class RemoteSession {
 			bytes = bytes.subarray(old);
 		}
 		this.print(bytes, old >= bytes.length && old > 0);
-		if (this.pending > OUTPUT_HIGH_BYTES && !this.paused) {
+		// A desktop waits by itself: guacd sends no more pictures than the browser confirms.
+		if (this.pending > OUTPUT_HIGH_BYTES && !this.paused && !this.rdp) {
 			this.paused = true;
 			this.stopTimers();
 			this.closeSocket();
@@ -733,6 +806,7 @@ export class RemoteSession {
 		this.paused = false;
 		this.attempt = 0;
 		this.droppedAt = 0;
+		this.problem = null;
 	}
 
 	private clearHeld(): void {

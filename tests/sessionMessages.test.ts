@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { endMessage, promptParts } from '../utils/sessionMessages.ts';
-import type { ErrorCode } from '../utils/remoteSessionProtocol.ts';
+import { endMessage, promptParts, sessionTitle } from '../utils/sessionMessages.ts';
+import type { EndReason, ErrorCode } from '../utils/remoteSessionProtocol.ts';
 
 const failed = (code: string, message = '') => endMessage({ kind: 'error', code: code as ErrorCode, message }, 'web-01')!;
 
@@ -37,5 +37,32 @@ describe('endMessage', () => {
 	});
 	it('says what happens when the server couldn’t be told', () => {
 		assert.match(endMessage({ kind: 'ended', reason: 'disconnected_away', code: null }, 'web-01')!.text, /5 minutes/);
+	});
+});
+
+describe('a remote desktop', () => {
+	const desktop = (code: string, message = '') => endMessage({ kind: 'error', code: code as ErrorCode, message }, 'win-01', 'rdp')!;
+	const ended = (reason: EndReason) => endMessage({ kind: 'ended', reason, code: null }, 'win-01', 'rdp')!;
+
+	it('has words of its own', () => {
+		for (const code of ['target_unreachable', 'server_busy', 'desktop_unavailable', 'nla_required', 'too_many_sessions', 'bad_request', 'refused', 'connection_lost', 'internal', 'device_offline', 'sign_in_failed', 'server_updating']) {
+			const { title, text } = desktop(code);
+			assert.ok(title && text, code);
+			assert.doesNotMatch(title + text, /terminal|SSH/i, code);
+		}
+	});
+	it('passes on what the server found at the address', () => {
+		assert.equal(desktop('target_unreachable', 'It only offers the old encryption.').text, 'It only offers the old encryption.');
+		assert.equal(desktop('nla_required', 'No NLA there.').other, true);
+	});
+	it('ends in ways a terminal doesn’t', () => {
+		assert.equal(ended('exited').title, 'Signed out');
+		assert.match(ended('desktop_taken').text, /one at a time/);
+		assert.match(ended('connection_lost').text, /win-01/);
+		assert.equal(ended('disconnected').title, 'Disconnected');
+	});
+	it('has a title of its own', () => {
+		assert.equal(sessionTitle('win-01', '', { kind: 'ready' }, 'rdp'), 'win-01 · Desktop');
+		assert.equal(sessionTitle('win-01', '', { kind: 'ready' }), 'win-01 · Terminal');
 	});
 });

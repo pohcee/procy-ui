@@ -710,6 +710,15 @@ export interface CredentialSettings {
 	port?: number;
 	/** SSH: typed into the shell after signing in. */
 	first_command?: string;
+	/**
+	 * RDP: whether the machine must offer network level authentication (NLA) before it gets the password. '' asks for it
+	 * except on a device that isn't Windows, 'nla' always, 'tls' never.
+	 */
+	security?: '' | 'nla' | 'tls';
+	/** RDP: one of DESKTOP_KEYBOARDS; wins over the user's own choice. */
+	keyboard?: string;
+	/** RDP: the machine's own screen instead of a new session. */
+	console?: boolean;
 }
 
 /** A saved sign-in of a device (GET /clients/{id}/credentials). Never carries the secret. */

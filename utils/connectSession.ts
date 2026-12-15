@@ -48,8 +48,8 @@ export const isConnectPath = (path: string): boolean =>
 	path.toLowerCase().startsWith(CONNECT_PREFIX) && path.length > CONNECT_PREFIX.length;
 
 /** Where this tab keeps the session of an address, so a reload finds it. Another target is another session. */
-export const sessionStorageKey = (deviceId: string, target: SessionTarget): string =>
-	['procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? ''].join('|');
+export const sessionStorageKey = (deviceId: string, target: SessionTarget, type: 'ssh' | 'rdp' = 'ssh'): string =>
+	[type === 'rdp' ? 'procy-desktop' : 'procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? ''].join('|');
 
 /**
  * What a device's main button opens: a remote desktop on Windows, where few devices run an SSH server, else a

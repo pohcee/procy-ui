@@ -1,9 +1,17 @@
 <!--
 	A terminal on a device, in its own tab (full screen on a phone): /connect/<device>?type=ssh, optionally with
-	credential, host and port. It connects at once; only what the server asks for is shown on the way.
+	credential, host and port. It connects at once; only what the server asks for is shown on the way. With ?type=rdp the
+	page is a remote desktop, which is a component of its own.
 -->
 <template>
-	<div class="relative flex min-h-0 flex-1 flex-col">
+	<DesktopSession
+		v-if="desktop"
+		:device-id="deviceId"
+	/>
+	<div
+		v-else
+		class="relative flex min-h-0 flex-1 flex-col"
+	>
 		<SessionBar
 			v-show="!fullscreen || barShown"
 			:inert="covered"
@@ -344,7 +352,7 @@ import { isActive, uploadSummary } from '~/utils/uploadQueue';
 definePageMeta({
 	layout: 'session',
 	// Another device is another session; a changed target is not another page.
-	key: route => `connect-${String(route.params.id)}`,
+	key: route => `connect-${String(route.params.id)}${route.query.type === 'rdp' ? '-rdp' : ''}`,
 });
 
 const route = useRoute();
@@ -352,6 +360,9 @@ const router = useRouter();
 const snackbar = useSnackbar();
 const { $api } = useNuxtApp();
 const deviceId = String(route.params.id);
+/** Only then is its code loaded. Nothing of the terminal below starts. */
+const DesktopSession = defineAsyncComponent(() => import('~/components/session/DesktopSession.vue'));
+const desktop = route.query.type === 'rdp';
 
 const view = ref<InstanceType<typeof TerminalView> | null>(null);
 const target = ref<SessionTarget>(targetFromQuery(route.query));
@@ -365,7 +376,7 @@ const newHref = computed(() => router.resolve(connectPath(deviceId, { ...target.
 const device = ref<Client | null>(null);
 const missing = ref(false);
 const deviceName = computed(() => device.value?.name || (device.value ? deviceId : 'the device'));
-$api.clients.show(deviceId).then((r) => {
+if (!desktop) $api.clients.show(deviceId).then((r) => {
 	device.value = r.data as Client;
 }, (e) => {
 	missing.value = httpStatusOf(e) === 404;
@@ -452,7 +463,7 @@ function cancelOther() {
 }
 
 onMounted(() => {
-	if (!choosing.value) connect(true);
+	if (!choosing.value && !desktop) connect(true);
 });
 
 watch(state, (now, before) => {
@@ -546,14 +557,14 @@ useEventListener(document, 'fullscreenchange', () => {
 const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#10161F"/><path d="M8 10l6 6-6 6M17 22h7" fill="none" stroke="#7DB2FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`;
 const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]');
 const appIcon = icon?.href;
-if (icon) icon.href = ICON;
+if (icon && !desktop) icon.href = ICON;
 onBeforeUnmount(() => {
-	if (icon && appIcon) icon.href = appIcon;
+	if (icon && appIcon && !desktop) icon.href = appIcon;
 	clearTimeout(noticeTimer);
 	clearTimeout(resizeTimer);
 });
 
-useHead({
+if (!desktop) useHead({
 	title: computed(() => sessionTitle(device.value?.name || 'Device', programTitle.value, state.value)),
 	titleTemplate: title => title ?? '',
 	htmlAttrs: { style: 'overscroll-behavior: none' },

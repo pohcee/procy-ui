@@ -22,6 +22,7 @@
 				ref="userField"
 				v-model="name"
 				label="Username"
+				:placeholder="desktop ? 'name or DOMAIN\\name' : undefined"
 			/>
 			<SessionField
 				ref="passwordField"
@@ -50,7 +51,7 @@
 				<AppButton
 					type="submit"
 					class="flex-1"
-					:disabled="!name.trim()"
+					:disabled="!name.trim() || (desktop && !password)"
 				>
 					Sign in
 				</AppButton>
@@ -65,7 +66,7 @@ import SessionField from '~/components/session/SessionField.vue';
 import type { AuthReason } from '~/utils/remoteSessionProtocol';
 import { authReasonText } from '~/utils/sessionMessages';
 
-const props = defineProps<{ deviceName: string; username: string; canSave: boolean; reason: AuthReason; said: string }>();
+const props = defineProps<{ deviceName: string; username: string; canSave: boolean; reason: AuthReason; said: string; desktop?: boolean }>();
 const emit = defineEmits<{
 	(e: 'submit', username: string, password: string, save: boolean): void;
 	(e: 'cancel'): void;
@@ -80,7 +81,7 @@ const passwordField = ref<InstanceType<typeof SessionField> | null>(null);
 onMounted(() => (name.value ? passwordField : userField).value?.focus());
 
 function submit() {
-	if (!name.value.trim()) return;
+	if (!name.value.trim() || (props.desktop && !password.value)) return;
 	emit('submit', name.value.trim(), password.value, props.canSave && save.value);
 	password.value = '';
 }

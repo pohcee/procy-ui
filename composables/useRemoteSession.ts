@@ -2,12 +2,16 @@ import { useEventListener } from '@vueuse/core';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { apiErrorMessage, apiErrorTitle } from '~/utils/apiError';
 import { readAuthToken } from '~/utils/authToken';
-import { RemoteSession, type ReadyInfo, type SessionState, type SocketLike } from '~/utils/remoteSessionProtocol';
+import { RemoteSession, type DesktopOptions, type ReadyInfo, type SessionState, type SocketLike } from '~/utils/remoteSessionProtocol';
+import type { SessionKind } from '~/utils/ownApp';
 import { browserClaims } from '~/utils/sessionClaim';
 
 interface Options {
 	storageKey: () => string;
-	size: () => { cols: number; rows: number };
+	/** A terminal unless it says otherwise. */
+	kind?: SessionKind;
+	size?: () => { cols: number; rows: number };
+	desktop?: () => DesktopOptions;
 	onOutput: (bytes: Uint8Array, done: () => void, replay: boolean) => void;
 	onReady: (info: ReadyInfo) => void;
 }

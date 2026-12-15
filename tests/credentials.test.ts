@@ -47,6 +47,10 @@ describe('credentialInput', () => {
 	it('puts the address and first command in the settings, the command for SSH only', () => {
 		const form = { ...emptyCredentialForm(), username: 'a', host: ' 10.0.0.5 ', port: 3390, firstCommand: ' tmux attach ' };
 		assert.deepEqual(credentialInput(form).settings, { host: '10.0.0.5', port: 3390, first_command: 'tmux attach' });
+		const rdp = { ...form, type: 'rdp' as const, security: 'tls' as const, keyboard: 'de-de-qwertz', console: true };
+		assert.deepEqual(credentialInput(rdp).settings, { host: '10.0.0.5', port: 3390, security: 'tls', keyboard: 'de-de-qwertz', console: true });
+		assert.deepEqual(credentialInput({ ...rdp, type: 'ssh' }).settings, credentialInput(form).settings);
+		assert.deepEqual(credentialInput({ ...rdp, security: '', keyboard: '', console: false }).settings, { host: '10.0.0.5', port: 3390 });
 		assert.deepEqual(credentialInput({ ...form, type: 'rdp', domain: 'CORP' }).settings, { host: '10.0.0.5', port: 3390 });
 	});
 	it('sends a domain for RDP only', () => {

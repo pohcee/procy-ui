@@ -26,6 +26,7 @@ describe('the session page’s address', () => {
 	it('keeps each target’s session apart', () => {
 		assert.notEqual(sessionStorageKey('d', {}), sessionStorageKey('d', { port: 2222 }));
 		assert.equal(sessionStorageKey('d', { other: true }), sessionStorageKey('d', {}));
+		assert.notEqual(sessionStorageKey('d', {}, 'rdp'), sessionStorageKey('d', {}));
 	});
 	it('is where a sign-in returns to', () => {
 		assert.equal(isConnectPath('/connect/d1?type=ssh'), true);
