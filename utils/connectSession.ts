@@ -4,7 +4,7 @@ import { platformOf, type DeviceLike } from './deviceList.ts';
 const CONNECT_PREFIX = '/connect/';
 
 /** What a session's address can say. Never a username or password: addresses end up in histories and logs. */
-export interface ConnectTarget {
+export interface SessionTarget {
 	credentialId?: number;
 	host?: string;
 	port?: number;
@@ -12,7 +12,7 @@ export interface ConnectTarget {
 	other?: boolean;
 }
 
-export const connectPath = (deviceId: string, target: ConnectTarget = {}): string => {
+export const connectPath = (deviceId: string, target: SessionTarget = {}): string => {
 	const q = new URLSearchParams({ type: 'ssh' });
 	if (target.credentialId) q.set('credential', String(target.credentialId));
 	if (target.host) q.set('host', target.host);
@@ -33,9 +33,9 @@ export const parsePort = (v: unknown): number | undefined => {
 	return n >= 1 && n <= 65535 ? n : undefined;
 };
 
-export const targetFromQuery = (query: Record<string, unknown>): ConnectTarget => {
+export const targetFromQuery = (query: Record<string, unknown>): SessionTarget => {
 	const credential = one(query.credential);
-	const target: ConnectTarget = {
+	const target: SessionTarget = {
 		credentialId: /^\d+$/.test(credential) ? Number(credential) : undefined,
 		host: one(query.host) || undefined,
 		port: parsePort(query.port),
@@ -48,7 +48,7 @@ export const isConnectPath = (path: string): boolean =>
 	path.toLowerCase().startsWith(CONNECT_PREFIX) && path.length > CONNECT_PREFIX.length;
 
 /** Where this tab keeps the session of an address, so a reload finds it. Another target is another session. */
-export const sessionStorageKey = (deviceId: string, target: ConnectTarget): string =>
+export const sessionStorageKey = (deviceId: string, target: SessionTarget): string =>
 	['procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? ''].join('|');
 
 /** Windows devices offer a terminal from the menu only: few run an SSH server. */

@@ -10,6 +10,10 @@ export const TERMINAL_COLORS = [
 	{ id: 'solarized-light', label: 'Solarized light' },
 ] as const;
 
+/** Smallest and largest font size, also for a pinch. */
+export const MIN_FONT = 8;
+export const MAX_FONT = 32;
+
 export type TerminalColors = typeof TERMINAL_COLORS[number]['id'];
 
 // The dark and light surfaces of the app (assets/css/tailwind.css), with ANSI colours readable on each.

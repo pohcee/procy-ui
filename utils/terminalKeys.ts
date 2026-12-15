@@ -86,10 +86,10 @@ export const preparePaste = (text: string, bracketed: boolean): string => {
 	return bracketed ? `${ESC}[200~${clean}${ESC}[201~` : clean;
 };
 
-/** Number of lines that would be sent; a trailing line break counts, because it runs the line. */
-export const pasteLines = (text: string): number => text.split(/\r\n|\r|\n/).length;
+export const pasteLines = (text: string): number => text.replace(/(\r\n|\r|\n)$/, '').split(/\r\n|\r|\n/).length;
 
-export const needsPasteWarning = (text: string): boolean => pasteLines(text) > 1;
+/** Any line break can run what comes before it, also the one at the end of a single line. */
+export const needsPasteWarning = (text: string): boolean => /[\r\n]/.test(text);
 
 // ---- Phone keyboards ----
 

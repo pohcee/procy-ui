@@ -72,7 +72,8 @@ describe('paste', () => {
 		assert.equal(preparePaste('ä€😀', false), 'ä€😀');
 	});
 	it('asks first for several lines', () => {
-		assert.equal(pasteLines('a\nb\r\nc'), 3);
+		assert.equal(pasteLines('a\nb\r\nc\n'), 3);
+		assert.equal(pasteLines('a'), 1);
 		assert.equal(needsPasteWarning('ls -la'), false);
 		assert.equal(needsPasteWarning('reboot\n'), true);
 	});

@@ -121,7 +121,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 			return s;
 		},
 		size: () => size,
-		storageKey: 'k',
+		storageKey: () => 'k',
 		store,
 		clock,
 		onState: s => states.push(s),

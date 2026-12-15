@@ -60,6 +60,8 @@ export interface ReadyInfo {
 	replay: boolean;
 	/** Output was lost between what is on the screen and what follows. */
 	gap: boolean;
+	/** The server no longer had all of the output, so what follows may start in the middle of something. */
+	truncated: boolean;
 	/** A stored session couldn't be resumed, so this is a new one. */
 	replaced: boolean;
 }
@@ -99,7 +101,8 @@ export interface RemoteSessionOptions {
 	openSocket: (url: string) => SocketLike;
 	/** The terminal's current size. */
 	size: () => { cols: number; rows: number };
-	storageKey: string;
+	/** Where this tab keeps the session, per device and target. */
+	storageKey: () => string;
 	store?: SessionStore | null;
 	claims?: SessionClaims | null;
 	clock?: SessionClock;
@@ -489,6 +492,7 @@ export class RemoteSession {
 			credentialLabel: str(m.credential_label),
 			notice: str(m.notice),
 			resumed, replay, gap, replaced,
+			truncated: resumed && m.truncated === true,
 		});
 		this.resize();
 		const held = this.held;
@@ -637,7 +641,7 @@ export class RemoteSession {
 
 	private load(): Saved | null {
 		try {
-			const raw = JSON.parse(this.o.store?.getItem(this.o.storageKey) ?? 'null') as Partial<Saved> | null;
+			const raw = JSON.parse(this.o.store?.getItem(this.o.storageKey()) ?? 'null') as Partial<Saved> | null;
 			return raw && typeof raw.id === 'string' && raw.id && typeof raw.token === 'string' && raw.token
 				? { id: raw.id, token: raw.token }
 				: null;
@@ -650,7 +654,7 @@ export class RemoteSession {
 	private save(saved: Saved): void {
 		this.saved = saved;
 		try {
-			this.o.store?.setItem(this.o.storageKey, JSON.stringify(saved));
+			this.o.store?.setItem(this.o.storageKey(), JSON.stringify(saved));
 		}
 		catch {
 			// No storage: a reload opens a new session, a dropped connection still resumes.
@@ -660,7 +664,7 @@ export class RemoteSession {
 	private forget(): void {
 		this.saved = null;
 		try {
-			this.o.store?.removeItem(this.o.storageKey);
+			this.o.store?.removeItem(this.o.storageKey());
 		}
 		catch {
 			// No storage.
