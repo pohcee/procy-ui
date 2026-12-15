@@ -53,6 +53,9 @@ describe('moveNotes and movedMessage', () => {
 		assert.equal(moveNotes(true).length, moveNotes(false).length + 1);
 		assert.match(moveNotes(true)[0] ?? '', /reconnects/);
 	});
+	it('says that saved credentials are deleted', () => {
+		assert.ok(moveNotes(false).some(n => /credentials saved for it are deleted/.test(n)));
+	});
 	it('names the target organization', () => {
 		assert.equal(movedMessage('rport-server', { id: 'default', name: 'Default' }, 'default'), 'Moved rport-server to Default');
 		assert.equal(movedMessage('rport-server', undefined, 'default'), 'Moved rport-server to default');
