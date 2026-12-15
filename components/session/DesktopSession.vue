@@ -349,7 +349,8 @@ const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
 const unavailable = computed(() => {
 	if (missing.value) return { title: 'Device not found', text: 'It may have been removed, or you don’t have access to it.' };
-	if (statusStore.status?.version && !remoteDesktop.value) return { title: 'No remote desktops here', text: 'This server doesn’t offer remote desktops in the browser.' };
+	// guacd may be away for a moment, or just its answer: an open desktop says itself when it ends.
+	if (state.value.kind === 'idle' && statusStore.status?.version && !remoteDesktop.value) return { title: 'No remote desktops here', text: 'This server doesn’t offer remote desktops in the browser.' };
 	if (profileReady.value && !mayConnect.value) return { title: 'You can’t open remote desktops', text: 'This needs the Tunnels permission. Ask an administrator for it.' };
 	return null;
 });
