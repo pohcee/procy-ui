@@ -15,7 +15,7 @@
 		>
 			<AppButton
 				size="sm"
-				@click="modal?.openForCreate()"
+				@click="modal?.openForCreate(mainType)"
 			>
 				<Plus
 					class="h-4 w-4"
@@ -267,11 +267,13 @@ import {
 	accountName, addressText, conversionFor, conversionNote, credentialErrorMessage, defaultInput, secretSummary, typeLabel,
 } from '~/utils/credentials';
 import { createTimedSecrets } from '~/utils/timedSecrets';
-import type { Credential } from '~/types';
+import type { Credential, CredentialType } from '~/types';
 
 const props = defineProps<{
 	clientId: string;
 	clientName: string;
+	/** What a new credential is for unless the person says otherwise: remote desktop on Windows. */
+	mainType: CredentialType;
 }>();
 
 const { $api } = useNuxtApp();
