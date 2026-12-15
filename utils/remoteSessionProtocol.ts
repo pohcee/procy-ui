@@ -168,7 +168,7 @@ const OPEN_ATTEMPTS = 4;
 /** Signing in to a desktop again, from the last word of the server on. */
 export const DESKTOP_WITHIN_MS = 60 * 1000;
 /** After these the server no longer has the session. Others, such as an offline device, may pass. */
-const ENDS_DESKTOP = new Set<ErrorCode>(['sign_in_failed', 'host_key_rejected', 'bad_request', 'too_many_sessions']);
+const ENDS_DESKTOP = new Set<ErrorCode>(['sign_in_failed', 'host_key_rejected', 'bad_request', 'too_many_sessions', 'credential_not_found']);
 /**
  * A websocket can't be told to wait, so when the screen falls this far behind, the connection is dropped and resumed
  * once it has caught up. The server keeps the recent output meanwhile. (xterm.js itself throws data away at 50 MB.)

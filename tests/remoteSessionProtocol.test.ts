@@ -922,6 +922,17 @@ describe('a remote desktop', () => {
 		assert.deepEqual(t.store.data, {});
 	});
 
+	it('stops when the saved credential may not be used any more', async () => {
+		const t = desktop();
+		await t.live();
+		t.last().drop();
+		t.clock.advance(1000);
+		t.last().open();
+		t.last().message({ type: 'error', code: 'credential_not_found', message: 'It was changed.' });
+		assert.deepEqual(t.state(), { kind: 'error', code: 'credential_not_found', message: 'It was changed.' });
+		assert.deepEqual(t.store.data, {});
+	});
+
 	it('signs in again for changed options', async () => {
 		const t = desktop();
 		await t.live();
