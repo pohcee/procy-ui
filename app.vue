@@ -10,6 +10,7 @@
 import { clearLegacyAuthCookies } from '~/utils/authToken';
 
 useTheme();
+usePreferencesSync();
 
 // Drop auth cookies left by the original rport UI / earlier builds (see utils/authToken.ts).
 onMounted(() => clearLegacyAuthCookies());

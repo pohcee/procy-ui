@@ -166,6 +166,7 @@ export const useTokenStore = defineStore('token', {
 			this.oidcRequired = false;
 			useStatusStore().$reset();
 			useProfile().$reset();
+			usePreferencesStore().reset();
 		},
 		cancelOrgChoice() {
 			this.orgChoices = null;
@@ -198,6 +199,7 @@ export const useTokenStore = defineStore('token', {
 			writeSessionLifetime(null);
 			useStatusStore().$reset();
 			useProfile().$reset();
+			usePreferencesStore().reset();
 		},
 	},
 });

@@ -1,0 +1,211 @@
+/**
+ * The user's preferences (GET/PUT /me/preferences): defaults, reading unknown values, the one-time copy of what
+ * this browser holds, and the queue that saves changes in order. Pure helpers, tested in tests/preferences.test.ts;
+ * stores/preferences.ts puts them together.
+ */
+export type ThemePreference = 'auto' | 'light' | 'dark';
+
+export interface TerminalPreferences {
+	font_size: number;
+	/** 'match' follows Procy's theme; else the name of a colour scheme. */
+	colors: string;
+	cursor: 'block' | 'bar' | 'underline';
+	cursor_blink: boolean;
+	/** Lines. */
+	scrollback: number;
+	copy_on_select: boolean;
+}
+
+export interface Preferences {
+	theme: ThemePreference;
+	command_history: number;
+	terminal: TerminalPreferences;
+}
+
+export interface PreferencesPatch {
+	theme?: ThemePreference;
+	command_history?: number;
+	terminal?: Partial<TerminalPreferences>;
+}
+
+export const COMMAND_HISTORY_MAX = 200;
+export const DEFAULT_COMMAND_HISTORY = 50;
+export const DEFAULT_TERMINAL: Readonly<TerminalPreferences> = Object.freeze({
+	font_size: 14, colors: 'match', cursor: 'block', cursor_blink: true, scrollback: 5000, copy_on_select: false,
+});
+
+const record = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? raw as Record<string, unknown> : {});
+const wholeNumber = (raw: unknown, min: number, max: number, fallback: number): number =>
+	(typeof raw === 'number' && Number.isInteger(raw) && raw >= min && raw <= max ? raw : fallback);
+
+export const parseTheme = (raw: unknown): ThemePreference | null =>
+	(raw === 'auto' || raw === 'light' || raw === 'dark' ? raw : null);
+
+/** 0 to 200, from a number or a field's text; null for anything else. */
+export const parseCommandHistory = (raw: unknown): number | null => {
+	if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) return null;
+	const n = Number(raw);
+	return Number.isInteger(n) && n >= 0 && n <= COMMAND_HISTORY_MAX ? n : null;
+};
+
+export const parseTerminal = (raw: unknown): TerminalPreferences => {
+	const t = record(raw);
+	const d = DEFAULT_TERMINAL;
+	return {
+		font_size: wholeNumber(t.font_size, 6, 72, d.font_size),
+		colors: typeof t.colors === 'string' && t.colors ? t.colors : d.colors,
+		cursor: t.cursor === 'bar' || t.cursor === 'underline' || t.cursor === 'block' ? t.cursor : d.cursor,
+		cursor_blink: typeof t.cursor_blink === 'boolean' ? t.cursor_blink : d.cursor_blink,
+		scrollback: wholeNumber(t.scrollback, 0, 1_000_000, d.scrollback),
+		copy_on_select: typeof t.copy_on_select === 'boolean' ? t.copy_on_select : d.copy_on_select,
+	};
+};
+
+export const parsePreferences = (raw: unknown): Preferences => {
+	const doc = record(raw);
+	return {
+		theme: parseTheme(doc.theme) ?? 'auto',
+		command_history: parseCommandHistory(doc.command_history) ?? DEFAULT_COMMAND_HISTORY,
+		terminal: parseTerminal(doc.terminal),
+	};
+};
+
+/** Both changes as one, `later` winning. */
+export const mergePatches = (earlier: PreferencesPatch, later: PreferencesPatch): PreferencesPatch => ({
+	...earlier,
+	...later,
+	...(earlier.terminal || later.terminal ? { terminal: { ...earlier.terminal, ...later.terminal } } : {}),
+});
+
+/** The preferences with changes the server doesn't have yet. */
+export const overlayPatch = (prefs: Preferences, patch: PreferencesPatch | null): Preferences => ({
+	...prefs,
+	...patch,
+	terminal: { ...prefs.terminal, ...patch?.terminal },
+});
+
+/**
+ * What this browser holds and the server's document lacks, or null. Default values stay out, because another
+ * browser may hold one the user chose. `owner` is the user this browser's values were last synced for: someone
+ * else's are not copied.
+ */
+export const localValuesToCopy = (
+	doc: unknown,
+	local: Preferences,
+	{ owner, username }: { owner: string | null; username: string },
+): PreferencesPatch | null => {
+	if (!username || (owner && owner !== username)) return null;
+	const has = record(doc);
+	const patch: PreferencesPatch = {};
+	if (has.theme === undefined && local.theme !== 'auto') patch.theme = local.theme;
+	if (has.command_history === undefined && local.command_history !== DEFAULT_COMMAND_HISTORY) patch.command_history = local.command_history;
+	if (has.terminal === undefined && (Object.keys(DEFAULT_TERMINAL) as (keyof TerminalPreferences)[]).some(k => local.terminal[k] !== DEFAULT_TERMINAL[k])) {
+		patch.terminal = { ...local.terminal };
+	}
+	return Object.keys(patch).length ? patch : null;
+};
+
+/** Number options of a select, with the current value added when it isn't one of them. */
+export const withCurrent = (options: number[], current: number): number[] =>
+	[...new Set([...options, current])].sort((a, b) => a - b);
+
+// ---- Saving in order ----
+
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+interface QueueOptions {
+	send: (patch: PreferencesPatch) => Promise<void>;
+	/** How long to wait for further changes, in milliseconds. */
+	delay: number;
+	onState: (state: SaveState, error?: unknown) => void;
+	setTimer?: (fn: () => void, ms: number) => unknown;
+	clearTimer?: (timer: unknown) => void;
+}
+
+/**
+ * Collects changes and sends them one request at a time, so an older request can never land after a newer one.
+ * A refused change stays pending and goes along with the next one, or with flush().
+ */
+export const createSaveQueue = ({
+	send,
+	delay,
+	onState,
+	setTimer = (fn, ms) => setTimeout(fn, ms),
+	clearTimer = timer => clearTimeout(timer as ReturnType<typeof setTimeout>),
+}: QueueOptions) => {
+	type Waiter = (saved: boolean) => void;
+	let queued: PreferencesPatch | null = null;
+	let inFlight: PreferencesPatch | null = null;
+	let waiting: Waiter[] = [];
+	let waitingInFlight: Waiter[] = [];
+	let timer: unknown = null;
+	/** The wait was over while a request was under way: send right after it. */
+	let due = false;
+	let generation = 0;
+
+	const stopTimer = () => {
+		if (timer !== null) clearTimer(timer);
+		timer = null;
+	};
+
+	const run = async () => {
+		stopTimer();
+		if (!queued) return;
+		if (inFlight) {
+			due = true;
+			return;
+		}
+		const current = generation;
+		const patch = queued;
+		inFlight = patch;
+		queued = null;
+		waitingInFlight = waiting;
+		waiting = [];
+		onState('saving');
+		let failure: { error: unknown } | null = null;
+		try {
+			await send(patch);
+		}
+		catch (error) {
+			failure = { error };
+		}
+		if (current !== generation) return;
+		const waiters = waitingInFlight;
+		waitingInFlight = [];
+		inFlight = null;
+		if (failure) queued = queued ? mergePatches(patch, queued) : patch;
+		if (failure) onState('error', failure.error);
+		else if (!queued) onState('saved');
+		waiters.forEach(resolve => resolve(!failure));
+		if (due) {
+			due = false;
+			void run();
+		}
+	};
+
+	return {
+		/** Resolves to whether the change was saved; never rejects. */
+		push(patch: PreferencesPatch): Promise<boolean> {
+			queued = queued ? mergePatches(queued, patch) : patch;
+			stopTimer();
+			timer = setTimer(() => void run(), delay);
+			return new Promise(resolve => waiting.push(resolve));
+		},
+		/** Sends what is pending now; also the way to try again. */
+		flush: () => void run(),
+		/** Changes the server hasn't confirmed, or null. */
+		pending: (): PreferencesPatch | null => (inFlight && queued ? mergePatches(inFlight, queued) : queued ?? inFlight),
+		/** Forgets everything (another user signs in). */
+		reset() {
+			generation++;
+			stopTimer();
+			queued = null;
+			inFlight = null;
+			due = false;
+			[...waiting, ...waitingInFlight].forEach(resolve => resolve(false));
+			waiting = [];
+			waitingInFlight = [];
+			onState('idle');
+		},
+	};
+};

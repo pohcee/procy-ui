@@ -1,17 +1,22 @@
 <template>
 	<SettingsLayout>
-		<!-- Preferences: General (theme first), then Remote desktop -->
+		<!-- Preferences: General (theme first), Terminal, Remote desktop. Saved as they are changed. -->
 		<AppCard
 			title="Preferences"
-			description="Apply to you only."
+			:description="preferences.onServer ? 'Apply to you only, in every browser you use.' : 'Apply to you only.'"
 		>
 			<form
 				class="flex flex-col gap-4"
-				@submit.prevent="handleSaveSettings"
+				@submit.prevent
+				@input.capture="noteGroup"
+				@change.capture="noteGroup"
 			>
-				<h3 class="st-group-title">
-					General
-				</h3>
+				<PreferencesHeading
+					title="General"
+					:state="saveStatusOf('general')"
+					:error="preferences.saveError"
+					@retry="preferences.flush()"
+				/>
 				<fieldset class="flex flex-col gap-2">
 					<legend class="st-label mb-2">
 						Theme
@@ -23,7 +28,7 @@
 							:class="[
 								'flex cursor-pointer flex-col gap-2.5 rounded-xl border bg-app-surface-2 p-2.5 transition-colors sm:p-3',
 								'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-app-accent',
-								colorMode === option.value
+								preferences.theme === option.value
 									? 'border-app-accent shadow-[0_0_0_1px_rgb(var(--app-accent))]'
 									: 'border-app-border-strong hover:border-app-text-4',
 							]"
@@ -50,20 +55,21 @@
 							</span>
 							<span class="flex items-center gap-2 text-sm font-medium text-app-text">
 								<input
-									v-model="colorMode"
+									:checked="preferences.theme === option.value"
 									type="radio"
 									name="theme"
 									:value="option.value"
 									class="h-4 w-4 shrink-0 accent-app-accent"
+									@change="preferences.saveTheme(option.value)"
 								>
 								{{ option.label }}
 							</span>
 						</label>
 					</div>
 					<p class="st-help">
-						{{ colorMode === 'auto'
+						{{ preferences.theme === 'auto'
 							? 'System (default) follows your device’s light or dark setting and switches with it.'
-							: 'Overrides your device setting in this browser.' }}
+							: preferences.onServer ? 'Overrides your device setting.' : 'Overrides your device setting in this browser.' }}
 					</p>
 				</fieldset>
 
@@ -75,137 +81,169 @@
 						>Command history max entries</label>
 						<input
 							id="pref-history"
-							v-model="commandHistoryMaxEntries"
-							class="st-ctl"
+							v-model="commandHistoryDraft"
+							:class="['st-ctl', { 'st-invalid': commandHistoryInvalid }]"
 							type="number"
 							min="0"
 							max="200"
 							autocomplete="off"
+							aria-describedby="pref-history-help"
+							:aria-invalid="commandHistoryInvalid || undefined"
+							@input="saveCommandHistory"
 						>
-						<span class="st-help">0 – 200</span>
+						<span
+							id="pref-history-help"
+							:class="commandHistoryInvalid ? 'st-error' : 'st-help'"
+						>{{ commandHistoryInvalid ? 'Enter a whole number from 0 to 200.' : '0 – 200' }}</span>
 					</div>
 				</div>
 
-				<h3 class="st-group-title mt-2">
-					Remote desktop (RDP)
-				</h3>
-				<div class="st-grid2">
-					<div class="st-field">
-						<label
-							class="st-label"
-							for="pref-rdp-user"
-						>Default RDP username</label>
-						<input
-							id="pref-rdp-user"
-							v-model="defaultRdpUsername"
-							class="st-ctl"
-							type="text"
-							autocomplete="off"
-						>
-					</div>
-					<div class="st-field">
-						<label
-							class="st-label"
-							for="pref-rdp-kb"
-						>Local keyboard layout for browser-based RDP</label>
-						<select
-							id="pref-rdp-kb"
-							v-model="keyboardLayout"
-							class="st-ctl"
-						>
-							<option
-								v-for="option in keyboardLayoutOptions"
-								:key="option.value"
-								:value="option.value"
-							>
-								{{ option.label }}
-							</option>
-						</select>
-					</div>
-					<div class="st-field">
-						<label
-							class="st-label"
-							for="pref-rdp-w"
-						>Preferred window width</label>
-						<select
-							id="pref-rdp-w"
-							v-model="rdpWidth"
-							class="st-ctl"
-						>
-							<option
-								v-for="option in rdpWidthOptions"
-								:key="option.value"
-								:value="option.value"
-							>
-								{{ option.label }}
-							</option>
-						</select>
-					</div>
-					<div class="st-field">
-						<label
-							class="st-label"
-							for="pref-rdp-h"
-						>Preferred window height</label>
-						<select
-							id="pref-rdp-h"
-							v-model="rdpHeight"
-							class="st-ctl"
-						>
-							<option
-								v-for="option in rdpHeightOptions"
-								:key="option.value"
-								:value="option.value"
-							>
-								{{ option.label }}
-							</option>
-						</select>
-					</div>
+				<div
+					v-if="browserTerminal"
+					data-group="terminal"
+					class="mt-2 flex flex-col gap-4"
+				>
+					<PreferencesHeading
+						title="Terminal"
+						:state="saveStatusOf('terminal')"
+						:error="preferences.saveError"
+						@retry="preferences.flush()"
+					/>
+					<TerminalPreferences />
 				</div>
-				<div class="st-field">
-					<label
-						class="st-label"
-						for="pref-rdp-open"
-					>Open non-browser-based RDP connections with</label>
-					<select
-						id="pref-rdp-open"
-						v-model="rdpConnectionMethod"
-						class="st-ctl"
+
+				<div
+					data-group="rdp"
+					class="mt-2 flex flex-col gap-4"
+				>
+					<div>
+						<PreferencesHeading
+							title="Remote desktop (RDP)"
+							:state="saveStatusOf('rdp')"
+						/>
+						<p
+							v-if="preferences.onServer"
+							class="st-help mt-1"
+						>
+							For your own RDP client. Kept in this browser only.
+						</p>
+					</div>
+					<div class="st-grid2">
+						<div class="st-field">
+							<label
+								class="st-label"
+								for="pref-rdp-user"
+							>Default RDP username</label>
+							<input
+								id="pref-rdp-user"
+								v-model="defaultRdpUsername"
+								class="st-ctl"
+								type="text"
+								autocomplete="off"
+							>
+						</div>
+						<div class="st-field">
+							<label
+								class="st-label"
+								for="pref-rdp-kb"
+							>Local keyboard layout for browser-based RDP</label>
+							<select
+								id="pref-rdp-kb"
+								v-model="keyboardLayout"
+								class="st-ctl"
+							>
+								<option
+									v-for="option in keyboardLayoutOptions"
+									:key="option.value"
+									:value="option.value"
+								>
+									{{ option.label }}
+								</option>
+							</select>
+						</div>
+						<div class="st-field">
+							<label
+								class="st-label"
+								for="pref-rdp-w"
+							>Preferred window width</label>
+							<select
+								id="pref-rdp-w"
+								v-model="rdpWidth"
+								class="st-ctl"
+							>
+								<option
+									v-for="option in rdpWidthOptions"
+									:key="option.value"
+									:value="option.value"
+								>
+									{{ option.label }}
+								</option>
+							</select>
+						</div>
+						<div class="st-field">
+							<label
+								class="st-label"
+								for="pref-rdp-h"
+							>Preferred window height</label>
+							<select
+								id="pref-rdp-h"
+								v-model="rdpHeight"
+								class="st-ctl"
+							>
+								<option
+									v-for="option in rdpHeightOptions"
+									:key="option.value"
+									:value="option.value"
+								>
+									{{ option.label }}
+								</option>
+							</select>
+						</div>
+					</div>
+					<div class="st-field">
+						<label
+							class="st-label"
+							for="pref-rdp-open"
+						>Open non-browser-based RDP connections with</label>
+						<select
+							id="pref-rdp-open"
+							v-model="rdpConnectionMethod"
+							class="st-ctl"
+						>
+							<option
+								v-for="option in rdpConnectionOptions"
+								:key="option.value"
+								:value="option.value"
+							>
+								{{ option.label }}
+							</option>
+						</select>
+					</div>
+					<!-- Where the server has a terminal of its own, that replaces the extension. -->
+					<div
+						v-if="!browserTerminal"
+						class="flex flex-col gap-1"
 					>
-						<option
-							v-for="option in rdpConnectionOptions"
-							:key="option.value"
-							:value="option.value"
-						>
-							{{ option.label }}
-						</option>
-					</select>
-				</div>
-				<div class="flex flex-col gap-1">
-					<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
-						<input
-							v-model="useSecureShellExtension"
-							type="checkbox"
-							true-value="true"
-							false-value="false"
-							class="st-check"
-						>
-						Use Secure Shell Extension for Chrome
-					</label>
-					<p class="st-help pl-[28px]">
-						Launch SSH connections directly in your browser.
-						<a
-							href="https://chrome.google.com/webstore/detail/secure-shell-app/iodihamcpbpeioajjeobimgagajmlibd"
-							class="text-app-link underline-offset-2 hover:underline"
-							target="_blank"
-							rel="noopener noreferrer"
-						>Requires the Secure Shell extension for Chrome.</a>
-					</p>
-				</div>
-
-				<div class="flex justify-end border-t border-app-border-subtle pt-4">
-					<AppButton type="submit">
-						Save preferences
-					</AppButton>
+						<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
+							<input
+								v-model="useSecureShellExtension"
+								type="checkbox"
+								true-value="true"
+								false-value="false"
+								class="st-check"
+							>
+							Use Secure Shell Extension for Chrome
+						</label>
+						<p class="st-help pl-[28px]">
+							Launch SSH connections directly in your browser.
+							<a
+								href="https://chrome.google.com/webstore/detail/secure-shell-app/iodihamcpbpeioajjeobimgagajmlibd"
+								class="text-app-link underline-offset-2 hover:underline"
+								target="_blank"
+								rel="noopener noreferrer"
+							>Requires the Secure Shell extension for Chrome.</a>
+						</p>
+					</div>
 				</div>
 			</form>
 		</AppCard>
@@ -501,17 +539,20 @@
 
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { useLocalStorage } from '@vueuse/core';
+import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
+import PreferencesHeading from '~/components/settings/PreferencesHeading.vue';
+import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
 import { authMethodLabel, isSystemOrg, OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, signInLabel, type OwnSignInMethod } from '~/utils/oidc';
+import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
 
 const store = useProfile();
 const { profile } = storeToRefs(store);
-const { colorMode } = useTheme();
+const preferences = usePreferencesStore();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { signup, operator } = useCapabilities();
+const { signup, operator, browserTerminal } = useCapabilities();
 const { current } = useMembership();
 
 // ---- Sign-in method (GET /me → sign_in, auth_method, oidc_linked; PUT /me/sign-in) ----
@@ -550,7 +591,7 @@ const saveSignIn = async () => {
 // Mini previews of each theme (fixed colours: they depict the themes themselves).
 const LIGHT = { bg: '#F5F6F8', line: '#D5DAE1' };
 const DARK = { bg: '#0B0F14', line: '#2E3947' };
-const themeOptions = [
+const themeOptions: { value: ThemePreference; label: string; preview: typeof LIGHT[] }[] = [
 	{ value: 'auto', label: 'System', preview: [LIGHT, DARK] },
 	{ value: 'light', label: 'Light', preview: [LIGHT, { bg: '#FFFFFF', line: '#D5DAE1' }] },
 	{ value: 'dark', label: 'Dark', preview: [DARK, { bg: '#121821', line: '#2E3947' }] },
@@ -587,14 +628,51 @@ const keyboardLayoutOptions = [
 	{ value: 'tr-tr-qwerty', label: 'Turkish-Q' },
 ];
 
-// Client-only display preferences (no backend field exists for these; persisted locally).
+// ---- Preferences (stores/preferences.ts), saved as they are changed ----
+// What was changed on another device since the page loaded.
+onMounted(() => preferences.refresh());
+
+// The field keeps what is typed, also while it isn't a usable number.
+const commandHistoryDraft = ref<number | ''>(preferences.commandHistory);
+const commandHistoryInvalid = computed(() => parseCommandHistory(commandHistoryDraft.value) === null);
+watch(() => preferences.commandHistory, (value) => {
+	commandHistoryDraft.value = value;
+});
+const saveCommandHistory = () => {
+	const value = parseCommandHistory(commandHistoryDraft.value);
+	if (value !== null) preferences.saveCommandHistory(value);
+};
+
+// Settings of the user's own SSH and RDP clients, kept in this browser.
 const useSecureShellExtension = useLocalStorage('profile_use_secure_shell_extension', 'false');
-const commandHistoryMaxEntries = useLocalStorage('profile_command_history_max_entries', 50);
 const rdpConnectionMethod = useLocalStorage('profile_rdp_connection_method', 'microsoft_remote_desktop');
 const rdpWidth = useLocalStorage('profile_rdp_width', '1024');
 const rdpHeight = useLocalStorage('profile_rdp_height', '768');
 const defaultRdpUsername = useLocalStorage('profile_default_rdp_username', '');
 const keyboardLayout = useLocalStorage('profile_keyboard_layout', 'en-us-qwerty');
+
+// "Saved" shows for a moment after each change. The fields kept in this browser are saved at once.
+const SHOW_SAVED_MS = 2500;
+const justSaved = ref(false);
+const { start: hideSavedSoon } = useTimeoutFn(() => {
+	justSaved.value = false;
+}, SHOW_SAVED_MS, { immediate: false });
+const showSaved = () => {
+	justSaved.value = true;
+	hideSavedSoon();
+};
+watch(() => preferences.saveState, state => state === 'saved' && showSaved());
+watch([useSecureShellExtension, rdpConnectionMethod, rdpWidth, rdpHeight, defaultRdpUsername, keyboardLayout], showSaved);
+const saveStatus = computed<SaveState>(() => {
+	if (preferences.saveState === 'error' || preferences.saveState === 'saving') return preferences.saveState;
+	return justSaved.value ? 'saved' : 'idle';
+});
+// It shows at the group that was changed last, so it is in view on a phone too.
+const changedGroup = ref('general');
+const noteGroup = (event: Event) => {
+	changedGroup.value = (event.target as HTMLElement).closest<HTMLElement>('[data-group]')?.dataset.group ?? 'general';
+};
+const saveStatusOf = (group: string): SaveState => (changedGroup.value === group ? saveStatus.value : 'idle');
 
 const twoFaSendTo = ref('');
 const oldPassword = ref('');
@@ -630,13 +708,6 @@ const handleSaveProfile = async () => {
 	finally {
 		isSavingProfile.value = false;
 	}
-};
-
-const handleSaveSettings = () => {
-	snackbar.add({
-		type: 'success',
-		text: 'Settings saved',
-	});
 };
 
 const totpEnrolled = ref(false);

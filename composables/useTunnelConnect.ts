@@ -23,11 +23,21 @@ export const connectLabel = (kind: TunnelKind) => (kind === 'http' || kind === '
 const SECURE_SHELL_EXTENSION_ID = 'iodihamcpbpeioajjeobimgagajmlibd';
 
 /**
+ * Whether SSH opens in the Secure Shell extension. Only a setting on servers without the browser terminal, which
+ * replaces it: elsewhere it can't be changed any more, so an old value doesn't count.
+ */
+const useSecureShell = () => {
+	const { browserTerminal } = useCapabilities();
+	const stored = useLocalStorage('profile_use_secure_shell_extension', 'false');
+	return computed(() => !browserTerminal.value && stored.value === 'true');
+};
+
+/**
  * Connection preferences from Settings → Profile → Preferences (stored per browser).
  * The keys match pages/Profile.vue.
  */
 export const useConnectionPrefs = () => ({
-	useSecureShellExtension: useLocalStorage('profile_use_secure_shell_extension', 'false'),
+	useSecureShellExtension: useSecureShell(),
 	rdpConnectionMethod: useLocalStorage('profile_rdp_connection_method', 'microsoft_remote_desktop'),
 	rdpWidth: useLocalStorage('profile_rdp_width', '1024'),
 	rdpHeight: useLocalStorage('profile_rdp_height', '768'),
@@ -137,7 +147,7 @@ export const useTunnelConnect = () => {
 					prefs.sshUsernames.value = { ...prefs.sshUsernames.value, [clientId]: user };
 				}
 				const who = user ? `${encodeURIComponent(user)}@` : '';
-				if (prefs.useSecureShellExtension.value === 'true') {
+				if (prefs.useSecureShellExtension.value) {
 					window.open(`chrome-extension://${SECURE_SHELL_EXTENSION_ID}/html/nassh.html#${who}${host}:${tunnel.lport}`, '_blank');
 					return 'Opening Secure Shell';
 				}
