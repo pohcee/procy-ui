@@ -48,7 +48,7 @@
 				>
 			</div>
 			<p class="text-[13px] text-app-text-3">
-				{{ prefs.useSecureShellExtension.value === 'true'
+				{{ prefs.useSecureShellExtension.value
 					? 'Opens the Secure Shell extension for Chrome (Settings → Profile).'
 					: 'Opens your system’s SSH client via an ssh:// link. If nothing opens, run this command:' }}
 			</p>

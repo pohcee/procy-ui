@@ -584,6 +584,10 @@
 										</td>
 										<td :class="['whitespace-nowrap border-b border-app-border-subtle pl-3 pr-4 text-right', cellPad, row.expanded ? 'border-b-0' : '']">
 											<div class="inline-flex items-center">
+												<ConnectButton
+													:device="row.client"
+													variant="row"
+												/>
 												<button
 													type="button"
 													:aria-expanded="row.expanded"
@@ -637,10 +641,11 @@
 						<li
 							v-for="row in rows"
 							:key="row.client.id"
+							class="flex items-center border-b border-app-border-subtle hover:bg-app-hover"
 						>
 							<NuxtLink
 								:to="`/dashboard/${row.client.id}`"
-								class="flex items-center gap-3 border-b border-app-border-subtle px-4 py-3.5 text-app-text hover:bg-app-hover"
+								class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 text-app-text"
 							>
 								<ClientIcon
 									:os-full-name="row.client.os_full_name"
@@ -690,6 +695,12 @@
 									{{ row.online ? 'Online' : 'Offline' }}
 								</span>
 							</NuxtLink>
+							<ConnectButton
+								v-if="row.online"
+								:device="row.client"
+								variant="row"
+								class="mr-2"
+							/>
 						</li>
 					</ul>
 
@@ -789,6 +800,7 @@ import AddClientModal from '~/components/clients/AddClientModal.vue';
 import InstallClientModal from '~/components/clients/InstallClientModal.vue';
 import ThemedSelect from '~/components/custom/ThemedSelect.vue';
 import ClientIcon from '~/components/device/ClientIcon.vue';
+import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import MoveDeviceDialog from '~/components/device/MoveDeviceDialog.vue';

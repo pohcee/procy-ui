@@ -51,6 +51,7 @@ export default defineNuxtConfig({
 
 	css: [
 		'~/assets/css/tailwind.css',
+		'~/assets/css/forms.css',
 	],
 
 	runtimeConfig: {

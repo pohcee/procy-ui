@@ -26,6 +26,8 @@ import BillingModule from '~/repository/modules/billing';
 import AccountModule from '~/repository/modules/account';
 import TunnelActivityModule from '~/repository/modules/tunnelActivity';
 import CliLoginModule from '~/repository/modules/cliLogin';
+import CredentialsModule from '~/repository/modules/credentials';
+import PreferencesModule from '~/repository/modules/preferences';
 import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
@@ -54,6 +56,8 @@ interface IApiInstance {
 	account: AccountModule;
 	tunnelActivity: TunnelActivityModule;
 	cliLogin: CliLoginModule;
+	credentials: CredentialsModule;
+	preferences: PreferencesModule;
 }
 
 /**
@@ -130,6 +134,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 		account: new AccountModule(apiFetcher),
 		tunnelActivity: new TunnelActivityModule(apiFetcher),
 		cliLogin: new CliLoginModule(apiFetcher),
+		credentials: new CredentialsModule(apiFetcher),
+		preferences: new PreferencesModule(apiFetcher),
 	};
 
 	return {

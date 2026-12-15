@@ -198,6 +198,12 @@ export interface ServerCapabilities {
 	billing?: boolean;
 	/** Tunnel connections are recorded (GET /tunnel-activity; operator tunnel security in clusters). Reported only when true. */
 	tunnel_activity?: boolean;
+	/** Device credentials and preferences stored on the server. Reported only when true. */
+	credentials?: boolean;
+	/** A terminal in the browser (websocket remote sessions). Reported only when true. */
+	browser_terminal?: boolean;
+	/** A remote desktop (RDP) in the browser. Reported only when true. */
+	remote_desktop?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
@@ -689,6 +695,74 @@ export interface VaultItemPayload {
 export interface VaultItemResponse {
 	data: VaultItem[];
 	meta: Meta;
+}
+
+export type CredentialType = 'ssh' | 'rdp';
+export type CredentialSecretKind = 'none' | 'password' | 'private_key';
+
+/** Where a credential may be used and how. Missing fields mean the device itself and the usual port. */
+export interface CredentialSettings {
+	host?: string;
+	port?: number;
+	/** SSH: typed into the shell after signing in. */
+	first_command?: string;
+}
+
+/** A saved sign-in of a device (GET /clients/{id}/credentials). Never carries the secret. */
+export interface Credential {
+	id: number;
+	client_id: string;
+	type: CredentialType;
+	username: string;
+	domain: string;
+	label: string;
+	secret_kind: CredentialSecretKind;
+	has_passphrase: boolean;
+	/** SHA256:… of a private key's public half. */
+	fingerprint: string;
+	default: boolean;
+	required_group: string;
+	settings: CredentialSettings;
+	created_at: string;
+	updated_at: string;
+	created_by: string;
+	updated_by: string;
+}
+
+/** Body of POST and PUT. On PUT an empty `secret_kind` keeps the stored secret. */
+export interface CredentialInput {
+	type: CredentialType;
+	username: string;
+	domain: string;
+	label: string;
+	default: boolean;
+	required_group: string;
+	settings: CredentialSettings;
+	secret_kind: CredentialSecretKind | '';
+	password?: string;
+	private_key?: string;
+	passphrase?: string;
+}
+
+/** GET /clients/{id}/ssh-username: the username to sign in with, and where it comes from. */
+export interface SshUsername {
+	username: string;
+	source: 'credential' | 'ssh-user' | '';
+}
+
+export interface ConvertedCredential {
+	client_id: string;
+	client_name: string;
+	username: string;
+	has_password: boolean;
+	required_group: string;
+}
+
+/** POST /credentials/convert-legacy: what was (or, in a dry run, would be) moved from ssh-user and ssh-pass. */
+export interface ConvertLegacyResult {
+	dry_run: boolean;
+	converted: ConvertedCredential[] | null;
+	skipped: { client_id: string; client_name: string; reason: string }[] | null;
 }
 
 export interface TotP {

@@ -46,7 +46,7 @@ export const parseMovedClient = (raw: unknown): MovedClient | null => {
 /** What moves with the device (shown in the confirmation). */
 export const MOVES_WITH_DEVICE = [
 	'The device, with its name, tags and reported details',
-	'Its credential, so it reconnects into the other organization by itself',
+	'Its client login, so it reconnects into the other organization by itself',
 	'Its stored tunnels',
 ];
 
@@ -62,6 +62,7 @@ export const moveNotes = (online: boolean): string[] => [
 	...(online ? ['The device is online: its connection drops for a moment and it reconnects within about half a minute.'] : []),
 	'Its access rules (allowed user groups) are cleared: they name this organization’s groups.',
 	'Device groups here no longer include it.',
+	'The credentials saved for it are deleted: add them again in the other organization.',
 ];
 
 /** Success message of a move. */

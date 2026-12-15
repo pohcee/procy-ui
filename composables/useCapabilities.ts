@@ -34,5 +34,15 @@ export const useCapabilities = () => {
 	/** Tunnel connections are recorded: the Tunnel activity page, operator tunnel security (opt-in: only an explicit `tunnel_activity: true` counts). */
 	const tunnelActivity = computed(() => statusStore.isEnabled('tunnel_activity'));
 
-	return { has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity };
+	/** Device credentials, and preferences kept on the server (opt-in: only an explicit `credentials: true` counts). */
+	const credentials = computed(() => statusStore.isEnabled('credentials'));
+	/** A terminal in the browser (opt-in: only an explicit `browser_terminal: true` counts). */
+	const browserTerminal = computed(() => statusStore.isEnabled('browser_terminal'));
+	/** A remote desktop in the browser (opt-in: only an explicit `remote_desktop: true` counts). */
+	const remoteDesktop = computed(() => statusStore.isEnabled('remote_desktop'));
+
+	return {
+		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
+		credentials, browserTerminal, remoteDesktop,
+	};
 };

@@ -1,7 +1,15 @@
 <template>
 	<div class="flex flex-col gap-4">
+		<DeviceCredentials
+			ref="credentialsCard"
+			:client-id="clientId"
+			:client-name="clientName"
+		/>
+
+		<!-- Entries need the vault permission. With the card above, its absence is no error worth showing. -->
+		<template v-if="credentials && profileReady && !can('vault')" />
 		<!-- Loading -->
-		<AppCard v-if="state === 'loading'">
+		<AppCard v-else-if="state === 'loading'">
 			<p class="py-8 text-center text-sm text-app-text-3">
 				Checking the vault…
 			</p>
@@ -113,8 +121,8 @@
 		<AppCard
 			v-else
 			flush
-			title="Vault metadata"
-			:description="`Secrets and notes stored for ${clientName}.`"
+			title="Notes and secrets"
+			:description="`Stored in the vault for ${clientName}.`"
 		>
 			<template #actions>
 				<AppButton
@@ -147,10 +155,10 @@
 				class="flex flex-col items-center gap-2 px-4 py-12 text-center"
 			>
 				<p class="text-sm font-medium text-app-text">
-					No metadata for this device yet
+					Nothing stored for this device yet
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					Add credentials, licence keys or notes that belong to {{ clientName }}.
+					{{ credentials ? 'Add licence keys or notes' : 'Add credentials, licence keys or notes' }} that belong to {{ clientName }}.
 				</p>
 			</div>
 			<ul
@@ -223,7 +231,7 @@
 
 		<VaultItemModal
 			ref="itemModal"
-			@saved="loadItems"
+			@saved="onEntriesChanged"
 		/>
 		<Modal
 			v-model="deleteOpen"
@@ -244,6 +252,7 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
 import { Copy, Eye, EyeOff, KeyRound, Lock, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import DeviceCredentials from '~/components/device/DeviceCredentials.vue';
 import VaultItemModal from '~/components/vault/VaultItemModal.vue';
 import type { VaultItem } from '~/types';
 
@@ -255,7 +264,9 @@ const props = defineProps<{
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const { copy } = useClipboard();
-const { has } = useCapabilities();
+const { has, credentials } = useCapabilities();
+const { can, profileReady } = usePermissions();
+const credentialsCard = ref<InstanceType<typeof DeviceCredentials> | null>(null);
 
 type State = 'loading' | 'error' | 'uninitialized' | 'locked' | 'unlocked';
 const state = ref<State>('loading');
@@ -295,6 +306,12 @@ const loadItems = async () => {
 	}
 };
 
+/** An entry was added, changed or deleted: it may have been ssh-user, which the credentials card offers to move. */
+const onEntriesChanged = async () => {
+	void credentialsCard.value?.loadLegacy();
+	await loadItems();
+};
+
 const load = async () => {
 	state.value = 'loading';
 	try {
@@ -323,6 +340,7 @@ const unlock = async () => {
 		await $api.vault.unlock(passphrase.value);
 		passphrase.value = '';
 		snackbar.add({ type: 'success', text: 'Vault unlocked' });
+		void credentialsCard.value?.loadLegacy();
 		await load();
 	}
 	catch (error) {
@@ -368,7 +386,7 @@ const confirmDelete = async () => {
 		await $api.vault.deleteItem(pendingDelete.value.id);
 		snackbar.add({ type: 'success', text: 'Vault entry deleted' });
 		deleteOpen.value = false;
-		await loadItems();
+		await onEntriesChanged();
 	}
 	catch (error) {
 		snackbar.add({ type: 'error', text: apiError(error, 'Failed to delete the entry') });

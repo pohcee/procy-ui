@@ -1,5 +1,8 @@
 import type { Profile } from '~/types';
 
+// One shared request when several callers need the profile at once.
+let pendingProfile: Promise<void> | null = null;
+
 export const useProfile = defineStore('profile', {
 	state: () => ({
 		profile: {} as Profile,
@@ -19,6 +22,15 @@ export const useProfile = defineStore('profile', {
 			catch (e) {
 				console.error(e);
 			}
+		},
+
+		/** Loads the profile unless it is already loaded or loading. */
+		ensureProfile(): Promise<void> {
+			if (this.profile?.username) return Promise.resolve();
+			pendingProfile ??= this.fetchProfile().finally(() => {
+				pendingProfile = null;
+			});
+			return pendingProfile;
 		},
 
 		async loadServerIp(): Promise<void> {

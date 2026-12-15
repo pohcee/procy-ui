@@ -20,6 +20,27 @@
 			:side-offset="8"
 			class="z-40 w-max min-w-[14rem] max-w-[calc(100vw-2rem)] rounded-xl border border-app-border bg-app-surface p-1.5 text-left text-app-text shadow-lg"
 		>
+			<!-- Links, so that a new tab opens without a popup blocker in the way. -->
+			<DropdownMenuItem
+				v-for="item in connectItems"
+				:key="item.to"
+				as-child
+				class="flex h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm text-app-text focus:bg-app-hover focus:text-app-text data-[highlighted]:bg-app-hover"
+			>
+				<NuxtLink
+					:to="item.to"
+					:target="target"
+					:rel="target ? 'noopener' : undefined"
+					no-prefetch
+				>
+					<component
+						:is="item.icon"
+						class="h-4 w-4 shrink-0 text-app-text-3"
+						aria-hidden="true"
+					/>
+					{{ item.label }}
+				</NuxtLink>
+			</DropdownMenuItem>
 			<DropdownMenuItem
 				v-for="item in items"
 				:key="item.id"
@@ -42,9 +63,10 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { ArrowRightLeft, Cable, ClipboardCopy, FileClock, KeyRound, MoreHorizontal, RefreshCw, Star, Tags, Terminal, Trash2 } from 'lucide-vue-next';
+import { ArrowRightLeft, Cable, ClipboardCopy, FileClock, KeyRound, MoreHorizontal, RefreshCw, SlidersHorizontal, SquareTerminal, Star, Tags, Terminal, Trash2 } from 'lucide-vue-next';
 import type { Client } from '~/types';
-import { useFavoriteDevices } from '~/components/device/deviceHelpers';
+import { isClientOnline, useFavoriteDevices } from '~/components/device/deviceHelpers';
+import { connectPath } from '~/utils/connectSession';
 import { canOfferMove } from '~/utils/deviceMove';
 
 const props = defineProps<{
@@ -65,6 +87,17 @@ const { orgs } = useMembership();
 const { isAdmin } = useIsAdmin();
 // only for administrators of more than one organization (the server checks the target)
 const canMove = computed(() => canOfferMove(orgs.value, isAdmin.value));
+
+// A terminal, also where there is no button for it (Windows). Nothing to open while the device is offline.
+const { canConnect, target } = useConnect();
+const connectItems = computed(() => {
+	const id = props.device?.id;
+	if (!id || !canConnect.value || !isClientOnline(props.device)) return [];
+	return [
+		{ to: connectPath(id), label: 'Terminal', icon: SquareTerminal },
+		{ to: connectPath(id, { other: true }), label: 'Other connection…', icon: SlidersHorizontal },
+	];
+});
 
 interface MenuItem { id: string; label: string; icon: Component; danger?: boolean }
 

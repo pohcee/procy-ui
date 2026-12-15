@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia';
 import type { ServerCapabilities, ServerStatus } from '~/types';
 
+type OptInCapability = 'operator' | 'usage' | 'organizations' | 'signup' | 'billing' | 'tunnel_activity'
+	| 'credentials' | 'browser_terminal' | 'remote_desktop';
+
 // One shared request when several components ask for the status at once.
 let pendingLoad: Promise<void> | null = null;
 
@@ -14,10 +17,11 @@ export const useStatusStore = defineStore('status', {
 		hasCapability: state => (name: keyof ServerCapabilities): boolean =>
 			state.status?.capabilities?.[name] !== false,
 		/**
-		 * Whether an opt-in feature is on (`operator`, `usage`, `organizations`, `signup`, `billing`, `tunnel_activity`): only an explicit true counts, so servers that
+		 * Whether an opt-in feature is on (`operator`, `usage`, `organizations`, `signup`, `billing`, `tunnel_activity`,
+		 * `credentials`, `browser_terminal`, `remote_desktop`): only an explicit true counts, so servers that
 		 * don't report it (standalone, older) show nothing new.
 		 */
-		isEnabled: state => (name: 'operator' | 'usage' | 'organizations' | 'signup' | 'billing' | 'tunnel_activity'): boolean =>
+		isEnabled: state => (name: OptInCapability): boolean =>
 			state.status?.capabilities?.[name] === true,
 	},
 	actions: {

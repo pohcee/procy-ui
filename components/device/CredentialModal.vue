@@ -1,0 +1,487 @@
+<template>
+	<!-- Adds or edits a saved sign-in of a device. The secret fields live only in this form and are emptied when it closes. -->
+	<SettingsDialog
+		v-model="isOpen"
+		:title="existing ? `Edit ${accountName(existing)}` : 'Add credential'"
+		:submit-text="isSaving ? 'Saving…' : existing ? 'Save' : 'Add'"
+		:submit-disabled="isSaving"
+		wide
+		@submit="save"
+	>
+		<div
+			v-if="error"
+			ref="errorEl"
+			class="flex items-start gap-2.5 rounded-[10px] border border-app-border bg-app-danger-bg p-3 text-[13px] text-app-danger"
+			role="alert"
+		>
+			<CircleAlert
+				class="mt-px h-4 w-4 shrink-0"
+				aria-hidden="true"
+			/>
+			<span>{{ error }}</span>
+		</div>
+
+		<fieldset v-if="remoteDesktop && !existing">
+			<legend class="st-label mb-1.5">
+				Type
+			</legend>
+			<div class="flex flex-wrap gap-x-5">
+				<label
+					v-for="type in (['ssh', 'rdp'] as const)"
+					:key="type"
+					class="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-app-text"
+				>
+					<input
+						v-model="form.type"
+						type="radio"
+						name="credential-type"
+						:value="type"
+						class="h-4 w-4 shrink-0 accent-app-accent"
+					>
+					{{ type === 'ssh' ? 'SSH (terminal)' : 'RDP (remote desktop)' }}
+				</label>
+			</div>
+		</fieldset>
+
+		<div class="st-grid2">
+			<div class="st-field">
+				<label
+					class="st-label"
+					:for="`${uid}-username`"
+				>Username</label>
+				<input
+					:id="`${uid}-username`"
+					v-model="form.username"
+					:class="['st-ctl font-mono', { 'st-invalid': problems.username }]"
+					type="text"
+					autocomplete="off"
+					autocapitalize="none"
+					spellcheck="false"
+					:aria-invalid="!!problems.username || undefined"
+					:aria-describedby="problems.username ? `${uid}-username-error` : undefined"
+				>
+				<span
+					v-if="problems.username"
+					:id="`${uid}-username-error`"
+					class="st-error"
+				>{{ problems.username }}</span>
+			</div>
+			<div
+				v-if="form.type === 'rdp'"
+				class="st-field"
+			>
+				<label
+					class="st-label"
+					:for="`${uid}-domain`"
+				>Domain <span class="font-normal text-app-text-3">(optional)</span></label>
+				<input
+					:id="`${uid}-domain`"
+					v-model="form.domain"
+					class="st-ctl font-mono"
+					type="text"
+					autocomplete="off"
+					autocapitalize="none"
+					spellcheck="false"
+				>
+			</div>
+			<div class="st-field">
+				<label
+					class="st-label"
+					:for="`${uid}-label`"
+				>Label <span class="font-normal text-app-text-3">(optional)</span></label>
+				<input
+					:id="`${uid}-label`"
+					v-model="form.label"
+					class="st-ctl"
+					type="text"
+					autocomplete="off"
+				>
+			</div>
+		</div>
+
+		<fieldset>
+			<legend class="st-label mb-1.5">
+				Sign in with
+			</legend>
+			<div class="flex flex-wrap gap-x-5">
+				<label
+					v-for="kind in secretKinds"
+					:key="kind.value"
+					class="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-app-text"
+				>
+					<input
+						v-model="form.secretKind"
+						type="radio"
+						name="credential-secret"
+						:value="kind.value"
+						class="h-4 w-4 shrink-0 accent-app-accent"
+					>
+					{{ kind.label }}
+				</label>
+			</div>
+			<p
+				v-if="form.secretKind === 'none'"
+				class="st-help mt-1"
+			>
+				Only the username is saved. Procy asks for the password when connecting.
+			</p>
+		</fieldset>
+
+		<div
+			v-if="form.secretKind === 'password'"
+			class="st-field"
+		>
+			<label
+				class="st-label"
+				:for="`${uid}-password`"
+			>{{ hasSaved ? 'New password' : 'Password' }}</label>
+			<input
+				:id="`${uid}-password`"
+				v-model="form.password"
+				:class="['st-ctl font-mono', { 'st-invalid': problems.password }]"
+				type="password"
+				autocomplete="new-password"
+				:aria-invalid="!!problems.password || undefined"
+				:aria-describedby="`${uid}-password-help`"
+			>
+			<span
+				:id="`${uid}-password-help`"
+				:class="problems.password ? 'st-error' : 'st-help'"
+			>{{ problems.password || (hasSaved ? 'Leave empty to keep the saved password.' : 'Stored encrypted in the vault.') }}</span>
+		</div>
+
+		<template v-else-if="form.secretKind === 'private_key'">
+			<div class="st-field">
+				<div class="flex flex-wrap items-end justify-between gap-2">
+					<label
+						class="st-label"
+						:for="`${uid}-key`"
+					>{{ hasSaved ? 'New private key' : 'Private key' }}</label>
+					<AppButton
+						variant="secondary"
+						size="sm"
+						@click="fileInput?.click()"
+					>
+						Choose file
+					</AppButton>
+					<input
+						ref="fileInput"
+						type="file"
+						class="hidden"
+						aria-label="Private key file"
+						tabindex="-1"
+						@change="readKeyFile"
+					>
+				</div>
+				<textarea
+					:id="`${uid}-key`"
+					v-model="form.privateKey"
+					rows="5"
+					:class="['st-ctl', { 'st-invalid': problems.privateKey }]"
+					placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					:aria-invalid="!!problems.privateKey || undefined"
+					:aria-describedby="`${uid}-key-help`"
+				/>
+				<span
+					:id="`${uid}-key-help`"
+					:class="problems.privateKey ? 'st-error' : 'st-help'"
+				>{{ problems.privateKey || (hasSaved ? 'Leave empty to keep the saved key. A saved key is never shown.' : 'Stored encrypted in the vault and never shown again.') }}</span>
+			</div>
+			<div class="st-field">
+				<label
+					class="st-label"
+					:for="`${uid}-passphrase`"
+				>Passphrase of the key <span class="font-normal text-app-text-3">(if it has one)</span></label>
+				<input
+					:id="`${uid}-passphrase`"
+					v-model="form.passphrase"
+					class="st-ctl font-mono"
+					type="password"
+					autocomplete="new-password"
+				>
+			</div>
+		</template>
+
+		<div class="st-field">
+			<label
+				class="st-label"
+				:for="`${uid}-group`"
+			>Who can use it</label>
+			<select
+				:id="`${uid}-group`"
+				v-model="form.requiredGroup"
+				class="st-ctl"
+				:aria-describedby="`${uid}-group-help`"
+			>
+				<option value="">
+					Everyone with tunnel access
+				</option>
+				<option
+					v-for="group in groups"
+					:key="group"
+					:value="group"
+				>
+					Only members of {{ group }}
+				</option>
+			</select>
+			<span
+				:id="`${uid}-group-help`"
+				:class="notInGroup ? 'text-xs font-medium text-app-warn' : 'st-help'"
+			>{{ notInGroup
+				? `You aren’t in ${form.requiredGroup}, so you won’t see this credential after saving it.`
+				: 'They can connect with it. Seeing a password needs the vault permission.' }}</span>
+		</div>
+
+		<div>
+			<label :class="['flex min-h-[32px] items-center gap-2.5 text-sm text-app-text', isDefaultLocked ? 'cursor-not-allowed' : 'cursor-pointer']">
+				<input
+					type="checkbox"
+					class="st-check disabled:cursor-not-allowed disabled:opacity-60"
+					:checked="form.default || isDefaultLocked"
+					:disabled="isDefaultLocked"
+					:aria-describedby="isDefaultLocked ? `${uid}-default-help` : undefined"
+					@change="form.default = ($event.target as HTMLInputElement).checked"
+				>
+				Default for {{ typeLabel(form.type) }}
+			</label>
+			<p
+				v-if="isDefaultLocked"
+				:id="`${uid}-default-help`"
+				class="st-help pl-[28px]"
+			>
+				{{ existing?.default && hasOthers
+					? 'To change it, make another credential the default.'
+					: `The only ${typeLabel(form.type)} credential is always the default.` }}
+			</p>
+		</div>
+
+		<details
+			class="group"
+			:open="moreOpen"
+			@toggle="moreOpen = ($event.target as HTMLDetailsElement).open"
+		>
+			<summary class="inline-flex min-h-[36px] cursor-pointer list-none items-center gap-1.5 rounded-lg text-[13px] font-medium text-app-text-2 hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent [&::-webkit-details-marker]:hidden">
+				<ChevronRight
+					class="h-4 w-4 transition-transform group-open:rotate-90"
+					aria-hidden="true"
+				/>
+				More: {{ form.type === 'ssh' ? 'address, port, first command' : 'address, port' }}
+			</summary>
+			<div class="mt-3 flex flex-col gap-4">
+				<div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_9rem]">
+					<div class="st-field">
+						<label
+							class="st-label"
+							:for="`${uid}-host`"
+						>Address</label>
+						<input
+							:id="`${uid}-host`"
+							v-model="form.host"
+							:class="['st-ctl font-mono', { 'st-invalid': problems.host }]"
+							type="text"
+							placeholder="This device"
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck="false"
+							:aria-invalid="!!problems.host || undefined"
+							:aria-describedby="`${uid}-host-help`"
+						>
+						<span
+							:id="`${uid}-host-help`"
+							:class="problems.host ? 'st-error' : 'st-help'"
+						>{{ problems.host || 'Or another host on its network. The credential is used only at this address.' }}</span>
+					</div>
+					<div class="st-field">
+						<label
+							class="st-label"
+							:for="`${uid}-port`"
+						>Port</label>
+						<input
+							:id="`${uid}-port`"
+							v-model="form.port"
+							:class="['st-ctl font-mono', { 'st-invalid': problems.port }]"
+							type="number"
+							min="1"
+							max="65535"
+							:placeholder="String(DEFAULT_PORT[form.type])"
+							autocomplete="off"
+							:aria-invalid="!!problems.port || undefined"
+							:aria-describedby="problems.port ? `${uid}-port-error` : undefined"
+						>
+						<span
+							v-if="problems.port"
+							:id="`${uid}-port-error`"
+							class="st-error"
+						>{{ problems.port }}</span>
+					</div>
+				</div>
+				<div
+					v-if="form.type === 'ssh'"
+					class="st-field"
+				>
+					<label
+						class="st-label"
+						:for="`${uid}-command`"
+					>First command <span class="font-normal text-app-text-3">(optional)</span></label>
+					<input
+						:id="`${uid}-command`"
+						v-model="form.firstCommand"
+						class="st-ctl font-mono"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck="false"
+						:aria-describedby="`${uid}-command-help`"
+					>
+					<span
+						:id="`${uid}-command-help`"
+						class="st-help"
+					>Typed into the terminal after signing in. Don’t put a password here: it isn’t hidden.</span>
+				</div>
+			</div>
+		</details>
+	</SettingsDialog>
+</template>
+
+<script setup lang="ts">
+import { ChevronRight, CircleAlert } from 'lucide-vue-next';
+import SettingsDialog from '~/components/settings/SettingsDialog.vue';
+import {
+	accountName, credentialErrorMessage, credentialInput, credentialProblems, DEFAULT_PORT, defaultLocked, emptyCredentialForm,
+	formFromCredential, groupChoices, typeLabel, type CredentialForm, type CredentialProblems,
+} from '~/utils/credentials';
+import type { Credential, CredentialSecretKind } from '~/types';
+
+const props = defineProps<{
+	clientId: string;
+	/** The device's credentials, for the rules about the default. */
+	credentials: Credential[];
+}>();
+const emit = defineEmits<{ (e: 'saved'): void }>();
+
+/** Far more than any private key needs. */
+const MAX_KEY_FILE_BYTES = 64 * 1024;
+
+const uid = useId();
+const { $api } = useNuxtApp();
+const snackbar = useSnackbar();
+const { remoteDesktop } = useCapabilities();
+const { isAdmin } = useIsAdmin();
+const { profile } = storeToRefs(useProfile());
+
+const isOpen = ref(false);
+const isSaving = ref(false);
+const existing = ref<Credential | null>(null);
+const form = reactive<CredentialForm>(emptyCredentialForm());
+const error = ref('');
+const errorEl = ref<HTMLElement | null>(null);
+const moreOpen = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+
+// Problems show after the first try to save, then follow what is typed.
+const tried = ref(false);
+const problems = computed<CredentialProblems>(() => (tried.value ? credentialProblems(form, existing.value) : {}));
+
+const secretKinds = computed<{ value: CredentialSecretKind; label: string }[]>(() => [
+	{ value: 'password', label: 'Password' },
+	...(form.type === 'ssh' ? [{ value: 'private_key' as const, label: 'Private key' }] : []),
+	{ value: 'none', label: 'Ask each time' },
+]);
+watch(() => form.type, (type) => {
+	if (type === 'rdp' && form.secretKind === 'private_key') form.secretKind = 'password';
+});
+/** The stored secret is of the chosen kind, so its field may stay empty. */
+const hasSaved = computed(() => existing.value?.secret_kind === form.secretKind);
+
+const isDefaultLocked = computed(() => defaultLocked(props.credentials, form.type, existing.value));
+const hasOthers = computed(() => props.credentials.some(c => c.type === form.type && c.id !== existing.value?.id));
+
+// Only administrators may list all groups; others choose among their own.
+const ownGroups = computed(() => profile.value?.groups ?? []);
+const allGroups = ref<string[]>([]);
+const groups = computed(() => groupChoices(allGroups.value.length ? allGroups.value : ownGroups.value, form.requiredGroup));
+const notInGroup = computed(() => !!form.requiredGroup && !ownGroups.value.includes(form.requiredGroup));
+const loadGroups = async () => {
+	if (!isAdmin.value || allGroups.value.length) return;
+	try {
+		allGroups.value = (await $api.userGroups.all()).map(g => g.name);
+	}
+	catch {
+		// The user's own groups are offered instead.
+	}
+};
+
+const open = (credential: Credential | null) => {
+	existing.value = credential;
+	Object.assign(form, credential ? formFromCredential(credential) : emptyCredentialForm());
+	error.value = '';
+	tried.value = false;
+	moreOpen.value = !!(form.host || form.port || form.firstCommand);
+	isOpen.value = true;
+	void loadGroups();
+};
+
+const forgetSecrets = () => {
+	form.password = '';
+	form.privateKey = '';
+	form.passphrase = '';
+};
+watch(isOpen, (value) => {
+	if (!value) forgetSecrets();
+});
+onBeforeUnmount(forgetSecrets);
+
+const readKeyFile = async (event: Event) => {
+	const input = event.target as HTMLInputElement;
+	const file = input.files?.[0];
+	input.value = ''; // so the same file can be chosen again
+	if (!file) return;
+	if (file.size > MAX_KEY_FILE_BYTES) {
+		error.value = `${file.name} is too large to be a private key.`;
+		return;
+	}
+	error.value = '';
+	form.privateKey = await file.text();
+};
+
+const showError = async (message: string) => {
+	error.value = message;
+	await nextTick();
+	errorEl.value?.scrollIntoView({ block: 'nearest' });
+};
+
+const save = async () => {
+	if (isSaving.value) return;
+	tried.value = true;
+	error.value = '';
+	const found = credentialProblems(form, existing.value);
+	if (Object.keys(found).length) {
+		if (found.host || found.port) moreOpen.value = true;
+		const field = { username: 'username', password: 'password', privateKey: 'key', host: 'host', port: 'port' }[Object.keys(found)[0] as keyof CredentialProblems];
+		await nextTick();
+		document.getElementById(`${uid}-${field}`)?.focus();
+		return;
+	}
+	isSaving.value = true;
+	try {
+		const input = credentialInput(form, existing.value);
+		if (existing.value) await $api.credentials.update(props.clientId, existing.value.id, input);
+		else await $api.credentials.create(props.clientId, input);
+		snackbar.add({ type: 'success', text: existing.value ? 'Credential saved' : 'Credential added' });
+		isOpen.value = false;
+		emit('saved');
+	}
+	catch (e) {
+		await showError(credentialErrorMessage(e, { saving: true }));
+	}
+	finally {
+		isSaving.value = false;
+	}
+};
+
+defineExpose({ openForCreate: () => open(null), openForEdit: (credential: Credential) => open(credential) });
+</script>
