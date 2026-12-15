@@ -55,6 +55,9 @@ export interface OpenRequest {
 }
 
 export interface ReadyInfo {
+	sessionId: string;
+	/** For the files of the device, '' if the server has none. Each connection gets a new one. */
+	filesToken: string;
 	username: string;
 	credentialId: number | null;
 	credentialLabel: string;
@@ -578,6 +581,8 @@ export class RemoteSession {
 		this.inputLost = false;
 		this.setState({ kind: 'ready' });
 		this.o.onReady?.({
+			sessionId: id,
+			filesToken: str(m.files_token),
 			username: str(m.username),
 			credentialId: num(m.credential_id),
 			credentialLabel: str(m.credential_label),

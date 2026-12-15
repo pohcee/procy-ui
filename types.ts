@@ -202,6 +202,8 @@ export interface ServerCapabilities {
 	credentials?: boolean;
 	/** A terminal in the browser (websocket remote sessions). Reported only when true. */
 	browser_terminal?: boolean;
+	/** Files of the device in a terminal window. Reported only when true. */
+	session_files?: boolean;
 	/** A remote desktop (RDP) in the browser. Reported only when true. */
 	remote_desktop?: boolean;
 }
