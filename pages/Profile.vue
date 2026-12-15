@@ -1,6 +1,6 @@
 <template>
 	<SettingsLayout>
-		<!-- Preferences: General (theme first), Terminal, Remote desktop. Saved as they are changed. -->
+		<!-- Preferences: General (theme first), Open sessions in, Terminal, Remote desktop. Saved as they are changed. -->
 		<AppCard
 			title="Preferences"
 			:description="preferences.onServer ? 'Apply to you only, in every browser you use.' : 'Apply to you only.'"
@@ -95,6 +95,51 @@
 							id="pref-history-help"
 							:class="commandHistoryInvalid ? 'st-error' : 'st-help'"
 						>{{ commandHistoryInvalid ? 'Enter a whole number from 0 to 200.' : '0 – 200' }}</span>
+					</div>
+				</div>
+
+				<div
+					v-if="appOffered"
+					data-group="open-in"
+					class="mt-2 flex flex-col gap-4"
+				>
+					<div>
+						<PreferencesHeading
+							title="Open sessions in"
+							:state="saveStatusOf('open-in')"
+						/>
+						<p class="st-help mt-1">
+							What the main button of a device opens. The menu beside it has the other way. Kept in this browser only.
+						</p>
+					</div>
+					<div class="st-grid2">
+						<div
+							v-for="choice in openInChoices"
+							:key="choice.kind"
+							class="st-field"
+						>
+							<label
+								class="st-label"
+								:for="`pref-open-${choice.kind}`"
+							>{{ choice.label }}</label>
+							<select
+								:id="`pref-open-${choice.kind}`"
+								:value="methodFor(choice.kind)"
+								class="st-ctl"
+								:disabled="!choice.browser"
+								@change="openSessionsIn[choice.kind].value = ($event.target as HTMLSelectElement).value"
+							>
+								<option
+									v-if="choice.browser"
+									value="browser"
+								>
+									The browser
+								</option>
+								<option value="app">
+									My own {{ appName(choice.kind) }}
+								</option>
+							</select>
+						</div>
 					</div>
 				</div>
 
@@ -544,6 +589,8 @@ import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
 import PreferencesHeading from '~/components/settings/PreferencesHeading.vue';
 import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
+import { useOpenSessionsIn, useSessionMethods } from '~/composables/useOwnApp';
+import { appName } from '~/utils/ownApp';
 import { authMethodLabel, isSystemOrg, OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, signInLabel, type OwnSignInMethod } from '~/utils/oidc';
 import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
 
@@ -651,6 +698,14 @@ const rdpHeight = useLocalStorage('profile_rdp_height', '768');
 const defaultRdpUsername = useLocalStorage('profile_default_rdp_username', '');
 const keyboardLayout = useLocalStorage('profile_keyboard_layout', 'en-us-qwerty');
 
+// Where sessions open. A way the server doesn't offer is no choice.
+const openSessionsIn = useOpenSessionsIn();
+const { appOffered, offered, methodFor } = useSessionMethods();
+const openInChoices = computed(() => [
+	{ kind: 'ssh' as const, label: 'SSH', browser: offered('ssh').browser },
+	{ kind: 'rdp' as const, label: 'Remote desktop', browser: offered('rdp').browser },
+]);
+
 // "Saved" shows for a moment after each change. The fields kept in this browser are saved at once.
 const SHOW_SAVED_MS = 2500;
 const justSaved = ref(false);
@@ -662,7 +717,7 @@ const showSaved = () => {
 	hideSavedSoon();
 };
 watch(() => preferences.saveState, state => state === 'saved' && showSaved());
-watch([useSecureShellExtension, rdpConnectionMethod, rdpWidth, rdpHeight, defaultRdpUsername, keyboardLayout], showSaved);
+watch([useSecureShellExtension, rdpConnectionMethod, rdpWidth, rdpHeight, defaultRdpUsername, keyboardLayout, openSessionsIn.ssh, openSessionsIn.rdp], showSaved);
 const saveStatus = computed<SaveState>(() => {
 	if (preferences.saveState === 'error' || preferences.saveState === 'saving') return preferences.saveState;
 	return justSaved.value ? 'saved' : 'idle';

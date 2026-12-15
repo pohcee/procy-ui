@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectPath, hasTerminalButton, isConnectPath, parsePort, sessionStorageKey, targetFromQuery } from '../utils/connectSession.ts';
+import { connectPath, isConnectPath, mainSessionKind, parsePort, sessionStorageKey, targetFromQuery } from '../utils/connectSession.ts';
 import { signInPathFor } from '../utils/cliLogin.ts';
 import { safeReturnTo } from '../utils/oidc.ts';
 import { safeNext } from '../utils/signup.ts';
@@ -10,6 +10,7 @@ import { minimumContrast, TERMINAL_COLORS, terminalTheme } from '../utils/termin
 describe('the session page’s address', () => {
 	it('holds the device and target and reads them back', () => {
 		assert.equal(connectPath('a b/c'), '/connect/a%20b%2Fc?type=ssh');
+		assert.equal(connectPath('d1', {}, 'rdp'), '/connect/d1?type=rdp');
 		assert.equal(connectPath('d1', { credentialId: 4, host: '10.0.0.9', port: 2222 }), '/connect/d1?type=ssh&credential=4&host=10.0.0.9&port=2222');
 		assert.deepEqual(targetFromQuery({ type: 'ssh', credential: '4', host: '10.0.0.9', port: '2222' }), { credentialId: 4, host: '10.0.0.9', port: 2222 });
 		assert.deepEqual(targetFromQuery({ other: '1', port: '99999', credential: 'x', host: ['h', 'i'] }), { other: true, host: 'h' });
@@ -38,16 +39,17 @@ describe('the session page’s address', () => {
 	});
 });
 
-describe('hasTerminalButton', () => {
-	it('is for everything but Windows', () => {
-		assert.equal(hasTerminalButton({ id: 'a', os_kernel: 'linux' }), true);
-		assert.equal(hasTerminalButton({ id: 'a', os_kernel: 'darwin' }), true);
-		assert.equal(hasTerminalButton({ id: 'a' }), true);
-		assert.equal(hasTerminalButton({ id: 'a', os_kernel: 'windows' }), false);
-		assert.equal(hasTerminalButton(null), false);
+describe('mainSessionKind', () => {
+	it('is a remote desktop on Windows, else a terminal', () => {
+		assert.equal(mainSessionKind({ id: 'a', os_kernel: 'linux' }), 'ssh');
+		assert.equal(mainSessionKind({ id: 'a', os_kernel: 'darwin' }), 'ssh');
+		assert.equal(mainSessionKind({ id: 'a' }), 'ssh');
+		assert.equal(mainSessionKind({ id: 'a', os_kernel: 'windows' }), 'rdp');
 	});
 	it('waits for the device: its page starts with an empty one', () => {
-		assert.equal(hasTerminalButton({}), false);
+		assert.equal(mainSessionKind({}), null);
+		assert.equal(mainSessionKind({ os_kernel: 'windows' }), null);
+		assert.equal(mainSessionKind(null), null);
 	});
 });
 

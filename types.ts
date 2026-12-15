@@ -337,6 +337,8 @@ export interface Tunnel {
 	id: string;
 	client_id: string;
 	created_at: Date;
+	/** The server holding the tunnel, when several share the devices; else the status says where tunnels are. */
+	tunnel_host?: string;
 	/** Payload bytes carried so far; only on servers with usage metering. */
 	bytes?: { to_user: number; to_device: number };
 }

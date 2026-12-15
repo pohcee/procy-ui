@@ -109,9 +109,9 @@
 						/>
 						Open tunnel
 					</AppButton>
-					<!-- One main button: the terminal, where it is offered. -->
+					<!-- One main button: the terminal or remote desktop, where it is offered. -->
 					<AppButton
-						:variant="terminal ? 'secondary' : 'primary'"
+						:variant="connectable ? 'secondary' : 'primary'"
 						@click="emit('action', 'command')"
 					>
 						<Terminal
@@ -129,7 +129,7 @@
 			</div>
 
 			<!-- Phone actions -->
-			<div :class="['mt-3.5 grid gap-2.5 md:hidden', ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][Number(canCreateTunnels) + Number(terminal)]]">
+			<div :class="['mt-3.5 grid gap-2.5 md:hidden', ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][Number(canCreateTunnels) + Number(connectable)]]">
 				<ConnectButton
 					:device="device"
 					variant="phone"
@@ -138,7 +138,7 @@
 					type="button"
 					:class="[
 						'inline-flex h-12 items-center justify-center gap-2 rounded-xl text-[15px]',
-						terminal ? 'border border-app-border-strong bg-app-surface font-medium text-app-text hover:bg-app-hover' : 'bg-app-accent font-semibold text-white hover:bg-app-accent-hover',
+						connectable ? 'border border-app-border-strong bg-app-surface font-medium text-app-text hover:bg-app-hover' : 'bg-app-accent font-semibold text-white hover:bg-app-accent-hover',
 					]"
 					@click="emit('action', 'command')"
 				>
@@ -173,16 +173,17 @@ import ClientIcon from '~/components/device/ClientIcon.vue';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import { isClientOnline, osLabel, relativeTime, useFavoriteDevices } from '~/components/device/deviceHelpers';
+import { useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
-import { hasTerminalButton } from '~/utils/connectSession';
 
 const props = defineProps<{
 	device: Client;
 	deviceId?: string;
 }>();
 const { canCreateTunnels } = useCapabilities();
-const { canConnect } = useConnect();
-const terminal = computed(() => canConnect.value && hasTerminalButton(props.device));
+const { mainSession } = useSessionMethods();
+/** The terminal or remote desktop button is there. */
+const connectable = computed(() => mainSession(props.device) !== null);
 
 const emit = defineEmits<{
 	(e: 'action', action: string): void;

@@ -12,8 +12,8 @@ export interface SessionTarget {
 	other?: boolean;
 }
 
-export const connectPath = (deviceId: string, target: SessionTarget = {}): string => {
-	const q = new URLSearchParams({ type: 'ssh' });
+export const connectPath = (deviceId: string, target: SessionTarget = {}, type: 'ssh' | 'rdp' = 'ssh'): string => {
+	const q = new URLSearchParams({ type });
 	if (target.credentialId) q.set('credential', String(target.credentialId));
 	if (target.host) q.set('host', target.host);
 	if (target.port) q.set('port', String(target.port));
@@ -52,8 +52,10 @@ export const sessionStorageKey = (deviceId: string, target: SessionTarget): stri
 	['procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? ''].join('|');
 
 /**
- * Windows devices offer a terminal from the menu only: few run an SSH server.
- * A device page starts with an empty device; without its id there is nothing to open yet.
+ * What a device's main button opens: a remote desktop on Windows, where few devices run an SSH server, else a
+ * terminal. A device page starts with an empty device; without its id there is nothing to open yet.
  */
-export const hasTerminalButton = (device: Partial<DeviceLike> | null | undefined): boolean =>
-	!!device?.id && platformOf(device as DeviceLike) !== 'windows';
+export const mainSessionKind = (device: Partial<DeviceLike> | null | undefined): 'ssh' | 'rdp' | null => {
+	if (!device?.id) return null;
+	return platformOf(device as DeviceLike) === 'windows' ? 'rdp' : 'ssh';
+};

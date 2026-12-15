@@ -398,7 +398,7 @@ const deviceOptions = computed(() => clients.value.map(c => ({
 	label: `${c.name || c.id}${c.disconnected_at ? ' (offline)' : ''}`,
 })));
 
-// Host users connect to: the server's tunnel host, else the API host name.
+// Host users connect to: the server's tunnel host, else the API host name. A tunnel may name its own.
 const serverHost = computed(() => {
 	if (statusStore.status?.tunnel_host) return statusStore.status.tunnel_host;
 	try {
@@ -467,16 +467,17 @@ const select = (tunnel: TunnelRow) => {
 	selectedId.value = tunnel.id;
 };
 
+const hostOf = (tunnel: TunnelRow) => tunnel.tunnel_host || serverHost.value;
 const tunnelUrl = (tunnel: TunnelRow) => tunnel.tunnel_url
-	|| `${tunnel.scheme === 'https' ? 'https' : 'http'}://${serverHost.value}:${tunnel.lport}`;
+	|| `${tunnel.scheme === 'https' ? 'https' : 'http'}://${hostOf(tunnel)}:${tunnel.lport}`;
 
 const connectCommand = computed(() => {
 	const t = selected.value;
 	if (!t) return '';
-	if (t.isSsh) return `ssh -p ${t.lport} <user>@${serverHost.value}`;
-	if (t.isRdp) return `mstsc /v:${serverHost.value}:${t.lport}`;
+	if (t.isSsh) return `ssh -p ${t.lport} <user>@${hostOf(t)}`;
+	if (t.isRdp) return `mstsc /v:${hostOf(t)}:${t.lport}`;
 	if (t.isWeb) return tunnelUrl(t);
-	return `${serverHost.value}:${t.lport}`;
+	return `${hostOf(t)}:${t.lport}`;
 });
 const connectHint = computed(() => {
 	const t = selected.value;

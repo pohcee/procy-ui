@@ -1,5 +1,5 @@
 <template>
-	<DropdownMenu>
+	<DropdownMenu @update:open="open => open && checkRdp()">
 		<DropdownMenuTrigger as-child>
 			<button
 				type="button"
@@ -8,6 +8,8 @@
 					'inline-flex items-center justify-center text-app-text-2 hover:bg-app-hover hover:text-app-text',
 					bordered ? 'h-11 w-11 rounded-[10px] border border-app-border-strong bg-app-surface' : small ? 'h-9 w-9 rounded-lg' : 'h-11 w-11 rounded-[10px]',
 				]"
+				@pointerenter="checkRdp"
+				@focus="checkRdp"
 			>
 				<MoreHorizontal
 					class="h-4 w-4"
@@ -18,20 +20,36 @@
 		<DropdownMenuContent
 			align="end"
 			:side-offset="8"
-			class="z-40 w-max min-w-[14rem] max-w-[calc(100vw-2rem)] rounded-xl border border-app-border bg-app-surface p-1.5 text-left text-app-text shadow-lg"
+			class="z-40 max-h-[var(--reka-dropdown-menu-content-available-height)] w-max min-w-[14rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-app-border bg-app-surface p-1.5 text-left text-app-text shadow-lg"
 		>
 			<!-- Links, so that a new tab opens without a popup blocker in the way. -->
-			<DropdownMenuItem
+			<template
 				v-for="item in connectItems"
-				:key="item.to"
-				as-child
-				class="flex h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm text-app-text focus:bg-app-hover focus:text-app-text data-[highlighted]:bg-app-hover"
+				:key="item.label"
 			>
-				<NuxtLink
-					:to="item.to"
-					:target="target"
-					:rel="target ? 'noopener' : undefined"
-					no-prefetch
+				<DropdownMenuItem
+					v-if="item.to"
+					as-child
+					:class="connectItemClass"
+				>
+					<NuxtLink
+						:to="item.to"
+						:target="target"
+						:rel="target ? 'noopener' : undefined"
+						no-prefetch
+					>
+						<component
+							:is="item.icon"
+							class="h-4 w-4 shrink-0 text-app-text-3"
+							aria-hidden="true"
+						/>
+						{{ item.label }}
+					</NuxtLink>
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					v-else
+					:class="connectItemClass"
+					@select="ownApp.open(device, item.app!)"
 				>
 					<component
 						:is="item.icon"
@@ -39,13 +57,13 @@
 						aria-hidden="true"
 					/>
 					{{ item.label }}
-				</NuxtLink>
-			</DropdownMenuItem>
+				</DropdownMenuItem>
+			</template>
 			<DropdownMenuItem
 				v-for="item in items"
 				:key="item.id"
 				:class="[
-					'flex h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm focus:bg-app-hover data-[highlighted]:bg-app-hover',
+					'flex h-11 w-full md:h-10 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm focus:bg-app-hover data-[highlighted]:bg-app-hover',
 					item.danger ? 'text-app-danger focus:text-app-danger' : 'text-app-text focus:text-app-text',
 				]"
 				@select="emit('action', item.id)"
@@ -63,11 +81,13 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { ArrowRightLeft, Cable, ClipboardCopy, FileClock, KeyRound, MoreHorizontal, RefreshCw, SlidersHorizontal, SquareTerminal, Star, Tags, Terminal, Trash2 } from 'lucide-vue-next';
+import { ArrowRightLeft, Cable, ClipboardCopy, FileClock, KeyRound, Monitor, MoreHorizontal, RefreshCw, SlidersHorizontal, SquareTerminal, Star, Tags, Terminal, Trash2 } from 'lucide-vue-next';
 import type { Client } from '~/types';
 import { isClientOnline, useFavoriteDevices } from '~/components/device/deviceHelpers';
-import { connectPath } from '~/utils/connectSession';
+import { useOwnApp, useRdpCredentials, useSessionMethods } from '~/composables/useOwnApp';
+import { connectPath, mainSessionKind } from '~/utils/connectSession';
 import { canOfferMove } from '~/utils/deviceMove';
+import { appName, type SessionKind } from '~/utils/ownApp';
 
 const props = defineProps<{
 	device?: Partial<Client>;
@@ -88,14 +108,28 @@ const { isAdmin } = useIsAdmin();
 // only for administrators of more than one organization (the server checks the target)
 const canMove = computed(() => canOfferMove(orgs.value, isAdmin.value));
 
-// A terminal, also where there is no button for it (Windows). Nothing to open while the device is offline.
+// Every way to connect: in the browser (with an address), or in an app of the user's own. A remote desktop is for
+// Windows, and for other devices with a credential for it. Nothing to open while the device is offline.
 const { canConnect, target } = useConnect();
-const connectItems = computed(() => {
+const { offered } = useSessionMethods();
+const { check, hasRdp } = useRdpCredentials();
+const ownApp = useOwnApp();
+const connectItemClass = 'flex h-11 w-full md:h-10 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm text-app-text focus:bg-app-hover focus:text-app-text data-[highlighted]:bg-app-hover';
+const isWindows = computed(() => mainSessionKind(props.device) === 'rdp');
+const checkRdp = () => {
+	if (!isWindows.value && isClientOnline(props.device)) void check(props.device?.id);
+};
+const connectItems = computed<{ label: string; icon: Component; to?: string; app?: SessionKind }[]>(() => {
 	const id = props.device?.id;
-	if (!id || !canConnect.value || !isClientOnline(props.device)) return [];
+	if (!id || !isClientOnline(props.device)) return [];
+	const ssh = offered('ssh');
+	const rdp = isWindows.value || hasRdp(id) ? offered('rdp') : { browser: false, app: false };
 	return [
-		{ to: connectPath(id), label: 'Terminal', icon: SquareTerminal },
-		{ to: connectPath(id, { other: true }), label: 'Other connection…', icon: SlidersHorizontal },
+		...(ssh.browser ? [{ to: connectPath(id), label: 'Terminal', icon: SquareTerminal }] : []),
+		...(ssh.app ? [{ app: 'ssh' as const, label: `Open in my ${appName('ssh')}`, icon: SquareTerminal }] : []),
+		...(rdp.browser ? [{ to: connectPath(id, {}, 'rdp'), label: 'Remote desktop', icon: Monitor }] : []),
+		...(rdp.app ? [{ app: 'rdp' as const, label: `Open in my ${appName('rdp')}`, icon: Monitor }] : []),
+		...(canConnect.value ? [{ to: connectPath(id, { other: true }), label: 'Other connection…', icon: SlidersHorizontal }] : []),
 	];
 });
 
