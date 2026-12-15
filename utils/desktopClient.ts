@@ -84,7 +84,10 @@ export class DesktopClient {
 			if (!this.closed && SENT.has(String(elements[0]))) host.send(encoder.encode(Guacamole.Parser.toInstruction(elements)));
 		};
 		const client = this.client = new Guacamole.Client(tunnel);
-		this.parser.oninstruction = (opcode, parameters) => tunnel.oninstruction?.(opcode, parameters);
+		// "mouse" is where the pointer is for others who watch. It would draw a second one here.
+		this.parser.oninstruction = (opcode, parameters) => {
+			if (opcode !== 'mouse') tunnel.oninstruction?.(opcode, parameters);
+		};
 		this.display = client.getDisplay();
 		// The library leaves decoded pictures to the garbage collector, which is late: browsers hold few at a time.
 		const { drawStream } = this.display;
