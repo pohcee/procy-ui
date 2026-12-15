@@ -16,6 +16,7 @@
 		<DropdownMenuContent
 			align="end"
 			class="w-max min-w-[13rem] rounded-xl border border-app-border bg-app-surface p-1 text-app-text shadow-lg"
+			@close-auto-focus="runPicked"
 		>
 			<template
 				v-for="(item, index) in items"
@@ -30,7 +31,7 @@
 						'flex min-h-[36px] w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm focus:bg-app-hover',
 						item.danger ? 'text-app-danger focus:text-app-danger' : 'text-app-text focus:text-app-text',
 					]"
-					@click="item.action()"
+					@select="picked = item"
 				>
 					<component
 						:is="item.icon"
@@ -62,4 +63,13 @@ withDefaults(defineProps<{
 }>(), {
 	label: 'More actions',
 });
+
+// The closing menu gives the focus back to its button, in a timer it starts right after this event. An action runs
+// after that, so a dialog it opens keeps the focus.
+let picked: RowAction | null = null;
+const runPicked = () => {
+	const item = picked;
+	picked = null;
+	if (item) setTimeout(() => setTimeout(item.action));
+};
 </script>
