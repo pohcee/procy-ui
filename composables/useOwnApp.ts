@@ -130,7 +130,7 @@ export const useOwnApp = createGlobalState(() => {
 			ready.value = result;
 			readyAt = Date.now();
 			if (!keepUsername) {
-				const last = sessionKind === 'rdp' ? prefs.defaultRdpUsername.value : prefs.sshUsernames.value[target.id];
+				const last = sessionKind === 'rdp' ? '' : prefs.sshUsernames.value[target.id];
 				suggested = chooseUsername(result.username, undefined, last);
 				username.value = chooseUsername(result.username, remembered.value[`${sessionKind}|${target.id}`], last);
 			}
@@ -169,9 +169,16 @@ export const useOwnApp = createGlobalState(() => {
 		else launch();
 	};
 
+	/** The other way to open a remote desktop app, also the next time. */
+	const switchRdpMethod = () => {
+		prefs.rdpConnectionMethod.value = downloadsFile.value ? 'schema_link' : 'microsoft_remote_desktop';
+		launched.value = false;
+		openAgain();
+	};
+
 	return {
 		state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, downloadsFile,
-		open, close, openAgain, rememberUsername, retry: () => void start(),
+		open, close, openAgain, switchRdpMethod, rememberUsername, retry: () => void start(),
 		focusOpener: () => opener?.focus(),
 	};
 });

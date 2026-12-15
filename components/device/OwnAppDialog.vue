@@ -129,6 +129,14 @@
 									Your app asks for the password{{ kind === 'ssh' ? ', or uses your own SSH key' : '' }}. Procy doesn’t pass on saved passwords.
 								</p>
 								<p>{{ tunnelAccessText(ready.tunnel, ready.ip) }}</p>
+								<button
+									v-if="kind === 'rdp'"
+									type="button"
+									class="-my-1 inline-flex min-h-11 items-center self-start text-app-link underline-offset-2 hover:underline"
+									@click="switchRdpMethod"
+								>
+									{{ downloadsFile ? 'Open an rdp:// link instead' : 'Download an .rdp file instead' }}
+								</button>
 							</div>
 						</template>
 					</div>
@@ -169,7 +177,7 @@ import { appName, tunnelAccessText } from '~/utils/ownApp';
 
 const {
 	state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, downloadsFile,
-	close, openAgain, rememberUsername, retry, focusOpener,
+	close, openAgain, switchRdpMethod, rememberUsername, retry, focusOpener,
 } = useOwnApp();
 
 const uid = useId();

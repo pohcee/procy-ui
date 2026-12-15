@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	DEFAULT_TERMINAL, createSaveQueue, localValuesToCopy, mergePatches, overlayPatch, parseCommandHistory, parsePreferences,
+	DEFAULT_DESKTOP, DEFAULT_TERMINAL, createSaveQueue, desktopFromOldFields, fixedSize, parseDesktop, localValuesToCopy, mergePatches, overlayPatch, parseCommandHistory, parsePreferences,
 	parseTerminal, withCurrent, type PreferencesPatch, type SaveState,
 } from '../utils/preferences.ts';
 
@@ -40,9 +40,9 @@ describe('parseCommandHistory', () => {
 
 describe('parsePreferences', () => {
 	it('reads the document, with defaults for missing and unusable keys', () => {
-		assert.deepEqual(parsePreferences({}), { theme: 'auto', command_history: 50, terminal: DEFAULT_TERMINAL });
-		assert.deepEqual(parsePreferences({ theme: 'dark', command_history: 10, terminal: { font_size: 16 }, other: 1 }), {
-			theme: 'dark', command_history: 10, terminal: { ...DEFAULT_TERMINAL, font_size: 16 },
+		assert.deepEqual(parsePreferences({}), { theme: 'auto', command_history: 50, terminal: DEFAULT_TERMINAL, desktop: DEFAULT_DESKTOP });
+		assert.deepEqual(parsePreferences({ theme: 'dark', command_history: 10, terminal: { font_size: 16 }, desktop: { sound: true }, other: 1 }), {
+			theme: 'dark', command_history: 10, terminal: { ...DEFAULT_TERMINAL, font_size: 16 }, desktop: { ...DEFAULT_DESKTOP, sound: true },
 		});
 		assert.equal(parsePreferences({ theme: 'pink' }).theme, 'auto');
 		assert.equal(parsePreferences('nonsense').command_history, 50);
@@ -65,7 +65,7 @@ describe('patches', () => {
 });
 
 describe('localValuesToCopy', () => {
-	const local = { theme: 'dark', command_history: 80, terminal: { ...DEFAULT_TERMINAL } } as const;
+	const local = { theme: 'dark', command_history: 80, terminal: { ...DEFAULT_TERMINAL }, desktop: { ...DEFAULT_DESKTOP } } as const;
 	it('copies what this browser holds and the server does not', () => {
 		assert.deepEqual(localValuesToCopy({}, local, { owner: null, username: 'ann' }), { theme: 'dark', command_history: 80 });
 	});
@@ -191,5 +191,34 @@ describe('createSaveQueue', () => {
 		await settle();
 		assert.equal(sent.length, 1);
 		assert.equal(states.at(-1), 'idle');
+	});
+});
+
+describe('remote desktop preferences', () => {
+	it('keep valid values and replace unusable ones', () => {
+		const d = { size: '1280x720', scale: 'actual', keyboard: 'de-de-qwertz', quality: 'low', sound: true, touch: 'direct' };
+		assert.deepEqual(parseDesktop(d), d);
+		assert.deepEqual(parseDesktop({ size: '12', scale: 1, keyboard: 'x', quality: 'ultra', sound: 'yes', touch: null }), DEFAULT_DESKTOP);
+		assert.deepEqual(parseDesktop(null), DEFAULT_DESKTOP);
+	});
+	it('know a fixed size', () => {
+		assert.deepEqual(fixedSize('1920x1080'), { width: 1920, height: 1080 });
+		assert.equal(fixedSize('window'), null);
+		assert.equal(fixedSize('1x1'), null);
+	});
+	it('start from the fields before them, unless those hold what was never chosen', () => {
+		const from = (values: Record<string, string>) => desktopFromOldFields(k => values[k] ?? null);
+		assert.deepEqual(from({}), DEFAULT_DESKTOP);
+		assert.deepEqual(from({ profile_rdp_width: '1024', profile_rdp_height: '768', profile_keyboard_layout: 'en-us-qwerty' }), DEFAULT_DESKTOP);
+		assert.deepEqual(from({ profile_rdp_width: '1280', profile_rdp_height: '960', profile_keyboard_layout: 'tr-tr-qwerty' }), {
+			...DEFAULT_DESKTOP, size: '1280x960', keyboard: 'tr-tr-qwerty',
+		});
+	});
+	it('are merged field by field, and copied once', () => {
+		assert.deepEqual(mergePatches({ desktop: { sound: true } }, { desktop: { quality: 'low' } }), { desktop: { sound: true, quality: 'low' } });
+		const prefs = parsePreferences({ desktop: { sound: true } });
+		assert.deepEqual(overlayPatch(prefs, { desktop: { quality: 'best' } }).desktop, { ...DEFAULT_DESKTOP, sound: true, quality: 'best' });
+		assert.deepEqual(localValuesToCopy({ terminal: {} }, prefs, { owner: 'ann', username: 'ann' }), { desktop: { ...DEFAULT_DESKTOP, sound: true } });
+		assert.equal(localValuesToCopy({ desktop: {} }, prefs, { owner: 'ann', username: 'ann' }), null);
 	});
 });

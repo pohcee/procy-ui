@@ -161,114 +161,26 @@
 					data-group="rdp"
 					class="mt-2 flex flex-col gap-4"
 				>
-					<div>
-						<PreferencesHeading
-							title="Remote desktop (RDP)"
-							:state="saveStatusOf('rdp')"
-						/>
-						<p
-							v-if="preferences.onServer"
-							class="st-help mt-1"
-						>
-							For your own RDP client. Kept in this browser only.
-						</p>
-					</div>
-					<div class="st-grid2">
-						<div class="st-field">
-							<label
-								class="st-label"
-								for="pref-rdp-user"
-							>Default RDP username</label>
-							<input
-								id="pref-rdp-user"
-								v-model="defaultRdpUsername"
-								class="st-ctl"
-								type="text"
-								autocomplete="off"
-							>
-						</div>
-						<div class="st-field">
-							<label
-								class="st-label"
-								for="pref-rdp-kb"
-							>Local keyboard layout for browser-based RDP</label>
-							<select
-								id="pref-rdp-kb"
-								v-model="keyboardLayout"
-								class="st-ctl"
-							>
-								<option
-									v-for="option in keyboardLayoutOptions"
-									:key="option.value"
-									:value="option.value"
-								>
-									{{ option.label }}
-								</option>
-							</select>
-						</div>
-						<div class="st-field">
-							<label
-								class="st-label"
-								for="pref-rdp-w"
-							>Preferred window width</label>
-							<select
-								id="pref-rdp-w"
-								v-model="rdpWidth"
-								class="st-ctl"
-							>
-								<option
-									v-for="option in rdpWidthOptions"
-									:key="option.value"
-									:value="option.value"
-								>
-									{{ option.label }}
-								</option>
-							</select>
-						</div>
-						<div class="st-field">
-							<label
-								class="st-label"
-								for="pref-rdp-h"
-							>Preferred window height</label>
-							<select
-								id="pref-rdp-h"
-								v-model="rdpHeight"
-								class="st-ctl"
-							>
-								<option
-									v-for="option in rdpHeightOptions"
-									:key="option.value"
-									:value="option.value"
-								>
-									{{ option.label }}
-								</option>
-							</select>
-						</div>
-					</div>
-					<div class="st-field">
-						<label
-							class="st-label"
-							for="pref-rdp-open"
-						>Open non-browser-based RDP connections with</label>
-						<select
-							id="pref-rdp-open"
-							v-model="rdpConnectionMethod"
-							class="st-ctl"
-						>
-							<option
-								v-for="option in rdpConnectionOptions"
-								:key="option.value"
-								:value="option.value"
-							>
-								{{ option.label }}
-							</option>
-						</select>
-					</div>
-					<!-- Where the server has a terminal of its own, that replaces the extension. -->
-					<div
-						v-if="!browserTerminal"
-						class="flex flex-col gap-1"
-					>
+					<PreferencesHeading
+						title="Remote desktop"
+						:state="saveStatusOf('rdp')"
+						:error="preferences.saveError"
+						@retry="preferences.flush()"
+					/>
+					<DesktopPreferences :browser="remoteDesktop" />
+				</div>
+
+				<!-- Where the server has a terminal of its own, that replaces the extension. -->
+				<div
+					v-if="!browserTerminal"
+					data-group="ssh"
+					class="mt-2 flex flex-col gap-4"
+				>
+					<PreferencesHeading
+						title="SSH"
+						:state="saveStatusOf('ssh')"
+					/>
+					<div class="flex flex-col gap-1">
 						<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
 							<input
 								v-model="useSecureShellExtension"
@@ -588,6 +500,7 @@ import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
 import PreferencesHeading from '~/components/settings/PreferencesHeading.vue';
+import DesktopPreferences from '~/components/settings/DesktopPreferences.vue';
 import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
 import { useOpenSessionsIn, useSessionMethods } from '~/composables/useOwnApp';
 import { appName } from '~/utils/ownApp';
@@ -599,7 +512,7 @@ const { profile } = storeToRefs(store);
 const preferences = usePreferencesStore();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { signup, operator, browserTerminal } = useCapabilities();
+const { signup, operator, browserTerminal, remoteDesktop } = useCapabilities();
 const { current } = useMembership();
 
 // ---- Sign-in method (GET /me → sign_in, auth_method, oidc_linked; PUT /me/sign-in) ----
@@ -643,37 +556,6 @@ const themeOptions: { value: ThemePreference; label: string; preview: typeof LIG
 	{ value: 'light', label: 'Light', preview: [LIGHT, { bg: '#FFFFFF', line: '#D5DAE1' }] },
 	{ value: 'dark', label: 'Dark', preview: [DARK, { bg: '#121821', line: '#2E3947' }] },
 ];
-const rdpConnectionOptions = [
-	{ value: 'microsoft_remote_desktop', label: 'Microsoft Remote Desktop via RDP file download (Win & Mac)' },
-	{ value: 'schema_link', label: 'Open a rdp:// schema link (Linux & FreeRDP, custom scripts)' },
-];
-const rdpWidthOptions = [
-	{ value: '960', label: '960' },
-	{ value: '1024', label: '1024' },
-	{ value: '1280', label: '1280' },
-];
-const rdpHeightOptions = [
-	{ value: '720', label: '720' },
-	{ value: '768', label: '768' },
-	{ value: '960', label: '960' },
-];
-const keyboardLayoutOptions = [
-	{ value: 'pt-br-qwerty', label: 'Brazilian (Portuguese)' },
-	{ value: 'en-gb-qwerty', label: 'English (UK)' },
-	{ value: 'en-us-qwerty', label: 'English (US)' },
-	{ value: 'fr-fr-azerty', label: 'French' },
-	{ value: 'fr-be-azerty', label: 'French (Belgian)' },
-	{ value: 'fr-ch-qwertz', label: 'French (Swiss)' },
-	{ value: 'de-de-qwertz', label: 'German' },
-	{ value: 'de-ch-qwertz', label: 'German (Swiss)' },
-	{ value: 'hu-hu-qwertz', label: 'Hungarian' },
-	{ value: 'it-it-qwerty', label: 'Italian' },
-	{ value: 'ja-jp-qwerty', label: 'Japanese' },
-	{ value: 'no-no-qwerty', label: 'Norwegian' },
-	{ value: 'es-es-qwerty', label: 'Spanish' },
-	{ value: 'es-latam-qwerty', label: 'Spanish (Latin American)' },
-	{ value: 'tr-tr-qwerty', label: 'Turkish-Q' },
-];
 
 // ---- Preferences (stores/preferences.ts), saved as they are changed ----
 // What was changed on another device since the page loaded.
@@ -690,13 +572,8 @@ const saveCommandHistory = () => {
 	if (value !== null) preferences.saveCommandHistory(value);
 };
 
-// Settings of the user's own SSH and RDP clients, kept in this browser.
+// For the user's own SSH client, kept in this browser.
 const useSecureShellExtension = useLocalStorage('profile_use_secure_shell_extension', 'false');
-const rdpConnectionMethod = useLocalStorage('profile_rdp_connection_method', 'microsoft_remote_desktop');
-const rdpWidth = useLocalStorage('profile_rdp_width', '1024');
-const rdpHeight = useLocalStorage('profile_rdp_height', '768');
-const defaultRdpUsername = useLocalStorage('profile_default_rdp_username', '');
-const keyboardLayout = useLocalStorage('profile_keyboard_layout', 'en-us-qwerty');
 
 // Where sessions open. A way the server doesn't offer is no choice.
 const openSessionsIn = useOpenSessionsIn();
@@ -717,7 +594,7 @@ const showSaved = () => {
 	hideSavedSoon();
 };
 watch(() => preferences.saveState, state => state === 'saved' && showSaved());
-watch([useSecureShellExtension, rdpConnectionMethod, rdpWidth, rdpHeight, defaultRdpUsername, keyboardLayout, openSessionsIn.ssh, openSessionsIn.rdp], showSaved);
+watch([useSecureShellExtension, openSessionsIn.ssh, openSessionsIn.rdp], showSaved);
 const saveStatus = computed<SaveState>(() => {
 	if (preferences.saveState === 'error' || preferences.saveState === 'saving') return preferences.saveState;
 	return justSaved.value ? 'saved' : 'idle';
