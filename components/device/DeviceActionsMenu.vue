@@ -129,7 +129,7 @@ const connectItems = computed<{ label: string; icon: Component; to?: string; app
 		...(ssh.app ? [{ app: 'ssh' as const, label: `Open in my ${appName('ssh')}`, icon: SquareTerminal }] : []),
 		...(rdp.browser ? [{ to: connectPath(id, {}, 'rdp'), label: 'Remote desktop', icon: Monitor }] : []),
 		...(rdp.app ? [{ app: 'rdp' as const, label: `Open in my ${appName('rdp')}`, icon: Monitor }] : []),
-		...(canConnect.value ? [{ to: connectPath(id, { other: true }), label: 'Other connection…', icon: SlidersHorizontal }] : []),
+		...(canConnect.value ? [{ to: connectPath(id, { other: true }, isWindows.value && rdp.browser ? 'rdp' : 'ssh'), label: 'Other connection…', icon: SlidersHorizontal }] : []),
 	];
 });
 

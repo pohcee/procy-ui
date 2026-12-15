@@ -26,13 +26,18 @@
 				{{ variant === 'phone' && session.kind === 'rdp' ? 'Desktop' : label }}
 			</template>
 		</component>
-		<DropdownMenu v-if="variant === 'header' && menu.length">
+		<DropdownMenu
+			v-if="variant === 'header' && menu.length"
+			@update:open="open => open && checkRdp()"
+		>
 			<DropdownMenuTrigger as-child>
 				<button
 					type="button"
 					aria-label="More ways to connect"
 					:disabled="!online"
 					class="inline-flex h-11 w-9 items-center justify-center rounded-r-[10px] border-l border-white/25 bg-app-accent text-white transition-colors hover:bg-app-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-50"
+					@pointerenter="checkRdp"
+					@focus="checkRdp"
 				>
 					<ChevronDown
 						class="h-4 w-4"
@@ -79,7 +84,7 @@
 <script setup lang="ts">
 import { ChevronDown, Monitor, SquareTerminal } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
-import { useOwnApp, useSessionMethods } from '~/composables/useOwnApp';
+import { useOwnApp, useRdpCredentials, useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
 import { connectPath } from '~/utils/connectSession';
 import { appName } from '~/utils/ownApp';
@@ -126,17 +131,25 @@ const mainProps = computed(() => {
 	return { ...name, type: 'button', title: `Opens in your ${appName(kind)}`, onClick: () => ownApp.open(props.device, kind) };
 });
 
+// Other devices than Windows offer a remote desktop too when they have a credential for it.
+const { check, hasRdp } = useRdpCredentials();
+const checkRdp = () => {
+	if (session.value?.kind === 'ssh' && online.value) void check(props.device.id);
+};
+
 /** The other ways. Entries without an address open the own app. */
 const menu = computed<{ label: string; to?: string }[]>(() => {
 	if (!session.value) return [];
 	const { kind, method } = session.value;
 	const { browser, app } = offered(kind);
 	const { id } = props.device;
+	const desktop = offered('rdp').browser;
 	return [
 		...(browser && method === 'app' ? [{ label: 'Open in the browser', to: connectPath(id, {}, kind) }] : []),
 		...(app ? [{ label: `Open in my ${appName(kind)}` }] : []),
 		...(canConnect.value && kind === 'rdp' ? [{ label: 'Terminal', to: connectPath(id) }] : []),
-		...(canConnect.value ? [{ label: 'Other connection…', to: connectPath(id, { other: true }) }] : []),
+		...(desktop && kind === 'ssh' && hasRdp(id) ? [{ label: 'Remote desktop', to: connectPath(id, {}, 'rdp') }] : []),
+		...(canConnect.value ? [{ label: 'Other connection…', to: connectPath(id, { other: true }, desktop ? kind : 'ssh') }] : []),
 	];
 });
 
