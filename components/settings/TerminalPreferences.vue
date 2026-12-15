@@ -128,10 +128,14 @@ import { withCurrent, type TerminalPreferences } from '~/utils/preferences';
 
 const FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 18, 20, 24];
 const SCROLLBACK_LINES = [1000, 5000, 10_000, 50_000];
+// The colour schemes of the terminal page.
 const COLORS = [
 	{ value: 'match', label: 'Match Procy' },
-	{ value: 'light', label: 'Light' },
 	{ value: 'dark', label: 'Dark' },
+	{ value: 'light', label: 'Light' },
+	{ value: 'black', label: 'Black' },
+	{ value: 'solarized-dark', label: 'Solarized dark' },
+	{ value: 'solarized-light', label: 'Solarized light' },
 ];
 
 const preferences = usePreferencesStore();
