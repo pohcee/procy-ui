@@ -7,6 +7,8 @@ export const useClientStore = defineStore('clients', {
 		clients: [] as Array<Client>,
 		groups: [] as Array<ClientGroup>,
 		currentClient: {} as Client,
+		/** The device asked for last: a late answer for another one is dropped. */
+		wantedClientId: '',
 		currentMetrics: [] as Array<ClientMetric>,
 		currentDisks: [] as Array<DiskUsage>,
 		currentDiskHistory: [] as Array<ClientMountpoint>,
@@ -58,10 +60,9 @@ export const useClientStore = defineStore('clients', {
 				console.error('Error fetching clients:', e);
 			}
 		},
-		async loadClientById(clientId: string) {
-			const { $api } = useNuxtApp();
-			// Switching devices: drop the previous one first, so a slow or failed
-			// request can never leave another device's details on screen.
+		/** Switching devices: drop the previous one first, so another device's details (and its actions) are never on screen. */
+		clearOtherClient(clientId: string) {
+			this.$state.wantedClientId = clientId;
 			if (this.$state.currentClient?.id !== clientId) {
 				this.$state.currentClient = {} as Client;
 				this.$state.currentMetrics = [];
@@ -69,11 +70,17 @@ export const useClientStore = defineStore('clients', {
 				this.$state.currentDiskHistory = [];
 			}
 			this.$state.currentClientError = '';
+		},
+		async loadClientById(clientId: string) {
+			const { $api } = useNuxtApp();
+			this.clearOtherClient(clientId);
 			try {
 				const data = await $api.clients.show(clientId);
+				if (this.$state.wantedClientId !== clientId) return;
 				this.$state.currentClient = <Client>data.data;
 			}
 			catch (e) {
+				if (this.$state.wantedClientId !== clientId) return;
 				console.error('Error fetching client:', e);
 				const status = (e as { status?: number; response?: { status?: number } })?.status
 					?? (e as { response?: { status?: number } })?.response?.status;

@@ -51,6 +51,9 @@ export const isConnectPath = (path: string): boolean =>
 export const sessionStorageKey = (deviceId: string, target: SessionTarget): string =>
 	['procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? ''].join('|');
 
-/** Windows devices offer a terminal from the menu only: few run an SSH server. */
-export const hasTerminalButton = (device: DeviceLike | null | undefined): boolean =>
-	!!device && platformOf(device) !== 'windows';
+/**
+ * Windows devices offer a terminal from the menu only: few run an SSH server.
+ * A device page starts with an empty device; without its id there is nothing to open yet.
+ */
+export const hasTerminalButton = (device: Partial<DeviceLike> | null | undefined): boolean =>
+	!!device?.id && platformOf(device as DeviceLike) !== 'windows';
