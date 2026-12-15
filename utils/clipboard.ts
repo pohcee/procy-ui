@@ -17,7 +17,8 @@ export const copyText = async (text: string): Promise<boolean> => {
 	area.value = text;
 	area.readOnly = true;
 	area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
-	document.body.appendChild(area);
+	// An open dialog keeps the focus inside, so the text has to be there to be selected.
+	(focused?.closest('[role="dialog"]') ?? document.body).appendChild(area);
 	area.select();
 	try {
 		return document.execCommand('copy');

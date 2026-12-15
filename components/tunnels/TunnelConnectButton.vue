@@ -74,7 +74,7 @@
 import { useClipboard } from '@vueuse/core';
 import { Copy, ExternalLink, Monitor, SquareTerminal } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
-import { connectLabel, sshCommand, tunnelKind, useTunnelConnect, useTunnelHost } from '~/composables/useTunnelConnect';
+import { connectLabel, sshCommand, tunnelHostOf, tunnelKind, useTunnelConnect, useTunnelHost } from '~/composables/useTunnelConnect';
 import type { Tunnel } from '~/types';
 
 const props = withDefaults(defineProps<{
@@ -104,7 +104,7 @@ const label = computed(() => connectLabel(kind.value));
 const kindName = computed(() => ({ ssh: 'SSH', rdp: 'Remote Desktop', http: 'HTTP', https: 'HTTPS', vnc: 'VNC', other: '' })[kind.value]);
 const icon = computed(() => (kind.value === 'http' || kind.value === 'https' ? ExternalLink : kind.value === 'ssh' ? SquareTerminal : Monitor));
 const clientId = computed(() => props.clientId || props.tunnel.client_id);
-const target = computed(() => ({ tunnel: props.tunnel, host: host.value, deviceName: props.deviceName, clientId: clientId.value }));
+const target = computed(() => ({ tunnel: props.tunnel, host: tunnelHostOf(props.tunnel, host.value), deviceName: props.deviceName, clientId: clientId.value }));
 
 const sshOpen = ref(false);
 const sshUser = ref('');
