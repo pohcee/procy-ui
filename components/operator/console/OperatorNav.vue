@@ -6,8 +6,8 @@
 	>
 		<div
 			v-for="section in sections"
-			:key="section.label ?? 'bottom'"
-			class="flex flex-col gap-0.5"
+			:key="section.key"
+			:class="['flex flex-col gap-0.5', section.pinned && 'mt-auto']"
 		>
 			<div
 				v-if="section.label"
@@ -66,12 +66,21 @@ interface NavItem {
 	when?: () => boolean;
 }
 
+interface NavSection {
+	key: string;
+	label?: string;
+	items: NavItem[];
+	/** Kept at the bottom of the sidebar. */
+	pinned?: boolean;
+}
+
 const emit = defineEmits<{ (e: 'navigate'): void }>();
 const route = useRoute();
 const { usage, billing, signup, organizations, tunnelActivity } = useCapabilities();
 
-const allSections: { label?: string; items: NavItem[] }[] = [
+const allSections: NavSection[] = [
 	{
+		key: 'platform',
 		label: 'Platform',
 		items: [
 			{ label: 'Overview', to: '/operator', icon: LayoutDashboard, exact: true },
@@ -89,8 +98,16 @@ const allSections: { label?: string; items: NavItem[] }[] = [
 		],
 	},
 	{
+		key: 'manage',
 		items: [
 			{ label: 'Settings', to: '/profile', icon: Settings, match: ['/users', '/user-groups', '/api-tokens', '/info'] },
+		],
+	},
+	// Links that leave the app, apart from its own pages: at the bottom of the sidebar, above the account menu.
+	{
+		key: 'help',
+		pinned: true,
+		items: [
 			{ label: 'Docs', to: DOCS_URL, icon: LifeBuoy, external: true },
 		],
 	},
