@@ -155,6 +155,7 @@
 				:device-id="deviceId"
 				:device-name="deviceName"
 				:target="target"
+				:main="mainSessionKind(device)"
 				desktop
 				:without-nla="withoutNla || (state.kind === 'error' && state.code === 'nla_required')"
 				@connect="connectOther"
@@ -185,7 +186,7 @@
 				:device-name="deviceName"
 				:username="state.username"
 				:can-save="state.canSave"
-				:reason="state.reason"
+				:text="authReasonText(state.reason, deviceName, true)"
 				:said="state.said"
 				desktop
 				@submit="(username, password, save) => session.signIn(username, password, save)"
@@ -250,11 +251,11 @@ import SignInForm from '~/components/session/SignInForm.vue';
 import type { Client } from '~/types';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { copyText } from '~/utils/clipboard';
-import { connectPath, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
+import { connectPath, mainSessionKind, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
 import { keyboardForLanguages } from '~/utils/desktopKeyboards';
 import type { DesktopPreferences } from '~/utils/preferences';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
-import { endMessage, sessionTitle } from '~/utils/sessionMessages';
+import { authReasonText, endMessage, sessionTitle } from '~/utils/sessionMessages';
 
 const props = defineProps<{ deviceId: string }>();
 const deviceId = props.deviceId;

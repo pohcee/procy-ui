@@ -204,6 +204,8 @@ export interface ServerCapabilities {
 	browser_terminal?: boolean;
 	/** Files of the device in a terminal window. Reported only when true. */
 	session_files?: boolean;
+	/** Personal SSH keys that terminals sign in with (GET /me/ssh-keys). Reported only when true. */
+	ssh_keys?: boolean;
 	/** A remote desktop (RDP) in the browser. Reported only when true. */
 	remote_desktop?: boolean;
 }
@@ -755,6 +757,47 @@ export interface CredentialInput {
 	password?: string;
 	private_key?: string;
 	passphrase?: string;
+}
+
+/** An own SSH key (GET /me/ssh-keys). The private half never leaves the server. */
+export interface SshKey {
+	id: number;
+	name: string;
+	/** The username it signs in with everywhere, or '' when that depends on the device. */
+	username: string;
+	/** A line for authorized_keys. */
+	public_key: string;
+	/** SHA256:… of the public half. */
+	fingerprint: string;
+	/** The passphrase is asked for when the key is used; the server doesn't have it. */
+	has_passphrase: boolean;
+	/** A password change in this session deletes the key. Missing when false. */
+	ends_with_password_change?: boolean;
+	default: boolean;
+	created_at: string;
+	updated_at: string;
+	last_used_at: string | null;
+}
+
+/** What administrators see of somebody's SSH key (GET /users/{user}/ssh-keys). */
+export type SshKeySummary = Pick<SshKey, 'id' | 'name' | 'fingerprint' | 'created_at' | 'last_used_at'>;
+
+/** Body of POST /me/ssh-keys: either `generate` or a `private_key`. */
+export interface SshKeyInput {
+	name: string;
+	username: string;
+	default: boolean;
+	generate?: boolean;
+	private_key?: string;
+	passphrase?: string;
+	all_organizations?: boolean;
+}
+
+export type SshKeyChange = Pick<SshKeyInput, 'name' | 'username' | 'default'>;
+
+/** A new key, and what became of it in the user's other organizations if that was asked for. */
+export interface AddedSshKey extends SshKey {
+	organizations?: { id: string; name: string; added: boolean; reason?: string }[];
 }
 
 /** GET /clients/{id}/ssh-username: the username to sign in with, and where it comes from. */

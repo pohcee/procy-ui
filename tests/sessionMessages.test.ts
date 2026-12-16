@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { authReasonText, endMessage, promptParts, sessionTitle } from '../utils/sessionMessages.ts';
+import { authReasonText, endMessage, promptParts, sessionTitle, signInText } from '../utils/sessionMessages.ts';
 import type { EndReason, ErrorCode } from '../utils/remoteSessionProtocol.ts';
 
 const failed = (code: string, message = '') => endMessage({ kind: 'error', code: code as ErrorCode, message }, 'web-01')!;
@@ -11,6 +11,19 @@ describe('promptParts', () => {
 		assert.deepEqual(promptParts('You must change your password.\nChanging password for jane.\nCurrent password: '),
 			{ before: 'You must change your password.\nChanging password for jane.', label: 'Current password' });
 		assert.deepEqual(promptParts(' \n'), { before: '', label: 'Answer' });
+	});
+});
+
+describe('signInText', () => {
+	const auth = { kind: 'auth' as const, username: '', canSave: false, reason: 'none_saved' as const, said: '', notice: '', keyId: null };
+	it('says why a sign-in is asked for', () => {
+		assert.match(signInText(auth, 'web-01'), /no saved sign-in/);
+		assert.match(signInText({ ...auth, keyId: 3 }, 'web-01'), /Which username/);
+	});
+	it('says what happened to the user’s keys, once', () => {
+		const notice = 'Your key wasn’t accepted for jane.';
+		assert.equal(signInText({ ...auth, reason: 'refused', notice }, 'web-01'), notice);
+		assert.match(signInText({ ...auth, reason: 'vault_locked', notice }, 'web-01'), /^Your key wasn’t.*vault/);
 	});
 });
 

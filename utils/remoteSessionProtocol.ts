@@ -40,9 +40,12 @@ export type SessionState
 	= | { kind: 'idle' }
 		| { kind: 'connecting' }
 		| { kind: 'signing_in' }
-		| { kind: 'auth'; username: string; canSave: boolean; reason: AuthReason; said: string }
+		/** `notice`: why the user's own SSH keys didn't work. `keyId`: one that only lacks a username. */
+		| { kind: 'auth'; username: string; canSave: boolean; reason: AuthReason; said: string; notice: string; keyId: number | null }
 		/** `retry`: the answers before were refused. */
 		| { kind: 'prompt'; instruction: string; prompts: PromptField[]; retry: boolean }
+		/** The passphrase of an own SSH key. `wrong`: the one before was. `canSkip`: there are other ways to sign in. */
+		| { kind: 'passphrase'; keyId: number; label: string; wrong: boolean; canSkip: boolean }
 		| { kind: 'host_key'; oldFingerprint: string; newFingerprint: string; canAccept: boolean }
 		| { kind: 'ready' }
 		/** `retryAt` is null while an attempt is under way. `problem`: what the server said about the last one. */
@@ -54,6 +57,8 @@ export type SessionState
 export interface OpenRequest {
 	clientId: string;
 	credentialId?: number;
+	/** Sign in with this own SSH key only. */
+	keyId?: number;
 	username?: string;
 	password?: string;
 	host?: string;
@@ -80,6 +85,9 @@ export interface ReadyInfo {
 	username: string;
 	credentialId: number | null;
 	credentialLabel: string;
+	/** The own SSH key that signed in. */
+	keyId: number | null;
+	keyName: string;
 	notice: string;
 	resumed: boolean;
 	/** The page was loaded again: the output that follows is a replay of the recent screen. */
@@ -140,6 +148,8 @@ export interface RemoteSessionOptions {
 	clock?: SessionClock;
 	onState: (state: SessionState) => void;
 	onReady?: (info: ReadyInfo) => void;
+	/** The answer to addKey. `message` is for the user. */
+	onKeyAdded?: (ok: boolean, message: string) => void;
 	/**
 	 * Output as bytes (a character may be split over two calls). Call `done` once it is on the screen. `replay`: it was
 	 * printed before the page was loaded.
@@ -334,6 +344,27 @@ export class RemoteSession {
 		this.setState({ kind: 'signing_in' });
 	}
 
+	/** Signs in with one of the user's own SSH keys. Without a username the server chooses it. */
+	signInWithKey(keyId: number, username: string): void {
+		if (this.current.kind !== 'auth') return;
+		this.sendJson({ type: 'auth', key_id: keyId, username: username || undefined });
+		this.setState({ kind: 'signing_in' });
+	}
+
+	/** Answers the question for a passphrase; null goes on without the key. */
+	unlockKey(passphrase: string | null): void {
+		if (this.current.kind !== 'passphrase') return;
+		this.sendJson(passphrase === null ? { type: 'answers', skip: true } : { type: 'answers', answers: [passphrase] });
+		this.setState({ kind: 'signing_in' });
+	}
+
+	/** Puts the public half of an own SSH key on the device, for the account of this session. False when not connected. */
+	addKey(keyId: number): boolean {
+		if (this.phase !== 'live' || this.socket?.readyState !== OPEN) return false;
+		this.sendJson({ type: 'add_key', key_id: keyId });
+		return true;
+	}
+
 	answer(answers: string[]): void {
 		if (this.current.kind !== 'prompt') return;
 		this.sendJson({ type: 'answers', answers });
@@ -480,6 +511,7 @@ export class RemoteSession {
 		this.sendJson({
 			type: 'open', client_id: r.clientId, kind: this.rdp ? 'rdp' : 'ssh', ...this.view(),
 			credential_id: r.credentialId,
+			key_id: r.keyId,
 			username: r.username || undefined,
 			password: r.password || undefined,
 			host: r.host || undefined,
@@ -582,9 +614,19 @@ export class RemoteSession {
 					canSave: m.can_save === true,
 					reason: m.reason === 'refused' || m.reason === 'vault_locked' ? m.reason : 'none_saved',
 					said: str(m.said),
+					notice: str(m.notice),
+					keyId: num(m.key_id),
 				});
 				break;
-			case 'prompt':
+			case 'prompt': {
+				const keyId = num(m.key_id);
+				if (keyId !== null) {
+					const first = Array.isArray(m.prompts) ? m.prompts[0] as Record<string, unknown> | undefined : undefined;
+					this.setState({
+						kind: 'passphrase', keyId, label: str(first?.text), wrong: m.wrong === true, canSkip: m.can_skip === true,
+					});
+					break;
+				}
 				this.setState({
 					kind: 'prompt',
 					instruction: str(m.instruction),
@@ -592,6 +634,10 @@ export class RemoteSession {
 						.map(p => ({ text: str(p?.text), echo: p?.echo === true })),
 					retry: m.retry === true,
 				});
+				break;
+			}
+			case 'key_added':
+				this.o.onKeyAdded?.(m.ok === true, str(m.message));
 				break;
 			case 'host_key_changed':
 				this.setState({
@@ -652,6 +698,8 @@ export class RemoteSession {
 			username: str(m.username),
 			credentialId: num(m.credential_id),
 			credentialLabel: str(m.credential_label),
+			keyId: num(m.key_id),
+			keyName: str(m.key_name),
 			notice: str(m.notice),
 			resumed, replay, gap, replaced, inputLost,
 			truncated: resumed && m.truncated === true,

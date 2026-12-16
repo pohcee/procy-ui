@@ -27,6 +27,7 @@ import AccountModule from '~/repository/modules/account';
 import TunnelActivityModule from '~/repository/modules/tunnelActivity';
 import CliLoginModule from '~/repository/modules/cliLogin';
 import CredentialsModule from '~/repository/modules/credentials';
+import SshKeysModule from '~/repository/modules/sshKeys';
 import PreferencesModule from '~/repository/modules/preferences';
 import SessionFilesModule from '~/repository/modules/sessionFiles';
 import { signInPathFor } from '~/utils/cliLogin';
@@ -60,6 +61,7 @@ interface IApiInstance {
 	credentials: CredentialsModule;
 	preferences: PreferencesModule;
 	sessionFiles: SessionFilesModule;
+	sshKeys: SshKeysModule;
 }
 
 /**
@@ -139,6 +141,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 		credentials: new CredentialsModule(apiFetcher),
 		preferences: new PreferencesModule(apiFetcher),
 		sessionFiles: new SessionFilesModule(apiFetcher),
+		sshKeys: new SshKeysModule(apiFetcher),
 	};
 
 	return {

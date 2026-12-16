@@ -108,6 +108,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 	const sockets: FakeSocket[] = [];
 	const states: SessionState[] = [];
 	const infos: ReadyInfo[] = [];
+	const added: { ok: boolean; message: string }[] = [];
 	const out: Uint8Array[] = [];
 	const dones: (() => void)[] = [];
 	const store = memoryStore();
@@ -127,6 +128,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 		clock,
 		onState: s => states.push(s),
 		onReady: i => infos.push(i),
+		onKeyAdded: (ok, message) => added.push({ ok, message }),
 		onOutput: (b, done) => {
 			out.push(b.slice());
 			if (auto.done) done();
@@ -144,7 +146,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 		last().open();
 		ready();
 	};
-	return { session, clock, sockets, states, infos, out, dones, auto, store, size, last, ready, live, state: () => session.state };
+	return { session, clock, sockets, states, infos, added, out, dones, auto, store, size, last, ready, live, state: () => session.state };
 };
 
 describe('opening a session', () => {
@@ -251,12 +253,12 @@ describe('opening a session', () => {
 		await t.session.start({ clientId: 'dev' });
 		t.last().open();
 		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: true, reason: 'none_saved' });
-		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: true, reason: 'none_saved', said: '' });
+		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: true, reason: 'none_saved', said: '', notice: '', keyId: null });
 		t.session.signIn('ubuntu', 'pw', true);
 		assert.deepEqual(t.last().json.at(-1), { type: 'auth', username: 'ubuntu', password: 'pw', save: true });
 		assert.equal(t.state().kind, 'signing_in');
-		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: false, reason: 'refused', said: 'Closed today.' });
-		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: false, reason: 'refused', said: 'Closed today.' });
+		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: false, reason: 'refused', said: 'Closed today.', notice: '', keyId: null });
+		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: false, reason: 'refused', said: 'Closed today.', notice: '', keyId: null });
 	});
 
 	it('shows prompts (a one-time code) and sends the answers', async () => {
@@ -270,6 +272,59 @@ describe('opening a session', () => {
 		t.last().message({ type: 'prompt', instruction: '', prompts: [{ text: 'Code: ', echo: true }], retry: true });
 		const again = t.state();
 		assert.ok(again.kind === 'prompt' && again.retry);
+	});
+
+	it('signs in with an own SSH key', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev', keyId: 7 });
+		t.last().open();
+		assert.equal(t.last().json[0]!.key_id, 7);
+		t.last().message({ type: 'auth_required', username: '', can_save: false, reason: 'none_saved', key_id: 7 });
+		assert.deepEqual(t.state(), { kind: 'auth', username: '', canSave: false, reason: 'none_saved', said: '', notice: '', keyId: 7 });
+		t.session.signInWithKey(7, 'jane');
+		assert.deepEqual(t.last().json.at(-1), { type: 'auth', key_id: 7, username: 'jane' });
+		t.last().message({ type: 'auth_required', username: 'jane', reason: 'refused', notice: 'Your key wasn’t accepted.' });
+		const again = t.state();
+		assert.ok(again.kind === 'auth' && again.notice === 'Your key wasn’t accepted.' && again.keyId === null);
+		t.session.signInWithKey(7, '');
+		assert.deepEqual(t.last().json.at(-1), { type: 'auth', key_id: 7 });
+		t.last().message({ type: 'ready', session_id: 's', resume_token: 't', username: 'jane', key_id: 7, key_name: 'laptop' });
+		assert.equal(t.infos[0]!.keyId, 7);
+		assert.equal(t.infos[0]!.keyName, 'laptop');
+		assert.equal(t.infos[0]!.credentialId, null);
+	});
+
+	it('asks for a key’s passphrase, which is stored nowhere', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		const ask = { type: 'prompt', prompts: [{ text: 'Passphrase for your key “laptop”:', echo: false }], key_id: 7, can_skip: true };
+		t.last().message(ask);
+		assert.deepEqual(t.state(), { kind: 'passphrase', keyId: 7, label: 'Passphrase for your key “laptop”:', wrong: false, canSkip: true });
+		t.session.unlockKey('secret words');
+		assert.deepEqual(t.last().json.at(-1), { type: 'answers', answers: ['secret words'] });
+		t.last().message({ ...ask, wrong: true, can_skip: undefined });
+		const again = t.state();
+		assert.ok(again.kind === 'passphrase' && again.wrong && !again.canSkip);
+		t.session.unlockKey(null);
+		assert.deepEqual(t.last().json.at(-1), { type: 'answers', skip: true });
+		t.session.unlockKey('once more');
+		assert.equal(t.last().json.length, 3, 'nothing was asked');
+		t.last().message({ type: 'ready', session_id: 's', resume_token: 't' });
+		assert.doesNotMatch(JSON.stringify(t.store.data), /secret words/);
+	});
+
+	it('adds a key to the device of a running session', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		assert.equal(t.session.addKey(7), false);
+		t.last().message({ type: 'ready', session_id: 's', resume_token: 't' });
+		assert.equal(t.session.addKey(7), true);
+		assert.deepEqual(t.last().json.at(-1), { type: 'add_key', key_id: 7 });
+		t.last().message({ type: 'key_added', key_id: 7, ok: true, result: 'added', message: 'Your key was added for ubuntu.' });
+		assert.deepEqual(t.added, [{ ok: true, message: 'Your key was added for ubuntu.' }]);
+		assert.equal(t.state().kind, 'ready');
 	});
 
 	it('accepts a changed host key only when allowed', async () => {
