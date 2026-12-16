@@ -4,6 +4,7 @@
 			ref="credentialsCard"
 			:client-id="clientId"
 			:client-name="clientName"
+			:main-type="mainType"
 		/>
 
 		<!-- Entries need the vault permission. With the card above, its absence is no error worth showing. -->
@@ -254,11 +255,12 @@ import { useClipboard } from '@vueuse/core';
 import { Copy, Eye, EyeOff, KeyRound, Lock, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import DeviceCredentials from '~/components/device/DeviceCredentials.vue';
 import VaultItemModal from '~/components/vault/VaultItemModal.vue';
-import type { VaultItem } from '~/types';
+import type { CredentialType, VaultItem } from '~/types';
 
 const props = defineProps<{
 	clientId: string;
 	clientName: string;
+	mainType: CredentialType;
 }>();
 
 const { $api } = useNuxtApp();

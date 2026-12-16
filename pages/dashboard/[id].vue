@@ -128,6 +128,7 @@
 					v-else-if="selectedTab === 'meta-data' && device?.id"
 					:client-id="device.id"
 					:client-name="device.name || device.id"
+					:main-type="mainSessionKind(device) ?? 'ssh'"
 				/>
 				<DeviceSchedulesTab
 					v-else-if="selectedTab === 'schedules' && device?.id"
@@ -171,6 +172,7 @@ import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
 import { useFavoriteDevices } from '~/components/device/deviceHelpers';
 import { useClientDetail } from '~/composables/useClientDetail';
 import type { Capability } from '~/composables/useCapabilities';
+import { mainSessionKind } from '~/utils/connectSession';
 
 definePageMeta({
 	// Re-create the page when switching devices (the detail composable reads the id once).
