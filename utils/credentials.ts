@@ -4,11 +4,12 @@
  */
 import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
+import { parseShareAddress, shareProblem, shareTitle, SMB_PORT } from './shareAddress.ts';
 import type {
 	ConvertedCredential, ConvertLegacyResult, Credential, CredentialInput, CredentialSecretKind, CredentialSettings, CredentialType,
 } from '../types';
 
-export const DEFAULT_PORT: Record<CredentialType, number> = { ssh: 22, rdp: 3389 };
+export const DEFAULT_PORT: Record<CredentialType, number> = { ssh: 22, rdp: 3389, smb: SMB_PORT };
 
 export interface CredentialForm {
 	type: CredentialType;
@@ -28,6 +29,9 @@ export interface CredentialForm {
 	security: '' | 'nla' | 'tls';
 	keyboard: string;
 	console: boolean;
+	/** SMB: \\nas\projects, in place of host and port. */
+	address: string;
+	readOnly: boolean;
 }
 
 export const emptyCredentialForm = (): CredentialForm => ({
@@ -47,6 +51,8 @@ export const emptyCredentialForm = (): CredentialForm => ({
 	security: '',
 	keyboard: '',
 	console: false,
+	address: '',
+	readOnly: false,
 });
 
 /** The form for an existing credential; its secret fields are empty, which keeps the stored secret. */
@@ -65,6 +71,8 @@ export const formFromCredential = (c: Credential): CredentialForm => ({
 	security: c.settings?.security ?? '',
 	keyboard: c.settings?.keyboard ?? '',
 	console: c.settings?.console === true,
+	address: c.type === 'smb' && c.settings?.share ? shareTitle({ ...c.settings, host: c.settings.host ?? '', share: c.settings.share }) : '',
+	readOnly: c.settings?.read_only === true,
 });
 
 /** An edit that leaves the secret fields empty and the kind as it is keeps the stored secret. */
@@ -75,6 +83,12 @@ const keepsSecret = (form: CredentialForm, existing?: Credential | null): boolea
 };
 
 const settingsOf = (form: CredentialForm): CredentialSettings => {
+	if (form.type === 'smb') {
+		const address = parseShareAddress(form.address);
+		if ('problem' in address) return {};
+		const { host, port, share } = address;
+		return { ...(host ? { host } : {}), ...(port ? { port } : {}), share, ...(form.readOnly ? { read_only: true } : {}) };
+	}
 	const host = form.host.trim();
 	const command = form.firstCommand.trim();
 	return {
@@ -95,7 +109,7 @@ export const credentialInput = (form: CredentialForm, existing?: Credential | nu
 	const input: CredentialInput = {
 		type: form.type,
 		username: form.username.trim(),
-		domain: form.type === 'rdp' ? form.domain.trim() : '',
+		domain: form.type === 'ssh' ? '' : form.domain.trim(),
 		label: form.label.trim(),
 		default: form.default,
 		required_group: form.requiredGroup,
@@ -135,10 +149,12 @@ export const privateKeyProblem = (key: string): string => {
 	return '';
 };
 
-export type CredentialProblems = Partial<Record<'username' | 'password' | 'privateKey' | 'host' | 'port', string>>;
+export type CredentialProblems = Partial<Record<'address' | 'username' | 'password' | 'privateKey' | 'host' | 'port', string>>;
 
 export const credentialProblems = (form: CredentialForm, existing?: Credential | null): CredentialProblems => {
 	const problems: CredentialProblems = {};
+	const address = form.type === 'smb' ? shareProblem(form.address) : '';
+	if (address) problems.address = address;
 	if (!form.username.trim()) problems.username = 'Enter a username.';
 
 	if (!keepsSecret(form, existing)) {
@@ -152,6 +168,7 @@ export const credentialProblems = (form: CredentialForm, existing?: Credential |
 		problems.privateKey = 'To change the passphrase, add the key again too.';
 	}
 
+	if (form.type === 'smb') return problems;
 	const host = form.host.trim();
 	if (/[\s/@]/.test(host) || /^[^:]+:\d+$/.test(host)) problems.host = 'Enter only a host name or IP address.';
 	if (form.port !== '' && (!Number.isInteger(form.port) || form.port < 1 || form.port > 65535)) {
@@ -169,13 +186,14 @@ export const groupChoices = (groups: string[], current: string): string[] =>
 
 // ---- Texts ----
 
-export const typeLabel = (type: CredentialType): string => (type === 'rdp' ? 'RDP' : 'SSH');
+export const typeLabel = (type: CredentialType): string => type.toUpperCase();
 
 export const accountName = (c: Pick<Credential, 'username' | 'domain'>): string => (c.domain ? `${c.domain}\\${c.username}` : c.username);
 
 /** Where the credential works, when that isn't the device itself at the usual port; else ''. */
 export const addressText = (c: Pick<Credential, 'type' | 'settings'>): string => {
 	const host = c.settings?.host ?? '';
+	if (c.type === 'smb' && c.settings?.share) return shareTitle({ ...c.settings, host, share: c.settings.share });
 	const port = c.settings?.port || DEFAULT_PORT[c.type];
 	if (!host || host === 'localhost' || host === '127.0.0.1') return port === DEFAULT_PORT[c.type] ? '' : `port ${port}`;
 	return `${host.includes(':') ? `[${host}]` : host}:${port}`;

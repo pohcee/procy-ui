@@ -7,6 +7,7 @@ import { apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
 import { apiErrorCode, billingErrorMessage } from './billing.ts';
 import { accountName, DEFAULT_PORT } from './credentials.ts';
+import { isDeviceHost } from './shareAddress.ts';
 import { isOpenToAny } from './tunnelActivity.ts';
 import type { Credential, Tunnel, TunnelPayload } from '../types';
 
@@ -48,9 +49,6 @@ export const aclIncludes = (acl: string | null | undefined, ip: string): boolean
 		return Math.floor(network / size) === Math.floor(address / size);
 	});
 };
-
-const isDeviceHost = (host: string | null | undefined): boolean =>
-	!host || ['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(host);
 
 /**
  * A tunnel to this port of the device that lets `ip` in, the one for `ip` alone first. Others are never used:

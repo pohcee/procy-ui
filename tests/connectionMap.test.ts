@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CARD_WIDTH, MAX_GROUPS, groupDevices, layoutMap, linkKind, linksOf, type MapDevice, type MapLink } from '../utils/connectionMap.ts';
+import { CARD_WIDTH, MAX_GROUPS, groupDevices, hubText, layoutMap, linkKind, linksOf, type MapDevice, type MapLink } from '../utils/connectionMap.ts';
 
 const device = (id: string, city?: string, over: Partial<MapDevice> = {}): MapDevice => ({
 	id, name: id, connection_state: 'connected', disconnected_at: null, labels: city ? { city } : {}, ...over,
@@ -30,6 +30,24 @@ describe('linksOf', () => {
 		]);
 		assert.deepEqual(result.get('a'), [{ kind: 'ssh', label: 'SSH', count: 2 }, { kind: 'rdp', label: 'RDP', count: 1 }]);
 		assert.deepEqual(result.get('b'), [{ kind: 'other', label: 'Port', count: 1 }]);
+	});
+});
+
+describe('drives on the map', () => {
+	it('are one more kind, after the tunnels', () => {
+		const result = linksOf([{ client_id: 'a', scheme: 'ssh', rport: '22' }], [{ client_id: 'a' }, { client_id: 'b' }, { client_id: 'a' }]);
+		assert.deepEqual(result.get('a'), [{ kind: 'ssh', label: 'SSH', count: 1 }, { kind: 'drive', label: 'Drive', count: 2 }]);
+		assert.deepEqual(result.get('b'), [{ kind: 'drive', label: 'Drive', count: 1 }]);
+		const lines = layoutMap(groupDevices([device('a')], result), 1000, result).lines;
+		assert.deepEqual(lines.map(l => l.kind), ['ssh', 'drive']);
+	});
+	it('are counted in the middle', () => {
+		assert.equal(hubText(0, null), 'No tunnels open');
+		assert.equal(hubText(1, null), '1 tunnel open');
+		assert.equal(hubText(0, 0), 'Nothing open');
+		assert.equal(hubText(4, 0), '4 tunnels open');
+		assert.equal(hubText(4, 2), '4 tunnels, 2 drives');
+		assert.equal(hubText(0, 1), '1 drive mapped');
 	});
 });
 

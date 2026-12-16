@@ -77,6 +77,11 @@
 	--color-app-blue-bg: rgb(var(--app-blue-bg));
 	--color-app-purple: rgb(var(--app-purple));
 	--color-app-purple-bg: rgb(var(--app-purple-bg));
+	/* Drives. The button has white text. */
+	--color-app-teal: rgb(var(--app-teal));
+	--color-app-teal-bg: rgb(var(--app-teal-bg));
+	--color-app-teal-button: rgb(var(--app-teal-button));
+	--color-app-teal-button-hover: rgb(var(--app-teal-button-hover));
 	--color-app-accent: rgb(var(--app-accent));
 	--color-app-accent-hover: rgb(var(--app-accent-hover));
 	--color-app-nav: rgb(var(--app-nav));
@@ -149,6 +154,10 @@
         --app-blue-bg: 219 234 254;
         --app-purple: 107 33 168;
         --app-purple-bg: 243 232 255;
+        --app-teal: 15 118 110;
+        --app-teal-bg: 204 251 241;
+        --app-teal-button: 15 118 110;
+        --app-teal-button-hover: 17 94 89;
         --app-accent: 37 99 235;
         --app-accent-hover: 29 78 216;
         --app-nav: 16 22 31;
@@ -184,6 +193,10 @@
         --app-blue-bg: 20 37 68;
         --app-purple: 201 162 255;
         --app-purple-bg: 42 27 64;
+        --app-teal: 94 234 212;
+        --app-teal-bg: 13 48 45;
+        --app-teal-button: 15 118 110;
+        --app-teal-button-hover: 17 128 119;
         --app-accent: 37 99 235;
         --app-accent-hover: 59 130 246;
         --app-nav: 16 22 31;

@@ -38,6 +38,7 @@
 					:model-value="mapDevice?.id ?? null"
 					:devices="clients"
 					:tunnels="fetchedTunnels ?? []"
+					:drives="canMapDrives ? drives : null"
 					:host="serverName"
 					:loading="!clientsLoaded"
 					:error="clientsError"
@@ -48,6 +49,7 @@
 					ref="mapDeviceCard"
 					:device="mapDevice"
 					:tunnels="mapTunnels"
+					:drives="drives.filter(d => d.client_id === mapDevice?.id)"
 					@tunnel="openTunnelTo(mapDevice.id)"
 					@connect="select"
 					@close="triggerDeleteTunnel"
@@ -339,7 +341,7 @@ import MapDevice from '~/components/tunnels/MapDevice.vue';
 import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import TunnelHowTo from '~/components/tunnels/TunnelHowTo.vue';
-import type { Client, Tunnel } from '~/types';
+import type { Client, Drive, Tunnel } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { activityLink, isOpenToAny } from '~/utils/tunnelActivity';
 import { tunnelBytesLabel } from '~/utils/usage';
@@ -352,6 +354,7 @@ const profileStore = useProfile();
 const tunnelStore = useTunnelStore();
 const { isAddingTunnel } = storeToRefs(tunnelStore);
 const { canCreateTunnels, tunnelActivity } = useCapabilities();
+const { canMapDrives } = useConnect();
 const { ip: profileIp } = storeToRefs(profileStore);
 
 const columns = ['Device', 'Service', 'Server port → device', 'Allowed from', 'Closes'];
@@ -386,7 +389,19 @@ const loadClients = async () => {
 		clientsLoaded.value = true;
 	}
 };
-const reload = () => Promise.all([refreshTunnels(), loadClients()]);
+const drives = ref<Drive[]>([]);
+/** For the map. Without an answer it shows what it knows, and the tunnels in any case. */
+const loadDrives = async () => {
+	if (!canMapDrives.value) return;
+	try {
+		drives.value = await $api.drives.all({ retry: false });
+	}
+	catch {
+		// What was loaded before stays.
+	}
+};
+watch(canMapDrives, loadDrives, { immediate: true });
+const reload = () => Promise.all([refreshTunnels(), loadClients(), loadDrives()]);
 
 onMounted(async () => {
 	tunnelStore.openAddTunel();
@@ -424,14 +439,14 @@ const view = computed({ get: () => (storedView.value === 'list' ? 'list' : 'map'
 const visibility = useDocumentVisibility();
 useIntervalFn(async () => {
 	if (view.value !== 'map' || visibility.value !== 'visible') return;
-	const [tunnels] = await Promise.allSettled([$api.tunnels.index(), loadClients()]);
+	const [tunnels] = await Promise.allSettled([$api.tunnels.index(), loadClients(), loadDrives()]);
 	if (tunnels.status === 'fulfilled') fetchedTunnels.value = tunnels.value;
 }, 20_000);
 
 const mapDeviceId = ref<string | null>(null);
 /** The picked device; else one that is in use. */
 const mapDevice = computed(() => clients.value.find(c => c.id === mapDeviceId.value)
-	?? clients.value.find(c => fetchedTunnels.value?.some(t => t.client_id === c.id)) ?? null);
+	?? clients.value.find(c => fetchedTunnels.value?.some(t => t.client_id === c.id) || drives.value.some(d => d.client_id === c.id)) ?? null);
 const mapDeviceCard = ref<InstanceType<typeof MapDevice> | null>(null);
 const pickDevice = async (id: string | null) => {
 	mapDeviceId.value = id;

@@ -208,6 +208,8 @@ export interface ServerCapabilities {
 	ssh_keys?: boolean;
 	/** A remote desktop (RDP) in the browser. Reported only when true. */
 	remote_desktop?: boolean;
+	/** Folders of a device and shared drives on its network, mapped with `procy mount`. Reported only when true. */
+	drives?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
@@ -703,7 +705,7 @@ export interface VaultItemResponse {
 	meta: Meta;
 }
 
-export type CredentialType = 'ssh' | 'rdp';
+export type CredentialType = 'ssh' | 'rdp' | 'smb';
 export type CredentialSecretKind = 'none' | 'password' | 'private_key';
 
 /** Where a credential may be used and how. Missing fields mean the device itself and the usual port. */
@@ -721,6 +723,10 @@ export interface CredentialSettings {
 	keyboard?: string;
 	/** RDP: the machine's own screen instead of a new session. */
 	console?: boolean;
+	/** SMB: the name of the shared folder. */
+	share?: string;
+	/** SMB: nobody who uses it can change files. */
+	read_only?: boolean;
 }
 
 /** A saved sign-in of a device (GET /clients/{id}/credentials). Never carries the secret. */
@@ -757,6 +763,34 @@ export interface CredentialInput {
 	password?: string;
 	private_key?: string;
 	passphrase?: string;
+}
+
+/** A mapped drive (GET /drives and /clients/{id}/drives). */
+export interface Drive {
+	id: string;
+	client_id: string;
+	kind: 'sftp' | 'smb';
+	/** '' = the device itself. */
+	host: string;
+	port: number;
+	/** SMB only. */
+	share: string;
+	/** SFTP: absolute, '' = the home folder. SMB: inside the share. */
+	path: string;
+	/** Signed in to the device or shared drive as. */
+	account: string;
+	/** Who mapped it. */
+	user: string;
+	computer: string;
+	/** The drive letter or folder on that computer. */
+	mounted_as: string;
+	read_only: boolean;
+	encrypted: boolean;
+	started_at: string;
+	bytes_read: number;
+	bytes_written: number;
+	unsaved_files: number;
+	unsaved_bytes: number;
 }
 
 /** An own SSH key (GET /me/ssh-keys). The private half never leaves the server. */

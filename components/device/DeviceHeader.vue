@@ -99,6 +99,17 @@
 						variant="header"
 					/>
 					<AppButton
+						v-if="canMapDrives"
+						variant="teal"
+						@click="emit('action', 'drives')"
+					>
+						<HardDrive
+							class="h-4 w-4"
+							aria-hidden="true"
+						/>
+						Map drive
+					</AppButton>
+					<AppButton
 						v-if="canCreateTunnels"
 						variant="secondary"
 						@click="emit('action', 'tunnel')"
@@ -129,11 +140,23 @@
 			</div>
 
 			<!-- Phone actions -->
-			<div :class="['mt-3.5 grid gap-2.5 md:hidden', ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][Number(canCreateTunnels) + Number(connectable)]]">
+			<div :class="['mt-3.5 grid gap-2.5 md:hidden', ['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2'][Number(canCreateTunnels) + Number(connectable) + Number(canMapDrives)]]">
 				<ConnectButton
 					:device="device"
 					variant="phone"
 				/>
+				<button
+					v-if="canMapDrives"
+					type="button"
+					class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-teal-button text-[15px] font-semibold text-white hover:bg-app-teal-button-hover"
+					@click="emit('action', 'drives')"
+				>
+					<HardDrive
+						class="h-[18px] w-[18px]"
+						aria-hidden="true"
+					/>
+					Map drive
+				</button>
 				<button
 					type="button"
 					:class="[
@@ -168,7 +191,7 @@
 </template>
 
 <script setup lang="ts">
-import { Cable, ChevronLeft, Star, Terminal } from 'lucide-vue-next';
+import { Cable, ChevronLeft, HardDrive, Star, Terminal } from 'lucide-vue-next';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
@@ -181,6 +204,7 @@ const props = defineProps<{
 	deviceId?: string;
 }>();
 const { canCreateTunnels } = useCapabilities();
+const { canMapDrives } = useConnect();
 const { mainSession } = useSessionMethods();
 /** The terminal or remote desktop button is there. */
 const connectable = computed(() => mainSession(props.device) !== null);
