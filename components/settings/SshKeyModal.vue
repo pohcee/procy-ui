@@ -235,7 +235,7 @@
 					class="st-help -mt-2"
 				>
 					Asked for when you connect, and not stored. It can’t be recovered. Without one, the key is deleted if an
-					administrator resets your password or two-factor settings.
+					administrator resets your password or two-factor settings, and possibly when you change your password.
 				</p>
 			</template>
 

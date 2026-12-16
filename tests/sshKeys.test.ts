@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptySshKeyForm, isLockedKey, keyCount, loginText, sshKeyInput, sshKeyProblems } from '../utils/sshKeys.ts';
+import { emptySshKeyForm, isLockedKey, keyCount, loginText, passwordChangeWarning, sshKeyInput, sshKeyProblems } from '../utils/sshKeys.ts';
 
 /** Only the beginning of a key, which says how it is encrypted. */
 const openssh = (cipher: string) => {
@@ -63,5 +63,12 @@ describe('texts', () => {
 		assert.deepEqual([0, 1, 2].map(keyCount), ['None yet', '1 key', '2 keys']);
 		assert.equal(loginText({ username: 'jason' }), 'Signs in as jason');
 		assert.match(loginText({ username: '' }), /device/);
+	});
+	it('names the keys that a password change deletes, if there are any', () => {
+		const a = { name: 'a', ends_with_password_change: true }, b = { ...a, name: 'b' }, stays = { name: 'stays' };
+		assert.equal(passwordChangeWarning([], true), '');
+		assert.equal(passwordChangeWarning([stays], true), '');
+		assert.match(passwordChangeWarning([stays, a], false), /^Changing your password deletes your SSH key “a”: /);
+		assert.match(passwordChangeWarning([a, stays, b], true), /deletes your SSH keys “a” and “b”, and those .* other organizations: /);
 	});
 });

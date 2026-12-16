@@ -762,6 +762,8 @@ export interface SshKey {
 	fingerprint: string;
 	/** The passphrase is asked for when the key is used; the server doesn't have it. */
 	has_passphrase: boolean;
+	/** A password change in this session deletes the key. Missing when false. */
+	ends_with_password_change?: boolean;
 	default: boolean;
 	created_at: string;
 	updated_at: string;

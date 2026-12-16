@@ -321,7 +321,7 @@
 		<SshKeysCard
 			v-if="offersSshKeys"
 			v-model:keys="sshKeyList"
-			:other-organizations="(orgs?.length ?? 0) > 1"
+			:other-organizations="otherOrganizations"
 		/>
 
 		<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
@@ -430,6 +430,13 @@
 								class="st-help"
 							>Leave the password fields empty to keep your current password.</span>
 						</div>
+						<p
+							v-if="wantsPasswordChange && keysWarning"
+							class="rounded-[10px] border border-app-border bg-app-warn-bg p-3 text-[13px] text-app-warn"
+							role="status"
+						>
+							{{ keysWarning }}
+						</p>
 					</template>
 					<div>
 						<AppButton
@@ -624,7 +631,7 @@ import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
 import { useOpenSessionsIn, useSessionMethods } from '~/composables/useOwnApp';
 import { appName } from '~/utils/ownApp';
 import { authMethodLabel, isSystemOrg, OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, signInLabel, type OwnSignInMethod } from '~/utils/oidc';
-import { keyCount } from '~/utils/sshKeys';
+import { keyCount, passwordChangeWarning } from '~/utils/sshKeys';
 import type { SshKey } from '~/types';
 import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
 
@@ -713,6 +720,11 @@ const keyboardLayoutOptions = [
 const offersSshKeys = computed(() => sshKeys.value && !systemOrg.value);
 /** Loaded by the card, null until then. */
 const sshKeyList = ref<SshKey[] | null>(null);
+const otherOrganizations = computed(() => (orgs.value?.length ?? 0) > 1);
+const keysWarning = computed(() => passwordChangeWarning(sshKeyList.value ?? [], otherOrganizations.value));
+const reloadSshKeys = async () => {
+	if (sshKeyList.value) sshKeyList.value = await $api.sshKeys.list().catch(() => sshKeyList.value);
+};
 const showSshKeys = () => document.getElementById('ssh-keys')?.scrollIntoView({ behavior: 'smooth' });
 // A link to them, such as the terminal's. The card only shows once the server has said that it has keys.
 const route = useRoute();
@@ -800,7 +812,7 @@ const handleSaveProfile = async () => {
 		oldPassword.value = '';
 		newPassword.value = '';
 		confirmPassword.value = '';
-		await store.fetchProfile();
+		await Promise.all([store.fetchProfile(), reloadSshKeys()]);
 	}
 	catch {
 		snackbar.add({ type: 'error', text: 'Failed to update profile' });

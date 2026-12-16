@@ -75,4 +75,13 @@ export const keyCount = (n: number): string => (n === 0 ? 'None yet' : n === 1 ?
 
 export const loginText = (key: Pick<SshKey, 'username'>): string => (key.username ? `Signs in as ${key.username}` : 'Username depends on the device');
 
+/** What a password change does to the user's keys, or '' if nothing. `others`: there are other organizations. */
+export const passwordChangeWarning = (keys: Pick<SshKey, 'name' | 'ends_with_password_change'>[], others: boolean): string => {
+	const names = keys.filter(k => k.ends_with_password_change).map(k => `“${k.name}”`);
+	if (!names.length) return '';
+	const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+	return `Changing your password deletes your SSH ${names.length > 1 ? 'keys' : 'key'} ${list}${others ? ', and those without a passphrase in your other organizations' : ''}: `
+		+ 'somebody else may know your current password. Keys with a passphrase stay.';
+};
+
 export const sshKeyErrorMessage = (err: unknown): string => credentialErrorMessage(err);
