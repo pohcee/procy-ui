@@ -1,0 +1,94 @@
+<template>
+	<!-- The device picked on the connection map, and what is open to it. -->
+	<section
+		:aria-label="`Device ${name}`"
+		class="rounded-xl border border-app-border bg-app-surface p-[18px]"
+	>
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="min-w-0">
+				<h2 class="break-all font-mono text-[17px] font-semibold text-app-text">
+					<NuxtLink
+						:to="`/dashboard/${device.id}`"
+						class="hover:text-app-link hover:underline"
+					>
+						{{ name }}
+					</NuxtLink>
+				</h2>
+				<p class="mt-1 text-[13px] text-app-text-3">
+					{{ summary }}
+				</p>
+			</div>
+			<div class="flex flex-wrap items-center gap-2.5">
+				<ConnectButton
+					:device="device"
+					variant="header"
+				/>
+				<AppButton
+					v-if="canCreateTunnels"
+					variant="secondary"
+					:disabled="!online"
+					@click="$emit('tunnel')"
+				>
+					<Cable
+						class="h-4 w-4"
+						aria-hidden="true"
+					/>
+					Open tunnel
+				</AppButton>
+			</div>
+		</div>
+		<ul
+			v-if="tunnels.length"
+			class="mt-3.5"
+		>
+			<li
+				v-for="tunnel in tunnels"
+				:key="tunnel.id"
+				class="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-app-border py-2.5 text-[13px] last:pb-0"
+			>
+				<span :class="['min-w-[52px] rounded-md px-2 py-[3px] text-center text-xs font-semibold', tunnel.badge.class]">{{ tunnel.badge.label }}</span>
+				<span class="font-mono text-app-text">:{{ tunnel.lport }} → {{ tunnel.destination }}</span>
+				<OpenToAnyBadge v-if="tunnel.openToAll" />
+				<span class="text-app-text-3">{{ tunnel.createdAgo }}, {{ tunnel.closes.never ? 'never closes' : `closes ${tunnel.closes.label}` }}</span>
+				<div class="ml-auto inline-flex items-center gap-1">
+					<TunnelActions
+						compact
+						:tunnel="tunnel"
+						@connect="$emit('connect', tunnel)"
+						@close="$emit('close', tunnel)"
+					/>
+				</div>
+			</li>
+		</ul>
+		<p
+			v-else
+			class="mt-3.5 border-t border-app-border pt-3 text-[13px] text-app-text-3"
+		>
+			No tunnel is open to this device.
+		</p>
+	</section>
+</template>
+
+<script setup lang="ts">
+import { Cable } from 'lucide-vue-next';
+import ConnectButton from '~/components/device/ConnectButton.vue';
+import { isClientOnline, osLabel, relativeTime } from '~/components/device/deviceHelpers';
+import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
+import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
+import type { Client } from '~/types';
+
+const props = defineProps<{ device: Client; tunnels: TunnelRow[] }>();
+defineEmits<{
+	(e: 'tunnel'): void;
+	(e: 'connect' | 'close', tunnel: TunnelRow): void;
+}>();
+
+const { canCreateTunnels } = useCapabilities();
+const name = computed(() => props.device.name || props.device.id);
+const online = computed(() => isClientOnline(props.device));
+const summary = computed(() => [
+	osLabel(props.device),
+	props.device.labels?.city,
+	online.value ? 'online' : `offline${props.device.disconnected_at ? `, last seen ${relativeTime(props.device.disconnected_at)}` : ''}`,
+].filter(Boolean).join(', '));
+</script>
