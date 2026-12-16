@@ -66,9 +66,13 @@ describe('texts', () => {
 	});
 	it('names the keys that a password change deletes, if there are any', () => {
 		const a = { name: 'a', ends_with_password_change: true }, b = { ...a, name: 'b' }, stays = { name: 'stays' };
-		assert.equal(passwordChangeWarning([], true), '');
-		assert.equal(passwordChangeWarning([stays], true), '');
-		assert.match(passwordChangeWarning([stays, a], false), /^Changing your password deletes your SSH key “a”: /);
-		assert.match(passwordChangeWarning([a, stays, b], true), /deletes your SSH keys “a” and “b”, and those .* other organizations: /);
+		assert.equal(passwordChangeWarning([], 0), '');
+		assert.equal(passwordChangeWarning([stays], 0), '');
+		assert.match(passwordChangeWarning([stays, a], 0), /^Changing your password deletes your SSH key “a”: /);
+		assert.match(passwordChangeWarning([a, stays, b], 1), /deletes your SSH keys “a” and “b”, and 1 SSH key in your other organizations: /);
+	});
+	it('counts those in other organizations, also if there are none here', () => {
+		assert.match(passwordChangeWarning([], 1), /^Changing your password deletes 1 SSH key in your other organizations: /);
+		assert.match(passwordChangeWarning([{ name: 'stays' }], 3), /^Changing your password deletes 3 SSH keys in your other organizations: /);
 	});
 });

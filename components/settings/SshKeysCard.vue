@@ -123,6 +123,8 @@ import { loginText, sshKeyErrorMessage } from '~/utils/sshKeys';
 defineProps<{ otherOrganizations: boolean }>();
 /** Null until they are loaded. */
 const keys = defineModel<SshKey[] | null>('keys', { required: true });
+/** See SshKeyOverview. */
+const endElsewhere = defineModel<number>('endElsewhere', { required: true });
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -132,7 +134,7 @@ const error = ref('');
 const load = async () => {
 	error.value = '';
 	try {
-		keys.value = await $api.sshKeys.list();
+		({ keys: keys.value, endElsewhere: endElsewhere.value } = await $api.sshKeys.overview());
 	}
 	catch (e) {
 		keys.value = null;
