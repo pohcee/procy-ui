@@ -24,7 +24,7 @@
 		<span
 			v-if="username"
 			class="ml-2 min-w-0 flex-none truncate text-[13px] text-app-text-3"
-			:title="credentialLabel ? `Signed in with “${credentialLabel}”` : undefined"
+			:title="keyName ? `Signed in with your key “${keyName}”` : credentialLabel ? `Signed in with “${credentialLabel}”` : undefined"
 		>{{ username }}</span>
 		<div class="flex-1" />
 
@@ -48,6 +48,7 @@
 		</button>
 		<template v-if="!phone">
 			<button
+				v-if="!desktop"
 				type="button"
 				:class="iconButton"
 				aria-label="Search"
@@ -81,14 +82,26 @@
 					<div class="px-2.5 pb-1 pt-1.5 text-xs text-app-text-3">
 						Send to the device
 					</div>
-					<DropdownMenuItem
-						v-for="k in browserKeys"
-						:key="k.label"
-						:class="itemClass"
-						@select="emit('press', k.key, k.mods)"
-					>
-						{{ k.label }}
-					</DropdownMenuItem>
+					<template v-if="desktop">
+						<DropdownMenuItem
+							v-for="c in CHORDS"
+							:key="c.label"
+							:class="itemClass"
+							@select="emit('chord', c.keys)"
+						>
+							{{ c.label }}
+						</DropdownMenuItem>
+					</template>
+					<template v-else>
+						<DropdownMenuItem
+							v-for="k in browserKeys"
+							:key="k.label"
+							:class="itemClass"
+							@select="emit('press', k.key, k.mods)"
+						>
+							{{ k.label }}
+						</DropdownMenuItem>
+					</template>
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<button
@@ -119,6 +132,7 @@
 				/>
 			</button>
 			<a
+				v-if="!desktop"
 				:href="newHref"
 				target="_blank"
 				rel="noopener"
@@ -179,38 +193,46 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import {
-	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Folder, Keyboard, LoaderCircle, Maximize, Minimize, Plus, Search, Settings, SlidersHorizontal, Unplug,
+	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Folder, Keyboard, KeyRound, LoaderCircle, Maximize, Minimize, Plus, Scaling, Search, Settings, SlidersHorizontal, Unplug,
 } from 'lucide-vue-next';
+import { CHORDS } from '~/utils/desktopKeys';
 import type { SessionState } from '~/utils/remoteSessionProtocol';
 import type { KeyName, Modifiers } from '~/utils/terminalKeys';
 
-export type BarAction = 'paste' | 'copy' | 'search' | 'settings' | 'download' | 'keybar' | 'other' | 'disconnect';
+export type BarAction = 'paste' | 'copy' | 'search' | 'settings' | 'download' | 'keybar' | 'add-key' | 'other' | 'disconnect' | 'scale';
 
 const props = defineProps<{
 	deviceName: string;
 	username: string;
 	credentialLabel: string;
+	/** The user's own SSH key that signed in. */
+	keyName?: string;
+	/** Offer to put the user's SSH key on the device. */
+	canAddKey?: boolean;
 	state: SessionState;
 	phone: boolean;
 	canFullscreen: boolean;
 	fullscreen: boolean;
 	settingsOpen: boolean;
 	/** The server offers the files of the device. */
-	hasFiles: boolean;
-	filesOpen: boolean;
-	filesBusy: boolean;
+	hasFiles?: boolean;
+	filesOpen?: boolean;
+	filesBusy?: boolean;
 	keyBar: boolean;
 	newHref: string;
+	/** For a remote desktop: how it is shown, and whether there is text to copy from it. */
+	desktop?: { scale: 'fit' | 'actual'; copy: boolean };
 }>();
 const emit = defineEmits<{
 	(e: 'back' | 'files' | 'search' | 'settings' | 'fullscreen' | 'disconnect' | 'refocus'): void;
 	(e: 'press', key: KeyName | { text: string }, mods: Modifiers): void;
+	(e: 'chord', keys: number[]): void;
 	(e: 'menu', action: BarAction): void;
 }>();
 
 const live = computed(() => props.state.kind === 'ready' || props.state.kind === 'reconnecting');
 const status = computed(() => ({
-	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer',
+	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer', passphrase: 'Waiting for a passphrase',
 	host_key: 'Identity changed', ready: 'Connected', reconnecting: 'Reconnecting', ended: 'Disconnected', error: 'Not connected',
 }[props.state.kind]));
 const dot = computed(() => {
@@ -236,12 +258,14 @@ const browserKeys: { label: string; key: KeyName | { text: string }; mods: Modif
 
 const items = computed(() => {
 	const list: { id: BarAction; label: string; icon: Component; danger?: boolean; when?: boolean }[] = [
-		{ id: 'copy', label: 'Copy selection', icon: Copy, when: !props.phone },
+		{ id: 'copy', label: props.desktop ? 'Copy the desktop’s clipboard' : 'Copy selection', icon: Copy, when: props.desktop ? props.desktop.copy : !props.phone },
 		{ id: 'paste', label: 'Paste', icon: ClipboardPaste, when: live.value },
-		{ id: 'search', label: 'Search', icon: Search, when: props.phone },
+		{ id: 'search', label: 'Search', icon: Search, when: props.phone && !props.desktop },
+		{ id: 'scale', label: props.desktop?.scale === 'actual' ? 'Fit to the window' : 'Actual size', icon: Scaling, when: !!props.desktop },
 		{ id: 'settings', label: 'Settings', icon: Settings, when: props.phone },
 		{ id: 'keybar', label: props.keyBar ? 'Hide the key bar' : 'Show the key bar', icon: Keyboard },
-		{ id: 'download', label: 'Download the output', icon: Download },
+		{ id: 'download', label: 'Download the output', icon: Download, when: !props.desktop },
+		{ id: 'add-key', label: 'Add my key to this device…', icon: KeyRound, when: props.canAddKey },
 		{ id: 'other', label: 'Other connection…', icon: SlidersHorizontal },
 		{ id: 'disconnect', label: 'Disconnect', icon: Unplug, danger: true, when: props.phone && live.value },
 	];

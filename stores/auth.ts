@@ -4,11 +4,13 @@ import { isPasswordExpiredError, readAuthToken, writeAuthToken, writeSessionLife
 import { loginNeedsOrgChoice, type OrgRef } from '~/utils/membership';
 import { isOidcRequiredError, OIDC_REQUIRED_MESSAGE, oidcTokenErrorMessage, oidcTokenOutcome } from '~/utils/oidc';
 import { httpStatusOf } from '~/utils/apiStatus';
+import { keyPassphrases } from '~/utils/keyPassphrases';
 import type { ApiErrorResponse, ILoginInput, TwoFa } from '~/types';
 
 /** Set or clear the signed-in session (the auth cookie is written immediately). */
 export const setAuthCookies = (value: string | null) => {
 	writeAuthToken(value);
+	if (value === null) keyPassphrases.clear();
 };
 
 export const useTokenStore = defineStore('token', {

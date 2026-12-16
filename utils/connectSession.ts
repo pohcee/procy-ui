@@ -6,6 +6,8 @@ const CONNECT_PREFIX = '/connect/';
 /** What a session's address can say. Never a username or password: addresses end up in histories and logs. */
 export interface SessionTarget {
 	credentialId?: number;
+	/** One of the user's own SSH keys. */
+	keyId?: number;
 	host?: string;
 	port?: number;
 	/** Ask for the target and sign-in first ("Other connection…"). */
@@ -15,6 +17,7 @@ export interface SessionTarget {
 export const connectPath = (deviceId: string, target: SessionTarget = {}, type: 'ssh' | 'rdp' = 'ssh'): string => {
 	const q = new URLSearchParams({ type });
 	if (target.credentialId) q.set('credential', String(target.credentialId));
+	if (target.keyId) q.set('key', String(target.keyId));
 	if (target.host) q.set('host', target.host);
 	if (target.port) q.set('port', String(target.port));
 	if (target.other) q.set('other', '1');
@@ -34,9 +37,10 @@ export const parsePort = (v: unknown): number | undefined => {
 };
 
 export const targetFromQuery = (query: Record<string, unknown>): SessionTarget => {
-	const credential = one(query.credential);
+	const id = (v: unknown) => (/^\d+$/.test(one(v)) ? Number(one(v)) : undefined);
 	const target: SessionTarget = {
-		credentialId: /^\d+$/.test(credential) ? Number(credential) : undefined,
+		credentialId: id(query.credential),
+		keyId: id(query.key),
 		host: one(query.host) || undefined,
 		port: parsePort(query.port),
 		other: one(query.other) === '1' || undefined,
@@ -48,8 +52,8 @@ export const isConnectPath = (path: string): boolean =>
 	path.toLowerCase().startsWith(CONNECT_PREFIX) && path.length > CONNECT_PREFIX.length;
 
 /** Where this tab keeps the session of an address, so a reload finds it. Another target is another session. */
-export const sessionStorageKey = (deviceId: string, target: SessionTarget): string =>
-	['procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? ''].join('|');
+export const sessionStorageKey = (deviceId: string, target: SessionTarget, type: 'ssh' | 'rdp' = 'ssh'): string =>
+	[type === 'rdp' ? 'procy-desktop' : 'procy-session', deviceId, target.credentialId ?? '', target.host ?? '', target.port ?? '', ...(target.keyId ? [`key${target.keyId}`] : [])].join('|');
 
 /**
  * What a device's main button opens: a remote desktop on Windows, where few devices run an SSH server, else a

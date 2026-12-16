@@ -2,6 +2,7 @@ import { useLocalStorage } from '@vueuse/core';
 import type { Tunnel } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { sshCommandLine, usableUsername } from '~/utils/ownApp';
+import { fixedSize } from '~/utils/preferences';
 
 /** What kind of session a tunnel carries, which decides how "Connect" behaves. */
 export type TunnelKind = 'ssh' | 'rdp' | 'http' | 'https' | 'vnc' | 'other';
@@ -33,16 +34,11 @@ const useSecureShell = () => {
 	return computed(() => !browserTerminal.value && stored.value === 'true');
 };
 
-/**
- * Connection preferences from Settings → Profile → Preferences (stored per browser).
- * The keys match pages/Profile.vue.
- */
+/** What opening a session in an own app needs. */
 export const useConnectionPrefs = () => ({
 	useSecureShellExtension: useSecureShell(),
+	/** How a remote desktop app was opened last: an .rdp file, or an rdp:// link ('schema_link'). */
 	rdpConnectionMethod: useLocalStorage('profile_rdp_connection_method', 'microsoft_remote_desktop'),
-	rdpWidth: useLocalStorage('profile_rdp_width', '1024'),
-	rdpHeight: useLocalStorage('profile_rdp_height', '768'),
-	defaultRdpUsername: useLocalStorage('profile_default_rdp_username', ''),
 	/** Last SSH username used per device (client id → username). */
 	sshUsernames: useLocalStorage<Record<string, string>>('tunnel_ssh_usernames', {}),
 });
@@ -130,12 +126,13 @@ const download = (name: string, content: string, type: string) => {
  * Launches the right client for a tunnel, following the user's connection preferences:
  * - http/https: opens the tunnel in a new browser tab;
  * - ssh: the Secure Shell Chrome extension when enabled, else an ssh:// link for the system client;
- * - rdp: an .rdp file download or an rdp:// link, with the given or default RDP username and the window size;
+ * - rdp: an .rdp file download or an rdp:// link, with the given username and the preferred screen size;
  * - vnc: a vnc:// link.
  * Returns a short description of what it did (for a toast).
  */
 export const useTunnelConnect = () => {
 	const prefs = useConnectionPrefs();
+	const preferences = usePreferencesStore();
 
 	const connect = (target: ConnectTarget, opts: { sshUser?: string; rdpUser?: string } = {}): string => {
 		const { tunnel, host } = target;
@@ -161,7 +158,8 @@ export const useTunnelConnect = () => {
 				return 'Opening your SSH client';
 			}
 			case 'rdp': {
-				const rdpPrefs = { username: opts.rdpUser ?? prefs.defaultRdpUsername.value, width: prefs.rdpWidth.value, height: prefs.rdpHeight.value };
+				const size = fixedSize(preferences.desktop.size) ?? { width: 1024, height: 768 };
+				const rdpPrefs = { username: opts.rdpUser, width: String(size.width), height: String(size.height) };
 				if (prefs.rdpConnectionMethod.value === 'schema_link') {
 					openAppLink(rdpUri(target, rdpPrefs));
 					return 'Opening your RDP client';

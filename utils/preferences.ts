@@ -3,6 +3,8 @@
  * this browser holds, and the queue that saves changes in order. Pure helpers, tested in tests/preferences.test.ts;
  * stores/preferences.ts puts them together.
  */
+import { isDesktopKeyboard } from './desktopKeyboards.ts';
+
 export type ThemePreference = 'auto' | 'light' | 'dark';
 
 export interface TerminalPreferences {
@@ -18,17 +20,36 @@ export interface TerminalPreferences {
 	screen_reader: boolean;
 }
 
+/** Remote desktops. A device's own settings win over these. */
+export interface DesktopPreferences {
+	/** 'window' follows the window; else a fixed size such as '1280x720'. */
+	size: string;
+	/** Of a picture that isn't as large as the window. */
+	scale: 'fit' | 'actual';
+	/** '' follows the browser's language. */
+	keyboard: string;
+	quality: 'low' | 'balanced' | 'best';
+	sound: boolean;
+	/** On a touch screen: the finger moves the pointer, or touches what is under it. */
+	touch: 'touchpad' | 'direct';
+}
+
 export interface Preferences {
 	theme: ThemePreference;
 	command_history: number;
 	terminal: TerminalPreferences;
+	desktop: DesktopPreferences;
 }
 
 export interface PreferencesPatch {
 	theme?: ThemePreference;
 	command_history?: number;
 	terminal?: Partial<TerminalPreferences>;
+	desktop?: Partial<DesktopPreferences>;
 }
+
+/** The sections of the document that hold several values. */
+export const SECTIONS = ['terminal', 'desktop'] as const;
 
 export const COMMAND_HISTORY_MAX = 200;
 export const DEFAULT_COMMAND_HISTORY = 50;
@@ -36,6 +57,10 @@ export const DEFAULT_TERMINAL: Readonly<TerminalPreferences> = Object.freeze({
 	font_size: 14, colors: 'match', cursor: 'block', cursor_blink: true, scrollback: 5000, copy_on_select: false,
 	screen_reader: false,
 });
+export const DEFAULT_DESKTOP: Readonly<DesktopPreferences> = Object.freeze({
+	size: 'window', scale: 'fit', keyboard: '', quality: 'balanced', sound: false, touch: 'touchpad',
+});
+export const DESKTOP_SIZES = ['1024x768', '1280x720', '1280x960', '1600x900', '1920x1080', '2560x1440'];
 
 const record = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? raw as Record<string, unknown> : {});
 const wholeNumber = (raw: unknown, min: number, max: number, fallback: number): number =>
@@ -65,12 +90,42 @@ export const parseTerminal = (raw: unknown): TerminalPreferences => {
 	};
 };
 
+/** A fixed size, or null for one that follows the window. */
+export const fixedSize = (size: string): { width: number; height: number } | null => {
+	const [, w, h] = /^(\d{3,4})x(\d{3,4})$/.exec(size) ?? [];
+	return w && h ? { width: Number(w), height: Number(h) } : null;
+};
+
+export const parseDesktop = (raw: unknown): DesktopPreferences => {
+	const t = record(raw);
+	const d = DEFAULT_DESKTOP;
+	return {
+		size: typeof t.size === 'string' && fixedSize(t.size) ? t.size : d.size,
+		scale: t.scale === 'actual' ? 'actual' : d.scale,
+		keyboard: isDesktopKeyboard(t.keyboard) ? t.keyboard : d.keyboard,
+		quality: t.quality === 'low' || t.quality === 'best' ? t.quality : d.quality,
+		sound: t.sound === true,
+		touch: t.touch === 'direct' ? 'direct' : d.touch,
+	};
+};
+
+/**
+ * What the fields before this section held. They were stored with their defaults as soon as the page was opened, so
+ * those say nothing.
+ */
+export const desktopFromOldFields = (get: (key: string) => string | null): DesktopPreferences => {
+	const size = `${get('profile_rdp_width') ?? ''}x${get('profile_rdp_height') ?? ''}`;
+	const keyboard = get('profile_keyboard_layout');
+	return parseDesktop({ size: size === '1024x768' ? '' : size, keyboard: keyboard === 'en-us-qwerty' ? '' : keyboard });
+};
+
 export const parsePreferences = (raw: unknown): Preferences => {
 	const doc = record(raw);
 	return {
 		theme: parseTheme(doc.theme) ?? 'auto',
 		command_history: parseCommandHistory(doc.command_history) ?? DEFAULT_COMMAND_HISTORY,
 		terminal: parseTerminal(doc.terminal),
+		desktop: parseDesktop(doc.desktop),
 	};
 };
 
@@ -78,7 +133,7 @@ export const parsePreferences = (raw: unknown): Preferences => {
 export const mergePatches = (earlier: PreferencesPatch, later: PreferencesPatch): PreferencesPatch => ({
 	...earlier,
 	...later,
-	...(earlier.terminal || later.terminal ? { terminal: { ...earlier.terminal, ...later.terminal } } : {}),
+	...Object.fromEntries(SECTIONS.filter(k => earlier[k] || later[k]).map(k => [k, { ...earlier[k], ...later[k] }])),
 });
 
 /** The preferences with changes the server doesn't have yet. */
@@ -86,6 +141,7 @@ export const overlayPatch = (prefs: Preferences, patch: PreferencesPatch | null)
 	...prefs,
 	...patch,
 	terminal: { ...prefs.terminal, ...patch?.terminal },
+	desktop: { ...prefs.desktop, ...patch?.desktop },
 });
 
 /**
@@ -105,6 +161,9 @@ export const localValuesToCopy = (
 	if (has.command_history === undefined && local.command_history !== DEFAULT_COMMAND_HISTORY) patch.command_history = local.command_history;
 	if (has.terminal === undefined && (Object.keys(DEFAULT_TERMINAL) as (keyof TerminalPreferences)[]).some(k => local.terminal[k] !== DEFAULT_TERMINAL[k])) {
 		patch.terminal = { ...local.terminal };
+	}
+	if (has.desktop === undefined && (Object.keys(DEFAULT_DESKTOP) as (keyof DesktopPreferences)[]).some(k => local.desktop[k] !== DEFAULT_DESKTOP[k])) {
+		patch.desktop = { ...local.desktop };
 	}
 	return Object.keys(patch).length ? patch : null;
 };

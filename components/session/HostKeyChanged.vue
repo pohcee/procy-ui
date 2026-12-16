@@ -2,7 +2,9 @@
 	<SessionCard
 		alert
 		:title="`The identity of ${deviceName} has changed`"
-		text="No password was sent. This is expected after the machine was reinstalled or its SSH keys were replaced. Otherwise something else may be answering in its place."
+		:text="desktop
+			? 'No password was sent. Windows renews the certificate of its remote desktop from time to time, and a reinstalled machine has a new one. Otherwise something else may be answering in its place.'
+			: 'No password was sent. This is expected after the machine was reinstalled or its SSH keys were replaced. Otherwise something else may be answering in its place.'"
 	>
 		<dl class="mt-4 flex flex-col gap-3 text-[13px]">
 			<div>
@@ -49,6 +51,6 @@
 <script setup lang="ts">
 import SessionCard from '~/components/session/SessionCard.vue';
 
-defineProps<{ deviceName: string; oldFingerprint: string; newFingerprint: string; canAccept: boolean }>();
+defineProps<{ deviceName: string; oldFingerprint: string; newFingerprint: string; canAccept: boolean; desktop?: boolean }>();
 const emit = defineEmits<{ (e: 'accept' | 'cancel'): void }>();
 </script>

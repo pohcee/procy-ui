@@ -2,7 +2,8 @@
 	<!--
 		One "Connect" / "Open" action for an active tunnel, used on the Tunnels page and the
 		device Tunnels tab. Follows Settings → Profile → Preferences (Secure Shell extension,
-		RDP method, default RDP username and window size). SSH asks for the username first.
+		screen size). SSH asks for the username first. A remote desktop app opens with a file or a
+		link: the menu has both, and the button does what was chosen last.
 	-->
 	<AppButton
 		v-if="kind !== 'other'"
@@ -18,6 +19,35 @@
 		/>
 		{{ label }}
 	</AppButton>
+	<DropdownMenu v-if="kind === 'rdp'">
+		<DropdownMenuTrigger as-child>
+			<AppButton
+				:variant="variant"
+				size="sm"
+				class="!px-1.5"
+				:aria-label="`Other ways to connect to ${deviceName || clientId}`"
+			>
+				<ChevronDown
+					class="h-3.5 w-3.5"
+					aria-hidden="true"
+				/>
+			</AppButton>
+		</DropdownMenuTrigger>
+		<DropdownMenuContent
+			align="end"
+			:side-offset="6"
+			class="z-40 w-max rounded-xl border border-app-border bg-app-surface p-1.5 text-app-text shadow-lg"
+		>
+			<DropdownMenuItem
+				v-for="way in RDP_WAYS"
+				:key="way.value"
+				class="flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm text-app-text focus:bg-app-hover focus:text-app-text sm:h-9"
+				@select="connectRdp(way.value)"
+			>
+				{{ way.label }}
+			</DropdownMenuItem>
+		</DropdownMenuContent>
+	</DropdownMenu>
 
 	<Modal
 		v-model="sshOpen"
@@ -72,8 +102,9 @@
 
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
-import { Copy, ExternalLink, Monitor, SquareTerminal } from 'lucide-vue-next';
+import { ChevronDown, Copy, ExternalLink, Monitor, SquareTerminal } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';
 import { connectLabel, sshCommand, tunnelHostOf, tunnelKind, useTunnelConnect, useTunnelHost } from '~/composables/useTunnelConnect';
 import type { Tunnel } from '~/types';
 
@@ -125,6 +156,15 @@ const onClick = async () => {
 		userInput.value?.focus();
 		return;
 	}
+	run();
+};
+
+const RDP_WAYS = [
+	{ value: 'microsoft_remote_desktop', label: 'Download an .rdp file' },
+	{ value: 'schema_link', label: 'Open an rdp:// link' },
+];
+const connectRdp = (way: string) => {
+	prefs.rdpConnectionMethod.value = way;
 	run();
 };
 

@@ -3,9 +3,9 @@ import { defineStore } from 'pinia';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	createSaveQueue, DEFAULT_COMMAND_HISTORY, DEFAULT_TERMINAL, localValuesToCopy, mergePatches, overlayPatch, parseCommandHistory,
-	parsePreferences, parseTerminal, parseTheme,
-	type Preferences, type PreferencesPatch, type SaveState, type TerminalPreferences, type ThemePreference,
+	createSaveQueue, DEFAULT_COMMAND_HISTORY, DEFAULT_DESKTOP, DEFAULT_TERMINAL, desktopFromOldFields, localValuesToCopy, mergePatches,
+	overlayPatch, parseCommandHistory, parseDesktop, parsePreferences, parseTerminal, parseTheme, SECTIONS,
+	type DesktopPreferences, type Preferences, type PreferencesPatch, type SaveState, type TerminalPreferences, type ThemePreference,
 } from '~/utils/preferences';
 
 /** Changes made this quickly after each other are saved together. */
@@ -28,6 +28,8 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	const { colorMode } = useTheme();
 	const localHistory = useLocalStorage<number>('profile_command_history_max_entries', DEFAULT_COMMAND_HISTORY, { writeDefaults: false });
 	const localTerminal = useLocalStorage<Partial<TerminalPreferences>>('profile_terminal', {}, { writeDefaults: false });
+	// Empty until the first sync or change: then the fields of earlier versions count.
+	const localDesktop = useLocalStorage<Partial<DesktopPreferences>>('profile_desktop', {}, { writeDefaults: false });
 	/** Whom this browser's copy belongs to, once it has been synced with the server. */
 	const localOwner = useLocalStorage('profile_preferences_user', '', { writeDefaults: false });
 
@@ -37,13 +39,19 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	const terminal = reactive<TerminalPreferences>({ ...DEFAULT_TERMINAL });
 	// Also runs when another tab saved something (storage event).
 	watch(localTerminal, value => Object.assign(terminal, parseTerminal(value)), { immediate: true, flush: 'sync' });
+	/** The same for remote desktops; change it with saveDesktop(). */
+	const desktop = reactive<DesktopPreferences>({ ...DEFAULT_DESKTOP });
+	watch(localDesktop, (value) => {
+		Object.assign(desktop, Object.keys(value).length ? parseDesktop(value) : desktopFromOldFields(key => localStorage.getItem(key)));
+	}, { immediate: true, flush: 'sync' });
 
 	const applyLocally = (prefs: Preferences) => {
 		if (theme.value !== prefs.theme) colorMode.value = prefs.theme;
 		localHistory.value = prefs.command_history;
 		localTerminal.value = { ...prefs.terminal };
+		localDesktop.value = { ...prefs.desktop };
 	};
-	const local = (): Preferences => ({ theme: theme.value, command_history: commandHistory.value, terminal: { ...terminal } });
+	const local = (): Preferences => ({ theme: theme.value, command_history: commandHistory.value, terminal: { ...terminal }, desktop: { ...desktop } });
 
 	// ---- The server's copy ----
 	/** The server keeps the preferences. False until they are loaded, and on servers that don't. */
@@ -71,11 +79,14 @@ export const usePreferencesStore = defineStore('preferences', () => {
 			await load();
 			if (current !== session || !onServer.value) return;
 			const body: Record<string, unknown> = { ...patch };
-			if (patch.terminal) {
-				// The server replaces `terminal` as a whole: keep fields changed on another device in the meantime.
-				const base = quick ? { ...terminal } : parsePreferences(await $api.preferences.get()).terminal;
+			const sections = SECTIONS.filter(k => patch[k]);
+			if (sections.length) {
+				// The server replaces a section as a whole: keep fields changed on another device in the meantime.
+				const base = quick ? local() : parsePreferences(await $api.preferences.get());
 				if (current !== session) return;
-				body.terminal = { ...base, ...patch.terminal };
+				sections.forEach((k) => {
+					body[k] = { ...base[k], ...patch[k] };
+				});
 			}
 			const sent = revision;
 			const doc = await $api.preferences.merge(body);
@@ -154,6 +165,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	/** 0 to 200. */
 	const saveCommandHistory = (value: number) => save({ command_history: value });
 	const saveTerminal = (patch: Partial<TerminalPreferences>) => save({ terminal: { ...patch } });
+	const saveDesktop = (patch: Partial<DesktopPreferences>) => save({ desktop: { ...patch } });
 
 	/** Sends changes that are still waiting; also the way to try again after an error. */
 	const flush = (options: { closing?: boolean } = {}) => {
@@ -171,7 +183,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	};
 
 	return {
-		theme, commandHistory, terminal, onServer, saveState, saveError,
-		load, refresh, saveTheme, saveCommandHistory, saveTerminal, flush, reset,
+		theme, commandHistory, terminal, desktop, onServer, saveState, saveError,
+		load, refresh, saveTheme, saveCommandHistory, saveTerminal, saveDesktop, flush, reset,
 	};
 });

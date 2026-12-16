@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	backoffMs, INPUT_FRAME_BYTES, MAX_HELD_INPUT_BYTES, OUTPUT_HIGH_BYTES, PING_EVERY_MS, RemoteSession, RESUME_WINDOW_MS,
+	backoffMs, DESKTOP_WITHIN_MS, INPUT_FRAME_BYTES, MAX_HELD_INPUT_BYTES, OUTPUT_HIGH_BYTES, PING_EVERY_MS, RemoteSession, RESUME_WINDOW_MS,
 	type ReadyInfo, type RemoteSessionOptions, type SessionClock, type SessionState, type SessionStore, type SocketLike,
 } from '../utils/remoteSessionProtocol.ts';
 
@@ -108,6 +108,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 	const sockets: FakeSocket[] = [];
 	const states: SessionState[] = [];
 	const infos: ReadyInfo[] = [];
+	const added: { ok: boolean; message: string }[] = [];
 	const out: Uint8Array[] = [];
 	const dones: (() => void)[] = [];
 	const store = memoryStore();
@@ -127,6 +128,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 		clock,
 		onState: s => states.push(s),
 		onReady: i => infos.push(i),
+		onKeyAdded: (ok, message) => added.push({ ok, message }),
 		onOutput: (b, done) => {
 			out.push(b.slice());
 			if (auto.done) done();
@@ -144,7 +146,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 		last().open();
 		ready();
 	};
-	return { session, clock, sockets, states, infos, out, dones, auto, store, size, last, ready, live, state: () => session.state };
+	return { session, clock, sockets, states, infos, added, out, dones, auto, store, size, last, ready, live, state: () => session.state };
 };
 
 describe('opening a session', () => {
@@ -251,12 +253,12 @@ describe('opening a session', () => {
 		await t.session.start({ clientId: 'dev' });
 		t.last().open();
 		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: true, reason: 'none_saved' });
-		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: true, reason: 'none_saved', said: '' });
+		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: true, reason: 'none_saved', said: '', notice: '', keyId: null });
 		t.session.signIn('ubuntu', 'pw', true);
 		assert.deepEqual(t.last().json.at(-1), { type: 'auth', username: 'ubuntu', password: 'pw', save: true });
 		assert.equal(t.state().kind, 'signing_in');
-		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: false, reason: 'refused', said: 'Closed today.' });
-		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: false, reason: 'refused', said: 'Closed today.' });
+		t.last().message({ type: 'auth_required', username: 'ubuntu', can_save: false, reason: 'refused', said: 'Closed today.', notice: '', keyId: null });
+		assert.deepEqual(t.state(), { kind: 'auth', username: 'ubuntu', canSave: false, reason: 'refused', said: 'Closed today.', notice: '', keyId: null });
 	});
 
 	it('shows prompts (a one-time code) and sends the answers', async () => {
@@ -270,6 +272,59 @@ describe('opening a session', () => {
 		t.last().message({ type: 'prompt', instruction: '', prompts: [{ text: 'Code: ', echo: true }], retry: true });
 		const again = t.state();
 		assert.ok(again.kind === 'prompt' && again.retry);
+	});
+
+	it('signs in with an own SSH key', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev', keyId: 7 });
+		t.last().open();
+		assert.equal(t.last().json[0]!.key_id, 7);
+		t.last().message({ type: 'auth_required', username: '', can_save: false, reason: 'none_saved', key_id: 7 });
+		assert.deepEqual(t.state(), { kind: 'auth', username: '', canSave: false, reason: 'none_saved', said: '', notice: '', keyId: 7 });
+		t.session.signInWithKey(7, 'jane');
+		assert.deepEqual(t.last().json.at(-1), { type: 'auth', key_id: 7, username: 'jane' });
+		t.last().message({ type: 'auth_required', username: 'jane', reason: 'refused', notice: 'Your key wasn’t accepted.' });
+		const again = t.state();
+		assert.ok(again.kind === 'auth' && again.notice === 'Your key wasn’t accepted.' && again.keyId === null);
+		t.session.signInWithKey(7, '');
+		assert.deepEqual(t.last().json.at(-1), { type: 'auth', key_id: 7 });
+		t.last().message({ type: 'ready', session_id: 's', resume_token: 't', username: 'jane', key_id: 7, key_name: 'laptop' });
+		assert.equal(t.infos[0]!.keyId, 7);
+		assert.equal(t.infos[0]!.keyName, 'laptop');
+		assert.equal(t.infos[0]!.credentialId, null);
+	});
+
+	it('asks for a key’s passphrase, which is stored nowhere', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		const ask = { type: 'prompt', prompts: [{ text: 'Passphrase for your key “laptop”:', echo: false }], key_id: 7, can_skip: true };
+		t.last().message(ask);
+		assert.deepEqual(t.state(), { kind: 'passphrase', keyId: 7, label: 'Passphrase for your key “laptop”:', wrong: false, canSkip: true });
+		t.session.unlockKey('secret words');
+		assert.deepEqual(t.last().json.at(-1), { type: 'answers', answers: ['secret words'] });
+		t.last().message({ ...ask, wrong: true, can_skip: undefined });
+		const again = t.state();
+		assert.ok(again.kind === 'passphrase' && again.wrong && !again.canSkip);
+		t.session.unlockKey(null);
+		assert.deepEqual(t.last().json.at(-1), { type: 'answers', skip: true });
+		t.session.unlockKey('once more');
+		assert.equal(t.last().json.length, 3, 'nothing was asked');
+		t.last().message({ type: 'ready', session_id: 's', resume_token: 't' });
+		assert.doesNotMatch(JSON.stringify(t.store.data), /secret words/);
+	});
+
+	it('adds a key to the device of a running session', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		assert.equal(t.session.addKey(7), false);
+		t.last().message({ type: 'ready', session_id: 's', resume_token: 't' });
+		assert.equal(t.session.addKey(7), true);
+		assert.deepEqual(t.last().json.at(-1), { type: 'add_key', key_id: 7 });
+		t.last().message({ type: 'key_added', key_id: 7, ok: true, result: 'added', message: 'Your key was added for ubuntu.' });
+		assert.deepEqual(t.added, [{ ok: true, message: 'Your key was added for ubuntu.' }]);
+		assert.equal(t.state().kind, 'ready');
 	});
 
 	it('accepts a changed host key only when allowed', async () => {
@@ -805,5 +860,154 @@ describe('after a reload', () => {
 		t.clock.advance(1000);
 		t.last().open();
 		assert.equal(t.last().json[0]!.type, 'resume');
+	});
+});
+
+describe('a remote desktop', () => {
+	const options = { width: 1600, height: 900, keyboard: 'de-de-qwertz', timezone: 'Europe/Berlin', quality: 'balanced', sound: false } as const;
+	const desktop = () => {
+		const chosen: { width: number; height: number; sound: boolean } = { width: 1600, height: 900, sound: false };
+		const t = setup({ kind: 'rdp', size: undefined, desktop: () => ({ ...options, ...chosen }) });
+		return { ...t, chosen };
+	};
+
+	it('is opened with its options, and TLS without NLA only if allowed', async () => {
+		const t = desktop();
+		await t.session.start({ clientId: 'dev', username: 'admin', password: 'pw', security: 'tls' });
+		t.last().open();
+		assert.deepEqual(t.last().json[0], {
+			type: 'open', client_id: 'dev', kind: 'rdp', desktop: options, username: 'admin', password: 'pw', security: 'tls',
+		});
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		assert.ok(!('security' in t.last().json[0]!));
+	});
+
+	it('sends input as it is, and never later', async () => {
+		const t = desktop();
+		await t.live();
+		const large = new Uint8Array(INPUT_FRAME_BYTES + 10);
+		assert.equal(t.session.input(large), true);
+		assert.equal(t.last().binary.length, 1);
+		// Waking up doesn't hold it back.
+		t.session.wake();
+		assert.equal(t.session.input(bytes('5.mouse,1.1,1.1,1.0;')), true);
+		assert.equal(t.last().binary.length, 2);
+		t.last().drop();
+		assert.equal(t.session.input(bytes('3.key,2.97,1.1;')), false);
+		t.clock.advance(1000);
+		t.last().open();
+		t.ready({ resumed: true, offset: 99 });
+		assert.equal(t.last().binary.length, 0);
+		assert.equal(t.infos.at(-1)!.inputLost, false);
+		t.session.resize();
+		t.session.redraw();
+		assert.deepEqual(t.last().types(), ['resume', 'token_received']);
+	});
+
+	it('starts with a new picture after a drop', async () => {
+		const t = desktop();
+		await t.live();
+		t.last().output('old');
+		t.last().drop();
+		t.clock.advance(1000);
+		t.chosen.width = 1200;
+		t.last().open();
+		assert.deepEqual(t.last().json[0], { type: 'resume', session_id: 's1', token: 't1', received: 3, desktop: { ...options, width: 1200 } });
+		t.ready({ resumed: true, offset: 5000, end: 5000, resume_token: 't2' });
+		const info = t.infos.at(-1)!;
+		assert.deepEqual([info.resumed, info.gap, info.replay], [true, false, false]);
+		t.last().output('new');
+		assert.equal(text(t.out), 'oldnew');
+	});
+
+	it('is found again after a reload', async () => {
+		const t = desktop();
+		t.store.data.k = JSON.stringify({ id: 's9', token: 't9' });
+		await t.session.start({ clientId: 'dev' }, true);
+		t.last().open();
+		t.ready({ resumed: true, offset: 5000, end: 5000 });
+		assert.equal(t.infos[0]!.replay, false);
+		t.last().output('new');
+		assert.equal(text(t.out), 'new');
+	});
+
+	it('gives the machine time to sign in again', async () => {
+		const t = desktop();
+		await t.live();
+		t.last().drop();
+		t.clock.advance(1000);
+		const socket = t.last();
+		socket.open();
+		t.clock.advance(DESKTOP_WITHIN_MS - 1000);
+		assert.ok(!socket.closed);
+		socket.message({ type: 'status', stage: 'connecting' });
+		t.clock.advance(DESKTOP_WITHIN_MS - 1000);
+		assert.ok(!socket.closed);
+		t.clock.advance(1000);
+		assert.ok(socket.closed);
+		assert.equal(t.state().kind, 'reconnecting');
+	});
+
+	it('keeps trying while the device is away, and then says what was wrong', async () => {
+		const t = desktop();
+		await t.live();
+		t.last().drop();
+		t.clock.advance(1000);
+		t.last().open();
+		t.last().message({ type: 'error', code: 'device_offline', message: 'It is offline.' });
+		assert.deepEqual(t.state(), { kind: 'reconnecting', attempt: 2, retryAt: t.clock.now() + 2000, problem: 'device_offline' });
+		for (let i = 0; i < 40 && t.state().kind === 'reconnecting'; i++) {
+			t.clock.advance(15_000);
+			if (t.last().readyState !== 0) continue;
+			t.last().open();
+			t.last().message({ type: 'error', code: 'device_offline', message: 'It is offline.' });
+		}
+		assert.deepEqual(t.state(), { kind: 'error', code: 'device_offline', message: 'It is offline.' });
+	});
+
+	it('stops when the machine no longer takes the password', async () => {
+		const t = desktop();
+		await t.live();
+		t.last().drop();
+		t.clock.advance(1000);
+		t.last().open();
+		t.last().message({ type: 'error', code: 'sign_in_failed', message: 'Sign in again.' });
+		assert.deepEqual(t.state(), { kind: 'error', code: 'sign_in_failed', message: 'Sign in again.' });
+		assert.deepEqual(t.store.data, {});
+	});
+
+	it('stops when the saved credential may not be used any more', async () => {
+		const t = desktop();
+		await t.live();
+		t.last().drop();
+		t.clock.advance(1000);
+		t.last().open();
+		t.last().message({ type: 'error', code: 'credential_not_found', message: 'It was changed.' });
+		assert.deepEqual(t.state(), { kind: 'error', code: 'credential_not_found', message: 'It was changed.' });
+		assert.deepEqual(t.store.data, {});
+	});
+
+	it('signs in again for changed options', async () => {
+		const t = desktop();
+		await t.live();
+		const before = t.last();
+		t.chosen.sound = true;
+		t.session.restart();
+		assert.ok(before.closed);
+		assert.deepEqual(t.state(), { kind: 'reconnecting', attempt: 0, retryAt: null });
+		t.last().open();
+		assert.equal((t.last().json[0] as { desktop: { sound: boolean } }).desktop.sound, true);
+		t.ready({ resumed: true, offset: 1 });
+		assert.equal(t.state().kind, 'ready');
+	});
+
+	it('is not dropped for a screen that falls behind', async () => {
+		const t = desktop();
+		t.auto.done = false;
+		await t.live();
+		t.last().output(new Uint8Array(OUTPUT_HIGH_BYTES + 1));
+		assert.equal(t.state().kind, 'ready');
+		assert.ok(!t.last().closed);
 	});
 });

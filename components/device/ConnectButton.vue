@@ -131,10 +131,10 @@ const mainProps = computed(() => {
 	return { ...name, type: 'button', title: `Opens in your ${appName(kind)}`, onClick: () => ownApp.open(props.device, kind) };
 });
 
-// SSH is offered on Windows only with a credential for it: few of those devices run an SSH server.
+// SSH on Windows, where few devices run an SSH server, and a remote desktop elsewhere: only with a credential for it.
 const { check, has } = useSavedSessions();
 const checkSaved = () => {
-	if (session.value?.kind === 'rdp' && online.value) void check(props.device.id);
+	if (session.value && online.value) void check(props.device.id);
 };
 
 /** The other ways. Entries without an address open the own app. */
@@ -148,6 +148,7 @@ const menu = computed<{ label: string; to?: string }[]>(() => {
 		...(browser && method === 'app' ? [{ label: 'Open in the browser', to: connectPath(id, {}, kind) }] : []),
 		...(app ? [{ label: `Open in my ${appName(kind)}` }] : []),
 		...(canConnect.value && kind === 'rdp' && has(id, 'ssh') ? [{ label: 'Terminal', to: connectPath(id) }] : []),
+		...(kind === 'ssh' && has(id, 'rdp') && offered('rdp').browser ? [{ label: 'Remote desktop', to: connectPath(id, {}, 'rdp') }] : []),
 		...(other ? [{ label: 'Other connection…', to: connectPath(id, { other: true }, other) }] : []),
 	];
 });
