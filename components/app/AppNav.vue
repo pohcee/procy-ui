@@ -5,8 +5,8 @@
 	>
 		<div
 			v-for="section in sections"
-			:key="section.label ?? 'bottom'"
-			class="flex flex-col gap-0.5"
+			:key="section.key"
+			:class="['flex flex-col gap-0.5', section.pinned && 'mt-auto']"
 		>
 			<div
 				v-if="section.label"
@@ -70,8 +70,11 @@ interface NavItem {
 }
 
 interface NavSection {
+	key: string;
 	label?: string;
 	items: NavItem[];
+	/** Kept at the bottom of the sidebar. */
+	pinned?: boolean;
 	when?: () => boolean;
 }
 
@@ -83,6 +86,7 @@ const { isAdmin } = useIsAdmin();
 const allSections: NavSection[] = [
 	// Platform operators have the operator console's own navigation (components/operator/console/OperatorNav.vue).
 	{
+		key: 'operate',
 		label: 'Operate',
 		when: () => !operator.value,
 		items: [
@@ -97,6 +101,7 @@ const allSections: NavSection[] = [
 		],
 	},
 	{
+		key: 'manage',
 		items: [
 			{ label: 'Usage', to: '/usage', icon: BarChart3, when: () => usage.value && isAdmin.value && !operator.value },
 			{ label: 'Billing', to: '/billing', icon: CreditCard, when: () => billing.value && isAdmin.value && !operator.value },
@@ -106,6 +111,13 @@ const allSections: NavSection[] = [
 				icon: Settings,
 				match: ['/users', '/user-groups', '/client-access', '/client-groups', '/vault', '/api-tokens', '/info', '/organization'],
 			},
+		],
+	},
+	// Links that leave the app, apart from its own pages: at the bottom of the sidebar, above the account menu.
+	{
+		key: 'help',
+		pinned: true,
+		items: [
 			{ label: 'Docs', to: DOCS_URL, icon: LifeBuoy, external: true },
 			{ label: 'Community', to: COMMUNITY_URL, icon: MessagesSquare, external: true },
 		],
