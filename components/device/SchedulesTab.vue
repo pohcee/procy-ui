@@ -59,7 +59,7 @@
 							class="hover:bg-app-hover"
 						>
 							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 font-medium text-app-text">
-								{{ schedule.name }}
+								<span class="block max-w-[320px] truncate">{{ schedule.name }}</span>
 							</td>
 							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3">
 								<span class="rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium capitalize text-app-text-2">{{ schedule.type }}</span>

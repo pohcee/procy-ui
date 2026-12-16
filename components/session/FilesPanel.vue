@@ -204,7 +204,6 @@
 					<button
 						type="button"
 						class="flex h-full min-w-0 flex-1 items-center gap-3 pl-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-app-accent"
-						:title="showName(entry.name)"
 						:aria-haspopup="entry.kind === 'folder' ? undefined : 'menu'"
 						@click="entry.kind === 'folder' ? go(joinPath(folder.path, entry.name)) : menu = entry.name"
 					>

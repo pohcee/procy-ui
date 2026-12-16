@@ -8,13 +8,13 @@
 				v-for="group in groups"
 				:key="group"
 				:to="{ path: '/dashboard', query: { group } }"
-				class="inline-flex items-center gap-1.5 rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2 hover:text-app-link"
+				class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2 hover:text-app-link"
 			>
 				<Boxes
-					class="h-3.5 w-3.5 text-app-text-3"
+					class="h-3.5 w-3.5 flex-none text-app-text-3"
 					aria-hidden="true"
 				/>
-				{{ group }}
+				<span class="min-w-0 truncate">{{ group }}</span>
 			</NuxtLink>
 		</div>
 		<p

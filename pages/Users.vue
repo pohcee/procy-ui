@@ -129,12 +129,14 @@
 										aria-hidden="true"
 										class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-app-chip text-xs font-semibold uppercase text-app-text-2"
 									>{{ user.username.slice(0, 2) }}</span>
-									<span class="font-medium">{{ user.username }}</span>
-									<span
-										v-if="sharedLogins.has(user.username)"
-										class="st-chip"
-										title="Also a member of other organizations: only its owner changes its password, 2FA and login name."
-									>Also in other organizations</span>
+									<div class="flex flex-col items-start gap-1">
+										<span class="max-w-[160px] truncate font-medium lg:max-w-[240px]">{{ user.username }}</span>
+										<span
+											v-if="sharedLogins.has(user.username)"
+											class="st-chip"
+											title="Also a member of other organizations: only its owner changes its password, 2FA and login name."
+										>Also in other organizations</span>
+									</div>
 								</div>
 							</td>
 							<td>

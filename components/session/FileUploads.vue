@@ -32,7 +32,6 @@
 				<div class="min-w-0 flex-1 py-1">
 					<p
 						class="truncate text-[13px]"
-						:title="showName(item.name)"
 					>
 						{{ showName(item.name) }}
 					</p>

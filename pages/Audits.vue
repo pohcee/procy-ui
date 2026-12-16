@@ -83,7 +83,7 @@
 										{{ useDateFormat(entry.timestamp, 'YYYY-MM-DD HH:mm:ss').value }}
 									</td>
 									<td class="border-b border-app-border-subtle px-3 py-3 align-middle text-[13px] font-medium text-app-text">
-										{{ entry.username || '—' }}
+										<span class="block max-w-[200px] truncate">{{ entry.username || '—' }}</span>
 									</td>
 									<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 align-middle font-mono text-[13px] text-app-text-2">
 										{{ entry.remote_ip || '—' }}

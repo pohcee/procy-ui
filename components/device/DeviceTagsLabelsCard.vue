@@ -20,21 +20,21 @@
 			<span
 				v-for="(tag, index) in tags"
 				:key="index"
-				class="inline-flex items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
+				class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
 			>
 				<Tag
-					class="h-3 w-3 text-app-text-3"
+					class="h-3 w-3 flex-none text-app-text-3"
 					aria-hidden="true"
 				/>
-				{{ tag }}
+				<span class="min-w-0 truncate">{{ tag }}</span>
 			</span>
 			<span
 				v-for="label in labels"
 				:key="label[0]"
-				class="inline-flex overflow-hidden rounded-md border border-app-border-strong text-xs font-medium"
+				class="inline-flex max-w-full overflow-hidden rounded-md border border-app-border-strong text-xs font-medium"
 			>
-				<span class="bg-app-chip px-2 py-[3px] font-mono text-app-text-2">{{ label[0] }}</span>
-				<span class="bg-app-surface px-2 py-[3px] font-mono text-app-text">{{ label[1] }}</span>
+				<span class="max-w-[50%] flex-none truncate bg-app-chip px-2 py-[3px] font-mono text-app-text-2">{{ label[0] }}</span>
+				<span class="min-w-0 truncate bg-app-surface px-2 py-[3px] font-mono text-app-text">{{ label[1] }}</span>
 			</span>
 		</div>
 		<p

@@ -9,7 +9,7 @@
 				{{ item.label }}
 			</dt>
 			<dd
-				:class="['mb-2 min-w-0 text-app-text [overflow-wrap:anywhere] sm:mb-0', item.mono ? 'font-mono' : '']"
+				:class="['mb-2 min-w-0 truncate text-app-text sm:mb-0', item.mono ? 'font-mono' : '']"
 			>
 				<NuxtLink
 					v-if="item.to && item.value"
