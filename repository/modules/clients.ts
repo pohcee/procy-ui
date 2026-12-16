@@ -1,4 +1,4 @@
-import { HttpFactory } from '~/repository/factory';
+import { HttpFactory, type CallOptions } from '~/repository/factory';
 import type {
 	ClientMetric,
 	ClientMetricsResponse,
@@ -15,13 +15,14 @@ import { toQueryString } from '~/lib/utils';
 class ClientsModule extends HttpFactory {
 	private RESOURCE = '/api/v1/clients';
 
-	async show(id: string): Promise<ClientResponse> {
+	async show(id: string, options?: CallOptions): Promise<ClientResponse> {
 		return this.call<ClientResponse>(
 			'GET',
 			// Client IDs are case-sensitive on the server (e.g. Windows hardware UUIDs are
 			// upper-case), so pass them through unchanged.
 			`${this.RESOURCE}/${encodeURIComponent(id)}`,
 			undefined,
+			options,
 		);
 	}
 
@@ -144,12 +145,13 @@ class ClientsModule extends HttpFactory {
 		const results = await Promise.all(Array.from({ length: slices }, (_, i) => {
 			const from = new Date(start + i * step).toISOString();
 			const to = new Date(start + (i + 1) * step).toISOString();
-			return this.mountpoints(id, from, to, 1).then(r => r.data ?? []).catch(() => []);
+			// Many at once: fewer tries while the server is away.
+			return this.mountpoints(id, from, to, 1, { retry: 1 }).then(r => r.data ?? []).catch(() => []);
 		}));
 		return results.flat().sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 	}
 
-	async mountpoints(id: string, since?: string, until?: string, limit = 100): Promise<ClientMountpointsResponse> {
+	async mountpoints(id: string, since?: string, until?: string, limit = 100, options?: CallOptions): Promise<ClientMountpointsResponse> {
 		// page[limit] defaults to 1 on the server if omitted; 100 is the server's hard max
 		// for this endpoint (lower than metrics' 120 - exceeding it is a 400, not a clamp).
 		let params = `?sort=-timestamp&page[limit]=${limit}`;
@@ -163,6 +165,7 @@ class ClientsModule extends HttpFactory {
 			'GET',
 			`${this.RESOURCE}/${id}/mountpoints${params}`,
 			undefined,
+			options,
 		);
 	}
 

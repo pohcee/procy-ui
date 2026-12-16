@@ -3,6 +3,8 @@ import type { CommandResult } from '~/types';
 import { findStartedRuns, jobsMatchRun, mergeRunJobs, mergeSocketMessages, runState, type RunExpectation } from '~/utils/runHistory';
 
 const POLL_MS = 4000;
+/** For what each round asks: the next round tries again. */
+const ONCE = { retry: false } as const;
 /** How long to look for the server's record of a run before saying it has none. */
 const FIND_TIMEOUT_MS = 20_000;
 
@@ -57,7 +59,7 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 		await Promise.all(todo.map(async (j) => {
 			fetching.add(j.jid);
 			try {
-				const { data } = await $api.jobs.showForClient(j.client_id, j.jid);
+				const { data } = await $api.jobs.showForClient(j.client_id, j.jid, { retry: 1 });
 				if (gen !== generation) return;
 				const next = new Map(fetched.value);
 				next.set(j.jid, data);
@@ -72,6 +74,7 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 
 	const poll = async (gen: number) => {
 		if (gen !== generation) return;
+		let answered = false;
 		try {
 			// The socket names the run once a device reports; it wins over a guess from the list.
 			const fromSocket = socketJobs.value.find(j => j.multi_job_id)?.multi_job_id;
@@ -82,12 +85,12 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 			}
 			let jobsOfRun: CommandResult[] | null = null;
 			if (!multiJobId.value) {
-				const res = await $api.jobs.listRuns({ perPage: 10, createdBy: profile.profile?.username || undefined });
+				const res = await $api.jobs.listRuns({ perPage: 10, createdBy: profile.profile?.username || undefined }, ONCE);
 				if (gen !== generation) return;
 				// A run started just before this one (by you, elsewhere) can qualify too: take the
 				// first whose device jobs are what was started here.
 				for (const jid of findStartedRuns(res.data ?? [], startedAt, profile.profile?.username, taken)) {
-					const jobsRes = await $api.jobs.listRunJobs(jid);
+					const jobsRes = await $api.jobs.listRunJobs(jid, {}, ONCE);
 					if (gen !== generation) return;
 					const listed = jobsRes.data ?? [];
 					if (!listed.length) break; // not dispatched yet: look again next round
@@ -103,7 +106,7 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 			if (multiJobId.value) {
 				taken.add(multiJobId.value);
 				if (!jobsOfRun) {
-					const res = await $api.jobs.listRunJobs(multiJobId.value);
+					const res = await $api.jobs.listRunJobs(multiJobId.value, {}, ONCE);
 					if (gen !== generation) return;
 					jobsOfRun = res.data ?? [];
 				}
@@ -111,11 +114,13 @@ export const useRunTracker = (socketMessages: Ref<CommandResult[]>, socketOpen: 
 				await fetchMissingOutput(gen);
 				if (gen !== generation) return;
 			}
+			answered = true;
 		}
 		catch { /* try again on the next round */ }
 
 		const elapsed = Date.now() - startedAt;
-		if (!multiJobId.value && !socketOpen.value && elapsed > FIND_TIMEOUT_MS && !socketJobs.value.length) {
+		// Only the server can say that it has no record, not a server that is away.
+		if (answered && !multiJobId.value && !socketOpen.value && elapsed > FIND_TIMEOUT_MS && !socketJobs.value.length) {
 			notRecorded.value = true;
 			stop();
 			return;

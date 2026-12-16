@@ -27,6 +27,8 @@ class AuthModule extends HttpFactory {
 				'Authorization': `Basic ${token}`,
 				'Content-Type': 'application/json',
 			},
+			// Although it is a GET, each one sends a 2FA code or counts as a bad attempt.
+			retry: false,
 		};
 		return this.call<ApiLoginResponse>(
 			'GET',

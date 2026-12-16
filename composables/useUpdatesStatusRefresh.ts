@@ -47,7 +47,8 @@ export const useUpdatesStatusRefresh = (device: () => Partial<Client> | null | u
 			timer = null;
 			if (disposed) return;
 			try {
-				const fresh = (await $api.clients.show(id)).data;
+				// Once: the next round tries again.
+				const fresh = (await $api.clients.show(id, { retry: false })).data;
 				if (disposed) return;
 				if (refreshedKey(fresh) !== before) {
 					// Only update the device page's client if it is still showing this device.

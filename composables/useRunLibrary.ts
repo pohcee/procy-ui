@@ -161,7 +161,7 @@ export const useRunLibrary = () => {
 	const targetOs = async (target: { clientIds: string[]; groupIds?: string[]; tags?: unknown }): Promise<LibraryOS | undefined> => {
 		if (target.groupIds?.length || target.tags || target.clientIds.length === 0 || target.clientIds.length > 20) return undefined;
 		try {
-			const kernels = await Promise.all(target.clientIds.map(async id => toLibraryOs((await $api.clients.show(id)).data.os_kernel)));
+			const kernels = await Promise.all(target.clientIds.map(async id => toLibraryOs((await $api.clients.show(id, { retry: 1 })).data.os_kernel)));
 			return kernels.every(k => k && k === kernels[0]) ? kernels[0] : undefined;
 		}
 		catch {

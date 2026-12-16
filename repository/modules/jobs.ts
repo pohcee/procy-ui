@@ -1,4 +1,4 @@
-import { HttpFactory } from '~/repository/factory';
+import { HttpFactory, type CallOptions } from '~/repository/factory';
 import type { CommandResult, Meta } from '~/types';
 
 /** A multi-device run as GET /commands lists it. */
@@ -33,18 +33,18 @@ const statusOf = (e: unknown) => (e as { status?: number; response?: { status?: 
 class JobsModule extends HttpFactory {
 	private libraryFields = true;
 
-	private async withFields<T>(url: (fields: string) => string, extra = ''): Promise<T> {
+	private async withFields<T>(url: (fields: string) => string, extra = '', options?: CallOptions): Promise<T> {
 		const fields = (lib: boolean) => `fields[jobs]=${[...BASE_FIELDS, ...(lib ? LIBRARY_FIELDS : [])].join(',')}${extra}`;
 		if (this.libraryFields) {
 			try {
-				return await this.call<T>('GET', url(fields(true)), undefined);
+				return await this.call<T>('GET', url(fields(true)), undefined, options);
 			}
 			catch (e) {
 				if (statusOf(e) !== 400) throw e;
 				this.libraryFields = false;
 			}
 		}
-		return this.call<T>('GET', url(fields(false)), undefined);
+		return this.call<T>('GET', url(fields(false)), undefined, options);
 	}
 
 	/** Runs on one device, newest first. Output (`result`) only with `withOutput`. */
@@ -58,24 +58,24 @@ class JobsModule extends HttpFactory {
 	}
 
 	/** One job with its full output and command. */
-	async showForClient(clientId: string, jid: string): Promise<{ data: CommandResult }> {
-		return this.call<{ data: CommandResult }>('GET', `/api/v1/clients/${encodeURIComponent(clientId)}/commands/${encodeURIComponent(jid)}`, undefined);
+	async showForClient(clientId: string, jid: string, options?: CallOptions): Promise<{ data: CommandResult }> {
+		return this.call<{ data: CommandResult }>('GET', `/api/v1/clients/${encodeURIComponent(clientId)}/commands/${encodeURIComponent(jid)}`, undefined, options);
 	}
 
 	/** Multi-device runs, newest first (non-admins get only their own). */
-	async listRuns(opts: { page?: number; perPage?: number; scheduleId?: string; createdBy?: string } = {}): Promise<MultiJobsPage> {
+	async listRuns(opts: { page?: number; perPage?: number; scheduleId?: string; createdBy?: string } = {}, options?: CallOptions): Promise<MultiJobsPage> {
 		const perPage = opts.perPage ?? 20;
 		const offset = (opts.page ?? 0) * perPage;
 		let query = `sort=-started_at&page[limit]=${perPage}&page[offset]=${offset}`;
 		if (opts.scheduleId) query += `&filter[schedule_id]=${encodeURIComponent(opts.scheduleId)}`;
 		if (opts.createdBy) query += `&filter[created_by]=${encodeURIComponent(opts.createdBy)}`;
-		return this.call<MultiJobsPage>('GET', `/api/v1/commands?${query}`, undefined);
+		return this.call<MultiJobsPage>('GET', `/api/v1/commands?${query}`, undefined, options);
 	}
 
 	/** The device jobs of a multi-device run (up to 500). Output only with `withOutput`. */
-	async listRunJobs(multiJobId: string, opts: { withOutput?: boolean } = {}): Promise<JobsPage> {
+	async listRunJobs(multiJobId: string, opts: { withOutput?: boolean } = {}, options?: CallOptions): Promise<JobsPage> {
 		const result = opts.withOutput ? '&fields[result]=stdout,stderr,summary' : '&fields[result]=summary';
-		return this.withFields<JobsPage>(fields => `/api/v1/commands/${encodeURIComponent(multiJobId)}/jobs?sort=started_at&page[limit]=500&${fields}`, result);
+		return this.withFields<JobsPage>(fields => `/api/v1/commands/${encodeURIComponent(multiJobId)}/jobs?sort=started_at&page[limit]=500&${fields}`, result, options);
 	}
 }
 

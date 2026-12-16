@@ -507,7 +507,8 @@ const loadTargets = async () => {
 		lookupCapped.value = wanted.size > MAX_DEVICE_LOOKUPS;
 		await Promise.all(todo.slice(0, MAX_DEVICE_LOOKUPS).map(async (id) => {
 			try {
-				devicesById.value.set(id, (await $api.clients.show(id)).data);
+				// Many at once: fewer tries while the server is away.
+				devicesById.value.set(id, (await $api.clients.show(id, { retry: 1 })).data);
 			}
 			catch { /* a device we can't read just isn't counted */ }
 		}));
