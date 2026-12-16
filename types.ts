@@ -779,6 +779,12 @@ export interface SshKey {
 	last_used_at: string | null;
 }
 
+export interface SshKeyOverview {
+	keys: SshKey[];
+	/** How many of the user's keys in other organizations a password change in this session deletes. */
+	endElsewhere: number;
+}
+
 /** What administrators see of somebody's SSH key (GET /users/{user}/ssh-keys). */
 export type SshKeySummary = Pick<SshKey, 'id' | 'name' | 'fingerprint' | 'created_at' | 'last_used_at'>;
 

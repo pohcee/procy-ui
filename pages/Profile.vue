@@ -233,6 +233,7 @@
 		<SshKeysCard
 			v-if="offersSshKeys"
 			v-model:keys="sshKeyList"
+			v-model:end-elsewhere="sshKeysEndElsewhere"
 			:other-organizations="otherOrganizations"
 		/>
 
@@ -602,10 +603,12 @@ const themeOptions: { value: ThemePreference; label: string; preview: typeof LIG
 const offersSshKeys = computed(() => sshKeys.value && !systemOrg.value);
 /** Loaded by the card, null until then. */
 const sshKeyList = ref<SshKey[] | null>(null);
+const sshKeysEndElsewhere = ref(0);
 const otherOrganizations = computed(() => (orgs.value?.length ?? 0) > 1);
-const keysWarning = computed(() => passwordChangeWarning(sshKeyList.value ?? [], otherOrganizations.value));
+const keysWarning = computed(() => passwordChangeWarning(sshKeyList.value ?? [], sshKeysEndElsewhere.value));
 const reloadSshKeys = async () => {
-	if (sshKeyList.value) sshKeyList.value = await $api.sshKeys.list().catch(() => sshKeyList.value);
+	const now = sshKeyList.value && await $api.sshKeys.overview().catch(() => null);
+	if (now) ({ keys: sshKeyList.value, endElsewhere: sshKeysEndElsewhere.value } = now);
 };
 const showSshKeys = () => document.getElementById('ssh-keys')?.scrollIntoView({ behavior: 'smooth' });
 // A link to them, such as the terminal's. The card only shows once the server has said that it has keys.

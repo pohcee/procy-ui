@@ -1,5 +1,5 @@
 import { HttpFactory, HttpMethod } from '~/repository/factory';
-import type { AddedSshKey, SshKey, SshKeyChange, SshKeyInput, SshKeySummary } from '~/types';
+import type { AddedSshKey, SshKey, SshKeyChange, SshKeyInput, SshKeyOverview, SshKeySummary } from '~/types';
 
 /** Personal SSH keys (capability `ssh_keys`). No answer carries a private key. */
 class SshKeysModule extends HttpFactory {
@@ -7,8 +7,13 @@ class SshKeysModule extends HttpFactory {
 
 	/** The user's own, the default first. */
 	async list(): Promise<SshKey[]> {
-		const response = await this.call<{ data: SshKey[] | null }>(HttpMethod.GET, this.RESOURCE);
-		return response.data ?? [];
+		return (await this.overview()).keys;
+	}
+
+	/** Also how many keys in the user's other organizations a password change in this session deletes. */
+	async overview(): Promise<SshKeyOverview> {
+		const response = await this.call<{ data: SshKey[] | null; meta?: { ends_with_password_change_elsewhere?: number } }>(HttpMethod.GET, this.RESOURCE);
+		return { keys: response.data ?? [], endElsewhere: response.meta?.ends_with_password_change_elsewhere ?? 0 };
 	}
 
 	async create(input: SshKeyInput): Promise<AddedSshKey> {
