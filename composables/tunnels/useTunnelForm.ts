@@ -2,18 +2,21 @@ import { storeToRefs } from 'pinia';
 import type { Client, TunnelFormState, TunnelPayload } from '~/types';
 import { useTunnelValidation } from '~/composables/tunnels/useTunnelValidation';
 import { TUNNEL_OPTIONS } from '~/constants';
+import { mainSessionKind } from '~/utils/connectSession';
+import { DEFAULT_PORT } from '~/utils/credentials';
 
-export function useTunnelForm(client: Pick<Client, 'id'>) {
+export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 	const tunnelStore = useTunnelStore();
 	const profileStore = useProfile();
 	const { ip: serverIp } = storeToRefs(profileStore);
 	const errors = ref({});
 
+	const kind = mainSessionKind(client) ?? 'ssh';
 	const formState = reactive<TunnelFormState>({
-		service: 'ssh',
-		forwardingService: 'ssh',
+		service: kind,
+		forwardingService: kind,
 		forwardDestination: '',
-		port: 22,
+		port: DEFAULT_PORT[kind],
 		storeInLibrary: false,
 		protocol: 'tcp',
 		name: '',
