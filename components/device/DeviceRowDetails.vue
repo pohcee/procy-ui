@@ -30,7 +30,7 @@
 				{{ item.label }}
 			</dt>
 			<dd
-				:class="['mt-0.5 break-words', item.mono ? 'font-mono' : '', item.tone ?? 'text-app-text-2']"
+				:class="['mt-0.5 truncate', item.mono ? 'font-mono' : '', item.tone ?? 'text-app-text-2']"
 				:title="item.title"
 			>
 				{{ item.value }}
@@ -46,7 +46,7 @@
 					:key="g"
 					type="button"
 					:aria-label="`Show group ${g}`"
-					class="whitespace-nowrap rounded-md bg-app-chip px-2 py-[3px] font-mono text-xs font-medium text-app-text-2 hover:text-app-link"
+					class="max-w-full truncate rounded-md bg-app-chip px-2 py-[3px] font-mono text-xs font-medium text-app-text-2 hover:text-app-link"
 					@click="emit('group', g)"
 				>
 					{{ g }}
@@ -67,7 +67,7 @@
 					:key="tag"
 					type="button"
 					:aria-label="`Show devices tagged ${tag}`"
-					class="rounded border border-app-border-strong px-1.5 text-xs text-app-text-2 hover:text-app-link"
+					class="max-w-full truncate rounded border border-app-border-strong px-1.5 text-xs text-app-text-2 hover:text-app-link"
 					@click="emit('tag', tag)"
 				>
 					{{ tag }}
@@ -75,7 +75,7 @@
 				<span
 					v-for="(value, key) in client.labels ?? {}"
 					:key="key"
-					class="rounded bg-app-muted px-1.5 font-mono text-xs text-app-text-2"
+					class="max-w-full truncate rounded bg-app-muted px-1.5 font-mono text-xs text-app-text-2"
 				>{{ key }}={{ value }}</span>
 				<span
 					v-if="!client.tags?.length && !Object.keys(client.labels ?? {}).length"

@@ -473,7 +473,6 @@
 													<div
 														v-if="density !== 'condensed'"
 														class="mt-0.5 truncate text-xs text-app-text-3"
-														:title="row.os || undefined"
 													>
 														{{ row.os || '—' }}
 													</div>
@@ -484,7 +483,7 @@
 														<span
 															v-for="tag in row.client.tags"
 															:key="tag"
-															class="rounded border border-app-border-strong px-1.5 text-[11px] text-app-text-3"
+															class="max-w-full truncate rounded border border-app-border-strong px-1.5 text-[11px] text-app-text-3"
 														>{{ tag }}</span>
 													</div>
 												</div>
@@ -514,7 +513,6 @@
 													v-if="row.firstGroup"
 													type="button"
 													:aria-label="`Show group ${row.firstGroup}`"
-													:title="row.firstGroup"
 													class="min-w-0 truncate whitespace-nowrap rounded-md bg-app-chip px-2 py-[3px] font-mono text-xs font-medium text-app-text-2 hover:text-app-link"
 													@click="filters.group = row.firstGroup"
 												>

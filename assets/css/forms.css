@@ -61,5 +61,9 @@ select.st-ctl:read-only {
 	@apply bg-app-hover;
 }
 .st-chip {
-	@apply inline-flex items-center rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium text-app-text-2;
+	@apply inline-block max-w-full truncate rounded-md bg-app-chip align-middle px-2 py-0.5 text-xs font-medium text-app-text-2;
+}
+/* A table column grows with its content, so a share of it is no limit. */
+.st-table .st-chip {
+	@apply max-w-[180px];
 }

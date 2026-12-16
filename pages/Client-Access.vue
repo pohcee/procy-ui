@@ -92,7 +92,7 @@
 						>
 							<td>
 								<div class="flex items-center gap-1.5">
-									<span class="font-mono text-[13px]">{{ client.id }}</span>
+									<span class="max-w-[320px] truncate font-mono text-[13px]">{{ client.id }}</span>
 									<button
 										type="button"
 										:aria-label="`Copy client ID ${client.id}`"

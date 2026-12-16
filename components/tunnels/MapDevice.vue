@@ -5,8 +5,8 @@
 		class="rounded-xl border border-app-border bg-app-surface p-[18px]"
 	>
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<div class="min-w-0">
-				<h2 class="break-all font-mono text-[17px] font-semibold text-app-text">
+			<div class="min-w-[min(100%,240px)] flex-1 basis-auto">
+				<h2 class="truncate font-mono text-[17px] font-semibold text-app-text">
 					<NuxtLink
 						:to="`/dashboard/${device.id}`"
 						class="hover:text-app-link hover:underline"
@@ -14,11 +14,11 @@
 						{{ name }}
 					</NuxtLink>
 				</h2>
-				<p class="mt-1 text-[13px] text-app-text-3">
+				<p class="mt-1 w-0 min-w-full truncate text-[13px] text-app-text-3">
 					{{ summary }}
 				</p>
 			</div>
-			<div class="flex flex-wrap items-center gap-2.5">
+			<div class="flex max-w-full flex-none flex-wrap items-center gap-2.5">
 				<ConnectButton
 					:device="device"
 					variant="header"
@@ -47,7 +47,7 @@
 				class="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-app-border py-2.5 text-[13px] last:pb-0"
 			>
 				<span :class="['min-w-[52px] rounded-md px-2 py-[3px] text-center text-xs font-semibold', tunnel.badge.class]">{{ tunnel.badge.label }}</span>
-				<span class="font-mono text-app-text">:{{ tunnel.lport }} → {{ tunnel.destination }}</span>
+				<span class="max-w-[min(100%,400px)] truncate font-mono text-app-text">:{{ tunnel.lport }} → {{ tunnel.destination }}</span>
 				<OpenToAnyBadge v-if="tunnel.openToAll" />
 				<span class="text-app-text-3">{{ tunnel.createdAgo }}, {{ tunnel.closes.never ? 'never closes' : `closes ${tunnel.closes.label}` }}</span>
 				<div class="ml-auto inline-flex items-center gap-1">

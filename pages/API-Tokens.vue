@@ -69,7 +69,7 @@
 								:key="token.prefix"
 							>
 								<td class="font-medium">
-									{{ token.name }}
+									<span class="block max-w-[260px] truncate">{{ token.name }}</span>
 								</td>
 								<td>
 									<div class="flex items-center gap-1">

@@ -111,7 +111,7 @@
 							class="hover:bg-app-hover"
 						>
 							<td class="border-b border-app-border-subtle px-3 py-3 font-mono text-[13px] text-app-text">
-								{{ update.title }}
+								<span class="block max-w-[260px] truncate">{{ update.title }}</span>
 							</td>
 							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3">
 								<span
@@ -130,7 +130,7 @@
 								>—</span>
 							</td>
 							<td class="border-b border-app-border-subtle px-3 py-3 text-[13px] text-app-text-2">
-								{{ update.description }}
+								<span class="line-clamp-2">{{ update.description }}</span>
 							</td>
 						</tr>
 						<tr v-if="!device.updates_status?.update_summaries?.length">

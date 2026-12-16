@@ -65,7 +65,7 @@
 				>
 					<div class="min-w-0 flex-1">
 						<div class="flex flex-wrap items-center gap-2">
-							<span class="min-w-0 break-words text-sm font-medium text-app-text">{{ key.name }}</span>
+							<span class="min-w-0 truncate text-sm font-medium text-app-text">{{ key.name }}</span>
 							<span
 								v-if="key.default"
 								class="rounded-md bg-app-ok-bg px-2 py-0.5 text-xs font-medium text-app-ok"
@@ -75,7 +75,7 @@
 								class="rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium text-app-text-2"
 							>passphrase</span>
 						</div>
-						<p class="mt-1 break-all font-mono text-xs text-app-text-3">
+						<p class="mt-1 truncate font-mono text-xs text-app-text-3">
 							{{ key.fingerprint }}
 						</p>
 						<p class="mt-1 text-xs text-app-text-3">

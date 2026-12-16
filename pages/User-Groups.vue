@@ -78,7 +78,7 @@
 							:key="group.name"
 						>
 							<td class="font-medium">
-								{{ group.name }}
+								<span class="block max-w-[240px] truncate">{{ group.name }}</span>
 							</td>
 							<td>
 								<div class="flex flex-wrap gap-1.5">

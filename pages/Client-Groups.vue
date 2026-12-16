@@ -62,7 +62,7 @@
 							:key="group.id"
 						>
 							<td class="whitespace-nowrap font-mono text-[13px]">
-								{{ group.id }}
+								<span class="block max-w-[240px] truncate">{{ group.id }}</span>
 							</td>
 							<td class="max-w-[320px]">
 								<span
@@ -109,7 +109,7 @@
 							</p>
 							<p
 								v-if="group.description"
-								class="mt-0.5 text-[13px] text-app-text-3"
+								class="mt-0.5 line-clamp-2 text-[13px] text-app-text-3"
 							>
 								{{ group.description }}
 							</p>

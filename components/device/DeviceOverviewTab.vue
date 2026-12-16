@@ -271,23 +271,23 @@
 						v-if="device?.connected_host"
 						class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
 					>
-						<span class="text-[13px] text-app-text-3">Connected via</span>
-						<span class="break-all text-right font-mono text-[13px] text-app-text">{{ device.connected_host }}</span>
+						<span class="flex-none text-[13px] text-app-text-3">Connected via</span>
+						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.connected_host }}</span>
 					</div>
 					<div
 						v-if="device?.address"
 						class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
 					>
-						<span class="text-[13px] text-app-text-3">Connected from</span>
-						<span class="break-all text-right font-mono text-[13px] text-app-text">{{ device.address }}</span>
+						<span class="flex-none text-[13px] text-app-text-3">Connected from</span>
+						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.address }}</span>
 					</div>
 					<div
 						v-for="(ip, i) in visibleIps"
 						:key="ip.value"
 						:class="['flex justify-between gap-3 py-2.5', i < visibleIps.length - 1 || hiddenIpCount ? 'border-b border-app-border-subtle' : '']"
 					>
-						<span class="text-[13px] text-app-text-3">{{ ip.label }}</span>
-						<span class="break-all text-right font-mono text-[13px] text-app-text">{{ ip.value }}</span>
+						<span class="flex-none text-[13px] text-app-text-3">{{ ip.label }}</span>
+						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ ip.value }}</span>
 					</div>
 					<button
 						v-if="hiddenIpCount || showAllIps"
@@ -314,24 +314,24 @@
 						v-for="group in device?.groups ?? []"
 						:key="`g-${group}`"
 						:to="{ path: '/dashboard', query: { group } }"
-						class="rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2 hover:text-app-link"
+						class="max-w-full truncate rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2 hover:text-app-link"
 					>
 						{{ group }}
 					</NuxtLink>
 					<span
 						v-for="tag in device?.tags ?? []"
 						:key="`t-${tag}`"
-						class="inline-flex items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
+						class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
 					>
 						<Tag
-							class="h-3 w-3 text-app-text-3"
+							class="h-3 w-3 flex-none text-app-text-3"
 							aria-hidden="true"
-						/>{{ tag }}
+						/><span class="min-w-0 truncate">{{ tag }}</span>
 					</span>
 					<span
 						v-for="[key, value] in labels"
 						:key="`l-${key}`"
-						class="rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] font-mono text-xs font-medium text-app-text-2"
+						class="max-w-full truncate rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] font-mono text-xs font-medium text-app-text-2"
 					>{{ key }}={{ value }}</span>
 					<button
 						type="button"
@@ -394,7 +394,7 @@
 							:key="i"
 							class="flex justify-between gap-3 border-t border-app-border-subtle py-2.5 text-[13px]"
 						>
-							<span class="min-w-0 break-words font-mono text-app-text">{{ update.title }}</span>
+							<span class="min-w-0 truncate font-mono text-app-text">{{ update.title }}</span>
 							<span
 								v-if="update.is_security_update"
 								class="h-fit flex-none rounded px-1.5 py-0.5 text-[11px] font-bold text-app-warn bg-app-warn-bg"
@@ -452,7 +452,7 @@
 							:class="['mt-[5px] h-2 w-2 flex-none rounded-full', entry.action === 'delete' ? 'border-2 border-app-danger' : entry.action === 'create' ? 'bg-app-accent' : 'bg-[#22C55E]']"
 						/>
 						<div class="min-w-0 flex-1">
-							<div class="text-[13px] text-app-text">
+							<div class="truncate text-[13px] text-app-text">
 								<strong class="font-semibold">{{ entry.username || 'system' }}</strong>
 								{{ entry.action }}
 								<code class="rounded bg-app-muted px-1.5 py-px font-mono text-xs">{{ entry.application }}</code>
@@ -603,6 +603,8 @@ watch(() => props.device?.id, loadActivity, { immediate: true });
 	margin: 0;
 	font-size: 13px;
 	color: rgb(var(--app-text));
-	overflow-wrap: anywhere;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 </style>

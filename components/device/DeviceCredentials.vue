@@ -88,7 +88,7 @@
 					<div class="min-w-0 md:flex-1">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium text-app-text-2">{{ typeLabel(credential.type) }}</span>
-							<span class="min-w-0 break-all font-mono text-[13px] font-medium text-app-text">{{ accountName(credential) }}</span>
+							<span class="min-w-0 truncate font-mono text-[13px] font-medium text-app-text">{{ accountName(credential) }}</span>
 							<span
 								v-if="credential.default"
 								class="rounded-md bg-app-ok-bg px-2 py-0.5 text-xs font-medium text-app-ok"
@@ -96,7 +96,7 @@
 						</div>
 						<p
 							v-if="details(credential)"
-							class="mt-1 break-words text-xs text-app-text-3"
+							class="mt-1 truncate text-xs text-app-text-3"
 						>
 							{{ details(credential) }}
 						</p>
@@ -115,7 +115,6 @@
 							<span
 								v-else-if="credential.fingerprint"
 								class="min-w-0 truncate font-mono text-xs text-app-text-3"
-								:title="credential.fingerprint"
 							>{{ credential.fingerprint }}</span>
 						</template>
 					</div>

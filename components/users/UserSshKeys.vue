@@ -36,10 +36,10 @@
 				class="flex flex-wrap items-center gap-3 px-3 py-2.5"
 			>
 				<div class="min-w-0 flex-1 basis-52">
-					<p class="break-words text-sm font-medium text-app-text">
+					<p class="truncate text-sm font-medium text-app-text">
 						{{ key.name }}
 					</p>
-					<p class="mt-0.5 break-all font-mono text-xs text-app-text-3">
+					<p class="mt-0.5 truncate font-mono text-xs text-app-text-3">
 						{{ key.fingerprint }}
 					</p>
 					<p class="mt-0.5 text-xs text-app-text-3">

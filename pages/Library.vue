@@ -121,7 +121,6 @@
 										<div
 											v-if="item.description"
 											class="mt-0.5 truncate text-xs text-app-text-3"
-											:title="item.description"
 										>
 											{{ item.description }}
 										</div>
