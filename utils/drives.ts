@@ -8,8 +8,10 @@ import { HIDDEN_CHARACTERS, isDeviceHost, parseShareAddress, shareSource, shareT
 import { cmdWord, posixWord, powershellWord } from './shellQuote.ts';
 import { formatBytes } from './usage.ts';
 
-/** Where the `procy` program for computers is. */
-export const PROGRAM_URL = 'https://github.com/pohcee/procy-cli/releases';
+/** The `procy` commands, and how to install them. */
+export const PROGRAM_URL = 'https://github.com/pohcee/procy-cli#installation';
+/** Installs `procy` and the drive driver on Windows, in PowerShell. */
+export const INSTALL_WINDOWS = 'irm https://github.com/pohcee/procy-cli/releases/latest/download/install.ps1 | iex';
 
 /** What is mapped: a folder of the device (/var/www, C:\Data), or a shared folder there or on its network. */
 export type DriveSource = { kind: 'folder'; path: string } | { kind: 'share' } & ShareAddress;
@@ -38,7 +40,8 @@ export const parseSource = (typed: string, windows: boolean): DriveSource | { pr
 
 /** A disk as monitoring names it; null for one without a folder or letter. */
 export const sourceOfDisk = (mount: string, windows: boolean): DriveSource | null => {
-	if (/^\\\\/.test(mount)) return null;
+	// In a container, single files are mounted as well.
+	if (/^\\\\|^\/etc\/(hostname|hosts|resolv\.conf)$/.test(mount)) return null;
 	const source = parseSource(mount, windows);
 	return 'problem' in source ? null : source;
 };

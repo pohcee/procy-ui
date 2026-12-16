@@ -40,6 +40,7 @@ describe('parseSource', () => {
 		assert.equal(sourceTitle(share()), '\\\\nas\\projects');
 	});
 	it('makes a source of a disk', () => {
+		assert.equal(sourceOfDisk('/etc/hostname', false), null);
 		assert.deepEqual(sourceOfDisk('/', false), folder('/'));
 		assert.deepEqual(sourceOfDisk('C:', true), folder('C:\\'));
 		assert.deepEqual(sourceOfDisk('\\\\?\\Volume{1}', true), null);

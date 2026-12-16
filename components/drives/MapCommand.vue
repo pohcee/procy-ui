@@ -27,7 +27,7 @@
 			This name has characters that can’t be typed in a command.
 		</p>
 		<div
-			v-for="(entry, i) in commands"
+			v-for="entry in commands"
 			:key="entry.shell"
 			class="flex flex-col gap-1.5"
 		>
@@ -37,27 +37,10 @@
 			>
 				{{ entry.shell }}
 			</p>
-			<div class="flex items-center gap-2.5 rounded-[10px] bg-[#0F151D] py-1.5 pl-3.5 pr-1.5">
-				<code
-					tabindex="0"
-					class="min-w-0 flex-1 overflow-x-auto whitespace-pre rounded py-1 font-mono text-[13px] text-[#E6EBF2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
-				>{{ entry.command }}</code>
-				<button
-					type="button"
-					class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-[#222B37] px-3.5 text-[13px] font-medium text-[#E6EBF2] hover:bg-[#2A3442] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
-					@click="copy(i)"
-				>
-					<component
-						:is="copied === i ? Check : Copy"
-						class="h-3.5 w-3.5"
-						aria-hidden="true"
-					/>
-					{{ copied === i ? 'Copied' : 'Copy' }}<span
-						v-if="entry.shell"
-						class="sr-only"
-					> for {{ entry.shell }}</span>
-				</button>
-			</div>
+			<CommandLine
+				:command="entry.command"
+				:label="entry.shell && `for ${entry.shell}`"
+			/>
 		</div>
 
 		<OpCheckbox
@@ -71,7 +54,10 @@
 			>, set for everyone who maps it</span>
 		</OpCheckbox>
 
-		<div class="flex flex-col gap-1.5 text-[13px] leading-normal text-app-text-3">
+		<div
+			v-if="!online || admin"
+			class="flex flex-col gap-1.5 text-[13px] leading-normal text-app-text-3"
+		>
 			<p
 				v-if="!online"
 				class="font-medium text-app-warn"
@@ -82,34 +68,56 @@
 				Windows opens its own folders this way only to the built-in Administrator and to domain administrators. With
 				another account, share the folder in Windows and enter <span class="whitespace-nowrap font-mono">\\localhost\name</span> under Another folder.
 			</p>
-			<p v-if="system === 'windows'">
-				The first time, install
-				<a
-					:href="PROGRAM_URL"
-					target="_blank"
-					rel="noopener"
-					:class="linkClass"
-				>Procy for Windows</a>. It includes the drive driver and needs an administrator once.
-			</p>
-			<p v-else>
-				Needs the
-				<a
-					:href="PROGRAM_URL"
-					target="_blank"
-					rel="noopener"
-					:class="linkClass"
-				>procy program</a> and FUSE, which most Linux desktops have.{{ mac ? ' There is none for Mac yet.' : '' }}
-			</p>
 		</div>
+
+		<details class="group border-t border-app-border pt-1 text-[13px] leading-normal text-app-text-2">
+			<summary class="flex h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg pr-2 font-medium text-app-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent [&::-webkit-details-marker]:hidden">
+				<ChevronRight
+					class="h-4 w-4 transition-transform group-open:rotate-90"
+					aria-hidden="true"
+				/>
+				First time on this computer?
+			</summary>
+			<ol class="flex list-decimal flex-col gap-3 pb-1 pl-5 pt-1">
+				<li v-if="system === 'windows'">
+					<p class="mb-1.5">
+						Install Procy in PowerShell. Windows asks for an administrator once, for the drive driver.
+					</p>
+					<CommandLine
+						:command="INSTALL_WINDOWS"
+						label="to install Procy"
+					/>
+				</li>
+				<li v-else>
+					Install the
+					<a
+						:href="PROGRAM_URL"
+						target="_blank"
+						rel="noopener"
+						:class="linkClass"
+					>procy commands</a> and FUSE 3, which most Linux desktops have.{{ mac ? ' Drives don’t work on a Mac yet.' : '' }}
+				</li>
+				<li>
+					<p class="mb-1.5">
+						Sign in.
+					</p>
+					<CommandLine
+						:command="`procy login --host ${server}`"
+						label="to sign in"
+					/>
+				</li>
+			</ol>
+		</details>
 	</section>
 </template>
 
 <script setup lang="ts">
-import { Check, Copy } from 'lucide-vue-next';
+import { ChevronRight } from 'lucide-vue-next';
+import CommandLine from '~/components/drives/CommandLine.vue';
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
-import { copyText } from '~/utils/clipboard';
-import { mountCommands, needsWindowsAdmin, PROGRAM_URL, sourceTitle, type ComputerSystem, type DriveSource } from '~/utils/drives';
+import { apiBaseUrl } from '~/utils/apiBase';
+import { INSTALL_WINDOWS, mountCommands, needsWindowsAdmin, PROGRAM_URL, sourceTitle, type ComputerSystem, type DriveSource } from '~/utils/drives';
 
 const props = defineProps<{
 	device: { id: string; name?: string };
@@ -130,8 +138,9 @@ const SYSTEMS: { value: ComputerSystem; label: string }[] = [{ value: 'windows',
 const linkClass = 'font-medium text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 
 const uid = useId();
-const snackbar = useSnackbar();
 const mac = /Macintosh/.test(navigator.userAgent);
+/** Which server the program signs in to. */
+const server = apiBaseUrl(useRuntimeConfig().public.apiUrl).host;
 const readOnly = ref(false);
 
 const commands = computed(() => mountCommands({
@@ -143,26 +152,6 @@ const commands = computed(() => mountCommands({
 	used: props.used,
 }));
 const admin = computed(() => needsWindowsAdmin(props.source, props.windows));
-
-const copied = ref<number | null>(null);
-let timer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(timer));
-watch(commands, () => {
-	copied.value = null;
-});
-const copy = async (i: number) => {
-	const command = commands.value[i]?.command;
-	if (!command) return;
-	if (!await copyText(command)) {
-		snackbar.add({ type: 'error', text: 'Could not copy to the clipboard' });
-		return;
-	}
-	copied.value = i;
-	clearTimeout(timer);
-	timer = setTimeout(() => {
-		copied.value = null;
-	}, 1500);
-};
 
 const heading = ref<HTMLElement | null>(null);
 defineExpose({
