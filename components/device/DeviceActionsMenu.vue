@@ -1,5 +1,5 @@
 <template>
-	<DropdownMenu @update:open="open => open && checkRdp()">
+	<DropdownMenu @update:open="open => open && checkSaved()">
 		<DropdownMenuTrigger as-child>
 			<button
 				type="button"
@@ -8,8 +8,8 @@
 					'inline-flex items-center justify-center text-app-text-2 hover:bg-app-hover hover:text-app-text',
 					bordered ? 'h-11 w-11 rounded-[10px] border border-app-border-strong bg-app-surface' : small ? 'h-9 w-9 rounded-lg' : 'h-11 w-11 rounded-[10px]',
 				]"
-				@pointerenter="checkRdp"
-				@focus="checkRdp"
+				@pointerenter="checkSaved"
+				@focus="checkSaved"
 			>
 				<MoreHorizontal
 					class="h-4 w-4"
@@ -84,8 +84,8 @@ import type { Component } from 'vue';
 import { ArrowRightLeft, Cable, ClipboardCopy, FileClock, KeyRound, Monitor, MoreHorizontal, RefreshCw, SlidersHorizontal, SquareTerminal, Star, Tags, Terminal, Trash2 } from 'lucide-vue-next';
 import type { Client } from '~/types';
 import { isClientOnline, useFavoriteDevices } from '~/components/device/deviceHelpers';
-import { useOwnApp, useRdpCredentials, useSessionMethods } from '~/composables/useOwnApp';
-import { connectPath, mainSessionKind } from '~/utils/connectSession';
+import { useOwnApp, useSavedSessions, useSessionMethods } from '~/composables/useOwnApp';
+import { connectPath, mainSessionKind, offersSession, otherConnection } from '~/utils/connectSession';
 import { canOfferMove } from '~/utils/deviceMove';
 import { appName, type SessionKind } from '~/utils/ownApp';
 
@@ -109,27 +109,30 @@ const { isAdmin } = useIsAdmin();
 const canMove = computed(() => canOfferMove(orgs.value, isAdmin.value));
 
 // Every way to connect: in the browser (with an address), or in an app of the user's own. A remote desktop is for
-// Windows, and for other devices with a credential for it. Nothing to open while the device is offline.
+// Windows and SSH for the others; with a credential for it, a device offers the other one too. Nothing to open while
+// the device is offline.
 const { canConnect, target } = useConnect();
 const { offered } = useSessionMethods();
-const { check, hasRdp } = useRdpCredentials();
+const { check, has } = useSavedSessions();
 const ownApp = useOwnApp();
 const connectItemClass = 'flex h-11 w-full md:h-10 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm text-app-text focus:bg-app-hover focus:text-app-text data-[highlighted]:bg-app-hover';
-const isWindows = computed(() => mainSessionKind(props.device) === 'rdp');
-const checkRdp = () => {
-	if (!isWindows.value && isClientOnline(props.device)) void check(props.device?.id);
+const checkSaved = () => {
+	if (isClientOnline(props.device)) void check(props.device?.id);
 };
 const connectItems = computed<{ label: string; icon: Component; to?: string; app?: SessionKind }[]>(() => {
 	const id = props.device?.id;
 	if (!id || !isClientOnline(props.device)) return [];
-	const ssh = offered('ssh');
-	const rdp = isWindows.value || hasRdp(id) ? offered('rdp') : { browser: false, app: false };
+	const main = mainSessionKind(props.device);
+	const ways = (kind: SessionKind) => (offersSession(main, kind, has(id, kind)) ? offered(kind) : { browser: false, app: false });
+	const ssh = ways('ssh');
+	const rdp = ways('rdp');
+	const other = canConnect.value ? otherConnection(main, has(id, 'ssh'), offered('rdp').browser) : null;
 	return [
 		...(ssh.browser ? [{ to: connectPath(id), label: 'Terminal', icon: SquareTerminal }] : []),
 		...(ssh.app ? [{ app: 'ssh' as const, label: `Open in my ${appName('ssh')}`, icon: SquareTerminal }] : []),
 		...(rdp.browser ? [{ to: connectPath(id, {}, 'rdp'), label: 'Remote desktop', icon: Monitor }] : []),
 		...(rdp.app ? [{ app: 'rdp' as const, label: `Open in my ${appName('rdp')}`, icon: Monitor }] : []),
-		...(canConnect.value ? [{ to: connectPath(id, { other: true }, isWindows.value && rdp.browser ? 'rdp' : 'ssh'), label: 'Other connection…', icon: SlidersHorizontal }] : []),
+		...(other ? [{ to: connectPath(id, { other: true }, other), label: 'Other connection…', icon: SlidersHorizontal }] : []),
 	];
 });
 

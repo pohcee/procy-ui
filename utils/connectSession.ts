@@ -59,3 +59,13 @@ export const mainSessionKind = (device: Partial<DeviceLike> | null | undefined):
 	if (!device?.id) return null;
 	return platformOf(device as DeviceLike) === 'windows' ? 'rdp' : 'ssh';
 };
+
+/** Whether a device offers a kind of session: the one of its platform always, the other with a credential for it. */
+export const offersSession = (main: 'ssh' | 'rdp' | null, kind: 'ssh' | 'rdp', saved: boolean): boolean => main === kind || saved;
+
+/** What "Other connection…" starts with. On Windows never SSH, unless the device has a credential for it. */
+export const otherConnection = (main: 'ssh' | 'rdp' | null, savedSsh: boolean, desktopInBrowser: boolean): 'ssh' | 'rdp' | null => {
+	if (main !== 'rdp') return main;
+	if (desktopInBrowser) return 'rdp';
+	return savedSsh ? 'ssh' : null;
+};

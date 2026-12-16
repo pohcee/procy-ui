@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectPath, isConnectPath, mainSessionKind, parsePort, sessionStorageKey, targetFromQuery } from '../utils/connectSession.ts';
+import { connectPath, isConnectPath, mainSessionKind, offersSession, otherConnection, parsePort, sessionStorageKey, targetFromQuery } from '../utils/connectSession.ts';
 import { signInPathFor } from '../utils/cliLogin.ts';
 import { safeReturnTo } from '../utils/oidc.ts';
 import { safeNext } from '../utils/signup.ts';
@@ -77,6 +77,24 @@ describe('messages', () => {
 		assert.match(authReasonText('none_saved', 'web-01'), /web-01/);
 		assert.match(authReasonText('refused', 'web-01'), /wasn’t accepted/);
 		assert.match(authReasonText('vault_locked', 'web-01'), /vault/);
+	});
+});
+
+describe('what a device offers besides its main session', () => {
+	it('is SSH on Windows, and a remote desktop elsewhere, only with a credential for it', () => {
+		assert.equal(offersSession('rdp', 'rdp', false), true);
+		assert.equal(offersSession('rdp', 'ssh', false), false);
+		assert.equal(offersSession('rdp', 'ssh', true), true);
+		assert.equal(offersSession('ssh', 'ssh', false), true);
+		assert.equal(offersSession('ssh', 'rdp', false), false);
+	});
+	it('never starts another connection with SSH on Windows without a credential for it', () => {
+		assert.equal(otherConnection('rdp', false, false), null);
+		assert.equal(otherConnection('rdp', false, true), 'rdp');
+		assert.equal(otherConnection('rdp', true, true), 'rdp');
+		assert.equal(otherConnection('rdp', true, false), 'ssh');
+		assert.equal(otherConnection('ssh', false, true), 'ssh');
+		assert.equal(otherConnection(null, true, true), null);
 	});
 });
 

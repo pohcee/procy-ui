@@ -28,7 +28,7 @@
 		</component>
 		<DropdownMenu
 			v-if="variant === 'header' && menu.length"
-			@update:open="open => open && checkRdp()"
+			@update:open="open => open && checkSaved()"
 		>
 			<DropdownMenuTrigger as-child>
 				<button
@@ -36,8 +36,8 @@
 					aria-label="More ways to connect"
 					:disabled="!online"
 					class="inline-flex h-11 w-9 items-center justify-center rounded-r-[10px] border-l border-white/25 bg-app-accent text-white transition-colors hover:bg-app-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-50"
-					@pointerenter="checkRdp"
-					@focus="checkRdp"
+					@pointerenter="checkSaved"
+					@focus="checkSaved"
 				>
 					<ChevronDown
 						class="h-4 w-4"
@@ -84,9 +84,9 @@
 <script setup lang="ts">
 import { ChevronDown, Monitor, SquareTerminal } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
-import { useOwnApp, useRdpCredentials, useSessionMethods } from '~/composables/useOwnApp';
+import { useOwnApp, useSavedSessions, useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
-import { connectPath } from '~/utils/connectSession';
+import { connectPath, otherConnection } from '~/utils/connectSession';
 import { appName } from '~/utils/ownApp';
 
 const props = defineProps<{
@@ -131,10 +131,10 @@ const mainProps = computed(() => {
 	return { ...name, type: 'button', title: `Opens in your ${appName(kind)}`, onClick: () => ownApp.open(props.device, kind) };
 });
 
-// Other devices than Windows offer a remote desktop too when they have a credential for it.
-const { check, hasRdp } = useRdpCredentials();
-const checkRdp = () => {
-	if (session.value?.kind === 'ssh' && online.value) void check(props.device.id);
+// SSH on Windows, where few devices run an SSH server, and a remote desktop elsewhere: only with a credential for it.
+const { check, has } = useSavedSessions();
+const checkSaved = () => {
+	if (session.value && online.value) void check(props.device.id);
 };
 
 /** The other ways. Entries without an address open the own app. */
@@ -143,13 +143,13 @@ const menu = computed<{ label: string; to?: string }[]>(() => {
 	const { kind, method } = session.value;
 	const { browser, app } = offered(kind);
 	const { id } = props.device;
-	const desktop = offered('rdp').browser;
+	const other = canConnect.value ? otherConnection(kind, has(id, 'ssh'), offered('rdp').browser) : null;
 	return [
 		...(browser && method === 'app' ? [{ label: 'Open in the browser', to: connectPath(id, {}, kind) }] : []),
 		...(app ? [{ label: `Open in my ${appName(kind)}` }] : []),
-		...(canConnect.value && kind === 'rdp' ? [{ label: 'Terminal', to: connectPath(id) }] : []),
-		...(desktop && kind === 'ssh' && hasRdp(id) ? [{ label: 'Remote desktop', to: connectPath(id, {}, 'rdp') }] : []),
-		...(canConnect.value ? [{ label: 'Other connection…', to: connectPath(id, { other: true }, desktop ? kind : 'ssh') }] : []),
+		...(canConnect.value && kind === 'rdp' && has(id, 'ssh') ? [{ label: 'Terminal', to: connectPath(id) }] : []),
+		...(kind === 'ssh' && has(id, 'rdp') && offered('rdp').browser ? [{ label: 'Remote desktop', to: connectPath(id, {}, 'rdp') }] : []),
+		...(other ? [{ label: 'Other connection…', to: connectPath(id, { other: true }, other) }] : []),
 	];
 });
 
