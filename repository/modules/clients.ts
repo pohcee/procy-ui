@@ -50,6 +50,21 @@ class ClientsModule extends HttpFactory {
 		);
 	}
 
+	/** Every device, with the fields the Tunnels page needs. */
+	async listAll(): Promise<Client[]> {
+		const all: Client[] = [];
+		for (let offset = 0; offset < 20000; offset += 500) {
+			const response = await this.call<ClientsResponse>('GET',
+				`${this.RESOURCE}?sort=name&fields[clients]=id,name,os,os_family,os_kernel,os_full_name,ipv4,connection_state,disconnected_at,tags,labels`
+				+ `&page[limit]=500&page[offset]=${offset}`,
+				undefined,
+			);
+			all.push(...(response?.data ?? []));
+			if (all.length >= (response?.meta?.count ?? 0)) break;
+		}
+		return all;
+	}
+
 	/**
 	 * Asks a connected client to re-scan its packages and push a new updates status (204). It is asynchronous: the
 	 * new status shows up in the client's `updates_status.refreshed` seconds to a minute later.

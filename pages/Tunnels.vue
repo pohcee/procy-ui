@@ -5,10 +5,15 @@
 			description="Reach a port on a device through the server, without a VPN. Tunnels close themselves when idle."
 		>
 			<template #actions>
+				<OpSegmented
+					v-model="view"
+					label="View"
+					:options="VIEWS"
+				/>
 				<AppButton
 					variant="secondary"
 					:disabled="pending"
-					@click="() => refreshTunnels()"
+					@click="reload"
 				>
 					<RefreshCw
 						:class="['h-4 w-4', pending ? 'animate-spin' : '']"
@@ -16,9 +21,49 @@
 					/>
 					Reload
 				</AppButton>
+				<AppButton
+					v-if="view === 'map' && canCreateTunnels"
+					@click="openTunnelTo()"
+				>
+					<Plus
+						class="h-4 w-4"
+						aria-hidden="true"
+					/>
+					New tunnel
+				</AppButton>
 			</template>
 
-			<div :class="['grid grid-cols-1 items-start gap-5', canCreateTunnels && 'xl:grid-cols-[minmax(0,1fr)_320px]']">
+			<template v-if="view === 'map'">
+				<ConnectionMap
+					:model-value="mapDevice?.id ?? null"
+					:devices="clients"
+					:tunnels="fetchedTunnels ?? []"
+					:host="serverName"
+					:loading="!clientsLoaded"
+					:error="clientsError"
+					@update:model-value="pickDevice"
+				/>
+				<MapDevice
+					v-if="mapDevice"
+					ref="mapDeviceCard"
+					:device="mapDevice"
+					:tunnels="mapTunnels"
+					@tunnel="openTunnelTo(mapDevice.id)"
+					@connect="select"
+					@close="triggerDeleteTunnel"
+				/>
+				<TunnelHowTo
+					v-if="mapHowTo"
+					:tunnel="mapHowTo"
+					:server-host="serverHost"
+					:own-ip="profileIp"
+				/>
+			</template>
+
+			<div
+				v-else
+				:class="['grid grid-cols-1 items-start gap-5', canCreateTunnels && 'xl:grid-cols-[minmax(0,1fr)_320px]']"
+			>
 				<!-- Active tunnels -->
 				<div class="flex min-w-0 flex-col gap-4">
 					<section
@@ -225,61 +270,18 @@
 						</template>
 					</section>
 
-					<!-- How to connect -->
-					<section
+					<TunnelHowTo
 						v-if="selected"
-						aria-label="How to connect"
-						class="flex flex-col gap-2.5 rounded-xl border border-app-border bg-app-surface p-[18px]"
-					>
-						<div class="flex items-center justify-between gap-3">
-							<h2 class="text-[15px] font-semibold text-app-text">
-								Connect to <span class="font-mono">{{ selected.client_name }}</span>
-							</h2>
-							<span :class="['rounded-md px-2 py-[3px] text-xs font-semibold', selected.badge.class]">{{ selected.badge.label }}</span>
-						</div>
-						<div class="flex items-center gap-2.5 rounded-[10px] bg-[#0F151D] py-1.5 pl-3.5 pr-1.5">
-							<code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[13px] text-[#E6EBF2]">{{ connectCommand }}</code>
-							<button
-								type="button"
-								class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#222B37] px-3 text-[13px] font-medium text-[#E6EBF2] hover:bg-[#2A3442]"
-								@click="copyCommand"
-							>
-								<component
-									:is="copied ? Check : Copy"
-									class="h-3.5 w-3.5"
-									aria-hidden="true"
-								/>
-								{{ copied ? 'Copied' : 'Copy' }}
-							</button>
-						</div>
-						<p class="text-[13px] text-app-text-3">
-							{{ connectHint }}
-						</p>
-						<p
-							v-if="selected.openToAll"
-							class="flex items-center gap-1.5 text-[13px] font-medium text-app-warn"
-						>
-							<TriangleAlert
-								class="h-4 w-4 shrink-0"
-								aria-hidden="true"
-							/>
-							Open to any address: anyone on the internet can use this port.
-						</p>
-						<p
-							v-else
-							class="text-[13px] text-app-text-3"
-						>
-							Only <span class="font-mono text-app-text-2">{{ selected.acl }}</span>
-							<template v-if="profileIp && selected.acl.includes(profileIp)">
-								(your current IP)
-							</template> can use this port.
-						</p>
-					</section>
+						:tunnel="selected"
+						:server-host="serverHost"
+						:own-ip="profileIp"
+					/>
 				</div>
 
 				<!-- New tunnel -->
 				<section
 					v-if="canCreateTunnels"
+					ref="newTunnelSection"
 					aria-label="New tunnel"
 					class="flex flex-col gap-4 rounded-xl border border-app-border bg-app-surface p-5"
 				>
@@ -328,11 +330,15 @@
 <script lang="ts" setup>
 import type { PropType } from 'vue';
 import { storeToRefs } from 'pinia';
-import { formatTimeAgo, useIntervalFn, useNow } from '@vueuse/core';
-import { ArrowLeftRight, Check, Copy, RefreshCw, TriangleAlert, Waypoints } from 'lucide-vue-next';
+import { formatTimeAgo, useDocumentVisibility, useIntervalFn, useLocalStorage, useNow } from '@vueuse/core';
+import { ArrowLeftRight, List, Network, Plus, RefreshCw, Waypoints } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
+import OpSegmented from '~/components/operate/OpSegmented.vue';
+import ConnectionMap from '~/components/tunnels/ConnectionMap.vue';
+import MapDevice from '~/components/tunnels/MapDevice.vue';
 import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
+import TunnelHowTo from '~/components/tunnels/TunnelHowTo.vue';
 import type { Client, Tunnel } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { activityLink, isOpenToAny } from '~/utils/tunnelActivity';
@@ -364,14 +370,31 @@ watchEffect(() => {
 	}
 });
 
+const clientsLoaded = ref(false);
+const clientsError = ref('');
+/** All devices: the map shows them, and the form offers them. */
+const loadClients = async () => {
+	try {
+		clients.value = await $api.clients.listAll();
+		clientsError.value = '';
+	}
+	catch {
+		// What was loaded before stays.
+		clientsError.value = 'The server did not return the devices';
+	}
+	finally {
+		clientsLoaded.value = true;
+	}
+};
+const reload = () => Promise.all([refreshTunnels(), loadClients()]);
+
 onMounted(async () => {
 	tunnelStore.openAddTunel();
-	const [clientsResponse] = await Promise.all([
-		$api.clients.listClients(),
+	await Promise.all([
+		loadClients(),
 		statusStore.status?.version ? Promise.resolve() : statusStore.loadStatus(),
 		profileStore.ip ? Promise.resolve() : profileStore.loadServerIp(),
 	]);
-	clients.value = clientsResponse.data;
 	const [only] = clients.value;
 	if (!newTunnelDeviceId.value && only && clients.value.length === 1) newTunnelDeviceId.value = only.id;
 });
@@ -391,6 +414,43 @@ watch(isAddingTunnel, async (adding) => {
 	await refreshTunnels();
 });
 
+// --- the map ---
+
+const VIEWS = [{ value: 'map' as const, label: 'Map', icon: Network }, { value: 'list' as const, label: 'List', icon: List }];
+const storedView = useLocalStorage('procy-tunnels-view', 'map');
+const view = computed({ get: () => (storedView.value === 'list' ? 'list' : 'map'), set: value => (storedView.value = value) });
+
+// The map is there to be watched, so it follows what happens.
+const visibility = useDocumentVisibility();
+useIntervalFn(async () => {
+	if (view.value !== 'map' || visibility.value !== 'visible') return;
+	const [tunnels] = await Promise.allSettled([$api.tunnels.index(), loadClients()]);
+	if (tunnels.status === 'fulfilled') fetchedTunnels.value = tunnels.value;
+}, 20_000);
+
+const mapDeviceId = ref<string | null>(null);
+/** The picked device; else one that is in use. */
+const mapDevice = computed(() => clients.value.find(c => c.id === mapDeviceId.value)
+	?? clients.value.find(c => fetchedTunnels.value?.some(t => t.client_id === c.id)) ?? null);
+const mapDeviceCard = ref<InstanceType<typeof MapDevice> | null>(null);
+const pickDevice = async (id: string | null) => {
+	mapDeviceId.value = id;
+	await nextTick();
+	// On a phone or with many devices it is far below.
+	(mapDeviceCard.value?.$el as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
+const mapTunnels = computed(() => rows.value.filter(r => r.client_id === mapDevice.value?.id));
+/** Only after "Connect" or "Details". */
+const mapHowTo = computed(() => mapTunnels.value.find(t => t.id === selectedId.value) ?? null);
+
+const newTunnelSection = ref<HTMLElement | null>(null);
+const openTunnelTo = async (id?: string) => {
+	if (id) newTunnelDeviceId.value = id;
+	view.value = 'list';
+	await nextTick();
+	newTunnelSection.value?.scrollIntoView({ block: 'start' });
+};
+
 const newTunnelDeviceId = ref<string | undefined>(undefined);
 const newTunnelDevice = computed(() => clients.value.find(c => c.id === newTunnelDeviceId.value) ?? null);
 const deviceOptions = computed(() => clients.value.map(c => ({
@@ -399,8 +459,9 @@ const deviceOptions = computed(() => clients.value.map(c => ({
 })));
 
 // Host users connect to: the server's tunnel host, else the API host name. A tunnel may name its own.
-const serverHost = computed(() => {
-	if (statusStore.status?.tunnel_host) return statusStore.status.tunnel_host;
+const serverHost = computed(() => statusStore.status?.tunnel_host || serverName.value);
+
+const serverName = computed(() => {
 	try {
 		return apiBaseUrl(config.public.apiUrl).hostname;
 	}
@@ -465,41 +526,6 @@ const selected = computed(() => rows.value.find(r => r.id === selectedId.value)
 	?? rows.value.find(r => r.isSsh || r.isRdp) ?? rows.value[0] ?? null);
 const select = (tunnel: TunnelRow) => {
 	selectedId.value = tunnel.id;
-};
-
-const hostOf = (tunnel: TunnelRow) => tunnel.tunnel_host || serverHost.value;
-const tunnelUrl = (tunnel: TunnelRow) => tunnel.tunnel_url
-	|| `${tunnel.scheme === 'https' ? 'https' : 'http'}://${hostOf(tunnel)}:${tunnel.lport}`;
-
-const connectCommand = computed(() => {
-	const t = selected.value;
-	if (!t) return '';
-	if (t.isSsh) return `ssh -p ${t.lport} <user>@${hostOf(t)}`;
-	if (t.isRdp) return `mstsc /v:${hostOf(t)}:${t.lport}`;
-	if (t.isWeb) return tunnelUrl(t);
-	return `${hostOf(t)}:${t.lport}`;
-});
-const connectHint = computed(() => {
-	const t = selected.value;
-	if (!t) return '';
-	if (t.isSsh) return 'Replace <user> with an account on the device.';
-	if (t.isRdp) return 'Run on Windows, or download the .rdp file for any RDP client.';
-	if (t.isWeb) return 'Open in a browser.';
-	return 'Point your client at this address.';
-});
-
-const copied = ref(false);
-const copyCommand = async () => {
-	try {
-		await navigator.clipboard.writeText(connectCommand.value);
-		copied.value = true;
-		setTimeout(() => {
-			copied.value = false;
-		}, 1500);
-	}
-	catch {
-		snackbar.add({ type: 'error', text: 'Could not copy to the clipboard' });
-	}
 };
 
 const deleteConfirmOpen = ref(false);
