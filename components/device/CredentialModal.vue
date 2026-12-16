@@ -2,7 +2,7 @@
 	<!-- Adds or edits a saved sign-in of a device. The secret fields live only in this form and are emptied when it closes. -->
 	<SettingsDialog
 		v-model="isOpen"
-		:title="existing ? `Edit ${accountName(existing)}` : 'Add credential'"
+		:title="existing ? `Edit ${accountName(existing)} (${typeLabel(existing.type)})` : 'Add credential'"
 		:submit-text="isSaving ? 'Saving…' : existing ? 'Save' : 'Add'"
 		:submit-disabled="isSaving"
 		wide
@@ -21,7 +21,7 @@
 			<span>{{ error }}</span>
 		</div>
 
-		<fieldset v-if="remoteDesktop && !existing">
+		<fieldset v-if="!existing">
 			<legend class="st-label mb-1.5">
 				Type
 			</legend>
@@ -354,7 +354,7 @@ import {
 	accountName, credentialErrorMessage, credentialInput, credentialProblems, DEFAULT_PORT, defaultLocked, emptyCredentialForm,
 	formFromCredential, groupChoices, typeLabel, type CredentialForm, type CredentialProblems,
 } from '~/utils/credentials';
-import type { Credential, CredentialSecretKind } from '~/types';
+import type { Credential, CredentialSecretKind, CredentialType } from '~/types';
 
 const props = defineProps<{
 	clientId: string;
@@ -369,7 +369,6 @@ const MAX_KEY_FILE_BYTES = 64 * 1024;
 const uid = useId();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { remoteDesktop } = useCapabilities();
 const { isAdmin } = useIsAdmin();
 const { profile } = storeToRefs(useProfile());
 
@@ -415,9 +414,9 @@ const loadGroups = async () => {
 	}
 };
 
-const open = (credential: Credential | null) => {
+const open = (credential: Credential | null, type: CredentialType = 'ssh') => {
 	existing.value = credential;
-	Object.assign(form, credential ? formFromCredential(credential) : emptyCredentialForm());
+	Object.assign(form, credential ? formFromCredential(credential) : { ...emptyCredentialForm(), type });
 	error.value = '';
 	tried.value = false;
 	moreOpen.value = !!(form.host || form.port || form.firstCommand);
@@ -483,5 +482,5 @@ const save = async () => {
 	}
 };
 
-defineExpose({ openForCreate: () => open(null), openForEdit: (credential: Credential) => open(credential) });
+defineExpose({ openForCreate: (type: CredentialType) => open(null, type), openForEdit: (credential: Credential) => open(credential) });
 </script>

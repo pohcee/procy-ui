@@ -110,6 +110,9 @@
 						/>
 						<p class="st-help mt-1">
 							What the main button of a device opens. The menu beside it has the other way. Kept in this browser only.
+							<template v-if="browserTerminal && openInChoices.some(c => c.kind === 'rdp' && !c.browser)">
+								Remote desktops in the browser aren’t switched on for this server yet.
+							</template>
 						</p>
 					</div>
 					<div class="st-grid2">
