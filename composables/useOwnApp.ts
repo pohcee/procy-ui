@@ -179,14 +179,14 @@ export const useOwnApp = createGlobalState(() => {
 const RECHECK_MS = 30_000;
 
 /**
- * Whether a device has a remote desktop credential of its own, which is what makes a device other than Windows offer one.
- * Asked when someone is about to open the device's menu.
+ * Which credentials of its own a device has. They make it offer more than its main session: a remote desktop on a device
+ * other than Windows, SSH on Windows. Asked when someone is about to open the device's menu.
  */
-export const useRdpCredentials = createGlobalState(() => {
+export const useSavedSessions = createGlobalState(() => {
 	const { $api } = useNuxtApp();
 	const { credentials } = useCapabilities();
 	const { mayConnect } = useConnect();
-	const found = ref<Record<string, boolean>>({});
+	const found = ref<Record<string, Record<SessionKind, boolean>>>({});
 	const askedAt = new Map<string, number>();
 
 	const check = async (id: string | undefined) => {
@@ -195,11 +195,12 @@ export const useRdpCredentials = createGlobalState(() => {
 		askedAt.set(id, Date.now());
 		try {
 			const list = await $api.credentials.list(id);
-			found.value = { ...found.value, [id]: !!deviceCredential(list, 'rdp') };
+			found.value = { ...found.value, [id]: { ssh: !!deviceCredential(list, 'ssh'), rdp: !!deviceCredential(list, 'rdp') } };
 		}
 		catch {
 			askedAt.delete(id);
 		}
 	};
-	return { check, hasRdp: (id: string | undefined) => !!id && found.value[id] === true };
+	const has = (id: string | undefined, kind: SessionKind) => !!id && found.value[id]?.[kind] === true;
+	return { check, has };
 });
