@@ -229,9 +229,9 @@ class OperatorModule extends HttpFactory {
 		await this.call<unknown>('POST', `${org(id)}/deletion/expedite`);
 	}
 
-	/** GET …/export: the organization's configuration without secrets. */
+	/** GET …/export: the organization's configuration without secrets. Each one is in the audit log. */
 	async exportOrg(id: string): Promise<unknown> {
-		return (await this.call<{ data?: unknown }>('GET', `${org(id)}/export`))?.data ?? null;
+		return (await this.call<{ data?: unknown }>('GET', `${org(id)}/export`, undefined, { retry: false }))?.data ?? null;
 	}
 
 	/** Every organization's totals for a month (YYYY-MM), heaviest first. */

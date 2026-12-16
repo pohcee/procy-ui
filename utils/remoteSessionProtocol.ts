@@ -16,6 +16,7 @@
  */
 
 import type { SessionKind } from './ownApp.ts';
+import { spreadMs } from './retry.ts';
 
 export type ErrorCode
 	= | 'bad_request' | 'device_offline' | 'target_not_allowed' | 'target_unreachable' | 'server_updating'
@@ -146,6 +147,8 @@ export interface RemoteSessionOptions {
 	store?: SessionStore | null;
 	claims?: SessionClaims | null;
 	clock?: SessionClock;
+	/** For the pauses before a reconnection, as Math.random. */
+	random?: () => number;
 	onState: (state: SessionState) => void;
 	onReady?: (info: ReadyInfo) => void;
 	/** The answer to addKey. `message` is for the user. */
@@ -188,8 +191,9 @@ const OUTPUT_LOW_BYTES = 1024 * 1024;
 
 const OPEN = 1;
 
-/** 1 s, 2 s, 4 s, 8 s, then every 15 s. */
-export const backoffMs = (attempt: number): number => Math.min(1000 * 2 ** Math.max(0, attempt - 1), 15000);
+/** About 1 s, 2 s, 4 s, 8 s, then every 15 s, each up to half of it shorter or longer. */
+export const backoffMs = (attempt: number, random?: () => number): number =>
+	spreadMs(Math.min(1000 * 2 ** Math.max(0, attempt - 1), 15000), 0.5, random);
 
 const systemClock: SessionClock = {
 	now: () => Date.now(),
@@ -543,7 +547,7 @@ export class RemoteSession {
 			this.retryTimer = this.clock.setTimeout(() => {
 				this.retryTimer = null;
 				this.connect('opening');
-			}, backoffMs(this.attempt));
+			}, backoffMs(this.attempt, this.o.random));
 			return;
 		}
 
@@ -560,7 +564,7 @@ export class RemoteSession {
 			return;
 		}
 		this.attempt++;
-		const wait = backoffMs(this.attempt);
+		const wait = backoffMs(this.attempt, this.o.random);
 		this.phase = 'resuming';
 		this.retryTimer = this.clock.setTimeout(() => {
 			this.retryTimer = null;

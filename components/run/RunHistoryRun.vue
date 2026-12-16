@@ -175,25 +175,28 @@ const duration = computed(() => {
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let unmounted = false;
+let asked = 0;
 const load = async () => {
 	clearTimeout(timer);
+	const mine = ++asked;
 	try {
-		jobs.value = (await $api.jobs.listRunJobs(props.run.jid)).data ?? [];
+		const { data } = await $api.jobs.listRunJobs(props.run.jid);
+		if (mine !== asked) return;
+		jobs.value = data ?? [];
 		loadError.value = '';
 	}
 	catch (e) {
+		if (mine !== asked) return;
 		const status = (e as { response?: { status?: number } })?.response?.status;
 		loadError.value = status === 403
 			? 'Only an administrator or the user who started this run can see its devices.'
 			: 'Couldn’t load the devices of this run.';
 	}
-	finally {
-		loading.value = false;
-		const running = summary.value.state === 'running';
-		emit('loaded', { jid: props.run.jid, running });
-		// follow a run in progress
-		if (running && !unmounted) timer = setTimeout(load, 5000);
-	}
+	loading.value = false;
+	const running = summary.value.state === 'running';
+	emit('loaded', { jid: props.run.jid, running });
+	// follow a run in progress
+	if (running && !unmounted) timer = setTimeout(load, 5000);
 };
 
 onMounted(load);

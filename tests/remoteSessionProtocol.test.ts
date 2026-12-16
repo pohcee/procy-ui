@@ -126,6 +126,7 @@ const setup = (over: Partial<RemoteSessionOptions> = {}) => {
 		storageKey: () => 'k',
 		store,
 		clock,
+		random: () => 0.5, // the middle: exactly 1 s, 2 s, 4 s and so on
 		onState: s => states.push(s),
 		onReady: i => infos.push(i),
 		onKeyAdded: (ok, message) => added.push({ ok, message }),
@@ -543,8 +544,27 @@ describe('staying connected', () => {
 		assert.equal(t.last().json[0]!.token, 't1');
 	});
 
+	it('spreads the waits, so that not all browsers come back at once after a restart', async () => {
+		assert.equal(backoffMs(1, () => 0), 500);
+		assert.equal(backoffMs(1, () => 1), 1500);
+		assert.equal(backoffMs(20, () => 1), 22500);
+		const many = Array.from({ length: 200 }, () => backoffMs(3));
+		assert.ok(many.every(ms => ms >= 2000 && ms <= 6000));
+		assert.ok(new Set(many).size > 50);
+		// The session waits as long as it says.
+		const t = setup({ random: () => 0.25 });
+		await t.live();
+		t.last().drop();
+		assert.deepEqual(t.state(), { kind: 'reconnecting', attempt: 1, retryAt: t.clock.now() + 750 });
+		t.clock.advance(749);
+		assert.equal(t.sockets.length, 1);
+		t.clock.advance(1);
+		assert.equal(t.sockets.length, 2);
+	});
+
 	it('waits 1 s, then twice as long up to 15 s, for five minutes', async () => {
-		assert.deepEqual([1, 2, 3, 4, 5, 6, 20].map(backoffMs), [1000, 2000, 4000, 8000, 15000, 15000, 15000]);
+		const waits = (random: () => number) => [1, 2, 3, 4, 5, 6, 20].map(n => backoffMs(n, random));
+		assert.deepEqual(waits(() => 0.5), [1000, 2000, 4000, 8000, 15000, 15000, 15000]);
 		const t = setup();
 		await t.live();
 		const start = t.clock.now();

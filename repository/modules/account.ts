@@ -18,9 +18,9 @@ class AccountModule extends HttpFactory {
 		return parseEmailStatus(await this.call<unknown>('POST', '/api/v1/me/email-confirmation/confirm', { token }));
 	}
 
-	/** GET /organization/export: the organization's configuration without secrets (administrators). */
+	/** GET /organization/export: the organization's configuration without secrets (administrators). Each one is in the audit log. */
 	async exportOrganization(): Promise<unknown> {
-		return (await this.call<{ data?: unknown }>('GET', '/api/v1/organization/export'))?.data ?? null;
+		return (await this.call<{ data?: unknown }>('GET', '/api/v1/organization/export', undefined, { retry: false }))?.data ?? null;
 	}
 
 	/** POST /organization/deletion { confirm: <organization id>, reason }: suspended at once, deleted after the hold. */

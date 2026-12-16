@@ -1,7 +1,9 @@
 import type { CommandResult, JobClientTags } from '~/types';
 import type { RunKind } from '~/utils/runKind';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { httpStatusOf } from '~/utils/apiStatus';
 import { readAuthToken } from '~/utils/authToken';
+import { openRunSocket } from '~/utils/runSocket';
 
 export interface RemoteRunOptions {
 	kind: RunKind;
@@ -50,17 +52,19 @@ const socketBase = (apiUrl: unknown) => {
 export const useRemoteRun = () => {
 	const config = useRuntimeConfig();
 
-	let ws: WebSocket | null = null;
+	const { $api } = useNuxtApp();
+
+	let closeSocket: (() => void) | null = null;
 	const results = ref<CommandResult[]>([]);
 	const isLoading = ref(false);
 	const error = ref<string | null>(null);
 	const lastKind = ref<RunKind | null>(null);
-	/** The socket is connected: results (and streamed output) can still arrive on it. */
+	/** The socket is connected, or trying to: results (and streamed output) can still arrive on it. */
 	const isOpen = ref(false);
 
 	const disconnect = () => {
-		ws?.close();
-		ws = null;
+		closeSocket?.();
+		closeSocket = null;
 		isOpen.value = false;
 	};
 
@@ -74,10 +78,34 @@ export const useRemoteRun = () => {
 		error.value = null;
 		lastKind.value = kind;
 
-		let socket: WebSocket;
 		try {
-			const url = `${socketBase(config.public.apiUrl)}/api/v1/ws/${endpoint}?access_token=${encodeURIComponent(readAuthToken() ?? '')}`;
-			socket = new WebSocket(url);
+			closeSocket = openRunSocket({
+				connect: () => new WebSocket(`${socketBase(config.public.apiUrl)}/api/v1/ws/${endpoint}?access_token=${encodeURIComponent(readAuthToken() ?? '')}`),
+				payload: JSON.stringify(payload),
+				mayRetry: async () => {
+					try {
+						await $api.profile.get({ retry: false, timeout: 5000 });
+						return true;
+					}
+					catch (e) {
+						// Signed out or banned: every further try would count against this address.
+						return ![401, 403, 423, 429].includes(httpStatusOf(e) ?? 0);
+					}
+				},
+				onMessage: (data) => {
+					results.value.push(JSON.parse(data) as CommandResult);
+					isLoading.value = false;
+				},
+				onUnreachable: () => {
+					error.value = 'Could not reach the server to run this. Check your connection and try again.';
+					isLoading.value = false;
+					isOpen.value = false;
+				},
+				onClose: () => {
+					isLoading.value = false;
+					isOpen.value = false;
+				},
+			});
 		}
 		catch (e) {
 			// Never fail silently: the run was not sent.
@@ -88,24 +116,6 @@ export const useRemoteRun = () => {
 		}
 		isLoading.value = true;
 		isOpen.value = true;
-		ws = socket;
-		socket.onopen = () => socket.send(JSON.stringify(payload));
-		socket.onmessage = (event) => {
-			if (ws !== socket) return;
-			results.value.push(JSON.parse(event.data) as CommandResult);
-			isLoading.value = false;
-		};
-		socket.onerror = () => {
-			if (ws !== socket) return;
-			error.value = 'Could not reach the server to run this. Check your connection and try again.';
-			isLoading.value = false;
-			socket.close();
-		};
-		socket.onclose = () => {
-			if (ws !== socket) return;
-			isLoading.value = false;
-			isOpen.value = false;
-		};
 	};
 
 	const run = (options: RemoteRunOptions) => {

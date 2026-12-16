@@ -45,7 +45,8 @@ export const useRemoteSession = (options: Options) => {
 		// back here (plugins/api.ts). The second asks for the same address without a websocket: what stands in the way of
 		// one (the plan, a permission) answers that with its reason, and otherwise the server only misses the upgrade (400).
 		onUnreachable: async () => {
-			await $api.profile.get();
+			// Once: the session asks again after its next try.
+			await $api.profile.get({ retry: false });
 			const response = await fetch(address());
 			if (![402, 403, 404].includes(response.status)) return null;
 			const error = { data: await response.json() };
