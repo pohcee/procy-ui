@@ -15,7 +15,7 @@
 						<li
 							v-for="ip in family.expanded ? family.list : family.list.slice(0, 1)"
 							:key="ip"
-							class="break-all font-mono text-[13px] text-app-text"
+							class="truncate font-mono text-[13px] text-app-text"
 						>
 							{{ ip }}
 						</li>

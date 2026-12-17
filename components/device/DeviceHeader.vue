@@ -27,21 +27,22 @@
 			>
 				<NuxtLink
 					to="/dashboard"
-					class="text-app-text-2 hover:text-app-link hover:underline"
+					class="flex-none text-app-text-2 hover:text-app-link hover:underline"
 				>Devices</NuxtLink>
 				<template v-if="device?.groups?.length">
 					<span aria-hidden="true">/</span>
-					<span>{{ device.groups[0] }}</span>
+					<span class="max-w-[40%] flex-none truncate">{{ device.groups[0] }}</span>
 				</template>
 				<span aria-hidden="true">/</span>
 				<span
 					aria-current="page"
-					class="truncate font-medium text-app-text"
+					class="min-w-0 truncate font-medium text-app-text"
 				>{{ device?.name || deviceId }}</span>
 			</nav>
 
 			<div class="mt-2 flex flex-wrap items-center justify-between gap-4 md:mt-3.5">
-				<div class="flex min-w-0 items-center gap-3.5">
+				<!-- The name decides whether the buttons fit beside it; the line under it takes the room that is left. -->
+				<div class="flex min-w-[min(100%,340px)] max-w-full flex-1 basis-auto items-center gap-3.5">
 					<ClientIcon
 						:os-full-name="device?.os_full_name"
 						:os-kernel="device?.os_kernel"
@@ -50,14 +51,14 @@
 						:tile="48"
 						:size="26"
 					/>
-					<div class="min-w-0">
-						<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-							<h1 class="break-all font-mono text-xl font-medium tracking-tight text-app-text sm:text-2xl">
+					<div class="min-w-0 flex-1">
+						<div class="flex items-center gap-x-2.5">
+							<h1 class="min-w-0 truncate font-mono text-xl font-medium tracking-tight text-app-text sm:text-2xl">
 								{{ device?.name || deviceId }}
 							</h1>
 							<span
 								:class="[
-									'inline-flex h-[26px] items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold',
+									'inline-flex h-[26px] flex-none items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold',
 									online ? 'bg-app-ok-bg text-app-ok' : 'bg-app-muted text-app-text-3',
 								]"
 							>
@@ -71,7 +72,7 @@
 								type="button"
 								:aria-label="favorite ? 'Remove from favorites' : 'Add to favorites'"
 								:aria-pressed="favorite"
-								class="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-app-hover"
+								class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg hover:bg-app-hover"
 								@click="toggleFavorite(device?.id)"
 							>
 								<Star
@@ -80,20 +81,29 @@
 								/>
 							</button>
 						</div>
-						<div class="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-app-text-3">
+						<div class="mt-1 flex w-0 min-w-full gap-x-3.5 text-[13px] text-app-text-3">
 							<span
 								v-if="device?.ipv4?.length"
-								class="font-mono"
+								class="flex-none font-mono"
 							>{{ device.ipv4[0] }}</span>
-							<span v-if="osName">{{ osName }}</span>
-							<span v-if="device?.os_arch">{{ device.os_arch }}</span>
-							<span v-if="!online && device?.disconnected_at">Last seen {{ relativeTime(device.disconnected_at) }}</span>
+							<span
+								v-if="osName"
+								class="min-w-0 truncate"
+							>{{ osName }}</span>
+							<span
+								v-if="device?.os_arch"
+								class="flex-none"
+							>{{ device.os_arch }}</span>
+							<span
+								v-if="!online && device?.disconnected_at"
+								class="flex-none"
+							>Last seen {{ relativeTime(device.disconnected_at) }}</span>
 						</div>
 					</div>
 				</div>
 
 				<!-- Desktop actions -->
-				<div class="hidden flex-wrap items-center gap-2.5 md:flex">
+				<div class="hidden max-w-full flex-none flex-wrap items-center gap-2.5 md:flex">
 					<ConnectButton
 						:device="device"
 						variant="header"

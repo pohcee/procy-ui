@@ -259,7 +259,7 @@
 									<NuxtLink
 										v-if="group.clientId"
 										:to="`/dashboard/${encodeURIComponent(group.clientId)}?tab=meta-data`"
-										class="font-mono text-[13px] font-semibold normal-case tracking-normal text-app-text hover:text-app-link hover:underline"
+										class="max-w-[320px] truncate font-mono text-[13px] font-semibold normal-case tracking-normal text-app-text hover:text-app-link hover:underline"
 									>{{ group.label }}</NuxtLink>
 									<span
 										v-else
@@ -267,7 +267,7 @@
 									>{{ group.label }}</span>
 									<span
 										v-if="group.clientId && group.label !== group.clientId"
-										class="font-mono text-xs font-normal normal-case tracking-normal text-app-text-4"
+										class="max-w-[280px] truncate font-mono text-xs font-normal normal-case tracking-normal text-app-text-4"
 									>{{ group.clientId }}</span>
 									<span class="text-xs font-normal normal-case tracking-normal text-app-text-3">
 										{{ group.items.length }} {{ group.items.length === 1 ? 'entry' : 'entries' }}
@@ -293,7 +293,7 @@
 						>
 							<td>
 								<div class="flex flex-wrap items-center gap-2">
-									<span class="font-mono text-[13px] font-medium">{{ item.key }}</span>
+									<span class="max-w-[320px] truncate font-mono text-[13px] font-medium">{{ item.key }}</span>
 									<span
 										v-if="item.type"
 										class="st-chip"
@@ -301,7 +301,7 @@
 								</div>
 							</td>
 							<td class="text-app-text-2">
-								{{ item.created_by || '—' }}
+								<span class="block max-w-[200px] truncate">{{ item.created_by || '—' }}</span>
 							</td>
 							<td class="whitespace-nowrap text-app-text-2">
 								{{ formatDate(item.updated_at ?? item.created_at) }}

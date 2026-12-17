@@ -56,7 +56,7 @@
 								<OpenToAnyBadge v-if="isOpenToAny(tunnel.acl)" />
 								<span
 									v-else
-									class="break-all"
+									class="block max-w-[160px] truncate"
 								>{{ tunnel.acl }}</span>
 							</td>
 							<td :class="[tdClass, 'font-mono text-app-text']">
@@ -66,7 +66,7 @@
 								{{ tunnel.http_proxy ? 'Enabled' : 'Disabled' }}
 							</td>
 							<td :class="[tdClass, 'font-mono']">
-								{{ tunnel.rhost }}
+								<span class="block max-w-[160px] truncate">{{ tunnel.rhost }}</span>
 							</td>
 							<td :class="[tdClass, 'font-mono']">
 								{{ tunnel.rport }}

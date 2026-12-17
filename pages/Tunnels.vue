@@ -123,11 +123,11 @@
 											<td class="border-b border-app-border-subtle py-3.5 pl-4 pr-3 align-middle text-[13px]">
 												<NuxtLink
 													:to="`/dashboard/${tunnel.client_id}`"
-													class="whitespace-nowrap font-mono font-medium text-app-text hover:text-app-link hover:underline"
+													class="block max-w-[160px] truncate font-mono font-medium text-app-text hover:text-app-link hover:underline"
 												>
 													{{ tunnel.client_name }}
 												</NuxtLink>
-												<div class="mt-0.5 max-w-[150px] text-xs text-app-text-3">
+												<div class="mt-0.5 max-w-[160px] truncate text-xs text-app-text-3">
 													{{ tunnel.createdAgo }}<template v-if="tunnel.name">
 														· {{ tunnel.name }}
 													</template>
@@ -146,7 +146,7 @@
 												>proxy</span>
 											</td>
 											<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3.5 align-middle font-mono text-[13px] text-app-text">
-												:{{ tunnel.lport }} → {{ tunnel.destination }}
+												<span class="block max-w-[220px] truncate">:{{ tunnel.lport }} → {{ tunnel.destination }}</span>
 												<div
 													v-if="tunnel.protocol && tunnel.protocol !== 'tcp'"
 													class="text-xs text-app-text-3"
@@ -158,7 +158,7 @@
 												<OpenToAnyBadge v-if="tunnel.openToAll" />
 												<span
 													v-else
-													class="break-all font-mono text-app-text"
+													class="block max-w-[140px] truncate font-mono text-app-text"
 												>{{ tunnel.acl }}</span>
 												<NuxtLink
 													v-if="tunnelActivity"
@@ -217,11 +217,11 @@
 										</div>
 										<span :class="['shrink-0 rounded-md px-2 py-[3px] text-xs font-semibold', tunnel.badge.class]">{{ tunnel.badge.label }}</span>
 									</div>
-									<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
+									<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
 										<dt class="text-app-text-3">
 											Port
 										</dt>
-										<dd class="font-mono text-app-text">
+										<dd class="truncate font-mono text-app-text">
 											:{{ tunnel.lport }} → {{ tunnel.destination }}
 										</dd>
 										<dt class="text-app-text-3">
@@ -231,7 +231,7 @@
 											<OpenToAnyBadge v-if="tunnel.openToAll" />
 											<span
 												v-else
-												class="break-all font-mono text-app-text"
+												class="block truncate font-mono text-app-text"
 											>{{ tunnel.acl }}</span>
 										</dd>
 										<template v-if="tunnelBytesLabel(tunnel.bytes)">

@@ -20,7 +20,7 @@
 						/>
 						<span
 							v-if="selectedFile"
-							class="break-all font-mono text-[13px] text-app-text"
+							class="max-w-full truncate font-mono text-[13px] text-app-text"
 						>{{ selectedFile.name }}</span>
 						<span
 							v-else

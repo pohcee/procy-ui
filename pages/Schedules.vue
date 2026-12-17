@@ -89,12 +89,11 @@
 									class="hover:bg-app-hover"
 								>
 									<td class="border-b border-app-border-subtle py-3.5 pl-4 pr-3 align-middle text-[13px]">
-										<div class="font-medium text-app-text">
+										<div class="max-w-[240px] truncate font-medium text-app-text lg:max-w-[320px]">
 											{{ schedule.name }}
 										</div>
 										<div
-											class="mt-0.5 max-w-[320px] truncate font-mono text-xs text-app-text-3"
-											:title="preview(schedule)"
+											class="mt-0.5 max-w-[240px] truncate font-mono lg:max-w-[320px] text-xs text-app-text-3"
 										>
 											{{ preview(schedule) }}
 										</div>
@@ -108,7 +107,7 @@
 										{{ schedule.schedule }}
 									</td>
 									<td class="border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px] text-app-text-2">
-										{{ targetSummary(schedule) }}
+										<span class="block max-w-[240px] truncate">{{ targetSummary(schedule) }}</span>
 									</td>
 									<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px]">
 										<button
@@ -182,7 +181,7 @@
 									{{ typeLabel(schedule) }}
 								</span>
 							</div>
-							<p class="text-[13px] text-app-text-2">
+							<p class="truncate text-[13px] text-app-text-2">
 								{{ targetSummary(schedule) }}
 							</p>
 							<div class="flex flex-wrap items-center justify-between gap-2 text-[13px]">
