@@ -89,13 +89,13 @@
 					/>
 				</li>
 				<li v-else>
-					Install the
-					<a
-						:href="PROGRAM_URL"
-						target="_blank"
-						rel="noopener"
-						:class="linkClass"
-					>procy commands</a> and FUSE 3, which most Linux desktops have.{{ mac ? ' Drives don’t work on a Mac yet.' : '' }}
+					<p class="mb-1.5">
+						Install Procy. It may ask for your password, to install missing packages.{{ mac ? ' Drives don’t work on a Mac yet.' : '' }}
+					</p>
+					<CommandLine
+						:command="INSTALL_LINUX"
+						label="to install Procy"
+					/>
 				</li>
 				<li>
 					<p class="mb-1.5">
@@ -117,7 +117,7 @@ import CommandLine from '~/components/drives/CommandLine.vue';
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { INSTALL_WINDOWS, mountCommands, needsWindowsAdmin, PROGRAM_URL, sourceTitle, type ComputerSystem, type DriveSource } from '~/utils/drives';
+import { INSTALL_LINUX, INSTALL_WINDOWS, mountCommands, needsWindowsAdmin, sourceTitle, type ComputerSystem, type DriveSource } from '~/utils/drives';
 
 const props = defineProps<{
 	device: { id: string; name?: string };
@@ -135,7 +135,6 @@ const props = defineProps<{
 /** The computer that maps the drive. */
 const system = defineModel<ComputerSystem>('system', { required: true });
 const SYSTEMS: { value: ComputerSystem; label: string }[] = [{ value: 'windows', label: 'Windows' }, { value: 'linux', label: 'Linux' }];
-const linkClass = 'font-medium text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 
 const uid = useId();
 const mac = /Macintosh/.test(navigator.userAgent);
