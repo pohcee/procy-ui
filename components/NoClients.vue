@@ -16,7 +16,7 @@
 			</p>
 			<AppButton
 				class="mt-5"
-				@click="openAddClientModal"
+				@click="emit('add')"
 			>
 				<Plus
 					class="h-4 w-4"
@@ -25,27 +25,11 @@
 				Add Client Access
 			</AppButton>
 		</section>
-		<AddClientModal
-			ref="addClientModal"
-			@save="handleCreateClientAccess"
-		/>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { Plus } from 'lucide-vue-next';
-import AddClientModal from '~/components/clients/AddClientModal.vue';
 
-const { createClientAccess } = useClientAccess();
-
-const addClientModal = ref<InstanceType<typeof AddClientModal> | null>(null);
-
-const openAddClientModal = () => {
-	addClientModal.value?.open();
-};
-
-const handleCreateClientAccess = async (data: { id: string; password: string }) => {
-	await createClientAccess(data);
-	addClientModal.value?.close();
-};
+const emit = defineEmits<{ add: [] }>();
 </script>

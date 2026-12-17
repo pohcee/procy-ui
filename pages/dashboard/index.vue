@@ -7,7 +7,7 @@
 			<template #actions>
 				<AppButton
 					variant="secondary"
-					@click="openAddClientModal"
+					@click="addClientAccess?.open()"
 				>
 					<Plus
 						class="h-4 w-4"
@@ -17,7 +17,10 @@
 				</AppButton>
 			</template>
 
-			<NoClients v-if="loaded && totalCount === 0 && !loadError" />
+			<NoClients
+				v-if="loaded && totalCount === 0 && !loadError"
+				@add="addClientAccess?.open()"
+			/>
 
 			<template v-else>
 				<!-- Summary tiles (tablet/desktop) -->
@@ -763,14 +766,7 @@
 			:device="moveTarget"
 			@moved="onDeleted([moveTarget.id])"
 		/>
-		<AddClientModal
-			ref="addClientModal"
-			@save="handleCreateClientAccess"
-		/>
-		<InstallClientModal
-			ref="installClientModal"
-			@save="installClientModal?.close()"
-		/>
+		<AddClientAccess ref="addClientAccess" />
 	</new-page-wrapper>
 </template>
 
@@ -794,8 +790,7 @@ import {
 	Trash2,
 	X,
 } from 'lucide-vue-next';
-import AddClientModal from '~/components/clients/AddClientModal.vue';
-import InstallClientModal from '~/components/clients/InstallClientModal.vue';
+import AddClientAccess from '~/components/clients/AddClientAccess.vue';
 import ThemedSelect from '~/components/custom/ThemedSelect.vue';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import ConnectButton from '~/components/device/ConnectButton.vue';
@@ -834,7 +829,7 @@ import {
 	type StatusFilter,
 	type UpdatesFilter,
 } from '~/utils/deviceList';
-import type { Client, ClientAuth } from '~/types';
+import type { Client } from '~/types';
 
 type Density = 'condensed' | 'comfortable' | 'spacious';
 
@@ -845,7 +840,6 @@ const snackbar = useSnackbar();
 const { copy } = useClipboard();
 const clientStore = useClientStore();
 const statusStore = useStatusStore();
-const { createClientAccess } = useClientAccess();
 const { favorites, isFavorite, toggleFavorite } = useFavoriteDevices();
 
 const clients = ref<Client[]>([]);
@@ -1196,27 +1190,5 @@ const refreshedLabel = computed(() => {
 });
 
 // Add device = create client credentials, then show the install commands for them.
-const addClientModal = ref<InstanceType<typeof AddClientModal> | null>(null);
-const installClientModal = ref<InstanceType<typeof InstallClientModal> | null>(null);
-
-const openAddClientModal = () => {
-	addClientModal.value?.open();
-};
-
-const handleCreateClientAccess = async (data: ClientAuth) => {
-	try {
-		await createClientAccess(data);
-	}
-	catch (e) {
-		console.error('Error creating client access:', e);
-		snackbar.add({ type: 'error', text: 'Could not create the client access' });
-		return;
-	}
-	addClientModal.value?.close();
-	snackbar.add({ type: 'success', text: `Client access ${data.id} created` });
-	if (!statusStore.status?.connect_url) {
-		await statusStore.loadStatus();
-	}
-	await installClientModal.value?.open({ ...data }, statusStore.status);
-};
+const addClientAccess = ref<InstanceType<typeof AddClientAccess> | null>(null);
 </script>

@@ -4,7 +4,7 @@
 		description="Credentials that rport clients use to connect to this server."
 	>
 		<template #actions>
-			<AppButton @click="openAddClientModal">
+			<AppButton @click="addClientAccess?.open()">
 				<Plus
 					class="h-4 w-4"
 					aria-hidden="true"
@@ -254,9 +254,9 @@
 				</div>
 			</div>
 		</Modal>
-		<AddClientModal
-			ref="addClientModal"
-			@save="handleCreateClientAccess"
+		<AddClientAccess
+			ref="addClientAccess"
+			@created="refresh()"
 		/>
 		<InstallClientModal
 			ref="installClientModal"
@@ -268,7 +268,7 @@
 <script setup lang="ts">
 import { Check, Copy, KeyRound, Plus, Search, Trash2, TriangleAlert, Wrench, X } from 'lucide-vue-next';
 import { useClipboard, useDebounceFn } from '@vueuse/core';
-import AddClientModal from '~/components/clients/AddClientModal.vue';
+import AddClientAccess from '~/components/clients/AddClientAccess.vue';
 import InstallClientModal from '~/components/clients/InstallClientModal.vue';
 import type { ClientAuth } from '~/types';
 
@@ -277,7 +277,6 @@ const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const route = useRoute();
 const statusStore = useStatusStore();
-const { createClientAccess } = useClientAccess();
 
 const ITEMS_PER_PAGE = 20;
 
@@ -287,7 +286,7 @@ const activeClient = ref<ClientAuth | null>(null);
 const delConfirm = ref(false);
 const forceDeleteConfirm = ref(false);
 
-const addClientModal = ref<InstanceType<typeof AddClientModal> | null>(null);
+const addClientAccess = ref<InstanceType<typeof AddClientAccess> | null>(null);
 const installClientModal = ref<InstanceType<typeof InstallClientModal> | null>(null);
 
 filter.value = route.hash.slice(1);
@@ -296,16 +295,8 @@ const { data: response, refresh, pending } = useLazyAsyncData(`clients-auth`, ()
 });
 await statusStore.loadStatus();
 
-const openAddClientModal = () => {
-	addClientModal.value?.open();
-};
-
 const openInstallClientModal = async (client: ClientAuth) => {
 	await installClientModal.value?.open(client, statusStore.status);
-};
-
-const closeAddClientModal = () => {
-	addClientModal.value?.close();
 };
 
 const closeInstallClientModal = () => {
@@ -342,12 +333,6 @@ const handleFilterList = useDebounceFn(() => {
 	page.value = 0;
 	refresh();
 }, 300);
-
-const handleCreateClientAccess = async (data: ClientAuth) => {
-	await createClientAccess(data);
-	closeAddClientModal();
-	await refresh();
-};
 
 const deleteClientAccess = async (client_auth_id: string) => {
 	let inUse = false;
