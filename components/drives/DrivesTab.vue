@@ -1,6 +1,10 @@
 <template>
 	<!-- The Drives tab of a device: what can be mapped on a computer, the command for it, and what is mapped now. -->
 	<div class="flex flex-col gap-[30px]">
+		<p class="flex items-start gap-2.5 text-[13px] text-app-text-3">
+			<span class="shrink-0 rounded-full bg-app-teal-bg px-2 py-0.5 text-xs font-semibold text-app-teal">Beta</span>
+			<span class="pt-px">Drives are new. Keep a backup of important files, and tell us if something goes wrong.</span>
+		</p>
 		<section
 			aria-labelledby="drives-device"
 			class="flex flex-col gap-3.5"
