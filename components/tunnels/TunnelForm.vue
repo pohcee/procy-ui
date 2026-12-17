@@ -299,7 +299,14 @@
 			</div>
 
 			<p
-				v-if="submitFailed"
+				v-if="problem"
+				role="alert"
+				class="rounded-[10px] border border-app-danger/30 bg-app-danger-bg px-3 py-2.5 text-[13px] text-app-danger"
+			>
+				{{ problem }}
+			</p>
+			<p
+				v-else-if="submitFailed"
 				role="alert"
 				class="rounded-[10px] border border-app-danger/30 bg-app-danger-bg px-3 py-2.5 text-[13px] text-app-danger"
 			>
@@ -308,7 +315,7 @@
 			<AppButton
 				type="submit"
 				class="relative w-full"
-				:disabled="isLoading"
+				:disabled="isLoading || !isFormValid"
 			>
 				<Loader2
 					v-if="isLoading"
@@ -355,6 +362,8 @@ const {
 	lportErrorMessage,
 	forwardingError,
 	isLoading,
+	isFormValid,
+	problem,
 	handleSubmit,
 } = useTunnelForm(props.device);
 
