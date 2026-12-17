@@ -17,14 +17,20 @@ Manage remote systems with ease
 
 # Procy UI
 
-> Procy UI continues [openrport-ui](https://github.com/openrport/openrport-ui), the web UI of the OpenRPort project,
-> built by Castro Alhdo and the openrport-ui authors. See [NOTICE](NOTICE).
-
 - [Website and documentation](https://procy.sh/docs/)
 - [Procy server](https://github.com/pohcee/procy-server)
 
 Welcome to the web UI of Procy, an open-source remote server manager without the hassle of VPNs. Procy takes its name from *Procyon callidus*, Latin for "the clever raccoon"; read the
 [naming story](https://procy.sh/docs/#why-procy). This project is built with Nuxt 4 to create a seamless and responsive user interface for managing remote systems securely.
+
+## Hosted or self-hosted
+
+- **Hosted (preview):** we run Procy for you at [procy.sh](https://procy.sh), web UI included. Sign up with Google and start with a
+  free trial, no payment method needed. See [getting started on procy.sh](https://procy.sh/docs/hosted/getting-started/).
+- **Self-hosted:** install a release of this UI on your own Procy server. See
+  [web UI](https://procy.sh/docs/self-hosting/web-ui/) in the documentation.
+
+Both run the same open source software. The rest of this page is for working on the UI itself.
 
 ## Getting started
 ---

@@ -1,4 +1,4 @@
-# OpenRport Changelog
+# Procy UI Changelog
 
 ## [v1.0.0]
 - Client page
