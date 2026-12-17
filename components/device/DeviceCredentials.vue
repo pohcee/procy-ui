@@ -90,7 +90,7 @@
 							<span class="rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium text-app-text-2">{{ typeLabel(credential.type) }}</span>
 							<span class="min-w-0 truncate font-mono text-[13px] font-medium text-app-text">{{ accountName(credential) }}</span>
 							<span
-								v-if="credential.default"
+								v-if="credential.default && credential.type !== 'smb'"
 								class="rounded-md bg-app-ok-bg px-2 py-0.5 text-xs font-medium text-app-ok"
 							>default</span>
 						</div>
@@ -165,20 +165,12 @@
 			@saved="load"
 		/>
 
-		<Modal
-			v-model="deleteOpen"
-			title="Delete credential?"
-			ok-text="Delete"
-			cancel-text="Cancel"
-			:show-cancel="true"
-			@ok="confirmDelete"
-		>
-			<p class="text-sm text-app-text-2">
-				Delete the {{ pendingDelete ? typeLabel(pendingDelete.type) : '' }} credential
-				<span class="break-all font-mono font-semibold text-app-text">{{ pendingDelete ? accountName(pendingDelete) : '' }}</span>
-				from {{ clientName }}? Nobody can connect with it any more. This can’t be undone.
-			</p>
-		</Modal>
+		<DeleteCredentialDialog
+			ref="deleteDialog"
+			:client-id="clientId"
+			:client-name="clientName"
+			@deleted="load"
+		/>
 
 		<SettingsDialog
 			v-model="convertOpen"
@@ -258,10 +250,9 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
 import { Copy, Eye, EyeOff, Pencil, Plus, Star, Trash2, Users } from 'lucide-vue-next';
-import Modal from '~/components/Modal.vue';
 import CredentialModal from '~/components/device/CredentialModal.vue';
+import DeleteCredentialDialog from '~/components/device/DeleteCredentialDialog.vue';
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
-import { httpStatusOf } from '~/utils/apiStatus';
 import {
 	accountName, addressText, conversionFor, conversionNote, credentialErrorMessage, defaultInput, secretSummary, typeLabel,
 } from '~/utils/credentials';
@@ -345,6 +336,7 @@ watch([visible, () => props.clientId], ([isVisible]) => {
 const details = (c: Credential) => [
 	c.label,
 	addressText(c),
+	c.settings?.read_only ? 'Read only' : '',
 	c.required_group ? `Only members of ${c.required_group} can use this` : '',
 ].filter(Boolean).join(' · ');
 
@@ -373,31 +365,7 @@ const copyPassword = async (c: Credential) => {
 };
 
 const modal = ref<InstanceType<typeof CredentialModal> | null>(null);
-const deleteOpen = ref(false);
-const pendingDelete = ref<Credential | null>(null);
-const deleting = ref(false);
-
-const confirmDelete = async () => {
-	if (!pendingDelete.value || deleting.value) return;
-	deleting.value = true;
-	try {
-		await $api.credentials.delete(props.clientId, pendingDelete.value.id);
-		snackbar.add({ type: 'success', text: 'Credential deleted' });
-		deleteOpen.value = false;
-		await load();
-	}
-	catch (e) {
-		// Somebody else deleted it already: show what is left.
-		if (httpStatusOf(e) === 404) {
-			deleteOpen.value = false;
-			await load();
-		}
-		else snackbar.add({ type: 'error', text: credentialErrorMessage(e) });
-	}
-	finally {
-		deleting.value = false;
-	}
-};
+const deleteDialog = ref<InstanceType<typeof DeleteCredentialDialog> | null>(null);
 
 const makeDefault = async (c: Credential) => {
 	try {
@@ -410,17 +378,15 @@ const makeDefault = async (c: Credential) => {
 	await load();
 };
 
+// The default is what a terminal or desktop signs in with. A shared drive is picked by its address.
 const rowActions = (c: Credential) => [
 	{ label: 'Edit', icon: Pencil, action: () => modal.value?.openForEdit(c) },
-	...(c.default ? [] : [{ label: 'Make default', icon: Star, action: () => void makeDefault(c) }]),
+	...(c.default || c.type === 'smb' ? [] : [{ label: 'Make default', icon: Star, action: () => void makeDefault(c) }]),
 	{
 		label: 'Delete',
 		icon: Trash2,
 		danger: true,
-		action: () => {
-			pendingDelete.value = c;
-			deleteOpen.value = true;
-		},
+		action: () => deleteDialog.value?.openFor(c),
 	},
 ];
 

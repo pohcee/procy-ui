@@ -54,7 +54,7 @@
 					:class="[
 						'-mb-px h-11 flex-none whitespace-nowrap border-b-2 px-3.5 text-sm transition-colors',
 						selectedTab === tab.id
-							? 'border-app-accent font-semibold text-app-text'
+							? [tab.id === 'drives' ? 'border-app-teal' : 'border-app-accent', 'font-semibold text-app-text']
 							: 'border-transparent font-medium text-app-text-3 hover:text-app-text',
 					]"
 					@click="selectTab(tab.id)"
@@ -112,6 +112,11 @@
 					v-else-if="selectedTab === 'files'"
 					:device="device"
 				/>
+				<DrivesTab
+					v-else-if="selectedTab === 'drives' && device?.id"
+					:device="device"
+					:disks="disks"
+				/>
 				<DeviceTunnelsTab
 					v-else-if="selectedTab === 'tunnels' && device?.id"
 					:id="device.id"
@@ -162,6 +167,7 @@
 
 <script lang="ts" setup>
 import { useClipboard } from '@vueuse/core';
+import DrivesTab from '~/components/drives/DrivesTab.vue';
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceHeader from '~/components/device/DeviceHeader.vue';
 import DeviceOverviewTab from '~/components/device/DeviceOverviewTab.vue';
@@ -184,6 +190,7 @@ const allTabs: { id: string; label: string; capability?: Capability }[] = [
 	{ id: 'monitoring', label: 'Monitoring', capability: 'monitoring' },
 	{ id: 'run', label: 'Run' },
 	{ id: 'files', label: 'Files', capability: 'file_upload' },
+	{ id: 'drives', label: 'Drives' },
 	{ id: 'tunnels', label: 'Tunnels' },
 	{ id: 'inventory', label: 'Inventory' },
 	{ id: 'schedules', label: 'Schedules', capability: 'scheduled_jobs' },
@@ -191,8 +198,9 @@ const allTabs: { id: string; label: string; capability?: Capability }[] = [
 	{ id: 'meta-data', label: 'Meta-data' },
 ];
 const { has } = useCapabilities();
+const { canMapDrives } = useConnect();
 // Tabs for features the server doesn't offer are hidden.
-const tabs = computed(() => allTabs.filter(t => !t.capability || has(t.capability)));
+const tabs = computed(() => allTabs.filter(t => (t.id === 'drives' ? canMapDrives.value : !t.capability || has(t.capability))));
 const tabIds = computed(() => tabs.value.map(t => t.id));
 
 const route = useRoute();
@@ -253,6 +261,9 @@ async function onAction(action: string) {
 		case 'tunnel':
 			selectTab('tunnels');
 			tunnelStore.openAddTunel();
+			break;
+		case 'drives':
+			selectTab('drives');
 			break;
 		case 'command':
 			selectTab('run');

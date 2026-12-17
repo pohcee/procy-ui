@@ -44,9 +44,11 @@ export const useCapabilities = () => {
 	const sshKeys = computed(() => statusStore.isEnabled('ssh_keys'));
 	/** A remote desktop in the browser (opt-in: only an explicit `remote_desktop: true` counts). */
 	const remoteDesktop = computed(() => statusStore.isEnabled('remote_desktop'));
+	/** Folders and shared drives mapped on people's computers (opt-in: only an explicit `drives: true` counts). */
+	const drives = computed(() => statusStore.isEnabled('drives'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
-		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop,
+		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives,
 	};
 };

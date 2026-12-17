@@ -2,7 +2,7 @@
 	<!-- Adds or edits a saved sign-in of a device. The secret fields live only in this form and are emptied when it closes. -->
 	<SettingsDialog
 		v-model="isOpen"
-		:title="existing ? `Edit ${accountName(existing)} (${typeLabel(existing.type)})` : 'Add credential'"
+		:title="title"
 		:submit-text="isSaving ? 'Saving…' : existing ? 'Save' : 'Add'"
 		:submit-disabled="isSaving"
 		wide
@@ -21,27 +21,53 @@
 			<span>{{ error }}</span>
 		</div>
 
-		<fieldset v-if="!existing">
+		<fieldset v-if="!existing && !typeFixed">
 			<legend class="st-label mb-1.5">
 				Type
 			</legend>
 			<div class="flex flex-wrap gap-x-5">
 				<label
-					v-for="type in (['ssh', 'rdp'] as const)"
-					:key="type"
+					v-for="type in types"
+					:key="type.value"
 					class="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-app-text"
 				>
 					<input
 						v-model="form.type"
 						type="radio"
 						name="credential-type"
-						:value="type"
+						:value="type.value"
 						class="h-4 w-4 shrink-0 accent-app-accent"
 					>
-					{{ type === 'ssh' ? 'SSH (terminal)' : 'RDP (remote desktop)' }}
+					{{ type.label }}
 				</label>
 			</div>
 		</fieldset>
+
+		<div
+			v-if="form.type === 'smb'"
+			class="st-field"
+		>
+			<label
+				class="st-label"
+				:for="`${uid}-address`"
+			>Address</label>
+			<input
+				:id="`${uid}-address`"
+				v-model="form.address"
+				:class="['st-ctl font-mono', { 'st-invalid': problems.address }]"
+				type="text"
+				placeholder="\\nas\projects"
+				autocomplete="off"
+				autocapitalize="none"
+				spellcheck="false"
+				:aria-invalid="!!problems.address || undefined"
+				:aria-describedby="`${uid}-address-help`"
+			>
+			<span
+				:id="`${uid}-address-help`"
+				:class="problems.address ? 'st-error' : 'st-help'"
+			>{{ problems.address || 'As the device reaches it. For a folder that this device shares itself, \\\\localhost\\name.' }}</span>
+		</div>
 
 		<div class="st-grid2">
 			<div class="st-field">
@@ -67,7 +93,7 @@
 				>{{ problems.username }}</span>
 			</div>
 			<div
-				v-if="form.type === 'rdp'"
+				v-if="form.type !== 'ssh'"
 				class="st-field"
 			>
 				<label
@@ -236,7 +262,24 @@
 				: 'They can connect with it. Seeing a password needs the vault permission.' }}</span>
 		</div>
 
-		<div>
+		<div v-if="form.type === 'smb'">
+			<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
+				<input
+					v-model="form.readOnly"
+					type="checkbox"
+					class="st-check"
+					:aria-describedby="`${uid}-readonly-help`"
+				>
+				Read only
+			</label>
+			<p
+				:id="`${uid}-readonly-help`"
+				class="st-help pl-[28px]"
+			>
+				Nobody who maps it can change files.
+			</p>
+		</div>
+		<div v-else>
 			<label :class="['flex min-h-[32px] items-center gap-2.5 text-sm text-app-text', isDefaultLocked ? 'cursor-not-allowed' : 'cursor-pointer']">
 				<input
 					type="checkbox"
@@ -260,6 +303,7 @@
 		</div>
 
 		<details
+			v-if="form.type !== 'smb'"
 			class="group"
 			:open="moreOpen"
 			@toggle="moreOpen = ($event.target as HTMLDetailsElement).open"
@@ -420,7 +464,7 @@
 import { ChevronRight, CircleAlert } from 'lucide-vue-next';
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
 import {
-	accountName, credentialErrorMessage, credentialInput, credentialProblems, DEFAULT_PORT, defaultLocked, emptyCredentialForm,
+	accountName, addressText, credentialErrorMessage, credentialInput, credentialProblems, DEFAULT_PORT, defaultLocked, emptyCredentialForm,
 	formFromCredential, groupChoices, typeLabel, type CredentialForm, type CredentialProblems,
 } from '~/utils/credentials';
 import { DESKTOP_KEYBOARDS } from '~/utils/desktopKeyboards';
@@ -439,13 +483,15 @@ const MAX_KEY_FILE_BYTES = 64 * 1024;
 const uid = useId();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { remoteDesktop } = useCapabilities();
+const { remoteDesktop, drives } = useCapabilities();
 const { isAdmin } = useIsAdmin();
 const { profile } = storeToRefs(useProfile());
 
 const isOpen = ref(false);
 const isSaving = ref(false);
 const existing = ref<Credential | null>(null);
+/** The type was chosen already, by the button that opened the form. */
+const typeFixed = ref(false);
 const form = reactive<CredentialForm>(emptyCredentialForm());
 const error = ref('');
 const errorEl = ref<HTMLElement | null>(null);
@@ -456,13 +502,24 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const tried = ref(false);
 const problems = computed<CredentialProblems>(() => (tried.value ? credentialProblems(form, existing.value) : {}));
 
+const types = computed<{ value: CredentialType; label: string }[]>(() => [
+	{ value: 'ssh', label: 'SSH (terminal)' },
+	{ value: 'rdp', label: 'RDP (remote desktop)' },
+	...(drives.value ? [{ value: 'smb' as const, label: 'SMB (shared drive)' }] : []),
+]);
+const title = computed(() => {
+	if (existing.value?.type === 'smb') return `Edit ${addressText(existing.value)}`;
+	if (existing.value) return `Edit ${accountName(existing.value)} (${typeLabel(existing.value.type)})`;
+	return typeFixed.value && form.type === 'smb' ? 'Add shared drive' : 'Add credential';
+});
+
 const secretKinds = computed<{ value: CredentialSecretKind; label: string }[]>(() => [
 	{ value: 'password', label: 'Password' },
 	...(form.type === 'ssh' ? [{ value: 'private_key' as const, label: 'Private key' }] : []),
 	{ value: 'none', label: 'Ask each time' },
 ]);
 watch(() => form.type, (type) => {
-	if (type === 'rdp' && form.secretKind === 'private_key') form.secretKind = 'password';
+	if (type !== 'ssh' && form.secretKind === 'private_key') form.secretKind = 'password';
 });
 /** The stored secret is of the chosen kind, so its field may stay empty. */
 const hasSaved = computed(() => existing.value?.secret_kind === form.secretKind);
@@ -485,8 +542,9 @@ const loadGroups = async () => {
 	}
 };
 
-const open = (credential: Credential | null, type: CredentialType = 'ssh') => {
+const open = (credential: Credential | null, type: CredentialType = 'ssh', fixed = false) => {
 	existing.value = credential;
+	typeFixed.value = fixed;
 	Object.assign(form, credential ? formFromCredential(credential) : { ...emptyCredentialForm(), type });
 	error.value = '';
 	tried.value = false;
@@ -531,7 +589,7 @@ const save = async () => {
 	const found = credentialProblems(form, existing.value);
 	if (Object.keys(found).length) {
 		if (found.host || found.port) moreOpen.value = true;
-		const field = { username: 'username', password: 'password', privateKey: 'key', host: 'host', port: 'port' }[Object.keys(found)[0] as keyof CredentialProblems];
+		const field = { address: 'address', username: 'username', password: 'password', privateKey: 'key', host: 'host', port: 'port' }[Object.keys(found)[0] as keyof CredentialProblems];
 		await nextTick();
 		document.getElementById(`${uid}-${field}`)?.focus();
 		return;
@@ -541,7 +599,7 @@ const save = async () => {
 		const input = credentialInput(form, existing.value);
 		if (existing.value) await $api.credentials.update(props.clientId, existing.value.id, input);
 		else await $api.credentials.create(props.clientId, input);
-		snackbar.add({ type: 'success', text: existing.value ? 'Credential saved' : 'Credential added' });
+		snackbar.add({ type: 'success', text: `${form.type === 'smb' ? 'Shared drive' : 'Credential'} ${existing.value ? 'saved' : 'added'}` });
 		isOpen.value = false;
 		emit('saved');
 	}
@@ -553,5 +611,9 @@ const save = async () => {
 	}
 };
 
-defineExpose({ openForCreate: (type: CredentialType) => open(null, type), openForEdit: (credential: Credential) => open(credential) });
+defineExpose({
+	/** `fixed`: without the choice of another type. */
+	openForCreate: (type: CredentialType, fixed = false) => open(null, type, fixed),
+	openForEdit: (credential: Credential) => open(credential),
+});
 </script>

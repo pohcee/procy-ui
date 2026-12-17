@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	accountName, addressText, conversionFor, conversionNote, credentialErrorMessage, credentialInput, credentialProblems, defaultInput, defaultLocked,
-	emptyCredentialForm, formFromCredential, groupChoices, privateKeyProblem, secretSummary, skipReasonText,
+	emptyCredentialForm, formFromCredential, groupChoices, privateKeyProblem, secretSummary, skipReasonText, typeLabel,
 } from '../utils/credentials.ts';
 import type { Credential } from '../types.ts';
 
@@ -58,6 +58,21 @@ describe('credentialInput', () => {
 		assert.equal(credentialInput(form).domain, '');
 		assert.equal(credentialInput({ ...form, type: 'rdp' }).domain, 'CORP');
 	});
+	it('puts a shared drive in the settings', () => {
+		const form = { ...emptyCredentialForm(), type: 'smb' as const, username: 'svc', domain: 'CORP', password: 'x', address: ' \\\\nas\\projects ', readOnly: true, host: 'left', firstCommand: 'over' };
+		const input = credentialInput(form);
+		assert.deepEqual(input.settings, { host: 'nas', share: 'projects', read_only: true });
+		assert.equal(input.domain, 'CORP');
+		assert.deepEqual(credentialInput({ ...form, address: '//localhost:1445/data', readOnly: false }).settings, { port: 1445, share: 'data' });
+		assert.deepEqual(credentialInput({ ...form, type: 'ssh' }).settings, { host: 'left', first_command: 'over' });
+	});
+	it('keeps a shared drive as it is on an edit', () => {
+		const c = saved({ type: 'smb', settings: { host: 'nas', port: 1445, share: 'my files', read_only: true } });
+		const form = formFromCredential(c);
+		assert.equal(form.address, '\\\\nas:1445\\my files');
+		assert.deepEqual(credentialInput(form, c).settings, c.settings);
+		assert.equal(formFromCredential(saved()).address, '');
+	});
 	it('makes another one the default without touching its secret', () => {
 		const c = saved({ default: false, required_group: 'IT', settings: { host: '10.0.0.5' } });
 		assert.deepEqual(defaultInput(c), {
@@ -94,6 +109,15 @@ describe('credentialProblems', () => {
 	});
 });
 
+describe('credentialProblems of a shared drive', () => {
+	it('checks its address instead of host and port', () => {
+		const form = { ...emptyCredentialForm(), type: 'smb' as const, username: 'svc', password: 'x', address: '//nas/projects', host: 'a b', port: 0 };
+		assert.deepEqual(credentialProblems(form), {});
+		assert.ok(credentialProblems({ ...form, address: 'nas' }).address);
+		assert.ok(credentialProblems({ ...form, address: '//nas/projects/a' }).address);
+	});
+});
+
 describe('privateKeyProblem', () => {
 	it('explains the usual mistakes', () => {
 		assert.equal(privateKeyProblem(KEY), '');
@@ -113,6 +137,12 @@ describe('texts', () => {
 		assert.equal(addressText(saved({ settings: { port: 2222 } })), 'port 2222');
 		assert.equal(addressText(saved({ settings: { host: '10.0.0.5' } })), '10.0.0.5:22');
 		assert.equal(addressText(saved({ type: 'rdp', settings: { host: 'fe80::1' } })), '[fe80::1]:3389');
+	});
+	it('names a shared drive', () => {
+		const c = saved({ type: 'smb', settings: { host: 'nas', share: 'projects' } });
+		assert.equal(typeLabel('smb'), 'SMB');
+		assert.equal(addressText(c), '\\\\nas\\projects');
+		assert.equal(addressText(saved({ type: 'smb', settings: { host: 'nas' } })), 'nas:445');
 	});
 	it('says what is saved', () => {
 		assert.equal(secretSummary(saved()), 'password');

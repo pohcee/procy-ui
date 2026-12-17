@@ -70,8 +70,8 @@
 						>{{ host }}</span>
 					</div>
 					<p :class="['text-[13px] leading-normal text-app-text-3', wide ? 'mt-5 rounded-lg bg-app-surface-2 px-2 text-center' : '']">
-						<strong class="block font-semibold text-app-text">{{ count(online, 'device') }} online</strong>
-						{{ tunnelCount ? `${count(tunnelCount, 'tunnel')} open` : 'No tunnels open' }}
+						<strong class="block font-semibold text-app-text">{{ countOf(online, 'device') }} online</strong>
+						{{ hubText(tunnels.length, drives?.length ?? null) }}
 					</p>
 				</div>
 
@@ -175,13 +175,15 @@ import { useElementSize } from '@vueuse/core';
 import { MapPin, Monitor } from 'lucide-vue-next';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
-import type { Client, Tunnel } from '~/types';
-import { CARD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, groupDevices, layoutMap, linksOf, type LinkKind } from '~/utils/connectionMap';
+import type { Client, Drive, Tunnel } from '~/types';
+import { CARD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, countOf, groupDevices, hubText, layoutMap, linksOf, type LinkKind } from '~/utils/connectionMap';
 import { isOnline } from '~/utils/deviceList';
 
 const props = defineProps<{
 	devices: Client[];
 	tunnels: Tunnel[];
+	/** Null or missing where drives aren't offered. */
+	drives?: Drive[] | null;
 	/** What the hub is called: the server's host name. */
 	host: string;
 	loading?: boolean;
@@ -196,6 +198,7 @@ const KINDS: Record<LinkKind, { name: string; line: string; badge: string }> = {
 	web: { name: 'Web', line: 'text-app-ok', badge: 'bg-app-ok-bg text-app-ok' },
 	vnc: { name: 'VNC', line: 'text-app-warn', badge: 'bg-app-warn-bg text-app-warn' },
 	other: { name: 'Other port', line: 'text-app-text-3', badge: 'bg-app-chip text-app-text-2' },
+	drive: { name: 'Drive', line: 'text-app-teal', badge: 'bg-app-teal-bg text-app-teal' },
 };
 
 const area = ref<HTMLElement | null>(null);
@@ -209,19 +212,18 @@ const toggle = (key: string) => {
 	opened.value = next;
 };
 
-const links = computed(() => linksOf(props.tunnels));
+const links = computed(() => linksOf(props.tunnels, props.drives ?? []));
 const groups = computed(() => groupDevices(props.devices, links.value, opened.value));
 const map = computed(() => layoutMap(groups.value, width.value, links.value));
 const online = computed(() => props.devices.filter(isOnline).length);
-const tunnelCount = computed(() => props.tunnels.length);
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-// SSH, remote desktop and web always, so that the colours can be learned; the others when there is one.
+// SSH, remote desktop, web and drives always, so that the colours can be learned; the others when there is one.
 const legend = computed(() => {
 	const used = new Set([...links.value.values()].flat().map(l => l.kind));
+	const always: LinkKind[] = ['ssh', 'rdp', 'web', ...(props.drives ? ['drive' as const] : [])];
 	return [
 		...(Object.keys(KINDS) as LinkKind[])
-			.filter(kind => ['ssh', 'rdp', 'web'].includes(kind) || used.has(kind))
+			.filter(kind => always.includes(kind) || used.has(kind))
 			.map(kind => ({ label: KINDS[kind].name, line: KINDS[kind].line })),
 		{ label: 'Connected, nothing open', line: 'text-app-border-strong' },
 	];
