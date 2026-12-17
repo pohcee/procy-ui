@@ -4,6 +4,7 @@ import { useTunnelValidation } from '~/composables/tunnels/useTunnelValidation';
 import { TUNNEL_OPTIONS } from '~/constants';
 import { mainSessionKind } from '~/utils/connectSession';
 import { DEFAULT_PORT } from '~/utils/credentials';
+import { aclForModel, requestAcl } from '~/utils/tunnelAcl';
 
 export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 	const tunnelStore = useTunnelStore();
@@ -37,6 +38,8 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 	});
 
 	const isLoading = ref(false);
+	/** Why the form was not sent, or ''. */
+	const problem = ref('');
 
 	const { lportError, lportErrorMessage, forwardingError, isFormValid } = useTunnelValidation(formState);
 
@@ -47,28 +50,35 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 		}
 	};
 
-	const handleAclModelChange = (acl: string) => {
-		switch (acl) {
-			case 'current':
-				formState.acl = '';
-				break;
-			case 'specific':
-				formState.acl = `${serverIp.value}/24`;
-				break;
-			case 'anyone':
-				formState.acl = '0.0.0.0/0';
-				break;
-			default:
-				break;
-		}
+	const handleAclModelChange = (model: TunnelFormState['acl_model']) => {
+		problem.value = '';
+		formState.acl = aclForModel(model, serverIp.value);
+	};
+
+	const loadIp = async () => {
+		const before = formState.acl;
+		await profileStore.loadServerIp();
+		// The user may have typed an address in the meantime.
+		if (formState.acl === before && !before) formState.acl = aclForModel(formState.acl_model, serverIp.value);
 	};
 
 	const handleSubmit = async (e: Event) => {
 		e.preventDefault();
+		problem.value = '';
+		if (isLoading.value || !isFormValid.value) return;
+		if (formState.acl_model === 'current' && !serverIp.value) {
+			isLoading.value = true;
+			await loadIp().finally(() => isLoading.value = false);
+		}
+		const access = requestAcl(formState, serverIp.value);
+		if ('problem' in access) {
+			problem.value = access.problem;
+			return;
+		}
 		const payload: TunnelPayload = {
 			remote: String(formState.port),
 			scheme: formState.service,
-			acl: formState.acl,
+			acl: access.acl,
 			protocol: formState.protocol,
 		};
 
@@ -121,13 +131,11 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 	watch(() => formState.service, handleServiceChange);
 	watch(() => formState.acl_model, handleAclModelChange);
 
-	onMounted(async () => {
-		await profileStore.loadServerIp();
-		formState.acl = serverIp.value;
-	});
+	onMounted(loadIp);
 	return {
 		formState,
 		isLoading,
+		problem,
 		lportError,
 		lportErrorMessage,
 		forwardingError,
