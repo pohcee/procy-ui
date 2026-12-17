@@ -8,10 +8,10 @@ import { HIDDEN_CHARACTERS, isDeviceHost, parseShareAddress, shareSource, shareT
 import { cmdWord, posixWord, powershellWord } from './shellQuote.ts';
 import { formatBytes } from './usage.ts';
 
-/** The `procy` commands, and how to install them. */
-export const PROGRAM_URL = 'https://github.com/pohcee/procy-cli#installation';
-/** Installs `procy` and the drive driver on Windows, in PowerShell. */
-export const INSTALL_WINDOWS = 'irm https://github.com/pohcee/procy-cli/releases/latest/download/install.ps1 | iex';
+/** Installs or updates `procy` for Linux, with what it needs. */
+export const INSTALL_LINUX = 'curl -fsSL https://procy.sh/install-cli | bash';
+/** Installs or updates `procy` and the drive driver on Windows, in PowerShell. */
+export const INSTALL_WINDOWS = 'irm https://procy.sh/install-cli.ps1 | iex';
 
 /** What is mapped: a folder of the device (/var/www, C:\Data), or a shared folder there or on its network. */
 export type DriveSource = { kind: 'folder'; path: string } | { kind: 'share' } & ShareAddress;
