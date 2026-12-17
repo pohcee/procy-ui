@@ -118,6 +118,10 @@ const generateRandomID = () => {
 	validateId();
 };
 const open = () => {
+	// fresh credentials each time: the last ones may belong to a device already
+	client.value = { id: '', password: randomSanitizedPassword(15) };
+	errors.id = '';
+	errors.password = '';
 	isOpen.value = true;
 };
 
