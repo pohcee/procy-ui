@@ -310,6 +310,57 @@ export const parseOpenTunnels = (raw: unknown): OpenTunnel[] => listOf(raw).flat
 	}];
 });
 
+// ---- public-port use (operator) ----
+
+export const PORT_OPENERS = ['api', 'device', 'stored', 'unknown'] as const;
+export type PortOpener = typeof PORT_OPENERS[number];
+
+/** One public port of an organization: how often it was opened and used (GET /operator/port-use). */
+export interface PortUse {
+	org: string;
+	orgName: string;
+	port: number;
+	protocol: string;
+	tunnelsOpened: number;
+	connections: number;
+	firstOpenedAt: string | null;
+	lastOpenedAt: string | null;
+	lastConnectionAt: string | null;
+	/** The last connection, else the last time it was opened. */
+	lastUsedAt: string | null;
+	lastClientId: string;
+	lastScheme: string;
+	openedBy: PortOpener;
+}
+
+const time = (s: string | null): number => (s ? Date.parse(s) || 0 : 0);
+
+/** The rows of GET /operator/port-use, last used first. Rows without an organization or a port are left out. */
+export const parsePortUse = (raw: unknown): PortUse[] => listOf(raw).flatMap((r): PortUse[] => {
+	const o = obj(r);
+	const org = str(o?.org);
+	const port = num(o?.port);
+	if (!o || !org || !port) return [];
+	const lastConnectionAt = strOrNull(o.last_connection_at);
+	const lastOpenedAt = strOrNull(o.last_opened_at);
+	const openedBy = str(o.opened_by);
+	return [{
+		org,
+		orgName: orgDisplayName(org, str(o.org_name)),
+		port,
+		protocol: str(o.protocol),
+		tunnelsOpened: num(o.tunnels_opened),
+		connections: num(o.connections),
+		firstOpenedAt: strOrNull(o.first_opened_at),
+		lastOpenedAt,
+		lastConnectionAt,
+		lastUsedAt: lastConnectionAt ?? lastOpenedAt,
+		lastClientId: str(o.last_client_id),
+		lastScheme: str(o.last_scheme),
+		openedBy: (PORT_OPENERS as readonly string[]).includes(openedBy) ? openedBy as PortOpener : 'unknown',
+	}];
+}).sort((a, b) => time(b.lastUsedAt) - time(a.lastUsedAt));
+
 // ---- display ----
 
 /** "203.0.113.7:51234", "[2001:db8::1]:51234"; the address alone when the port is 0 (grouped denials). */

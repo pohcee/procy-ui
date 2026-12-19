@@ -5,7 +5,7 @@ import {
 	hasActivityFilters, isOpenToAny, nodeLabel, operatorActivityLink, operatorActivityParams, operatorPeriod,
 	orgDisplayName, parseActivityQuery, parseActivitySummary, parseConnection, parseConnectionPage, parseCrossOrg,
 	parseOpenTunnels, parseOperatorActivityQuery, parseOperatorSummary, parseStatusList, protocolLabel, tunnelLabel,
-	encryptionLabel,
+	encryptionLabel, parsePortUse,
 } from '../utils/tunnelActivity.ts';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -222,5 +222,27 @@ describe('who connected, and whether encrypted', () => {
 		assert.equal(operatorActivityParams(f, 50, 0).username, 'jason');
 		assert.equal(operatorActivityParams({}, 50, 0).username, undefined);
 		assert.equal(operatorActivityLink({ username: 'jason' }), '/operator/tunnels?username=jason#connections');
+	});
+});
+
+describe('public-port use (operator)', () => {
+	it('reads the contract, last used first', () => {
+		const rows = parsePortUse({ data: [
+			{ org: 'acme', org_name: 'Acme', port: 20123, protocol: 'tcp', tunnels_opened: 12, connections: 340, first_opened_at: '2026-12-01T00:00:00Z', last_opened_at: '2026-12-18T00:00:00Z', last_connection_at: '2026-12-18T10:00:00Z', last_client_id: 'c1', last_scheme: 'ssh', opened_by: 'api' },
+			{ org: 'beta', org_name: '', port: 20200, protocol: 'udp', tunnels_opened: 1, connections: 0, last_opened_at: '2026-12-19T00:00:00Z', opened_by: 'whatever' },
+			{ org: 'acme', port: 'x' },
+			'junk',
+		], meta: { count: 2 } });
+		assert.equal(rows.length, 2);
+		assert.equal(rows[0]!.org, 'beta');
+		assert.equal(rows[0]!.orgName, 'beta');
+		assert.equal(rows[0]!.openedBy, 'unknown');
+		assert.equal(rows[0]!.lastUsedAt, '2026-12-19T00:00:00Z');
+		assert.equal(rows[1]!.port, 20123);
+		assert.equal(rows[1]!.tunnelsOpened, 12);
+		assert.equal(rows[1]!.connections, 340);
+		assert.equal(rows[1]!.lastUsedAt, '2026-12-18T10:00:00Z');
+		assert.equal(rows[1]!.openedBy, 'api');
+		assert.deepEqual(parsePortUse(null), []);
 	});
 });
