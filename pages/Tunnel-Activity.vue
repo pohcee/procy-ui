@@ -156,7 +156,7 @@
 
 				<!-- Filters -->
 				<form
-					class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[repeat(6,minmax(0,1fr))_auto]"
+					class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]"
 					aria-label="Filter tunnel activity"
 					@submit.prevent="apply"
 				>
@@ -195,6 +195,17 @@
 							v-model="draft.sourceIp"
 							mono
 							placeholder="e.g. 203.0.113.7"
+						/>
+					</OpField>
+					<OpField
+						label="Person"
+						for-id="ta-person"
+					>
+						<OpInput
+							id="ta-person"
+							v-model="draft.username"
+							mono
+							placeholder="Username"
 						/>
 					</OpField>
 					<CustomThemedSelect
@@ -350,13 +361,14 @@ const filters = computed(() => parseActivityQuery(route.query));
 
 // ---- the filter form (applied to the URL on submit) ----
 
-interface Draft { status: string; state: string; clientId: string; nodeId: string; sourceIp: string; range: ActivityRange }
+interface Draft { status: string; state: string; clientId: string; nodeId: string; sourceIp: string; username: string; range: ActivityRange }
 const toDraft = (f: ActivityFilters): Draft => ({
 	status: f.status.length ? f.status.join(',') : ANY,
 	state: f.state || ANY,
 	clientId: f.clientId || ANY,
 	nodeId: f.nodeId || ANY,
 	sourceIp: f.sourceIp,
+	username: f.username,
 	range: f.range,
 });
 const draft = reactive<Draft>(toDraft(filters.value));
@@ -372,6 +384,7 @@ const apply = () => go({
 	tunnelId: draft.clientId === filters.value.clientId ? filters.value.tunnelId : '',
 	nodeId: draft.nodeId === ANY ? '' : draft.nodeId,
 	sourceIp: draft.sourceIp.trim(),
+	username: draft.username.trim(),
 	range: draft.range,
 	page: 0,
 });

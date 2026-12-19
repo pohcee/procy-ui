@@ -41,6 +41,20 @@ const isState = (v: unknown): v is ConnectionState => (CONNECTION_STATES as read
 export const CONNECTION_STATUS_LABELS: Record<ConnectionStatus, string> = { allowed: 'Allowed', denied: 'Denied', failed: 'Failed' };
 export const CONNECTION_STATE_LABELS: Record<ConnectionState, string> = { active: 'Active', closed: 'Closed', lost: 'Lost' };
 
+/**
+ * How a connection was carried: 'device', encrypted from the person's computer to the device; 'server', readable on
+ * the server (an older device, a browser terminal, a drive); '' for a public port, or a server that doesn't say.
+ */
+export const ENCRYPTIONS = ['device', 'server'] as const;
+export type Encryption = typeof ENCRYPTIONS[number] | '';
+const isEncryption = (v: unknown): v is Encryption => (ENCRYPTIONS as readonly unknown[]).includes(v);
+
+const ENCRYPTION_LABELS: Record<typeof ENCRYPTIONS[number], string> = {
+	device: 'Encrypted to the device',
+	server: 'Readable on the server',
+};
+export const encryptionLabel = (e: Encryption): string => (e ? ENCRYPTION_LABELS[e] : '');
+
 /** The system tenant: operators, shown as "Operators" among another address's organizations. */
 export const SYSTEM_TENANT = '_system';
 
@@ -73,6 +87,9 @@ export interface TunnelConnection {
 	bytesToUser: number;
 	/** true: the address had an API session with the organization in the last 30 days; null: unknown (standalone). */
 	sourceFamiliar: boolean | null;
+	/** Who opened it through a sign-in (procy, a browser terminal, a drive); '' for a public port or an older server. */
+	username: string;
+	encryption: Encryption;
 	/** Operator lists only. */
 	org: string;
 	orgName: string;
@@ -103,6 +120,8 @@ export const parseConnection = (raw: unknown): TunnelConnection | null => {
 		bytesToDevice: num(o.bytes_to_device),
 		bytesToUser: num(o.bytes_to_user),
 		sourceFamiliar: boolOrNull(o.source_familiar),
+		username: str(o.username),
+		encryption: isEncryption(o.encryption) ? o.encryption : '',
 		org,
 		orgName: org ? orgDisplayName(org, str(o.org_name)) : '',
 	};
@@ -332,16 +351,20 @@ export const connectionDuration = (c: Pick<TunnelConnection, 'startedAt' | 'ende
 	return { label: '—', live: false };
 };
 
-/** The tunnel as "ssh :20005 → 127.0.0.1:22", leaving out what the row doesn't have. */
-export const tunnelLabel = (c: Pick<TunnelConnection, 'localPort' | 'remote'>): string => {
+/**
+ * The tunnel as ":20005 → 127.0.0.1:22", leaving out what the row doesn't have. A connection without a public port
+ * names the person instead: "jason → 127.0.0.1:22".
+ */
+export const tunnelLabel = (c: Pick<TunnelConnection, 'localPort' | 'remote'> & { username?: string }): string => {
 	const port = c.localPort ? `:${c.localPort}` : '';
-	if (port && c.remote) return `${port} → ${c.remote}`;
-	return port || c.remote || '—';
+	const from = port || c.username || '';
+	if (from && c.remote) return `${from} → ${c.remote}`;
+	return from || c.remote || '—';
 };
 
-/** "TCP · SSH", "Proxy · RDP", "UDP". */
+/** "TCP · SSH", "Proxy · RDP", "UDP", "procy · SSH" (a person's connection through procy). */
 export const protocolLabel = (protocol: string, scheme: string): string => {
-	const p = protocol === 'proxy' ? 'Proxy' : protocol.toUpperCase();
+	const p = protocol === 'proxy' ? 'Proxy' : protocol === 'connect' ? 'procy' : protocol.toUpperCase();
 	const s = scheme && scheme.toLowerCase() !== protocol.toLowerCase() ? scheme.toUpperCase() : '';
 	return [p, s].filter(Boolean).join(' · ') || '—';
 };
@@ -377,12 +400,14 @@ export interface ActivityFilters {
 	tunnelId: string;
 	nodeId: string;
 	sourceIp: string;
+	/** A person's username. */
+	username: string;
 	range: ActivityRange;
 	/** 0-based. */
 	page: number;
 }
 
-export const emptyFilters = (): ActivityFilters => ({ status: [], state: '', clientId: '', tunnelId: '', nodeId: '', sourceIp: '', range: DEFAULT_RANGE, page: 0 });
+export const emptyFilters = (): ActivityFilters => ({ status: [], state: '', clientId: '', tunnelId: '', nodeId: '', sourceIp: '', username: '', range: DEFAULT_RANGE, page: 0 });
 
 const first = (v: unknown): string => {
 	const s = Array.isArray(v) ? v[0] : v;
@@ -397,7 +422,7 @@ export const parseStatusList = (v: unknown): ConnectionStatus[] => {
 
 /**
  * Filters from the page's URL query: `status` (comma list), `state`, `client_id`, `tunnel_id`, `node_id`,
- * `source_ip`, `range` (1h, 24h, 7d, 30d) and `page` (1-based). Unknown values fall back to the defaults.
+ * `source_ip`, `username`, `range` (1h, 24h, 7d, 30d) and `page` (1-based). Unknown values fall back to the defaults.
  */
 export const parseActivityQuery = (q: Record<string, unknown>): ActivityFilters => {
 	const state = first(q.state).toLowerCase();
@@ -410,6 +435,7 @@ export const parseActivityQuery = (q: Record<string, unknown>): ActivityFilters 
 		tunnelId: first(q.tunnel_id),
 		nodeId: first(q.node_id),
 		sourceIp: first(q.source_ip),
+		username: first(q.username),
 		range: ACTIVITY_RANGES.some(r => r.value === range) ? range as ActivityRange : DEFAULT_RANGE,
 		page: Number.isInteger(page) && page > 1 ? page - 1 : 0,
 	};
@@ -424,6 +450,7 @@ export const activityQuery = (f: ActivityFilters): Record<string, string> => {
 	if (f.tunnelId) q.tunnel_id = f.tunnelId;
 	if (f.nodeId) q.node_id = f.nodeId;
 	if (f.sourceIp) q.source_ip = f.sourceIp;
+	if (f.username) q.username = f.username;
 	if (f.range !== DEFAULT_RANGE) q.range = f.range;
 	if (f.page > 0) q.page = String(f.page + 1);
 	return q;
@@ -431,7 +458,7 @@ export const activityQuery = (f: ActivityFilters): Record<string, string> => {
 
 /** Whether anything narrows the list beyond the default range. */
 export const hasActivityFilters = (f: ActivityFilters): boolean =>
-	!!(f.status.length || f.state || f.clientId || f.tunnelId || f.nodeId || f.sourceIp || f.range !== DEFAULT_RANGE);
+	!!(f.status.length || f.state || f.clientId || f.tunnelId || f.nodeId || f.sourceIp || f.username || f.range !== DEFAULT_RANGE);
 
 /** GET /tunnel-activity parameters (filter[…], page[…]) for filters, a page size and the current time. */
 export const activityParams = (f: ActivityFilters, limit: number, now: Date = new Date()): Record<string, string> => {
@@ -440,6 +467,7 @@ export const activityParams = (f: ActivityFilters, limit: number, now: Date = ne
 	if (f.tunnelId) p['filter[tunnel_id]'] = f.tunnelId;
 	if (f.nodeId) p['filter[node_id]'] = f.nodeId;
 	if (f.sourceIp) p['filter[source_ip]'] = f.sourceIp;
+	if (f.username) p['filter[username]'] = f.username;
 	if (f.status.length) p['filter[status]'] = f.status.join(',');
 	if (f.state) p['filter[state]'] = f.state;
 	const hours = ACTIVITY_RANGES.find(r => r.value === f.range)?.hours;
@@ -480,6 +508,7 @@ export interface OperatorActivityFilters {
 	status: ConnectionStatus[];
 	state: ConnectionState | '';
 	sourceIp: string;
+	username: string;
 }
 
 export const parseOperatorActivityQuery = (q: Record<string, unknown>): OperatorActivityFilters => {
@@ -491,6 +520,7 @@ export const parseOperatorActivityQuery = (q: Record<string, unknown>): Operator
 		status: parseStatusList(q.status),
 		state: isState(state) ? state : '',
 		sourceIp: first(q.source_ip),
+		username: first(q.username),
 	};
 };
 
@@ -503,6 +533,7 @@ export const operatorActivityParams = (f: Partial<OperatorActivityFilters>, limi
 	if (f.status?.length) p.status = f.status.join(',');
 	if (f.state) p.state = f.state;
 	if (f.sourceIp) p.source_ip = f.sourceIp;
+	if (f.username) p.username = f.username;
 	p.limit = String(limit);
 	p.offset = String(Math.max(0, offset));
 	return p;
@@ -517,6 +548,7 @@ export const operatorActivityLink = (f: Partial<OperatorActivityFilters>): strin
 	if (f.status?.length) q.set('status', f.status.join(','));
 	if (f.state) q.set('state', f.state);
 	if (f.sourceIp) q.set('source_ip', f.sourceIp);
+	if (f.username) q.set('username', f.username);
 	const s = q.toString();
 	return `/operator/tunnels${s ? `?${s}` : ''}#connections`;
 };
