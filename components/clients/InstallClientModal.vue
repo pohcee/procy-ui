@@ -155,6 +155,40 @@
 					:windows-code="windowsCode"
 					:disabled="false"
 				/>
+				<div
+					class="-mt-2 flex flex-col gap-1 text-xs text-app-text-3"
+					role="note"
+				>
+					<p>
+						The installer also adds the <code class="font-mono">procy</code> command. On the device:
+					</p>
+					<p
+						v-for="hint in PROCY_SERVICE_HINTS"
+						:key="hint.platform"
+						class="flex flex-wrap items-center gap-x-1.5 gap-y-1"
+					>
+						<span class="font-medium text-app-text-2">{{ hint.label }}:</span>
+						<span
+							v-for="command in hint.commands"
+							:key="command"
+							class="inline-flex items-center gap-0.5"
+						>
+							<code class="rounded bg-app-surface-2 px-1.5 py-0.5 font-mono text-app-text">{{ command }}</code>
+							<button
+								type="button"
+								class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
+								:aria-label="`Copy ${command}`"
+								@click="copyValue(command)"
+							>
+								<Copy
+									class="h-3.5 w-3.5"
+									aria-hidden="true"
+								/>
+							</button>
+						</span>
+						<span v-if="hint.note">{{ hint.note }}</span>
+					</p>
+				</div>
 			</template>
 		</div>
 	</Modal>
@@ -166,7 +200,7 @@ import { useClipboard } from '@vueuse/core';
 import type { ClientAuth, INstallerOptionId, ServerStatus } from '~/types';
 import { INSTALLER_OPTIONS } from '~/constants';
 import Modal from '~/components/Modal.vue';
-import { useInstaller } from '~/composables/useInstaller';
+import { PROCY_SERVICE_HINTS, useInstaller } from '~/composables/useInstaller';
 import { installPasswordStep, newPasswordErrorMessage, newPasswordOf } from '~/utils/installPassword';
 
 const isOpen = ref(false);
