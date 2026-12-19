@@ -9,9 +9,9 @@ describe('PROCY_SERVICE_HINTS', () => {
 		assert.deepEqual(PROCY_SERVICE_HINTS.map(h => h.platform), ['linux', 'windows']);
 	});
 
-	it('tells Linux devices to run procy service with sudo', () => {
+	it('shows the Linux commands without sudo: procy service asks for sudo itself, by its own path', () => {
 		const linux = PROCY_SERVICE_HINTS.find(h => h.platform === 'linux');
-		assert.deepEqual(linux?.commands, ['sudo procy service status', 'sudo procy service update']);
+		assert.deepEqual(linux?.commands, ['procy service status', 'procy service update']);
 		assert.equal(linux?.note, '');
 	});
 
@@ -28,7 +28,7 @@ describe('PROCY_SERVICE_HINTS', () => {
 			assert.equal(typeof hint.label, 'string');
 			for (const command of hint.commands) {
 				assert.equal(typeof command, 'string');
-				assert.match(command, /^(sudo )?procy service (status|update)$/);
+				assert.match(command, /^procy service (status|update)$/);
 			}
 		}
 	});

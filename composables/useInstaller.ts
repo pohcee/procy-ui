@@ -14,7 +14,7 @@ export interface ProcyServiceHint {
  * device. Static on purpose: it needs nothing from the server, so the dialog reads the same with any server.
  */
 export const PROCY_SERVICE_HINTS: readonly ProcyServiceHint[] = [
-	{ platform: 'linux', label: 'Linux', commands: ['sudo procy service status', 'sudo procy service update'], note: '' },
+	{ platform: 'linux', label: 'Linux', commands: ['procy service status', 'procy service update'], note: '' },
 	{ platform: 'windows', label: 'Windows', commands: ['procy service status'], note: 'in a terminal opened as administrator.' },
 ];
 
