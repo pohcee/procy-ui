@@ -20,6 +20,12 @@
 				{{ message.text }}
 			</p>
 		</div>
+		<CommandLine
+			v-if="message.command"
+			:command="message.command"
+			label="the procy command"
+			:class="strip ? 'min-w-0 flex-1 basis-56' : 'mt-4'"
+		/>
 		<div :class="['flex flex-wrap gap-2.5', strip ? '' : 'mt-5']">
 			<AppButton
 				v-if="message.retry"
@@ -46,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import CommandLine from '~/components/drives/CommandLine.vue';
 import SessionCard from '~/components/session/SessionCard.vue';
 import type { SessionMessage } from '~/utils/sessionMessages';
 

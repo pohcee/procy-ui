@@ -14,7 +14,44 @@
 			class="mb-4"
 			@cancel="onCancel"
 		/>
+		<!-- Public ports off: no tunnel can open, so the way in with procy instead. -->
+		<div
+			v-if="portsOff"
+			class="flex flex-col gap-3 text-sm text-app-text-2"
+		>
+			<p
+				role="status"
+				class="font-medium text-app-text"
+			>
+				Public ports are off in this organization.
+			</p>
+			<template v-if="wayIn">
+				<p>Connect from your computer with procy instead:</p>
+				<CommandLine
+					:command="wayIn"
+					:label="`the procy command for ${deviceName}`"
+				/>
+			</template>
+			<p>
+				For any other port: <code class="font-mono text-[13px] text-app-text">{{ forwardHint }}</code>
+			</p>
+			<ul class="flex list-disc flex-col gap-1 pl-5 text-[13px] text-app-text-3">
+				<li
+					v-for="note in PORTS_OFF_NOTES"
+					:key="note"
+				>
+					{{ note }}
+				</li>
+			</ul>
+			<a
+				:href="PROCY_DOCS_URL"
+				target="_blank"
+				rel="noopener"
+				class="-my-1 inline-flex min-h-11 items-center self-start text-[13px] text-app-link underline-offset-2 hover:underline"
+			>Install procy</a>
+		</div>
 		<form
+			v-else
 			class="flex flex-col gap-4"
 			@submit="onSubmit"
 		>
@@ -337,8 +374,13 @@ import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
+import CommandLine from '~/components/drives/CommandLine.vue';
 import { useTunnelForm } from '~/composables/tunnels/useTunnelForm';
+import { usePublicPorts } from '~/composables/usePublicPorts';
 import type { Client } from '~/types';
+import { mainSessionKind } from '~/utils/connectSession';
+import { PROCY_DOCS_URL } from '~/utils/ownApp';
+import { PORTS_OFF_NOTES, wayInCommand } from '~/utils/publicPorts';
 
 const tunnelStore = useTunnelStore();
 
@@ -355,6 +397,14 @@ const props = defineProps({
 const emit = defineEmits<{ (e: 'cancel'): void }>();
 
 const uid = useId();
+
+const publicPorts = usePublicPorts();
+void publicPorts.load();
+const { mode: portsMode, portsOff } = publicPorts;
+const deviceName = computed(() => props.device.name || props.device.id);
+const wayInDevice = computed(() => ({ id: props.device.id, name: props.device.name, windows: mainSessionKind(props.device) === 'rdp' }));
+const wayIn = computed(() => wayInCommand(wayInDevice.value));
+const forwardHint = computed(() => `procy forward ${deviceName.value} PORT`);
 
 const {
 	formState,
@@ -411,11 +461,15 @@ const lportMode = computed({
 		formState.lport_random = value;
 	},
 });
-const aclModelOptions = [
+// With an IP list required, "No restrictions" isn't offered.
+const aclModelOptions = computed(() => [
 	{ value: 'current', label: 'Only my current IP address' },
 	{ value: 'specific', label: 'Specific network range' },
-	{ value: 'anyone', label: 'No restrictions (anyone can access)' },
-];
+	...(portsMode.value === 'list' ? [] : [{ value: 'anyone', label: 'No restrictions (anyone can access)' }]),
+]);
+watchEffect(() => {
+	if (portsMode.value === 'list' && formState.acl_model === 'anyone') formState.acl_model = 'current';
+});
 
 // useTunnelForm closes the store's "adding" flag only on success; if it is still open
 // after submitting, the server rejected the request.

@@ -72,6 +72,8 @@ export interface Client {
 	client_configuration?: Record<string, unknown>;
 	groups?: string[];
 	labels?: Record<string, string>;
+	/** What the device accepts (its [connections] settings); `reported` false for a client that said nothing. */
+	connections?: { accept_from_server: boolean; accept_people: boolean; reported: boolean };
 }
 export interface ClientMetric {
 	cpu_usage_percent: number;

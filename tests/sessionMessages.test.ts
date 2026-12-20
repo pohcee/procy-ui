@@ -83,3 +83,17 @@ describe('a remote desktop', () => {
 		assert.equal(sessionTitle('win-01', '', { kind: 'ready' }), 'win-01 · Terminal');
 	});
 });
+
+describe('a device that refuses the server', () => {
+	const said = 'web-01 doesn\'t accept connections made by the Procy server, so the website can\'t open a terminal, desktop or files there. From your computer: procy ssh web-01.';
+	it('a terminal: the server’s text, the command, no retry', () => {
+		const m = endMessage({ kind: 'error', code: 'device_refuses', message: said }, 'web-01', 'ssh', 'procy ssh web-01');
+		assert.deepEqual(m, { title: 'web-01 doesn’t accept this connection', text: said, retry: '', command: 'procy ssh web-01' });
+	});
+	it('a desktop on Windows: procy rdp, never SSH', () => {
+		const m = endMessage({ kind: 'error', code: 'device_refuses', message: '' }, 'win-dc1', 'rdp', 'procy rdp win-dc1');
+		assert.equal(m?.command, 'procy rdp win-dc1');
+		assert.equal(m?.retry, '');
+		assert.doesNotMatch(`${m?.text} ${m?.command}`, /ssh/i);
+	});
+});

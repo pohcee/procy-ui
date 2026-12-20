@@ -22,6 +22,8 @@ export type ErrorCode
 	= | 'bad_request' | 'device_offline' | 'target_not_allowed' | 'target_unreachable' | 'server_updating'
 		| 'sign_in_failed' | 'credential_not_found' | 'credential_wrong_address' | 'too_many_sessions' | 'resume_failed'
 		| 'host_key_rejected' | 'server_busy' | 'desktop_unavailable' | 'nla_required' | 'internal'
+		// The device doesn't accept connections made by the server (its [connections] accept_from_server setting).
+		| 'device_refuses'
 		// This side: the server can't be reached at all, the connection dropped before the session was up, or the server
 		// refused the websocket itself.
 		| 'unreachable' | 'connection_lost' | 'refused';
@@ -181,7 +183,7 @@ const OPEN_ATTEMPTS = 4;
 /** Signing in to a desktop again, from the last word of the server on. */
 export const DESKTOP_WITHIN_MS = 60 * 1000;
 /** After these the server no longer has the session. Others, such as an offline device, may pass. */
-const ENDS_DESKTOP = new Set<ErrorCode>(['sign_in_failed', 'host_key_rejected', 'bad_request', 'too_many_sessions', 'credential_not_found']);
+const ENDS_DESKTOP = new Set<ErrorCode>(['sign_in_failed', 'host_key_rejected', 'bad_request', 'too_many_sessions', 'credential_not_found', 'device_refuses']);
 /**
  * A websocket can't be told to wait, so when the screen falls this far behind, the connection is dropped and resumed
  * once it has caught up. The server keeps the recent output meanwhile. (xterm.js itself throws data away at 50 MB.)

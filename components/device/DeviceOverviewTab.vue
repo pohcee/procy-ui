@@ -306,6 +306,11 @@
 					</p>
 				</div>
 
+				<DeviceConnections
+					v-if="device"
+					:device="device"
+				/>
+
 				<h3 class="mb-2.5 mt-[18px] text-[13px] font-semibold text-app-text-3">
 					Groups &amp; tags
 				</h3>
@@ -477,6 +482,7 @@
 <script setup lang="ts">
 import { ChevronRight, RefreshCw, ShieldAlert, Tag } from 'lucide-vue-next';
 import UsageMeter from '~/components/device/UsageMeter.vue';
+import DeviceConnections from '~/components/device/DeviceConnections.vue';
 import { isClientOnline, relativeTime, updatesInfo } from '~/components/device/deviceHelpers';
 import { bytesToSize, formatedDate } from '~/lib/utils';
 import type { AuditLog, Client, ClientMetric, DiskUsage } from '~/types';

@@ -106,6 +106,22 @@
 			</p>
 		</Modal>
 
+		<!-- Public ports: the organization's own choice, shown read-only (servers that report it). -->
+		<AppCard
+			v-if="ports"
+			title="Public ports"
+		>
+			<p class="text-[15px] text-app-text">
+				{{ MODE_TEXT[ports.mode].label }}
+			</p>
+			<p class="mt-1 text-[13px] text-app-text-3">
+				<template v-if="ports.effective !== ports.mode">
+					The server’s cap makes it “{{ MODE_TEXT[ports.effective].label }}”.
+				</template>
+				The organization’s administrators choose it; operators can’t change it.
+			</p>
+		</AppCard>
+
 		<AppCard
 			v-if="signup"
 			title="Export"
@@ -234,7 +250,8 @@ import OrgStatusPill from '~/components/operator/OrgStatusPill.vue';
 import type { Organization } from '~/repository/modules/operator';
 import { downloadJson } from '~/utils/download';
 import { isSystemOrg } from '~/utils/oidc';
-import { orgConsoleLink, shortDate } from '~/utils/operatorConsole';
+import { orgConsoleLink, orgPublicPorts, shortDate } from '~/utils/operatorConsole';
+import { MODE_TEXT } from '~/utils/publicPorts';
 import { exportFileName, type OrgDeletion } from '~/utils/signup';
 
 const props = defineProps<{ org: Organization }>();
@@ -247,6 +264,9 @@ const { $api } = useNuxtApp();
 const { billing, signup } = useCapabilities();
 const snackbar = useSnackbar();
 const statusStore = useStatusStore();
+
+// ---- public ports (read-only) ----
+const ports = computed(() => orgPublicPorts(props.org));
 
 // ---- export ----
 const exporting = ref(false);

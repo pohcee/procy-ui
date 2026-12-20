@@ -1,19 +1,25 @@
 <template>
 	<SettingsLayout
 		heading="Organization"
-		description="How members sign in, take your organization's configuration with you, or delete the organization."
+		description="Public ports, how members sign in, take your organization's configuration with you, or delete the organization."
 	>
 		<AppCard
-			v-if="!available && !signIn"
+			v-if="!available && !signIn && !publicPorts.setting.value"
 			flush
 		>
 			<OpEmpty
 				:icon="Building2"
-				:loading="!statusReady || signInLoading"
-				:title="statusReady && !signInLoading ? 'Not available' : 'Loading…'"
-				:description="statusReady && !signInLoading ? 'Export and deletion are for administrators, on servers with self-service signup.' : undefined"
+				:loading="!statusReady || signInLoading || !publicPorts.loaded.value"
+				:title="statusReady && !signInLoading && publicPorts.loaded.value ? 'Not available' : 'Loading…'"
+				:description="statusReady && !signInLoading && publicPorts.loaded.value ? 'Export and deletion are for administrators, on servers with self-service signup.' : undefined"
 			/>
 		</AppCard>
+
+		<!-- Public ports: every member sees the setting, administrators change it (404 on older servers: hidden). -->
+		<PublicPortsCard
+			v-if="!operator"
+			:is-admin="isAdmin"
+		/>
 
 		<!-- Sign-in: whether members must sign in with Google (servers with organizations; 404 standalone). -->
 		<AppCard
@@ -235,6 +241,8 @@ import { downloadJson } from '~/utils/download';
 import { exportFileName, type OrgDeletion } from '~/utils/signup';
 import type { OrgSignIn } from '~/utils/oidc';
 import Modal from '~/components/Modal.vue';
+import PublicPortsCard from '~/components/settings/PublicPortsCard.vue';
+import { usePublicPorts } from '~/composables/usePublicPorts';
 
 useHead({ title: 'Organization' });
 
@@ -245,6 +253,8 @@ const tokenStore = useTokenStore();
 const { signup, operator } = useCapabilities();
 const { isAdmin, profileReady } = useIsAdmin();
 const { current } = useMembership();
+const publicPorts = usePublicPorts();
+void publicPorts.load();
 
 const statusReady = computed(() => !!statusStore.status?.version && profileReady.value);
 const available = computed(() => signup.value && isAdmin.value && !operator.value);

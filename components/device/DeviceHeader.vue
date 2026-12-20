@@ -111,6 +111,8 @@
 					<AppButton
 						v-if="canMapDrives"
 						variant="teal"
+						:disabled="drivesRefused"
+						:title="drivesRefused ? drivesRefusedText : undefined"
 						@click="emit('action', 'drives')"
 					>
 						<HardDrive
@@ -158,7 +160,9 @@
 				<button
 					v-if="canMapDrives"
 					type="button"
-					class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-teal-button text-[15px] font-semibold text-white hover:bg-app-teal-button-hover"
+					:disabled="drivesRefused"
+					:title="drivesRefused ? drivesRefusedText : undefined"
+					class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-teal-button text-[15px] font-semibold text-white hover:bg-app-teal-button-hover disabled:cursor-not-allowed disabled:opacity-50"
 					@click="emit('action', 'drives')"
 				>
 					<HardDrive
@@ -206,6 +210,7 @@ import ClientIcon from '~/components/device/ClientIcon.vue';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import { isClientOnline, osLabel, relativeTime, useFavoriteDevices } from '~/components/device/deviceHelpers';
+import { refusesServer } from '~/utils/publicPorts';
 import { useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
 
@@ -215,6 +220,9 @@ const props = defineProps<{
 }>();
 const { canCreateTunnels } = useCapabilities();
 const { canMapDrives } = useConnect();
+// Drives are connections the server makes: a device that refuses them can't be mapped.
+const drivesRefused = computed(() => refusesServer(props.device));
+const drivesRefusedText = computed(() => `${props.device?.name || props.device?.id} doesn't accept connections made by the Procy server (its [connections] accept_from_server setting).`);
 const { mainSession } = useSessionMethods();
 /** The terminal or remote desktop button is there. */
 const connectable = computed(() => mainSession(props.device) !== null);

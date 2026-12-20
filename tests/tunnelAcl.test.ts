@@ -58,3 +58,23 @@ describe('who a new tunnel lets in', () => {
 		assert.deepEqual(requestAcl(formAfter(['anyone'], IP, true), IP), { acl: '' });
 	});
 });
+
+describe('who a new tunnel lets in, with an IP list required', () => {
+	const specific = (acl: string) => ({ acl_model: 'specific' as const, acl, acl_risk: false });
+	it('refuses entries wider than /8 or /32', () => {
+		assert.deepEqual(requestAcl(specific('10.0.0.0/7'), IP, 'list'), { problem: '10.0.0.0/7 is wider than this organization allows (at most /8 for IPv4, /32 for IPv6).' });
+		assert.deepEqual(requestAcl(specific('2001:db8::/31'), IP, 'list'), { problem: '2001:db8::/31 is wider than this organization allows (at most /8 for IPv4, /32 for IPv6).' });
+	});
+	it('sends lists that are narrow enough', () => {
+		assert.deepEqual(requestAcl(specific('10.0.0.0/8, 2001:db8::/32'), IP, 'list'), { acl: '10.0.0.0/8,2001:db8::/32' });
+		assert.deepEqual(requestAcl({ acl_model: 'current', acl: '', acl_risk: false }, IP, 'list'), { acl: IP });
+	});
+	it('never sends an empty list', () => {
+		const anyone = requestAcl({ acl_model: 'anyone', acl: '', acl_risk: true }, IP, 'list');
+		assert.ok('problem' in anyone);
+	});
+	it('is unchanged in the other modes', () => {
+		assert.deepEqual(requestAcl(specific('10.0.0.0/7'), IP, 'open'), { acl: '10.0.0.0/7' });
+		assert.deepEqual(requestAcl({ acl_model: 'anyone', acl: '', acl_risk: true }, IP, 'open'), { acl: '' });
+	});
+});

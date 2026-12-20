@@ -2,6 +2,7 @@ import { HttpFactory } from '~/repository/factory';
 import { parseDeletion, parseEmailStatus, type EmailStatus, type OrgDeletion } from '~/utils/signup';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { parseOrgSignIn, type OrgSignIn } from '~/utils/oidc';
+import { parseImpact, parsePublicPorts, type PortsImpact, type PortsMode, type PublicPortsSetting } from '~/utils/publicPorts';
 
 /**
  * The signed-in account's email confirmation, and its organization's export and deletion (servers with
@@ -47,6 +48,35 @@ class AccountModule extends HttpFactory {
 	async setOrgSignIn(requireOidc: boolean): Promise<OrgSignIn | null> {
 		const raw = await this.call<unknown>('PUT', '/api/v1/organization/sign-in', { require_oidc: requireOidc });
 		return parseOrgSignIn(raw) ?? { requireOidc, oidcEnabled: true };
+	}
+
+	/**
+	 * GET /organization/public-ports (any member): the organization's public ports setting, or null when the server
+	 * has no such setting (404/405: before connections step 2).
+	 */
+	async publicPorts(): Promise<PublicPortsSetting | null> {
+		try {
+			return parsePublicPorts(await this.call<unknown>('GET', '/api/v1/organization/public-ports'));
+		}
+		catch (e) {
+			const status = httpStatusOf(e);
+			if (status === 404 || status === 405) return null;
+			throw e;
+		}
+	}
+
+	/** GET /organization/public-ports/impact?mode= (administrators): what changing to this mode closes. */
+	async publicPortsImpact(mode: PortsMode): Promise<PortsImpact> {
+		return parseImpact(await this.call<unknown>('GET', `/api/v1/organization/public-ports/impact?mode=${encodeURIComponent(mode)}`));
+	}
+
+	/**
+	 * PUT /organization/public-ports { mode, confirm } (administrators). Lowering it needs the etag of the impact that
+	 * was shown; a 409 ERR_CODE_PUBLIC_PORTS_CONFIRM carries the impact of now.
+	 */
+	async setPublicPorts(mode: PortsMode, confirm?: string): Promise<PublicPortsSetting | null> {
+		const raw = await this.call<unknown>('PUT', '/api/v1/organization/public-ports', { mode, ...(confirm !== undefined ? { confirm } : {}) });
+		return parsePublicPorts(raw);
 	}
 }
 

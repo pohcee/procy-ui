@@ -5,6 +5,8 @@ import {
 	type DeviceRef, type Problem, type ReadyTunnel, type RememberedUsername, type SessionKind, type SessionMethod,
 } from '~/utils/ownApp';
 import { mainSessionKind } from '~/utils/connectSession';
+import { portsProblem, refusesPeople as deviceRefusesPeople } from '~/utils/publicPorts';
+import { usePublicPorts } from '~/composables/usePublicPorts';
 
 /** "Open sessions in" of Settings → Profile → Preferences, kept in this browser: 'browser' or 'app'. */
 export const useOpenSessionsIn = createGlobalState(() => ({
@@ -55,6 +57,7 @@ export const useOwnApp = createGlobalState(() => {
 	const { connect, prefs } = useTunnelConnect();
 	const serverHost = useTunnelHost();
 	const remembered = useLocalStorage<Record<string, RememberedUsername>>('own_app_usernames', {});
+	const publicPorts = usePublicPorts();
 
 	const openTunnel = createTunnelOpener({
 		ip: async () => (await $api.profile.ip()).data?.ip ?? '',
@@ -66,7 +69,10 @@ export const useOwnApp = createGlobalState(() => {
 
 	const device = ref<DeviceRef | null>(null);
 	const kind = ref<SessionKind>('ssh');
-	const state = ref<'closed' | 'working' | 'ready' | 'problem'>('closed');
+	/** 'procy': public ports are off, so procy is the only way and no tunnel is opened. */
+	const state = ref<'closed' | 'working' | 'ready' | 'problem' | 'procy'>('closed');
+	/** The device doesn't accept connections from people's procy (its [connections] accept_people setting). */
+	const refusesPeople = ref(false);
 	const ready = shallowRef<ReadyTunnel | null>(null);
 	const problem = ref<Problem | null>(null);
 	const username = ref('');
@@ -128,6 +134,12 @@ export const useOwnApp = createGlobalState(() => {
 		problem.value = null;
 		launched.value = false;
 		try {
+			await publicPorts.load();
+			if (current !== asked) return;
+			if (publicPorts.portsOff.value) {
+				state.value = 'procy';
+				return;
+			}
 			if (!appOffered.value) throw new OwnAppError('unavailable');
 			const result = await openTunnel(target, sessionKind);
 			if (current !== asked) return;
@@ -146,14 +158,15 @@ export const useOwnApp = createGlobalState(() => {
 		}
 		catch (err) {
 			if (current !== asked) return;
-			problem.value = problemText(err, { kind: sessionKind, deviceName: deviceName.value });
+			problem.value = portsProblem(err) ?? problemText(err, { kind: sessionKind, deviceName: deviceName.value });
 			state.value = 'problem';
 		}
 	};
 
-	const open = (target: { id?: string; name?: string } | null | undefined, sessionKind: SessionKind) => {
+	const open = (target: { id?: string; name?: string; connections?: unknown } | null | undefined, sessionKind: SessionKind) => {
 		if (!target?.id || state.value === 'working') return;
 		device.value = { id: target.id, name: target.name };
+		refusesPeople.value = deviceRefusesPeople(target);
 		kind.value = sessionKind;
 		username.value = '';
 		opener = openerOf(document.activeElement);
@@ -181,7 +194,7 @@ export const useOwnApp = createGlobalState(() => {
 	};
 
 	return {
-		state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, procy, downloadsFile,
+		state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, procy, downloadsFile, refusesPeople,
 		open, close, openAgain, switchRdpMethod, rememberUsername, retry: () => void start(),
 		focusOpener: () => opener?.focus(),
 	};

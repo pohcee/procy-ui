@@ -36,8 +36,20 @@
 					@submit.prevent="openAgain"
 				>
 					<div class="flex min-h-[132px] flex-col gap-4 overflow-y-auto px-5 pb-5 pt-2 text-sm leading-relaxed text-app-text-2">
+						<p
+							v-if="state === 'procy' && !refusesPeople"
+							role="status"
+						>
+							Public ports are off in this organization, so there is no tunnel for your app. procy connects without one.
+						</p>
+						<p
+							v-if="procy && refusesPeople"
+							class="rounded-[10px] border border-app-border bg-app-warn-row p-3.5"
+						>
+							{{ REFUSES_PEOPLE_TEXT }}
+						</p>
 						<section
-							v-if="procy"
+							v-else-if="procy"
 							:aria-labelledby="`${uid}-procy`"
 							class="flex flex-col gap-1.5"
 						>
@@ -61,7 +73,7 @@
 						</section>
 
 						<h3
-							v-if="procy"
+							v-if="procy && state !== 'procy'"
 							class="border-t border-app-border pt-4 text-[13px] font-medium text-app-text-2"
 						>
 							Without procy
@@ -178,7 +190,7 @@
 							variant="secondary"
 							@click="close"
 						>
-							{{ state === 'ready' ? 'Close' : 'Cancel' }}
+							{{ state === 'ready' || state === 'procy' ? 'Close' : 'Cancel' }}
 						</AppButton>
 						<AppButton
 							v-if="state === 'problem'"
@@ -187,7 +199,7 @@
 							Try again
 						</AppButton>
 						<AppButton
-							v-else
+							v-else-if="state !== 'procy'"
 							type="submit"
 							:disabled="state !== 'ready' || invalidUsername"
 						>
@@ -207,9 +219,10 @@ import CommandLine from '~/components/drives/CommandLine.vue';
 import { useOwnApp } from '~/composables/useOwnApp';
 import { copyText } from '~/utils/clipboard';
 import { appName, PROCY_DOCS_URL, tunnelAccessText } from '~/utils/ownApp';
+import { REFUSES_PEOPLE_TEXT } from '~/utils/publicPorts';
 
 const {
-	state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, procy, downloadsFile,
+	state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, procy, downloadsFile, refusesPeople,
 	close, openAgain, switchRdpMethod, rememberUsername, retry, focusOpener,
 } = useOwnApp();
 

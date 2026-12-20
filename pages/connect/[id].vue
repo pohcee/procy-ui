@@ -370,6 +370,7 @@ import type { Client, SshKey } from '~/types';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { copyText } from '~/utils/clipboard';
 import { connectPath, mainSessionKind, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
+import { wayInCommand } from '~/utils/publicPorts';
 import { keyPassphrases } from '~/utils/keyPassphrases';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { joinPath, showName } from '~/utils/sessionFiles';
@@ -439,7 +440,11 @@ const { session, state } = useRemoteSession({
 });
 const live = computed(() => state.value.kind === 'ready' || state.value.kind === 'reconnecting');
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
-const end = computed(() => endMessage(state.value, deviceName.value));
+// A device that refuses the server: procy ssh, or procy rdp for a Windows device (never SSH there).
+const wayIn = computed(() => (device.value
+	? wayInCommand({ id: device.value.id, name: device.value.name, windows: mainSessionKind(device.value) === 'rdp' })
+	: null));
+const end = computed(() => endMessage(state.value, deviceName.value, 'ssh', wayIn.value));
 
 const { browserTerminal, sessionFiles, sshKeys } = useCapabilities();
 const { mayConnect, phone } = useConnect();

@@ -126,6 +126,14 @@ export const procyCommand = (kind: SessionKind, name: string, { id, port }: { id
 	return `procy ${kind} ${end}${device}${extra}`;
 };
 
+/** `procy forward DEVICE PORT`, written for both shells as procyCommand is; null if the device can't be named. */
+export const procyForwardCommand = (name: string, port: number, { id }: { id?: string } = {}): string | null => {
+	const device = bothShellsWord(name) ?? (id ? bothShellsWord(id) : null);
+	if (!device || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+	const end = device.startsWith('-') || device.startsWith('\'-') || device.startsWith('"-') ? '-- ' : '';
+	return `procy forward ${end}${device} ${port}`;
+};
+
 // ---- Opening the tunnel ----
 
 export interface TunnelApi {

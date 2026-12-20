@@ -29,6 +29,9 @@ export interface Organization {
 	user_count: number;
 	/** Members must sign in with Google (Postgres servers with [oidc]). */
 	require_oidc?: boolean;
+	/** Its public ports setting: a mode, or { mode, effective } (utils/operatorConsole.ts orgPublicPorts). */
+	public_ports?: unknown;
+	public_ports_effective?: unknown;
 }
 
 /** A created administrator; the password is shown once. */

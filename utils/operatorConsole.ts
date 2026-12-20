@@ -426,6 +426,22 @@ export const latest = (a: string | null, b: string | null): string | null => {
 	return ta >= tb ? a : b;
 };
 
+/** An organization's public ports mode (utils/publicPorts.ts). */
+export type OrgPortsMode = 'off' | 'list' | 'open';
+const isOrgPortsMode = (v: unknown): v is OrgPortsMode => v === 'off' || v === 'list' || v === 'open';
+
+/**
+ * An organization's public ports setting as the operator API reports it (`public_ports`: a mode, or { mode, effective };
+ * `public_ports_effective` beside a plain mode), or null when it doesn't. Operators see it and can't change it.
+ */
+export const orgPublicPorts = (o: { public_ports?: unknown; public_ports_effective?: unknown }): { mode: OrgPortsMode; effective: OrgPortsMode } | null => {
+	const v = obj(o.public_ports);
+	const mode = v ? v.mode : o.public_ports;
+	if (!isOrgPortsMode(mode)) return null;
+	const effective = v ? v.effective : o.public_ports_effective;
+	return { mode, effective: isOrgPortsMode(effective) ? effective : mode };
+};
+
 export const parseConsoleOrg = (r: unknown): ConsoleOrg | null => {
 	const o = obj(r);
 	const id = str(o?.id);
