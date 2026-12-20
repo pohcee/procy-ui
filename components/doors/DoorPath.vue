@@ -16,7 +16,9 @@
 				/>
 				<div class="min-w-0">
 					<p :class="['text-[13px] font-semibold text-app-text [overflow-wrap:anywhere]', node.mono ? 'font-mono xl:text-xs' : '']">
-						{{ node.title }}
+						{{ node.title }}<template v-if="node.port">
+							<wbr>{{ node.port }}
+						</template>
 					</p>
 					<p class="text-xs text-app-text-3 [overflow-wrap:anywhere]">
 						{{ node.sub }}
@@ -70,7 +72,7 @@ const nodes = computed(() => [
 	{ key: 'entry', icon: LogIn, mono: true, title: props.door.entryName, sub: 'Entry device' },
 	{ key: 'procy', icon: Cloud, mono: false, title: 'Procy', sub: 'Relays the encrypted traffic' },
 	{ key: 'exit', icon: LogOut, mono: true, title: props.door.exitName, sub: 'Exit device' },
-	{ key: 'target', icon: Server, mono: true, title: props.door.target, sub: 'Target' },
+	{ key: 'target', icon: Server, mono: true, title: props.door.target.replace(/:\d+$/, ''), port: props.door.target.match(/:\d+$/)?.[0], sub: 'Target' },
 ]);
 const links = computed(() => [
 	{ encrypted: false, text: path.value.before },
