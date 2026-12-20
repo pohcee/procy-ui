@@ -1,6 +1,7 @@
 <template>
 	<!--
-		Tunnel connections, newest first: a table from md up, cards on phones. Denied attempts get a red edge,
+		Tunnel connections, newest first: a table from md up, cards on phones. A person's connection shows who opened it
+		instead of a port, and whether it was encrypted to the device. Denied attempts get a red edge,
 		allowed connections from unfamiliar addresses a warning row and badge. `operator` adds the organization and
 		links servers and organizations to the operator console.
 	-->
@@ -74,6 +75,10 @@
 						<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 align-top text-[13px]">
 							<span class="font-mono text-app-text">{{ tunnelLabel(c) }}</span>
 							<span class="block text-xs text-app-text-3">{{ protocolLabel(c.protocol, c.scheme) }}<template v-if="c.tunnelId"> · tunnel {{ c.tunnelId }}</template></span>
+							<span
+								v-if="c.encryption"
+								class="block text-xs text-app-text-3"
+							>{{ encryptionLabel(c.encryption) }}</span>
 						</td>
 						<td class="border-b border-app-border-subtle px-3 py-3 align-top text-[13px]">
 							<span class="block whitespace-nowrap font-mono text-app-text">{{ formatSource(c.sourceIp, c.sourcePort) }}</span>
@@ -160,6 +165,12 @@
 						<p class="mt-0.5 font-mono text-xs text-app-text-3">
 							{{ tunnelLabel(c) }} · {{ protocolLabel(c.protocol, c.scheme) }}
 						</p>
+						<p
+							v-if="c.encryption"
+							class="mt-0.5 text-xs text-app-text-3"
+						>
+							{{ encryptionLabel(c.encryption) }}
+						</p>
 					</div>
 					<ConnectionStatusPill
 						:status="c.status"
@@ -207,7 +218,7 @@ import UnfamiliarBadge from '~/components/tunnels/UnfamiliarBadge.vue';
 import { orgConsoleLink, timeAgo } from '~/utils/operatorConsole';
 import { serverLink } from '~/utils/servers';
 import {
-	CONNECTION_STATE_LABELS, connectionDuration, formatSource, nodeLabel, protocolLabel, tunnelLabel, type TunnelConnection,
+	CONNECTION_STATE_LABELS, connectionDuration, encryptionLabel, formatSource, nodeLabel, protocolLabel, tunnelLabel, type TunnelConnection,
 } from '~/utils/tunnelActivity';
 import { formatBytes } from '~/utils/usage';
 

@@ -1,8 +1,8 @@
 <template>
 	<!--
 		Recent tunnel connections across organizations (GET /operator/tunnel-activity), newest first, paginated.
-		`org` or `node` fix the list to one organization or server; `filters` shows organization, server, status and
-		source filters; `sync-query` keeps those filters in the page's URL (?org=…&node=…&status=…&source_ip=…).
+		`org` or `node` fix the list to one organization or server; `filters` shows organization, server, status,
+		source and person filters; `sync-query` keeps those filters in the page's URL (?org=…&node=…&status=…&source_ip=…&username=…).
 	-->
 	<AppCard
 		flush
@@ -37,7 +37,7 @@
 
 		<form
 			v-if="filters"
-			class="grid grid-cols-1 gap-3 border-b border-app-border p-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+			class="grid grid-cols-1 gap-3 border-b border-app-border p-4 sm:grid-cols-2 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
 			:aria-label="`Filter ${title.toLowerCase()}`"
 			@submit.prevent="apply"
 		>
@@ -71,6 +71,17 @@
 					v-model="draft.sourceIp"
 					mono
 					placeholder="e.g. 203.0.113.7"
+				/>
+			</OpField>
+			<OpField
+				label="Person"
+				:for-id="`${uid}-person`"
+			>
+				<OpInput
+					:id="`${uid}-person`"
+					v-model="draft.username"
+					mono
+					placeholder="Username"
 				/>
 			</OpField>
 			<div class="flex items-end gap-2 sm:col-span-2 xl:col-span-1">
@@ -190,7 +201,7 @@ const now = useNow({ scheduler: cb => useIntervalFn(cb, 30_000) });
 
 const initial = (): OperatorActivityFilters => (props.syncQuery
 	? parseOperatorActivityQuery(route.query)
-	: { org: '', node: '', clientId: '', status: [], state: '', sourceIp: '' });
+	: { org: '', node: '', clientId: '', status: [], state: '', sourceIp: '', username: '' });
 const applied = ref<OperatorActivityFilters>(initial());
 const pageNo = ref(0);
 
@@ -199,6 +210,7 @@ const toDraft = (f: OperatorActivityFilters) => ({
 	node: f.node || ANY,
 	status: f.status.length ? f.status.join(',') : ANY,
 	sourceIp: f.sourceIp,
+	username: f.username,
 });
 const draft = reactive(toDraft(applied.value));
 
@@ -215,7 +227,7 @@ const nodeChoices = computed(() => {
 
 const narrowed = computed(() => {
 	const f = applied.value;
-	return !!((!props.org && f.org) || (!props.node && f.node) || f.status.length || f.sourceIp || f.clientId || f.state);
+	return !!((!props.org && f.org) || (!props.node && f.node) || f.status.length || f.sourceIp || f.username || f.clientId || f.state);
 });
 
 const page = ref<ConnectionPage | null>(null);
@@ -259,6 +271,7 @@ const commit = (f: OperatorActivityFilters) => {
 		q.node = f.node || undefined;
 		q.status = f.status.length ? f.status.join(',') : undefined;
 		q.source_ip = f.sourceIp || undefined;
+		q.username = f.username || undefined;
 		q.client_id = f.clientId || undefined;
 		q.state = f.state || undefined;
 		router.replace({ query: q, hash: route.hash });
@@ -272,9 +285,10 @@ const apply = () => commit({
 	node: draft.node === ANY ? '' : draft.node,
 	status: draft.status === ANY ? [] : parseStatusList(draft.status),
 	sourceIp: draft.sourceIp.trim(),
+	username: draft.username.trim(),
 });
 const clear = () => {
-	const f: OperatorActivityFilters = { org: '', node: '', clientId: '', status: [], state: '', sourceIp: '' };
+	const f: OperatorActivityFilters = { org: '', node: '', clientId: '', status: [], state: '', sourceIp: '', username: '' };
 	Object.assign(draft, toDraft(f));
 	commit(f);
 };
@@ -284,7 +298,7 @@ if (props.syncQuery) {
 	watch(() => route.query, () => {
 		const f = parseOperatorActivityQuery(route.query);
 		const a = applied.value;
-		if (f.org === a.org && f.node === a.node && f.sourceIp === a.sourceIp && f.clientId === a.clientId && f.state === a.state && f.status.join() === a.status.join()) return;
+		if (f.org === a.org && f.node === a.node && f.sourceIp === a.sourceIp && f.username === a.username && f.clientId === a.clientId && f.state === a.state && f.status.join() === a.status.join()) return;
 		applied.value = f;
 		Object.assign(draft, toDraft(f));
 		pageNo.value = 0;

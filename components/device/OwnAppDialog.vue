@@ -1,6 +1,7 @@
 <!--
 	Opens a session in the user's own SSH or remote desktop app (composables/useOwnApp.ts). One for the whole app.
-	A website can't see whether an app opened, so the command or address is always there to copy.
+	The procy command comes first; the tunnel follows under "Without procy". A website can't see whether an app
+	opened, so the command or address is always there to copy.
 -->
 <template>
 	<DialogRoot
@@ -35,6 +36,37 @@
 					@submit.prevent="openAgain"
 				>
 					<div class="flex min-h-[132px] flex-col gap-4 overflow-y-auto px-5 pb-5 pt-2 text-sm leading-relaxed text-app-text-2">
+						<section
+							v-if="procy"
+							:aria-labelledby="`${uid}-procy`"
+							class="flex flex-col gap-1.5"
+						>
+							<h3
+								:id="`${uid}-procy`"
+								class="text-[13px] font-medium text-app-text-2"
+							>
+								With procy
+							</h3>
+							<p>Run this in a terminal on your computer{{ kind === 'rdp' ? '. It opens your remote desktop app.' : '.' }}</p>
+							<CommandLine
+								:command="procy"
+								:label="`the procy command for ${deviceName}`"
+							/>
+							<a
+								:href="PROCY_DOCS_URL"
+								target="_blank"
+								rel="noopener"
+								class="-my-1 inline-flex min-h-11 items-center self-start text-[13px] text-app-link underline-offset-2 hover:underline"
+							>Install procy</a>
+						</section>
+
+						<h3
+							v-if="procy"
+							class="border-t border-app-border pt-4 text-[13px] font-medium text-app-text-2"
+						>
+							Without procy
+						</h3>
+
 						<div role="status">
 							<p
 								v-if="state === 'working'"
@@ -171,12 +203,13 @@
 <script setup lang="ts">
 import { Check, Copy, LoaderCircle, TriangleAlert, X } from 'lucide-vue-next';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
+import CommandLine from '~/components/drives/CommandLine.vue';
 import { useOwnApp } from '~/composables/useOwnApp';
 import { copyText } from '~/utils/clipboard';
-import { appName, tunnelAccessText } from '~/utils/ownApp';
+import { appName, PROCY_DOCS_URL, tunnelAccessText } from '~/utils/ownApp';
 
 const {
-	state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, downloadsFile,
+	state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, procy, downloadsFile,
 	close, openAgain, switchRdpMethod, rememberUsername, retry, focusOpener,
 } = useOwnApp();
 
