@@ -23,7 +23,8 @@
 						</h1>
 						<p class="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-[#C2CAD6]">
 							Procy is remote access and management for your servers, routers and workstations. Run commands,
-							open tunnels and watch the whole fleet from your browser, even when the devices sit behind NAT.
+							connect through your sign-in and watch the whole fleet from your browser or terminal, even when
+							the devices sit behind NAT.
 						</p>
 						<div class="mt-8 flex flex-wrap items-center gap-3">
 							<AppButton to="/signup">
@@ -120,7 +121,7 @@ import { homePlans, type PublicPlan } from '~/utils/plans';
 definePageMeta({ layout: 'public' });
 useHead({
 	title: 'Remote access and management for your devices',
-	meta: [{ name: 'description', content: 'Procy: remote access and management for your servers, routers and workstations. Run commands, open tunnels and monitor devices behind NAT from your browser. Hosted or self-hosted, open source (AGPL).' }],
+	meta: [{ name: 'description', content: 'Procy: remote access and management for your servers, routers and workstations. Run commands, connect to devices through your sign-in and monitor them behind NAT, from your browser or terminal. Hosted or self-hosted, open source (AGPL).' }],
 });
 
 const { $api } = useNuxtApp();
@@ -143,8 +144,8 @@ onMounted(async () => {
 const values = [
 	{
 		icon: Cable,
-		title: 'No inbound ports, no VPN',
-		text: 'The client connects out to Procy and keeps the connection open, so devices behind NAT or a strict firewall stay reachable.',
+		title: 'No open ports, no VPN',
+		text: 'Devices connect out to Procy, and people reach them through their sign-in. Nothing to open on the device’s network, and no port on the internet.',
 	},
 	{
 		icon: MonitorSmartphone,

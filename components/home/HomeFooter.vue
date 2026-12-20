@@ -97,6 +97,7 @@ const columns: { id: string; title: string; links: FooterLink[] }[] = [
 		title: 'Resources',
 		links: [
 			{ label: 'Docs', href: '/docs/' },
+			{ label: 'What’s new', href: '/docs/whats-new/' },
 			{ label: 'Getting started', href: '/docs/hosted/getting-started/' },
 			{ label: 'Self-hosting', href: '/docs/self-hosting/' },
 			{ label: 'Source on GitHub', href: 'https://github.com/pohcee/procy-server' },

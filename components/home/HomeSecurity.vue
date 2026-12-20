@@ -97,8 +97,8 @@ import HomeSection from '~/components/home/HomeSection.vue';
 const points = [
 	{
 		icon: ArrowUpRight,
-		title: 'Outbound connections only',
-		text: 'Devices connect out to Procy. You never open an inbound port or a port forward on your side.',
+		title: 'Connections through your sign-in',
+		text: 'Devices connect out, and people connect through their sign-in. New organizations on procy.sh have no public ports at all, unless an administrator turns them on.',
 	},
 	{
 		icon: BadgeCheck,
@@ -118,7 +118,7 @@ const points = [
 	{
 		icon: ScrollText,
 		title: 'Audit log and tunnel activity',
-		text: 'See what was done in your organization, and who used each tunnel from which address. Tunnel contents are never read or kept.',
+		text: 'See what was done in your organization, and who opened each connection, from where, and whether it was encrypted to the device. Contents are never read or kept.',
 	},
 	{
 		icon: UserCheck,

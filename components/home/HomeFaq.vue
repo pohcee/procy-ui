@@ -63,7 +63,7 @@ const questions = computed<Question[]>(() => [
 	},
 	{
 		q: 'Do I need to open ports on my firewall?',
-		a: 'No. Devices connect out to connect.procy.sh on port 80 or 443 and keep that connection open. Strict firewalls and proxies may need an allow rule for outbound traffic, and the people opening tunnels reach them on ports 20000 to 30000.',
+		a: 'No. Devices connect out to connect.procy.sh on port 80 or 443 and keep that connection open, and people connect through the website or the procy command on port 443. Strict firewalls and proxies may need an allow rule for outbound traffic. Ports 20000 to 30000 are only for public port tunnels, which new organizations don’t have unless an administrator turns them on.',
 		link: { label: 'Network requirements', href: '/docs/hosted/network-requirements/' },
 	},
 	{
@@ -78,7 +78,7 @@ const questions = computed<Question[]>(() => [
 	},
 	{
 		q: 'Can Procy see what goes through my tunnels?',
-		a: 'No. For each tunnel connection Procy records only addresses, ports, byte counts and timing, so you can see who used it. Nothing that passes through a tunnel is read or kept, and the records are deleted after 30 days.',
+		a: 'No. For each connection Procy records only who opened it, addresses, ports, byte counts and timing. Nothing that passes through is read or kept, and the records are deleted after 30 days. Connections with procy to a device with a recent client, and tunnels between devices, are also encrypted end to end: Procy servers relay this traffic encrypted and don’t see its contents.',
 		link: { label: 'Tunnel activity', href: '/docs/remote-access/tunnel-activity/' },
 	},
 	{
