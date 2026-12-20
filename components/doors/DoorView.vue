@@ -131,7 +131,7 @@
 				</p>
 				<p class="text-[13px] text-app-text-2">
 					Procy can’t change these files. The door works only when both devices have it in their own config, each with the key of the
-					other device. A mistake in the file keeps the Procy client from starting, so make sure you can reach the device without Procy. <template v-if="door.status !== 'listening'">
+					other device. If the file can’t be read after your change, the Procy client doesn’t start, so make sure you can reach the device without Procy. <template v-if="door.status !== 'listening'">
 						The status above updates by itself.
 					</template>
 				</p>

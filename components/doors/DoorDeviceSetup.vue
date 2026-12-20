@@ -72,7 +72,7 @@
 					class="text-app-text-3"
 				>
 					If the file already has a <code class="font-mono">[[doors.exit]]</code> with this target, add the key to its
-					<code class="font-mono">entry_keys</code> instead. The Procy client doesn’t start with two for one target.
+					<code class="font-mono">entry_keys</code> instead.
 				</p>
 			</li>
 			<li
