@@ -65,10 +65,11 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 		if (formState.acl === before && !before) formState.acl = aclForModel(formState.acl_model, serverIp.value);
 	};
 
-	const handleSubmit = async (e: Event) => {
+	/** Whether the tunnel was created. */
+	const handleSubmit = async (e: Event): Promise<boolean> => {
 		e.preventDefault();
 		problem.value = '';
-		if (isLoading.value || !isFormValid.value) return;
+		if (isLoading.value || !isFormValid.value) return false;
 		if (formState.acl_model === 'current' && !serverIp.value) {
 			isLoading.value = true;
 			await loadIp().finally(() => isLoading.value = false);
@@ -76,7 +77,7 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 		const access = requestAcl(formState, serverIp.value, portsMode.value);
 		if ('problem' in access) {
 			problem.value = access.problem;
-			return;
+			return false;
 		}
 		const payload: TunnelPayload = {
 			remote: String(formState.port),
@@ -122,7 +123,7 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 						acl: payload.acl,
 					});
 				}
-				tunnelStore.closeAddTunnel();
+				return true;
 			}
 		}
 		catch (e) {
@@ -131,6 +132,7 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 		finally {
 			isLoading.value = false;
 		}
+		return false;
 	};
 
 	watch(() => formState.service, handleServiceChange);

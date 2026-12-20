@@ -34,10 +34,6 @@
 					aria-hidden="true"
 				/>
 				{{ item.label }}
-				<span
-					v-if="item.beta"
-					class="ml-auto shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-[#C9D1DC]"
-				>Beta</span>
 				<ExternalLink
 					v-if="item.external"
 					class="ml-auto h-3.5 w-3.5 shrink-0 opacity-60"
@@ -50,7 +46,7 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, DoorOpen, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, Settings, Terminal, Waypoints } from 'lucide-vue-next';
+import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, Settings, Terminal, Waypoints } from 'lucide-vue-next';
 import type { Capability } from '~/composables/useCapabilities';
 
 /** Public documentation; absolute so it also works on servers that don't host the docs. */
@@ -67,8 +63,6 @@ interface NavItem {
 	match?: string[];
 	/** Opens outside the app, in a new tab. */
 	external?: boolean;
-	/** A new feature, labelled so. */
-	beta?: boolean;
 	/** Shown only when the server offers this feature. */
 	capability?: Capability;
 	/** Shown only when this is true (opt-in features: operator, usage). */
@@ -88,8 +82,6 @@ const emit = defineEmits<{ (e: 'navigate'): void }>();
 const route = useRoute();
 const { has, operator, usage, billing, tunnelActivity } = useCapabilities();
 const { isAdmin } = useIsAdmin();
-const { available: doorsAvailable, load: askForDoors } = useDoors();
-void askForDoors();
 
 const allSections: NavSection[] = [
 	// Platform operators have the operator console's own navigation (components/operator/console/OperatorNav.vue).
@@ -102,7 +94,6 @@ const allSections: NavSection[] = [
 			{ label: 'Execute', to: '/execute', icon: Terminal },
 			{ label: 'Schedules', to: '/schedules', icon: Clock, capability: 'scheduled_jobs' },
 			{ label: 'Tunnels', to: '/tunnels', icon: ArrowLeftRight },
-			{ label: 'Local doors', to: '/local-doors', icon: DoorOpen, beta: true, when: () => doorsAvailable.value === true },
 			{ label: 'Script library', to: '/library', icon: BookOpen, capability: 'library' },
 			{ label: 'Audit log', to: '/audits', icon: ListChecks },
 			// Shown like the audit log (the server asks for the same auditlog permission), when the server records it.

@@ -1,5 +1,5 @@
 <template>
-	<!-- One door: its status, the path and what is encrypted on it, its numbers, and what both devices need. -->
+	<!-- One tunnel between devices: its status, the path and what is encrypted on it, its numbers, and what both devices need. -->
 	<div class="flex flex-col gap-5">
 		<AppCard>
 			<div class="flex flex-col gap-4">
@@ -127,10 +127,10 @@
 					role="status"
 					class="rounded-[10px] bg-app-warn-bg p-3 text-[13px] text-app-warn"
 				>
-					You changed this door. Replace its old lines in the config of both devices with the lines below, and restart both Procy clients.
+					You changed this tunnel. Replace its old lines in the config of both devices with the lines below, and restart both Procy clients.
 				</p>
 				<p class="text-[13px] text-app-text-2">
-					Procy can’t change these files. The door works only when both devices have it in their own config, each with the key of the
+					Procy can’t change these files. The tunnel works only when both devices have it in their own config, each with the key of the
 					other device. If the file can’t be read after your change, the Procy client doesn’t start, so make sure you can reach the device without Procy. <template v-if="door.status !== 'listening'">
 						The status above updates by itself.
 					</template>
@@ -140,13 +140,15 @@
 						:key="`entry-${door.entryId}`"
 						role="entry"
 						:door="door"
-						:os="entryOs"
+						:os="osKind(entry)"
+						:version="entry?.version ?? ''"
 					/>
 					<DoorDeviceSetup
 						:key="`exit-${door.exitId}`"
 						role="exit"
 						:door="door"
-						:os="exitOs"
+						:os="osKind(exit)"
+						:version="exit?.version ?? ''"
 					/>
 				</div>
 			</div>
@@ -159,19 +161,23 @@ import { ChevronDown } from 'lucide-vue-next';
 import DoorDeviceSetup from '~/components/doors/DoorDeviceSetup.vue';
 import DoorPath from '~/components/doors/DoorPath.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
-import { DOORS_CLAIM, DOORS_DOCS_URL, doorStatus, sourceText, type Door, type OsKind } from '~/utils/doors';
+import { DOORS_CLAIM, DOORS_DOCS_URL, doorStatus, osKind, sourceText, type Door } from '~/utils/doors';
+import type { Client } from '~/types';
 import { activityLink } from '~/utils/tunnelActivity';
 import { formatBytes, formatCount } from '~/utils/usage';
 
-/** `edited`: something that is also in the devices' configs was just changed here. */
-const props = defineProps<{ door: Door; canChange: boolean; busy: boolean; edited: boolean; entryOs: OsKind | null; exitOs: OsKind | null }>();
+/**
+ * `edited`: something that is also in the devices' configs was just changed here. `entry`, `exit`: the two devices, as far
+ * as they are known.
+ */
+const props = defineProps<{ door: Door; canChange: boolean; busy: boolean; edited: boolean; entry?: Client; exit?: Client }>();
 defineEmits<{ (e: 'toggle' | 'edit' | 'delete'): void }>();
 
 const uid = useId();
 const { tunnelActivity } = useCapabilities();
 const status = computed(() => doorStatus(props.door));
 
-// Open while there is something to set up. It stays open when the door starts to work, so that nothing jumps.
+// Open while there is something to set up. It stays open when the tunnel starts to work, so that nothing jumps.
 const setupOpen = ref(props.door.status === 'listening' ? !!props.door.statusDetail : props.door.status !== 'disabled');
 watch(() => props.edited, (edited) => {
 	if (edited) setupOpen.value = true;

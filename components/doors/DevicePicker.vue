@@ -27,7 +27,7 @@
 			:value="d.id"
 			:disabled="d.id === not"
 		>
-			{{ d.name || d.id }}{{ d.id === not ? ' (entry device)' : isClientOnline(d) ? '' : ' (offline)' }}
+			{{ d.name || d.id }}{{ d.id === not ? ` (${notLabel})` : isClientOnline(d) ? '' : ' (offline)' }}
 		</option>
 	</select>
 </template>
@@ -36,7 +36,7 @@
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import type { Client } from '~/types';
 
-/** `not`: a device that can't be picked here. */
-defineProps<{ devices: Client[]; loading?: boolean; not?: string; invalid?: boolean }>();
+/** `not`: a device that can't be picked here, as it is the `notLabel` already. */
+defineProps<{ devices: Client[]; loading?: boolean; not?: string; notLabel?: string; invalid?: boolean }>();
 const model = defineModel<string>({ required: true });
 </script>

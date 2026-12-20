@@ -1,0 +1,60 @@
+<template>
+	<!-- Who may connect to a tunnel, and the way to who did. -->
+	<div class="min-w-0 text-[13px]">
+		<OpenToAnyBadge v-if="row.kind === 'device' && row.tunnel.openToAll" />
+		<ul
+			v-else
+			class="font-mono text-app-text"
+		>
+			<li
+				v-for="source in sources.slice(0, SHOWN)"
+				:key="source"
+				class="[overflow-wrap:anywhere]"
+			>
+				{{ source }}
+			</li>
+			<li
+				v-if="sources.length > SHOWN"
+				class="font-sans text-xs text-app-text-3"
+				:title="sources.join(', ')"
+			>
+				and {{ sources.length - SHOWN }} more
+			</li>
+		</ul>
+		<NuxtLink
+			v-if="tunnelActivity"
+			:to="activity.to"
+			class="mt-1 flex w-fit items-center gap-1 rounded text-xs font-medium text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+			:aria-label="activity.label"
+		>
+			<Waypoints
+				class="h-3.5 w-3.5"
+				aria-hidden="true"
+			/>
+			Activity
+		</NuxtLink>
+	</div>
+</template>
+
+<script setup lang="ts">
+import { Waypoints } from 'lucide-vue-next';
+import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
+import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
+import { sourceText } from '~/utils/doors';
+import { activityLink } from '~/utils/tunnelActivity';
+import type { TunnelListRow } from '~/utils/tunnelList';
+
+const SHOWN = 3;
+
+const props = defineProps<{ row: TunnelListRow<TunnelRow> }>();
+const { tunnelActivity } = useCapabilities();
+
+const sources = computed(() => (props.row.kind === 'device'
+	? (props.row.tunnel.acl ?? '').split(',').map(s => s.trim()).filter(Boolean)
+	: props.row.door.sources.map(sourceText)));
+const activity = computed(() => {
+	if (props.row.kind === 'between') return { to: activityLink(props.row.door.entryId, props.row.door.id), label: `Activity of ${props.row.door.name}` };
+	const t = props.row.tunnel;
+	return { to: activityLink(t.client_id, t.id), label: `Activity of the tunnel to ${t.client_name} on port ${t.lport}` };
+});
+</script>

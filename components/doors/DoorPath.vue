@@ -1,7 +1,7 @@
 <template>
 	<!--
 		The way of a connection, and what is encrypted on each part: side by side on wide screens, one below the other
-		elsewhere. Procy's claim about doors is only ever shown with both ends (here, and in words for screen readers).
+		elsewhere. Procy's claim about tunnels between devices is only ever shown with both ends (here, and in words for screen readers).
 	-->
 	<ol class="flex flex-col xl:flex-row xl:items-stretch">
 		<template

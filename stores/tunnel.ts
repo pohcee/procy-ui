@@ -3,14 +3,7 @@ import { FetchError } from 'ofetch';
 import type { TunnelPayload } from '~/types';
 
 export const useTunnelStore = defineStore('tunnel', {
-	state: () => ({
-		isAddingTunnel: false,
-	}),
-
 	actions: {
-		openAddTunel() {
-			this.isAddingTunnel = true;
-		},
 		async createTunnel(clientID: string, payload: TunnelPayload) {
 			const { $api } = useNuxtApp();
 			try {
@@ -23,9 +16,6 @@ export const useTunnelStore = defineStore('tunnel', {
 					error: e instanceof FetchError ? e.data as unknown : undefined,
 				};
 			}
-		},
-		closeAddTunnel() {
-			this.isAddingTunnel = false;
 		},
 	},
 });

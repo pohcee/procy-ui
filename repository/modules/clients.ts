@@ -55,7 +55,7 @@ class ClientsModule extends HttpFactory {
 		const all: Client[] = [];
 		for (let offset = 0; offset < 20000; offset += 500) {
 			const response = await this.call<ClientsResponse>('GET',
-				`${this.RESOURCE}?sort=name&fields[clients]=id,name,os,os_family,os_kernel,os_full_name,ipv4,connection_state,disconnected_at,tags,labels`
+				`${this.RESOURCE}?sort=name&fields[clients]=id,name,os,os_family,os_kernel,os_full_name,ipv4,version,connection_state,disconnected_at,tags,labels`
 				+ `&page[limit]=500&page[offset]=${offset}`,
 				undefined,
 			);

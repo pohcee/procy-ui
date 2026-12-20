@@ -1,0 +1,51 @@
+<template>
+	<!-- How a tunnel is doing: for one to a device when it closes, for one between devices whether both ends work. -->
+	<div
+		v-if="row.kind === 'device'"
+		class="flex min-w-0 flex-col items-start gap-1 text-xs text-app-text-3"
+	>
+		<span class="inline-flex items-center gap-1.5 rounded-md bg-app-ok-bg px-2 py-[3px] font-semibold text-app-ok">
+			<CircleCheck
+				class="h-3.5 w-3.5 shrink-0"
+				:stroke-width="2.4"
+				aria-hidden="true"
+			/>
+			<span class="sr-only">Status:</span>
+			Open
+		</span>
+		<span :class="row.tunnel.closes.never ? 'font-semibold text-app-warn' : 'text-app-text-2'">
+			{{ row.tunnel.closes.never ? 'Never closes' : `Closes ${row.tunnel.closes.label}` }}
+		</span>
+		<span class="[overflow-wrap:anywhere]">Opened {{ row.tunnel.createdAgo }}</span>
+		<span
+			v-if="bytes"
+			:title="split"
+		>{{ bytes.total }} transferred<span class="sr-only"> ({{ split }})</span></span>
+	</div>
+	<div
+		v-else
+		class="min-w-0"
+	>
+		<DoorStatusPill :door="row.door" />
+		<span
+			v-if="detail"
+			class="mt-1 line-clamp-3 text-xs text-app-text-3 [overflow-wrap:anywhere]"
+		>{{ detail }}</span>
+	</div>
+</template>
+
+<script setup lang="ts">
+import { CircleCheck } from 'lucide-vue-next';
+import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
+import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
+import { doorStatus } from '~/utils/doors';
+import type { TunnelListRow } from '~/utils/tunnelList';
+import { tunnelBytesLabel } from '~/utils/usage';
+
+const props = defineProps<{ row: TunnelListRow<TunnelRow> }>();
+
+// Bytes a metered tunnel carried: total, with the split by direction.
+const bytes = computed(() => (props.row.kind === 'device' ? tunnelBytesLabel(props.row.tunnel.bytes) : null));
+const split = computed(() => (bytes.value ? `${bytes.value.toUser} to the user, ${bytes.value.toDevice} to the device` : ''));
+const detail = computed(() => (props.row.kind === 'between' ? doorStatus(props.row.door).detail : ''));
+</script>

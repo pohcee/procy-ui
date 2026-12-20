@@ -1,5 +1,5 @@
 <template>
-	<!-- A door's status. Icon and words, never colour alone. -->
+	<!-- The status of a tunnel between devices. Icon and words, never colour alone. -->
 	<span
 		:class="[
 			'inline-flex max-w-full items-start gap-1.5 rounded-md px-2 py-[3px] text-xs font-semibold',

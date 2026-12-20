@@ -31,7 +31,7 @@ const props = withDefaults(defineProps<{ status: ConnectionStatus | ''; attempts
 
 const hint = computed(() => {
 	if (props.door) {
-		if (props.status === 'allowed') return 'The address is in the door’s allowed sources';
+		if (props.status === 'allowed') return 'The address is in the tunnel’s allowed sources';
 		if (props.status === 'denied') return props.attempts > 1 ? `Refused, ${props.attempts} attempts in this minute` : 'Refused';
 		if (props.status === 'failed') return 'Allowed, but the connection couldn’t be made';
 	}

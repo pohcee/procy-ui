@@ -100,21 +100,21 @@ export const REASON_LABELS: Record<string, string> = {
 	public_ports: 'Closed: public ports were turned down',
 	acl_changed: 'Ended: no longer in the tunnel’s IP list',
 };
-const NOT_ALLOWED = 'Not in the door’s allowed sources';
-const EXIT_OFF = 'The exit device doesn’t accept this door. Check [doors] in its config';
-/** The same for connections through a local door (server/doors/service.go, share/doors, share/session). */
+const NOT_ALLOWED = 'Not in the tunnel’s allowed sources';
+const EXIT_OFF = 'The exit device doesn’t accept this tunnel. Check [doors] in its config';
+/** The same for connections through a tunnel between devices (server/doors/service.go, share/doors, share/session). */
 const DOOR_REASON_LABELS: Record<string, string> = {
 	'source not allowed': NOT_ALLOWED,
 	'source not allowed (on the entry client)': NOT_ALLOWED,
 	'more sources than recorded one by one (on the entry client)': 'More refused addresses than are listed one by one',
 	'more refused connections than sent one by one (on the entry client)': 'More refused connections than are listed one by one',
-	'the door changed': 'The door was changed while this connection was being set up',
-	'door limit: max_connections': 'The door has the most open connections allowed',
+	'the door changed': 'The tunnel was changed while this connection was being set up',
+	'door limit: max_connections': 'The tunnel has the most open connections allowed',
 	'door limit: new_per_second': 'Too many new connections at once',
 	'the organization\'s transfer limit': 'Your organization’s transfer limit is reached',
 	'exit_offline': 'The exit device is offline',
 	'exit_needs_update': 'The exit device’s Procy client needs an update, or Procy was being updated',
-	'exit_not_ready': 'The exit device can’t take this door now. The door’s status says why',
+	'exit_not_ready': 'The exit device can’t take this tunnel now. The tunnel’s status says why',
 	'exit_refused': EXIT_OFF,
 	'no_result': 'The connection wasn’t ready in time',
 	'unreachable': 'The exit device couldn’t reach the target',
@@ -150,7 +150,7 @@ export const parseConnection = (raw: unknown): TunnelConnection | null => {
 		state: isState(o.state) ? o.state : (strOrNull(o.ended_at) ? 'closed' : ''),
 		bytesToDevice: num(o.bytes_to_device),
 		bytesToUser: num(o.bytes_to_user),
-		// Machines that use a local door never sign in, so this would mark all of them.
+		// Machines that use a tunnel between devices never sign in, so this would mark all of them.
 		sourceFamiliar: o.protocol === 'door' ? null : boolOrNull(o.source_familiar),
 		username: str(o.username),
 		encryption: isEncryption(o.encryption) ? o.encryption : '',
@@ -402,12 +402,12 @@ export const formatSource = (ip: string, port: number): string => {
 	return ip.includes(':') ? `[${ip}]:${port}` : `${ip}:${port}`;
 };
 
-/** The source of a connection. A door's refused sources past a limit are counted together, under 0.0.0.0. */
+/** The source of a connection. A tunnel between devices: refused sources past a limit are counted together, under 0.0.0.0. */
 export const connectionSource = (c: Pick<TunnelConnection, 'protocol' | 'sourceIp' | 'sourcePort'>): string =>
 	(c.protocol === 'door' && c.sourceIp === '0.0.0.0' ? 'Several addresses' : formatSource(c.sourceIp, c.sourcePort));
 
 /**
- * A connection through a local door: its target and exit device (recorded as "TARGET via EXIT"), and between which
+ * A connection through a tunnel between devices: its target and exit device (recorded as "TARGET via EXIT"), and between which
  * devices it was encrypted ('' for a refused one). null for any other connection.
  */
 export const doorOf = (c: TunnelConnection): { target: string; exit: string; encrypted: string } | null => {
@@ -462,9 +462,9 @@ export const tunnelLabel = (c: Pick<TunnelConnection, 'localPort' | 'remote'> & 
 	return from || c.remote || '—';
 };
 
-/** "TCP · SSH", "Proxy · RDP", "UDP", "Door", "procy · SSH" (a person's connection through procy). */
+/** "TCP · SSH", "Proxy · RDP", "UDP", "Between devices", "procy · SSH" (a person's connection through procy). */
 export const protocolLabel = (protocol: string, scheme: string): string => {
-	const p = protocol === 'proxy' ? 'Proxy' : protocol === 'connect' ? 'procy' : protocol === 'door' ? 'Door' : protocol.toUpperCase();
+	const p = protocol === 'proxy' ? 'Proxy' : protocol === 'connect' ? 'procy' : protocol === 'door' ? 'Between devices' : protocol.toUpperCase();
 	const s = scheme && scheme.toLowerCase() !== protocol.toLowerCase() ? scheme.toUpperCase() : '';
 	return [p, s].filter(Boolean).join(' · ') || '—';
 };

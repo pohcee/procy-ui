@@ -75,7 +75,7 @@ export const NO_OPENERS_HINT = 'No one has opened a public port in the last 30 d
 
 /** What is not possible with ports off, said with the setting and in the tunnel form. */
 export const PORTS_OFF_NOTES = [
-	'Web pages of devices need procy forward until private web links come.',
+	'Web pages of devices open with procy forward on your computer.',
 	'UDP needs a public port, so UDP services can’t be reached.',
 ] as const;
 

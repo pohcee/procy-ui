@@ -1,8 +1,8 @@
 import { createGlobalState } from '@vueuse/core';
 
 /**
- * Whether the server has local doors and the user may see them, asked once per sign-in and shared by the navigation, the
- * device page and Tunnel activity. `available` is null until the answer comes, and stays null after a failure: nothing
+ * Whether the server has tunnels between devices ("doors" in the API) and the user may see them, asked once per sign-in
+ * and shared by the dialog for a new tunnel and Tunnel activity. `available` is null until the answer comes, and stays null after a failure: nothing
  * waits for it, and what depends on it stays hidden.
  */
 export const useDoors = createGlobalState(() => {

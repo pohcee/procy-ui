@@ -2,9 +2,9 @@ import { HttpFactory, HttpMethod } from '~/repository/factory';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { parseDoor, parseDoors, type Door, type DoorInput } from '~/utils/doors';
 
-const noDoors = () => new Error('This server doesn’t answer for local doors');
+const noDoors = () => new Error('This server doesn’t answer for tunnels between devices');
 
-/** Local doors. Every route answers 404 on a server that has them turned off, or is older. */
+/** Tunnels between devices, "doors" in the API. Every route answers 404 on a server that has them turned off, or is older. */
 class DoorsModule extends HttpFactory {
 	private RESOURCE = '/api/v1/doors';
 
@@ -34,11 +34,14 @@ class DoorsModule extends HttpFactory {
 		}
 	}
 
-	/** All doors the user may see, or those of one device (as entry or exit). */
+	/**
+	 * All doors the user may see, or those of one device (as entry or exit). An answer that is no list, such as the web
+	 * page of an older server, counts as 404.
+	 */
 	async list(clientId?: string): Promise<Door[]> {
 		const query = clientId ? `?${new URLSearchParams({ 'filter[client_id]': clientId })}` : '';
 		const doors = parseDoors(await this.call<unknown>(HttpMethod.GET, `${this.RESOURCE}${query}`));
-		if (!doors) throw noDoors();
+		if (!doors) throw Object.assign(noDoors(), { status: 404 });
 		return doors;
 	}
 
