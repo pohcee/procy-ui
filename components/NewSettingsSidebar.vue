@@ -32,6 +32,9 @@ const { signup, operator } = useCapabilities();
 const { isAdmin } = useIsAdmin();
 const statusStore = useStatusStore();
 const oidcEnabled = computed(() => statusStore.status?.oidc_enabled === true);
+// Every member sees the organization's public ports setting, on servers that have it.
+const publicPorts = usePublicPorts();
+void publicPorts.load();
 
 // Platform operators (the system organization): only what the server allows there (/me, /users, /user-groups,
 // API tokens, /status); device access, client groups and the vault aren't theirs.
@@ -53,8 +56,10 @@ const orgItems = computed(() => [
 	{ to: '/api-tokens', label: 'API tokens' },
 	{ to: '/info', label: 'Server info' },
 	// Export and deletion of the organization (servers with signup), and its Google sign-in requirement (servers with
-	// [oidc]); administrators.
-	...((signup.value || oidcEnabled.value) && isAdmin.value && !operator.value ? [{ to: '/organization', label: 'Organization' }] : []),
+	// [oidc]): administrators. Its public ports setting: every member.
+	...(!operator.value && (((signup.value || oidcEnabled.value) && isAdmin.value) || publicPorts.setting.value)
+		? [{ to: '/organization', label: 'Organization' }]
+		: []),
 ]);
 
 const items = computed(() => (operator.value ? operatorItems : orgItems.value));

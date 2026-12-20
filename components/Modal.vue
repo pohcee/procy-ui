@@ -50,7 +50,10 @@
 						{{ cancelText }}
 					</AppButton>
 					<div class="flex-1" />
-					<AppButton @click="onOk">
+					<AppButton
+						:disabled="okDisabled"
+						@click="onOk"
+					>
 						{{ okText }}
 					</AppButton>
 				</div>
@@ -70,6 +73,8 @@ const props = defineProps<{
 	okText?: string;
 	cancelText?: string;
 	showCancel?: boolean;
+	/** The OK button can't be used yet (something is loading or being saved). */
+	okDisabled?: boolean;
 }>();
 
 const emit = defineEmits<{
