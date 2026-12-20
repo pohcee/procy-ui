@@ -5,6 +5,14 @@
 			<span class="shrink-0 rounded-full bg-app-teal-bg px-2 py-0.5 text-xs font-semibold text-app-teal">Beta</span>
 			<span class="pt-px">Drives are new. Keep a backup of important files, and tell us if something goes wrong.</span>
 		</p>
+		<p
+			v-if="refusesServer(device)"
+			role="status"
+			class="rounded-[10px] border border-app-border bg-app-warn-row p-3.5 text-sm text-app-text-2"
+		>
+			{{ name }} doesn't accept connections made by the Procy server (its [connections] accept_from_server setting), so
+			its drives can't be mapped. The commands below are refused.
+		</p>
 		<section
 			aria-labelledby="drives-device"
 			class="flex flex-col gap-3.5"
@@ -182,6 +190,7 @@
 <script setup lang="ts">
 import { Plus } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
+import { refusesServer } from '~/utils/publicPorts';
 import CredentialModal from '~/components/device/CredentialModal.vue';
 import DeleteCredentialDialog from '~/components/device/DeleteCredentialDialog.vue';
 import UsageMeter from '~/components/device/UsageMeter.vue';

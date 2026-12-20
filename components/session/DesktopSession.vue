@@ -252,6 +252,7 @@ import type { Client } from '~/types';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { copyText } from '~/utils/clipboard';
 import { connectPath, mainSessionKind, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
+import { wayInCommand } from '~/utils/publicPorts';
 import { keyboardForLanguages } from '~/utils/desktopKeyboards';
 import type { DesktopPreferences } from '~/utils/preferences';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
@@ -342,7 +343,9 @@ const { session, state } = useRemoteSession({
 });
 const live = computed(() => state.value.kind === 'ready' || state.value.kind === 'reconnecting');
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
-const end = computed(() => endMessage(state.value, deviceName.value, 'rdp'));
+// A device that refuses the server: a desktop is reached with procy rdp.
+const wayIn = computed(() => (device.value ? wayInCommand({ id: device.value.id, name: device.value.name, windows: true }) : null));
+const end = computed(() => endMessage(state.value, deviceName.value, 'rdp', wayIn.value));
 
 const { remoteDesktop } = useCapabilities();
 const { mayConnect, phone } = useConnect();

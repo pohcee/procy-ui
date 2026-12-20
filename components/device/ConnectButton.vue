@@ -9,12 +9,12 @@
 		:class="variant === 'header' ? 'inline-flex' : 'contents'"
 	>
 		<component
-			:is="!online ? 'span' : session.method === 'browser' ? NuxtLinkComp : 'button'"
+			:is="!usable ? 'span' : session.method === 'browser' ? NuxtLinkComp : 'button'"
 			v-bind="mainProps"
 			:class="[
 				linkClass,
 				variant === 'header' ? (menu.length ? 'rounded-l-[10px]' : 'rounded-[10px]') : '',
-				online ? '' : 'cursor-not-allowed opacity-50',
+				usable ? '' : 'cursor-not-allowed opacity-50',
 			]"
 		>
 			<component
@@ -34,7 +34,7 @@
 				<button
 					type="button"
 					aria-label="More ways to connect"
-					:disabled="!online"
+					:disabled="!usable"
 					class="inline-flex h-11 w-9 items-center justify-center rounded-r-[10px] border-l border-white/25 bg-app-accent text-white transition-colors hover:bg-app-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-50"
 					@pointerenter="checkSaved"
 					@focus="checkSaved"
@@ -86,8 +86,9 @@ import { ChevronDown, Monitor, SquareTerminal } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import { useOwnApp, useSavedSessions, useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
-import { connectPath, otherConnection } from '~/utils/connectSession';
+import { connectPath, mainSessionKind, otherConnection } from '~/utils/connectSession';
 import { appName } from '~/utils/ownApp';
+import { refusesServer, refusesServerText } from '~/utils/publicPorts';
 
 const props = defineProps<{
 	device: Client;
@@ -101,6 +102,11 @@ const { canConnect, target } = useConnect();
 const { mainSession, offered } = useSessionMethods();
 const ownApp = useOwnApp();
 const online = computed(() => isClientOnline(props.device));
+/** The I-4 sentence when the device doesn't accept connections made by the server, else ''. */
+const refused = computed(() => (refusesServer(props.device)
+	? refusesServerText({ id: props.device.id, name: props.device.name, windows: mainSessionKind(props.device) === 'rdp' })
+	: ''));
+const usable = computed(() => online.value && !refused.value);
 const session = computed(() => mainSession(props.device));
 const label = computed(() => (session.value?.kind === 'rdp' ? 'Remote desktop' : 'Terminal'));
 const deviceName = computed(() => props.device.name || props.device.id);
@@ -114,6 +120,15 @@ const mainProps = computed(() => {
 			'aria-disabled': 'true',
 			'aria-label': row ? `${label.value}: ${deviceName.value} is offline` : undefined,
 			'title': 'The device is offline',
+		};
+	}
+	// The website's terminal and desktop, and the tunnel for an own app, are connections the server makes.
+	if (refused.value) {
+		return {
+			'role': method === 'browser' ? 'link' : 'button',
+			'aria-disabled': 'true',
+			'aria-label': row ? `${label.value}: ${refused.value}` : undefined,
+			'title': refused.value,
 		};
 	}
 	const name = row
@@ -134,7 +149,7 @@ const mainProps = computed(() => {
 // SSH on Windows, where few devices run an SSH server, and a remote desktop elsewhere: only with a credential for it.
 const { check, has } = useSavedSessions();
 const checkSaved = () => {
-	if (session.value && online.value) void check(props.device.id);
+	if (session.value && usable.value) void check(props.device.id);
 };
 
 /** The other ways. Entries without an address open the own app. */

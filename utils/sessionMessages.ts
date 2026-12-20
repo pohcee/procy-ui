@@ -9,6 +9,8 @@ export interface SessionMessage {
 	retry: string;
 	/** Offer "Other connection…" (another port or sign-in). */
 	other?: boolean;
+	/** A command to run on the user's own computer instead, with a copy button. */
+	command?: string;
 }
 
 const ERRORS: Record<string, (name: string) => SessionMessage> = {
@@ -66,9 +68,21 @@ const DESKTOP_ENDS: typeof ENDS = {
 /** Codes with several causes: the server says which. */
 const IN_OWN_WORDS = new Set(['bad_request', 'target_unreachable', 'sign_in_failed', 'host_key_rejected', 'refused', 'nla_required']);
 
-/** The message for an ended or failed session, else null. */
-export const endMessage = (state: SessionState, deviceName: string, kind: SessionKind = 'ssh'): SessionMessage | null => {
+/**
+ * The message for an ended or failed session, else null. `wayIn`: the procy command that reaches the device from the
+ * user's computer (procy ssh, or procy rdp for a desktop or a Windows device), for a device that refuses the server.
+ */
+export const endMessage = (state: SessionState, deviceName: string, kind: SessionKind = 'ssh', wayIn: string | null = null): SessionMessage | null => {
 	const errors = kind === 'rdp' ? { ...ERRORS, ...DESKTOP_ERRORS } : ERRORS;
+	if (state.kind === 'error' && state.code === 'device_refuses') {
+		// The server's text names the way in; trying again can't help.
+		return {
+			title: `${deviceName} doesn’t accept this connection`,
+			text: state.message || `${deviceName} doesn't accept connections made by the Procy server.${wayIn ? ` From your computer: ${wayIn}.` : ''}`,
+			retry: '',
+			...(wayIn ? { command: wayIn } : {}),
+		};
+	}
 	if (state.kind === 'error') {
 		const known = errors[state.code];
 		// An unknown code comes from a newer server: its own words are better than a guess.
