@@ -249,7 +249,7 @@ const props = withDefaults(defineProps<{
 	hideOrg?: boolean;
 	hideServer?: boolean;
 	caption?: string;
-	/** Names of local doors, by ID. */
+	/** Names of tunnels between devices, by ID. */
 	doorNames?: Record<string, string>;
 	/** The clock for live durations (ticks in the parent). */
 	now?: Date;

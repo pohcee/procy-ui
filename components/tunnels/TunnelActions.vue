@@ -16,6 +16,23 @@
 		Details
 	</AppButton>
 	<AppButton
+		v-if="tunnel.tunnel_url"
+		variant="ghost"
+		size="sm"
+		:class="compact ? '!px-0 w-9' : ''"
+		title="Copy the address"
+		:aria-label="`Copy the address of the tunnel to ${tunnel.client_name} on port ${tunnel.lport}`"
+		@click="copyUrl"
+	>
+		<Copy
+			class="h-4 w-4"
+			aria-hidden="true"
+		/>
+		<template v-if="!compact">
+			Copy address
+		</template>
+	</AppButton>
+	<AppButton
 		variant="danger"
 		size="sm"
 		:class="compact ? '!px-0 w-9' : ''"
@@ -35,12 +52,19 @@
 </template>
 
 <script setup lang="ts">
-import { X } from 'lucide-vue-next';
+import { Copy, X } from 'lucide-vue-next';
 import TunnelConnectButton from '~/components/tunnels/TunnelConnectButton.vue';
 import { tunnelKind } from '~/composables/useTunnelConnect';
+import { copyText } from '~/utils/clipboard';
 
-defineProps<{ tunnel: TunnelRow; compact?: boolean }>();
+const props = defineProps<{ tunnel: TunnelRow; compact?: boolean }>();
 defineEmits<{ (e: 'connect' | 'close'): void }>();
+
+const snackbar = useSnackbar();
+const copyUrl = async () => {
+	const copied = await copyText(props.tunnel.tunnel_url);
+	snackbar.add(copied ? { type: 'success', text: 'Address copied' } : { type: 'error', text: 'Could not copy to the clipboard' });
+};
 </script>
 
 <script lang="ts">

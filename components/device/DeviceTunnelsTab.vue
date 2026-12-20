@@ -1,13 +1,22 @@
 <template>
 	<div class="flex flex-col gap-4">
-		<AppCard
-			title="Tunnels"
-			description="Active tunnels to this device."
-			flush
+		<TunnelList
+			:device-part="devicePart"
+			:between-part="between"
+			:tunnels="rows"
+			:filter="filter"
+			:can-create="canCreate"
+			:selected="picked"
+			:device="{ id, name: deviceName }"
+			@update:filter="filter = $event"
+			@connect="pickedId = $event.id"
+			@close="triggerDeleteTunnel"
+			@new="$emit('addtunnel')"
+			@retry="load"
 		>
 			<template #actions>
 				<AppButton
-					v-if="canCreateTunnels"
+					v-if="canCreate"
 					size="sm"
 					@click="$emit('addtunnel')"
 				>
@@ -15,133 +24,24 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Add tunnel
+					New tunnel
 				</AppButton>
 			</template>
-			<div class="overflow-x-auto">
-				<table class="w-full min-w-[640px] border-collapse text-sm">
-					<thead>
-						<tr class="bg-app-surface-2">
-							<th
-								v-for="col in tunnelColumns"
-								:key="col"
-								scope="col"
-								:class="thClass"
-							>
-								{{ col }}
-							</th>
-							<th
-								scope="col"
-								:class="thClass"
-							>
-								<span class="sr-only">Actions</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr v-if="!tunnels?.tunnels?.length">
-							<td
-								:colspan="tunnelColumns.length + 1"
-								class="py-12 text-center text-app-text-3"
-							>
-								No active tunnels.
-							</td>
-						</tr>
-						<tr
-							v-for="tunnel in tunnels?.tunnels"
-							:key="tunnel.id"
-							class="hover:bg-app-hover"
-						>
-							<td :class="[tdClass, isOpenToAny(tunnel.acl) ? 'bg-app-warn-row text-[13px]' : 'font-mono']">
-								<OpenToAnyBadge v-if="isOpenToAny(tunnel.acl)" />
-								<span
-									v-else
-									class="block max-w-[160px] truncate"
-								>{{ tunnel.acl }}</span>
-							</td>
-							<td :class="[tdClass, 'font-mono text-app-text']">
-								{{ tunnel.lport }}
-							</td>
-							<td :class="tdClass">
-								{{ tunnel.http_proxy ? 'Enabled' : 'Disabled' }}
-							</td>
-							<td :class="[tdClass, 'font-mono']">
-								<span class="block max-w-[160px] truncate">{{ tunnel.rhost }}</span>
-							</td>
-							<td :class="[tdClass, 'font-mono']">
-								{{ tunnel.rport }}
-							</td>
-							<td :class="tdClass">
-								<span class="rounded-md bg-app-chip px-2 py-0.5 font-mono text-xs font-medium text-app-text-2">{{ tunnel.protocol }}<span v-if="tunnel.scheme">:{{ tunnel.scheme }}</span></span>
-							</td>
-							<td :class="tdClass">
-								-
-							</td>
-							<td :class="[tdClass, 'whitespace-nowrap']">
-								{{ useTimeAgo(new Date(tunnel.created_at)).value }}
-							</td>
-							<td :class="[tdClass, 'whitespace-nowrap text-right']">
-								<div class="inline-flex items-center gap-1.5">
-									<TunnelConnectButton
-										:tunnel="tunnel"
-										:device-name="deviceName"
-										:client-id="id"
-									/>
-									<NuxtLink
-										v-if="tunnelActivity"
-										:to="activityLink(id, tunnel.id)"
-										:class="iconBtnClass"
-										title="Activity: who connected to this tunnel"
-										:aria-label="`Activity of the tunnel on port ${tunnel.lport}`"
-									>
-										<Waypoints
-											class="h-4 w-4"
-											aria-hidden="true"
-										/>
-									</NuxtLink>
-									<DropdownMenu>
-										<DropdownMenuTrigger as-child>
-											<button
-												type="button"
-												:aria-label="`Actions for tunnel ${tunnel.lport}`"
-												:class="iconBtnClass"
-											>
-												<MoreHorizontal
-													class="h-4 w-4"
-													aria-hidden="true"
-												/>
-											</button>
-										</DropdownMenuTrigger>
-										<DropdownMenuContent :class="menuClass">
-											<DropdownMenuItem
-												v-if="tunnel.tunnel_url"
-												:class="menuItemClass"
-												@click="copy(tunnel.tunnel_url)"
-											>
-												Copy URL
-											</DropdownMenuItem>
-											<DropdownMenuItem
-												:class="[menuItemClass, 'text-app-danger']"
-												@click="triggerDeleteTunnel(tunnel)"
-											>
-												Delete
-											</DropdownMenuItem>
-										</DropdownMenuContent>
-									</DropdownMenu>
-								</div>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
-		</AppCard>
+		</TunnelList>
+		<TunnelHowTo
+			v-if="picked"
+			:tunnel="picked"
+			:server-host="serverHost"
+			:own-ip="profileIp"
+		/>
 
 		<AppCard
 			title="Stored tunnels and service forwarding"
 			description="Saved tunnel definitions for this device."
 			flush
 		>
-			<div class="overflow-x-auto">
+			<!-- relative: else the hidden "Actions" heading widens the page on phones. -->
+			<div class="relative overflow-x-auto">
 				<table class="w-full min-w-[640px] border-collapse text-sm">
 					<thead>
 						<tr class="bg-app-surface-2">
@@ -227,18 +127,11 @@
 			</div>
 		</AppCard>
 
-		<Modal
+		<CloseTunnelDialog
 			v-model="deleteTunnelConfirmOpen"
-			title="Close tunnel?"
-			ok-text="Close tunnel"
-			cancel-text="Cancel"
-			:show-cancel="true"
-			@ok="confirmDeleteTunnel"
-		>
-			<p class="py-2 text-sm text-app-text-2">
-				The tunnel on server port <span class="font-mono font-medium text-app-text">{{ activeTunnel?.lport }}</span> will be closed. Anyone connected through it is disconnected.
-			</p>
-		</Modal>
+			:tunnel="activeTunnel"
+			@closed="load"
+		/>
 		<Modal
 			v-model="deleteStoredTunnelConfirmOpen"
 			title="Please confirm!"
@@ -255,14 +148,17 @@
 </template>
 
 <script setup lang="ts">
-import { useTimeAgo, useClipboard } from '@vueuse/core';
-import { MoreHorizontal, Plus, Waypoints } from 'lucide-vue-next';
-import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
-import TunnelConnectButton from '~/components/tunnels/TunnelConnectButton.vue';
-import type { StoredTunnel, Tunnel } from '~/types';
+import { MoreHorizontal, Plus } from 'lucide-vue-next';
+import CloseTunnelDialog from '~/components/tunnels/CloseTunnelDialog.vue';
+import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
+import TunnelHowTo from '~/components/tunnels/TunnelHowTo.vue';
+import TunnelList from '~/components/tunnels/TunnelList.vue';
+import type { StoredTunnel } from '~/types';
+import { useTunnelList } from '~/composables/tunnels/useTunnelList';
+import { useTunnelHost } from '~/composables/useTunnelConnect';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import { storedTunnelNote } from '~/utils/publicPorts';
-import { activityLink, isOpenToAny } from '~/utils/tunnelActivity';
+import type { TunnelFilter } from '~/utils/tunnelList';
 
 const props = withDefaults(defineProps<{
 	id: string;
@@ -274,15 +170,23 @@ const props = withDefaults(defineProps<{
 defineEmits<{
 	(e: 'addtunnel'): void;
 }>();
-const { canCreateTunnels, tunnelActivity } = useCapabilities();
+const { canCreate } = useNewTunnel();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { copy } = useClipboard();
+const { ip: profileIp } = storeToRefs(useProfile());
+const serverHost = useTunnelHost();
+
+const { device: devicePart, between, deviceRows: rows, load } = useTunnelList({ id: props.id, name: props.deviceName || props.id });
+const filter = ref<TunnelFilter>('all');
+/** Only after "Connect" or "Details". */
+const pickedId = ref('');
+const picked = computed(() => (filter.value === 'between' ? null : rows.value.find(r => r.id === pickedId.value) ?? null));
+defineExpose({ load });
+
 const publicPorts = usePublicPorts();
 void publicPorts.load();
 const { mode: portsMode } = publicPorts;
 
-const tunnelColumns = ['Allowed clients', 'Exposed port', 'HTTP proxy', 'Destination', 'Port', 'Protocol', 'Name', 'Created'];
 const storedColumns = ['Allowed clients', 'Scheme', 'Destination', 'Port', 'Name', 'Service forwarding'];
 const thClass = 'whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 border-b border-app-border';
 const tdClass = 'px-3 py-3 border-b border-app-border-subtle text-app-text-2';
@@ -290,31 +194,16 @@ const iconBtnClass = 'inline-flex h-9 w-9 items-center justify-center rounded-lg
 const menuClass = 'w-max min-w-[11rem] rounded-[10px] border border-app-border bg-app-surface p-1 text-app-text shadow-lg';
 const menuItemClass = 'flex w-full cursor-pointer items-center whitespace-nowrap rounded-md px-2.5 py-2 text-[13px] focus:bg-app-hover';
 
-const { data: tunnels, refresh: refreshTunnels } = useAsyncData(`tunnels_${props.id}`, () => $api.clients.tunnels(props.id));
 const { data: storedTuns, refresh: refreshStoredTunnels } = useAsyncData(`stored_tunnels_${props.id}`, () => $api.clients.storedTunnels(props.id));
 
 const deleteTunnelConfirmOpen = ref(false);
-const activeTunnel = ref<Tunnel | null>(null);
+const activeTunnel = ref<TunnelRow | null>(null);
 const deleteStoredTunnelConfirmOpen = ref(false);
 const activeStoredTunnel = ref<StoredTunnel | null>(null);
 
-const triggerDeleteTunnel = (tunnel: Tunnel) => {
+const triggerDeleteTunnel = (tunnel: TunnelRow) => {
 	activeTunnel.value = tunnel;
 	deleteTunnelConfirmOpen.value = true;
-};
-
-const confirmDeleteTunnel = async () => {
-	if (!activeTunnel.value) return;
-	try {
-		// force: the dialog warns that connected sessions are dropped (rportd refuses otherwise, 409).
-		await $api.clients.deleteTunnel(props.id, activeTunnel.value.id, true);
-		snackbar.add({ type: 'success', text: 'Tunnel closed' });
-		deleteTunnelConfirmOpen.value = false;
-	}
-	catch (err) {
-		snackbar.add({ type: 'error', text: `Could not close the tunnel: ${apiErrorMessage(err)}` });
-	}
-	await refreshTunnels();
 };
 
 const triggerDeleteStoredTunnel = (tun: StoredTunnel) => {

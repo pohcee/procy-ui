@@ -1,8 +1,8 @@
 <template>
-	<!-- New door, or a change to one (`door`). -->
+	<!-- A new tunnel between devices, or a change to one (`door`). -->
 	<OpDialog
 		:model-value="modelValue"
-		:title="door ? 'Edit door' : 'New door'"
+		:title="door ? 'Edit tunnel between devices' : 'New tunnel between devices'"
 		description="A machine on the entry device’s network connects to the entry device. The exit device connects to the target."
 		as-form
 		novalidate
@@ -20,6 +20,23 @@
 			>
 				{{ error }}
 			</p>
+			<div
+				v-if="fixed && !door"
+				class="flex flex-col gap-1.5"
+			>
+				<p class="text-[13px] font-medium text-app-text-2 [overflow-wrap:anywhere]">
+					<span class="font-mono">{{ fixed.name || fixed.id }}</span> is the
+				</p>
+				<OpSegmented
+					v-model="role"
+					block
+					:label="`What ${fixed.name || fixed.id} is in this tunnel`"
+					:options="ROLES"
+				/>
+				<p class="text-xs text-app-text-3">
+					{{ role === 'exit' ? 'It connects to the service.' : role === 'entry' ? 'Machines on its network connect to it.' : 'This device isn’t part of the tunnel now.' }}
+				</p>
+			</div>
 			<OpField
 				label="Name"
 				:for-id="`${uid}-name`"
@@ -49,6 +66,8 @@
 						v-model="form.entryId"
 						:devices="devices"
 						:loading="devicesLoading"
+						:not="form.exitId"
+						not-label="exit device"
 						:invalid="!!errors.entryId"
 						v-bind="described('entryId', true)"
 					/>
@@ -147,7 +166,7 @@
 
 			<fieldset class="flex min-w-0 flex-col gap-4 rounded-xl border border-app-border p-4">
 				<legend class="px-1 text-sm font-semibold text-app-text">
-					Exit: where the door leads
+					Exit: where the tunnel leads
 				</legend>
 				<OpField
 					label="Exit device"
@@ -161,6 +180,7 @@
 						:devices="devices"
 						:loading="devicesLoading"
 						:not="form.entryId"
+						not-label="entry device"
 						:invalid="!!errors.exitId"
 						v-bind="described('exitId', true)"
 					/>
@@ -204,7 +224,7 @@
 
 			<p class="text-[13px] text-app-text-3">
 				<template v-if="door">
-					Saving ends the connections that the door no longer allows. The address, sources, target and devices are also in the config of both devices: change them there too.
+					Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of both devices: change them there too.
 				</template>
 				<template v-else>
 					After this, you add a few lines to the config of both devices. The next page shows them.
@@ -232,12 +252,20 @@
 			>
 				Cancel
 			</AppButton>
+			<AppButton
+				v-if="canGoBack"
+				variant="ghost"
+				:disabled="saving"
+				@click="$emit('back')"
+			>
+				Back
+			</AppButton>
 			<div class="flex-1" />
 			<AppButton
 				type="submit"
 				:disabled="saving"
 			>
-				{{ saving ? 'Saving…' : door ? 'Save' : 'Create door' }}
+				{{ saving ? 'Saving…' : door ? 'Save' : 'Create tunnel' }}
 			</AppButton>
 		</template>
 	</OpDialog>
@@ -247,6 +275,7 @@
 import DevicePicker from '~/components/doors/DevicePicker.vue';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
+import OpSegmented from '~/components/operate/OpSegmented.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import type { Client } from '~/types';
 import {
@@ -254,12 +283,12 @@ import {
 	type Door, type DoorForm, type DoorFormErrors,
 } from '~/utils/doors';
 
-/** `entryId`: the entry device that a new door starts with, or ''. */
-const props = defineProps<{ modelValue: boolean; door: Door | null; entryId: string; devices: Client[]; devicesLoading: boolean; devicesError: string }>();
+/** `entryId`: the entry device that a new tunnel starts with, or ''. `fixed`: the device whose page this is; it can be either end. */
+const props = defineProps<{ modelValue: boolean; door: Door | null; entryId: string; fixed?: Pick<Client, 'id' | 'name'> | null; canGoBack?: boolean; devices: Client[]; devicesLoading: boolean; devicesError: string }>();
 const emit = defineEmits<{
 	(e: 'update:modelValue', value: boolean): void;
 	(e: 'saved', door: Door): void;
-	(e: 'reload-devices'): void;
+	(e: 'reload-devices' | 'back'): void;
 }>();
 
 const { $api } = useNuxtApp();
@@ -287,7 +316,7 @@ watch(() => props.modelValue, async (open) => {
 		return;
 	}
 	opener = document.activeElement as HTMLElement | null;
-	Object.assign(form, props.door ? formOfDoor(props.door) : { ...emptyDoorForm(), entryId: props.entryId });
+	Object.assign(form, props.door ? formOfDoor(props.door) : { ...emptyDoorForm(), entryId: props.fixed?.id ?? props.entryId });
 	refused.value = {};
 	tried.value = false;
 	error.value = '';
@@ -300,6 +329,18 @@ watch(() => props.modelValue, async (open) => {
 watch(form, () => {
 	refused.value = {};
 	error.value = '';
+});
+
+const ROLES = [{ value: 'entry' as const, label: 'Entry device' }, { value: 'exit' as const, label: 'Exit device' }];
+/** Which end the device of this page is; '' once another device was chosen for both. */
+const role = computed<'entry' | 'exit' | ''>({
+	get: () => (form.entryId === props.fixed?.id ? 'entry' : form.exitId === props.fixed?.id ? 'exit' : ''),
+	set: (value) => {
+		if (!value || !props.fixed || value === role.value) return;
+		const other = value === 'entry' ? form.entryId : form.exitId;
+		form.entryId = value === 'entry' ? props.fixed.id : other;
+		form.exitId = value === 'exit' ? props.fixed.id : other;
+	},
 });
 
 const entryDevice = computed(() => props.devices.find(d => d.id === form.entryId));

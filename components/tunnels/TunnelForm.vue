@@ -1,19 +1,8 @@
 <template>
 	<!--
-		New-tunnel form (state + submit live in useTunnelForm). Renders its own card with a
-		"New tunnel" header and Cancel button; pass `embedded` to render just the fields
-		inside a card the parent provides (Tunnels page).
+		The fields of a new tunnel to a device (state + submit live in useTunnelForm), inside the dialog for a new tunnel.
 	-->
-	<component
-		:is="embedded ? 'div' : 'section'"
-		:class="embedded ? '' : 'rounded-xl border border-app-border bg-app-surface p-5'"
-		:aria-label="embedded ? undefined : 'New tunnel'"
-	>
-		<TunnelFormHeader
-			v-if="!embedded"
-			class="mb-4"
-			@cancel="onCancel"
-		/>
+	<div>
 		<!-- Public ports off: no tunnel can open, so the way in with procy instead. -->
 		<div
 			v-if="portsOff"
@@ -362,14 +351,13 @@
 				Create tunnel
 			</AppButton>
 		</form>
-	</component>
+	</div>
 </template>
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
 import { Loader2, TriangleAlert } from 'lucide-vue-next';
 import { TUNNEL_OPTIONS } from '~/constants';
-import TunnelFormHeader from '~/components/tunnels/TunnelFormHeader.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
@@ -382,19 +370,13 @@ import { mainSessionKind } from '~/utils/connectSession';
 import { PROCY_DOCS_URL } from '~/utils/ownApp';
 import { PORTS_OFF_NOTES, wayInCommand } from '~/utils/publicPorts';
 
-const tunnelStore = useTunnelStore();
-
 const props = defineProps({
 	device: {
 		type: Object as PropType<Client>,
 		required: true,
 	},
-	embedded: {
-		type: Boolean,
-		default: false,
-	},
 });
-const emit = defineEmits<{ (e: 'cancel'): void }>();
+const emit = defineEmits<{ (e: 'created'): void }>();
 
 const uid = useId();
 
@@ -471,18 +453,11 @@ watchEffect(() => {
 	if (portsMode.value === 'list' && formState.acl_model === 'anyone') formState.acl_model = 'current';
 });
 
-// useTunnelForm closes the store's "adding" flag only on success; if it is still open
-// after submitting, the server rejected the request.
 const submitFailed = ref(false);
 const onSubmit = async (e: Event) => {
 	submitFailed.value = false;
-	if (!tunnelStore.isAddingTunnel) tunnelStore.openAddTunel();
-	await handleSubmit(e);
-	submitFailed.value = tunnelStore.isAddingTunnel;
-};
-
-const onCancel = () => {
-	emit('cancel');
-	tunnelStore.closeAddTunnel();
+	const created = await handleSubmit(e);
+	submitFailed.value = !created;
+	if (created) emit('created');
 };
 </script>

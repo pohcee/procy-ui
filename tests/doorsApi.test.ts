@@ -45,6 +45,9 @@ describe('the calls', () => {
 		assert.equal(calls[0]!.options.method, 'PUT');
 		assert.deepEqual(calls[0]!.options.body, input);
 	});
+	it('count a web page instead of a list as a server without them', async () => {
+		await assert.rejects(moduleWith('<!DOCTYPE html>').api.list(), { status: 404 });
+	});
 	it('refuse an answer that isn’t a door', async () => {
 		await assert.rejects(moduleWith('<!DOCTYPE html>').api.list(), /doesn’t answer/);
 	});

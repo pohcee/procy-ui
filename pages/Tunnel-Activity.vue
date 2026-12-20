@@ -248,7 +248,7 @@
 							class="inline-flex items-center gap-1 rounded-md bg-app-chip py-0.5 pl-2 pr-0.5 text-xs font-medium text-app-text-2"
 						>
 							<template v-if="doorNames[filters.tunnelId]">
-								Door <span class="[overflow-wrap:anywhere]">{{ doorNames[filters.tunnelId] }}</span>
+								Tunnel <span class="[overflow-wrap:anywhere]">{{ doorNames[filters.tunnelId] }}</span>
 							</template>
 							<template v-else>
 								Tunnel <span class="font-mono">{{ filters.tunnelId }}</span>
@@ -477,12 +477,12 @@ watch(tunnelActivity, (on) => {
 	if (on) reload();
 }, { immediate: true });
 
-// ---- names of local doors ----
+// ---- names of tunnels between devices ----
 
 const doorNames = ref<Record<string, string>>({});
 const { available: doorsAvailable, load: askForDoors } = useDoors();
 let doorsAsked = false;
-// Only once a door shows up or is filtered for, and the page doesn't wait for it: without names, a door shows where it leads.
+// Only once one shows up or is filtered for, and the page doesn't wait for it: without its name, it shows where it leads.
 watch(page, async (p) => {
 	const id = filters.value.tunnelId;
 	// The server numbers tunnels; a door has a longer ID.

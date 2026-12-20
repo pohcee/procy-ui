@@ -1,5 +1,5 @@
 <template>
-	<!-- What one of a door's two devices needs: the lines for its config file, a restart, and its key to compare. -->
+	<!-- What one of the two devices of a tunnel needs: the lines for its config file, a restart, and its key to compare. -->
 	<section
 		:aria-labelledby="`${uid}-title`"
 		class="flex min-w-0 flex-col gap-4 rounded-xl border border-app-border p-4"
@@ -44,10 +44,16 @@
 			v-else
 			class="flex flex-col gap-4 text-[13px] text-app-text-2"
 		>
-			<li class="flex min-w-0 flex-col gap-2">
+			<li
+				v-if="sectionNeeded"
+				class="flex min-w-0 flex-col gap-2"
+			>
 				<p>
 					<span class="font-semibold text-app-text">1.</span> Open the config file on {{ name }} and look for a
 					<code class="font-mono">[doors]</code> section. If there is one, set <code class="font-mono">enabled = true</code> in it. If there is none, add one:
+				</p>
+				<p class="text-app-text-3">
+					{{ version ? `${name} has version ${version} of the Procy client. From ${ENABLED_BY_LINES_CLIENT}, this step isn’t needed.` : `From version ${ENABLED_BY_LINES_CLIENT} of the Procy client, this step isn’t needed.` }}
 				</p>
 				<ConfigLines
 					:file="configPath(system)"
@@ -60,7 +66,12 @@
 			</li>
 			<li class="flex min-w-0 flex-col gap-2">
 				<p>
-					<span class="font-semibold text-app-text">2.</span> Add these lines under that section:
+					<template v-if="sectionNeeded">
+						<span class="font-semibold text-app-text">2.</span> Add these lines under that section:
+					</template>
+					<template v-else>
+						<span class="font-semibold text-app-text">1.</span> Add these lines at the end of the config file on {{ name }}:
+					</template>
 				</p>
 				<ConfigLines
 					:file="configPath(system)"
@@ -80,7 +91,7 @@
 				class="flex min-w-0 flex-col gap-2"
 			>
 				<p>
-					<span class="font-semibold text-app-text">3.</span> Let the allowed sources through the Windows firewall. Run this in PowerShell as administrator:
+					<span class="font-semibold text-app-text">{{ sectionNeeded ? 3 : 2 }}.</span> Let the allowed sources through the Windows firewall. Run this in PowerShell as administrator:
 				</p>
 				<CommandLine
 					:command="firewall"
@@ -89,7 +100,7 @@
 			</li>
 			<li class="flex min-w-0 flex-col gap-2">
 				<p>
-					<span class="font-semibold text-app-text">{{ firewall ? 4 : 3 }}.</span>
+					<span class="font-semibold text-app-text">{{ 2 + Number(sectionNeeded) + Number(!!firewall) }}.</span>
 					Restart the Procy client on {{ name }}. Connections through this device end, and it reconnects by itself.
 					<template v-if="system === 'windows'">
 						In PowerShell as administrator:
@@ -132,11 +143,12 @@ import CommandLine from '~/components/drives/CommandLine.vue';
 import ConfigLines from '~/components/doors/ConfigLines.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import {
-	configPath, DOORS_SECTION, FIRST_DOORS_CLIENT, firewallCommand, keyCommand, linesReady, restartCommand, type Door, type OsKind,
+	configPath, DOORS_SECTION, ENABLED_BY_LINES_CLIENT, FIRST_DOORS_CLIENT, firewallCommand, keyCommand, linesReady, needsDoorsEnabled, restartCommand,
+	type Door, type OsKind,
 } from '~/utils/doors';
 
-/** `os`: null when it isn't known; then the person picks it. */
-const props = defineProps<{ door: Door; role: 'entry' | 'exit'; os: OsKind | null }>();
+/** `os`: null when it isn't known; then the person picks it. `version`: of the device's Procy client, '' when unknown. */
+const props = defineProps<{ door: Door; role: 'entry' | 'exit'; os: OsKind | null; version: string }>();
 
 const uid = useId();
 const picked = ref<'linux' | 'windows'>('linux');
@@ -146,6 +158,7 @@ const entry = computed(() => props.role === 'entry');
 const name = computed(() => (entry.value ? props.door.entryName : props.door.exitName));
 const otherName = computed(() => (entry.value ? props.door.exitName : props.door.entryName));
 const config = computed(() => (entry.value ? props.door.entryConfig : props.door.exitConfig).trimEnd());
+const sectionNeeded = computed(() => needsDoorsEnabled(props.version));
 const ready = computed(() => linesReady(props.door, props.role));
 const fingerprint = computed(() => (entry.value ? props.door.entryFingerprint : props.door.exitFingerprint));
 const firewall = computed(() => (entry.value && system.value === 'windows' ? firewallCommand(props.door) : ''));

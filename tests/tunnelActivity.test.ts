@@ -255,13 +255,13 @@ describe('reasons', () => {
 	});
 });
 
-describe('connections through a local door', () => {
+describe('connections through a tunnel between devices', () => {
 	const door = (over: Record<string, unknown> = {}) => parseConnection(row({
 		protocol: 'door', scheme: '', client_name: 'ct-gateway', tunnel_id: 'd1', local_port: 0, remote: '127.0.0.1:11112 via pacs-gateway',
 		source_ip: '192.0.2.31', encryption: 'device', source_familiar: false, ...over,
 	}))!;
-	it('say Door, the target, and from where to where they are encrypted', () => {
-		assert.equal(protocolLabel('door', ''), 'Door');
+	it('say what they are, the target, and from where to where they are encrypted', () => {
+		assert.equal(protocolLabel('door', ''), 'Between devices');
 		assert.deepEqual(doorOf(door()), { target: '127.0.0.1:11112', exit: 'pacs-gateway', encrypted: 'Encrypted from ct-gateway to pacs-gateway' });
 		assert.equal(doorOf(door({ remote: '127.0.0.1:104 via site via north' }))?.exit, 'site via north');
 		assert.equal(doorOf(parseConnection(row())!), null);
@@ -271,8 +271,8 @@ describe('connections through a local door', () => {
 		assert.equal(doorOf(door({ remote: '', status: 'allowed' }))?.encrypted, '');
 	});
 	it('put the reasons in words', () => {
-		assert.equal(reasonLabel('source not allowed (on the entry client)', 'door'), 'Not in the door’s allowed sources');
-		assert.equal(reasonLabel('the door changed', 'door'), 'The door was changed while this connection was being set up');
+		assert.equal(reasonLabel('source not allowed (on the entry client)', 'door'), 'Not in the tunnel’s allowed sources');
+		assert.equal(reasonLabel('the door changed', 'door'), 'The tunnel was changed while this connection was being set up');
 		assert.match(reasonLabel('unreachable', 'door'), /couldn’t reach the target/);
 		assert.equal(reasonLabel('unreachable'), 'unreachable');
 		assert.equal(reasonLabel('something new', 'door'), 'something new');

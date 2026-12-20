@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	checkDoorForm, configPath, DOORS_CLAIM, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor,
-	inputOfDoor, inputOfForm, isLoopback, joinAddress, keyCommand, linesReady, needsConfigChange, networkOf, osKind, parseDoor, parseDoors, parseIp,
+	inputOfDoor, inputOfForm, isLoopback, joinAddress, keyCommand, linesReady, needsConfigChange, needsDoorsEnabled, networkOf, osKind, parseDoor, parseDoors, parseIp,
 	restartCommand, sourceProblem, splitAddress, splitSources, suggestedAddresses, type Door, type DoorForm,
 } from '../utils/doors.ts';
 
@@ -180,6 +180,25 @@ describe('the form', () => {
 	});
 });
 
+describe('the words', () => {
+	it('call it a tunnel in everything that this website writes itself', () => {
+		const refusals = [
+			apiError('listen_taken', '', 409), apiError('too_many', '', 422), apiError('invalid_door', ''),
+			{ response: { status: 403 } }, { response: { status: 404 } },
+		].map(e => doorErrorOf(e).text);
+		const statuses = ['disabled', 'entry_offline', 'exit_offline', 'entry_needs_update', 'exit_needs_update', 'entry_no_key', 'exit_no_key', 'entry_not_configured', 'exit_not_configured', 'address_in_use', 'error', 'unheard_of']
+			.map(status => doorStatus(door({ status }))).flatMap(s => [s.label, s.todo]);
+		const form = Object.values(checkDoorForm(emptyDoorForm()));
+		for (const text of [...refusals, ...statuses, ...form]) assert.doesNotMatch(text, /\bdoors?\b/i);
+	});
+	it('reads a server that says tunnel as well as one that says door', () => {
+		for (const word of ['door', 'tunnel']) {
+			const detail = `target: the entry device's config has a:1 for listen b:2, the ${word} has c:3`;
+			assert.equal(doorStatus(door({ status: 'entry_not_configured', status_detail: detail })).label, 'Different in ct-gateway’s config');
+		}
+	});
+});
+
 describe('the server’s refusals', () => {
 	it('go to the field they are about', () => {
 		assert.deepEqual(doorErrorOf(apiError('invalid_door', 'sources: the source "x" isn\'t an address or a CIDR')), { field: 'sources', text: 'The source "x" isn\'t an address or a CIDR' });
@@ -188,8 +207,8 @@ describe('the server’s refusals', () => {
 	it('say what to do', () => {
 		const taken = doorErrorOf(apiError('listen_taken', 'the entry client already has a door on this address', 409));
 		assert.equal(taken.field, 'listenPort');
-		assert.match(taken.text, /already has a door on this address.*another port/);
-		assert.match(doorErrorOf(apiError('too_many', 'x', 422)).text, /Delete a door/);
+		assert.match(taken.text, /already has a tunnel on this address.*another port/);
+		assert.match(doorErrorOf(apiError('too_many', 'x', 422)).text, /Delete one you don’t need/);
 		assert.match(doorErrorOf({ response: { status: 403 } }).text, /administrators/i);
 		assert.match(doorErrorOf({ response: { status: 404 } }).text, /no longer exists/);
 		assert.match(doorErrorOf(new Error('fetch failed')).text, /fetch failed.*Try again/);
@@ -204,6 +223,10 @@ describe('what each device needs', () => {
 		assert.equal(osKind({ os_kernel: 'linux' }), 'linux');
 		assert.equal(osKind({ os_kernel: 'darwin' }), 'other');
 		assert.equal(osKind(undefined), null);
+	});
+	it('asks for enabled = true only where the client needs it', () => {
+		for (const version of ['0.33.0', '0.33.4', 'v0.33.1', '0.33.0-rc.2', '0.9.14', '', undefined, null, 'SNAPSHOT']) assert.equal(needsDoorsEnabled(version), true, String(version));
+		for (const version of ['0.34.0', '0.34.0-rc.1', 'v0.34.0-rc.2', '0.34.0-alpha.1+abc', '0.34.1', '0.35.0', '0.100.0', '1.0.0', '1.0']) assert.equal(needsDoorsEnabled(version), false, version);
 	});
 	it('offers lines for pasting only when they have the other device’s key', () => {
 		assert.equal(linesReady(door(), 'entry'), true);
@@ -221,7 +244,7 @@ describe('what each device needs', () => {
 		assert.equal(restartCommand('windows'), 'Restart-Service rport');
 		assert.equal(restartCommand('linux'), 'sudo systemctl restart rport');
 		assert.equal(restartCommand('other'), '');
-		assert.equal(firewallCommand(door()), 'New-NetFirewallRule -DisplayName \'Procy door 11112\' -Direction Inbound -Protocol TCP -LocalPort 11112 -RemoteAddress 192.0.2.31,192.0.2.32 -Action Allow');
+		assert.equal(firewallCommand(door()), 'New-NetFirewallRule -DisplayName \'Procy tunnel 11112\' -Direction Inbound -Protocol TCP -LocalPort 11112 -RemoteAddress 192.0.2.31,192.0.2.32 -Action Allow');
 		assert.equal(firewallCommand(door({ listen: '127.0.0.1:11112' })), '');
 		for (const text of [keyCommand('windows'), restartCommand('windows'), firewallCommand(door())]) assert.doesNotMatch(text, /ssh/i);
 	});

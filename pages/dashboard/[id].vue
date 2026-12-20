@@ -68,12 +68,7 @@
 			v-if="!clientError"
 			class="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7"
 		>
-			<TunnelsTunnelForm
-				v-if="isAddingTunnel"
-				:device="device"
-			/>
 			<div
-				v-else
 				:id="`device-panel-${selectedTab}`"
 				role="tabpanel"
 				:aria-labelledby="`device-tab-${selectedTab}`"
@@ -120,13 +115,9 @@
 				<DeviceTunnelsTab
 					v-else-if="selectedTab === 'tunnels' && device?.id"
 					:id="device.id"
+					ref="tunnelsTab"
 					:device-name="device.name || device.id"
-					@addtunnel="tunnelStore.openAddTunel()"
-				/>
-				<DeviceDoorsTab
-					v-else-if="selectedTab === 'doors' && device?.id"
-					:id="device.id"
-					:device-name="device.name || device.id"
+					@addtunnel="isNewTunnelOpen = true"
 				/>
 				<DeviceInventoryTab
 					v-else-if="selectedTab === 'inventory'"
@@ -151,6 +142,16 @@
 			</div>
 		</div>
 
+		<NewTunnelDialog
+			v-if="device?.id"
+			v-model="isNewTunnelOpen"
+			:device="device"
+			:devices="devices"
+			:devices-loading="devicesLoading"
+			:devices-error="devicesError"
+			@created="tunnelsTab?.load()"
+			@reload-devices="loadDevices"
+		/>
 		<DeleteDevicesDialog
 			v-if="device"
 			v-model="isDeleteOpen"
@@ -177,6 +178,8 @@ import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceHeader from '~/components/device/DeviceHeader.vue';
 import DeviceOverviewTab from '~/components/device/DeviceOverviewTab.vue';
 import MoveDeviceDialog from '~/components/device/MoveDeviceDialog.vue';
+import NewTunnelDialog from '~/components/tunnels/NewTunnelDialog.vue';
+import type DeviceTunnelsTab from '~/components/device/DeviceTunnelsTab.vue';
 import RunWorkspace from '~/components/run/RunWorkspace.vue';
 import RunHistory from '~/components/run/RunHistory.vue';
 import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
@@ -184,6 +187,7 @@ import { useFavoriteDevices } from '~/components/device/deviceHelpers';
 import { useClientDetail } from '~/composables/useClientDetail';
 import type { Capability } from '~/composables/useCapabilities';
 import { mainSessionKind } from '~/utils/connectSession';
+import { deviceTabOf } from '~/utils/tunnelList';
 
 definePageMeta({
 	// Re-create the page when switching devices (the detail composable reads the id once).
@@ -197,7 +201,6 @@ const allTabs: { id: string; label: string; capability?: Capability }[] = [
 	{ id: 'files', label: 'Files', capability: 'file_upload' },
 	{ id: 'drives', label: 'Drives' },
 	{ id: 'tunnels', label: 'Tunnels' },
-	{ id: 'doors', label: 'Local doors' },
 	{ id: 'inventory', label: 'Inventory' },
 	{ id: 'schedules', label: 'Schedules', capability: 'scheduled_jobs' },
 	{ id: 'audit', label: 'Audit' },
@@ -205,12 +208,9 @@ const allTabs: { id: string; label: string; capability?: Capability }[] = [
 ];
 const { has } = useCapabilities();
 const { canMapDrives } = useConnect();
-const { available: doorsAvailable, load: askForDoors } = useDoors();
-void askForDoors();
 // Tabs for features the server doesn't offer are hidden.
 const offered = (t: typeof allTabs[number]) => {
 	if (t.id === 'drives') return canMapDrives.value;
-	if (t.id === 'doors') return doorsAvailable.value === true;
 	return !t.capability || has(t.capability);
 };
 const tabs = computed(() => allTabs.filter(offered));
@@ -220,20 +220,19 @@ const route = useRoute();
 const router = useRouter();
 const snackbar = useSnackbar();
 const { copy } = useClipboard();
-const tunnelStore = useTunnelStore();
-const { isAddingTunnel } = storeToRefs(tunnelStore);
 const { deviceId, clientStore, device, metrics, disks, diskHistory } = useClientDetail();
 const { currentClientError: clientError } = storeToRefs(clientStore);
 const { toggleFavorite } = useFavoriteDevices();
 
-// Commands and Scripts were merged into one "Run" tab; keep old links working.
-const legacyTabs: Record<string, string> = { commands: 'run', scripts: 'run' };
 const queryTab = () => {
-	const raw = String(route.query.tab ?? '');
-	const tab = legacyTabs[raw] ?? raw;
+	const tab = deviceTabOf(route.query.tab);
 	return tabIds.value.includes(tab) ? tab : 'overview';
 };
 const selectedTab = ref(queryTab());
+const isNewTunnelOpen = ref(false);
+const tunnelsTab = ref<InstanceType<typeof DeviceTunnelsTab> | null>(null);
+/** For a tunnel between this device and another one. */
+const { devices, loading: devicesLoading, error: devicesError, load: loadDevices } = useAllDevices();
 const isTagsOpen = ref(false);
 const isDeleteOpen = ref(false);
 const isMoveOpen = ref(false);
@@ -247,7 +246,6 @@ watch([() => route.query.tab, tabIds], () => {
 });
 
 function selectTab(tab: string) {
-	if (isAddingTunnel.value) tunnelStore.closeAddTunnel();
 	selectedTab.value = tab;
 	router.replace({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab } });
 	nextTick(() => {
@@ -273,7 +271,7 @@ async function onAction(action: string) {
 	switch (action) {
 		case 'tunnel':
 			selectTab('tunnels');
-			tunnelStore.openAddTunel();
+			isNewTunnelOpen.value = true;
 			break;
 		case 'drives':
 			selectTab('drives');
@@ -309,8 +307,4 @@ async function onAction(action: string) {
 			break;
 	}
 }
-
-onBeforeUnmount(() => {
-	tunnelStore.closeAddTunnel();
-});
 </script>

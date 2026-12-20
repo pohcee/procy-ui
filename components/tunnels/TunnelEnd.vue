@@ -1,0 +1,19 @@
+<template>
+	<!-- One end of a tunnel: the device (or the Procy server), and the address there. -->
+	<div class="min-w-0">
+		<NuxtLink
+			v-if="deviceId"
+			:to="`/dashboard/${encodeURIComponent(deviceId)}`"
+			class="rounded font-mono font-medium text-app-text [overflow-wrap:anywhere] hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+		>{{ place }}</NuxtLink>
+		<span
+			v-else
+			class="font-medium text-app-text"
+		>{{ place }}</span>
+		<span class="mt-0.5 block font-mono text-xs text-app-text-2 [overflow-wrap:anywhere]">{{ address }}</span>
+	</div>
+</template>
+
+<script setup lang="ts">
+defineProps<{ place: string; address: string; deviceId?: string }>();
+</script>

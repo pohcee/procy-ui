@@ -1,5 +1,6 @@
 /**
- * Local doors (GET/POST /doors, GET/PUT/DELETE /doors/{id}): a machine on a network connects to an address on the entry
+ * Tunnels between devices (GET/POST /doors, GET/PUT/DELETE /doors/{id}; "doors" in the API, the config files and this
+ * code, never in what people read): a machine on a network connects to an address on the entry
  * device, and the connection reaches one target behind the exit device. The parser of the answers, each status in words
  * with what to do about it, the checks of the form (the server's rules, share/doors/address.go), and the lines and
  * commands each device needs. Pure helpers, tested in tests/doors.test.ts.
@@ -7,10 +8,11 @@
 import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
 import { apiErrorCode } from './billing.ts';
+import { compareVersions } from './deviceList.ts';
 
-/** The only thing Procy claims about a door's privacy. Always shown with both ends of the path (doorPath). */
+/** The only thing Procy claims about the privacy of a tunnel between devices. Always shown with both ends of the path (doorPath). */
 export const DOORS_CLAIM = 'Procy servers relay this traffic encrypted and don\'t see its contents.';
-export const DOORS_DOCS_URL = 'https://procy.sh/docs/remote-access/local-doors/';
+export const DOORS_DOCS_URL = 'https://procy.sh/docs/remote-access/tunnels-between-devices/';
 
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -118,7 +120,7 @@ const sentence = (s: string): string => {
 
 const configStatus = (device: string, other: string, detail: string): DoorStatusText => {
 	const missing = /isn't (in|enabled)\b/.test(detail);
-	const different = /\bhas\b.*\bthe door has\b|\bbut the key\b|\black the key\b|\bdiffers from\b/.test(detail);
+	const different = /\bhas\b.*\bthe (?:door|tunnel) has\b|\bbut the key\b|\black the key\b|\bdiffers from\b/.test(detail);
 	const key = /^exit_key\b|^entry_keys\b/.test(detail);
 	return {
 		label: `${missing ? 'Missing' : different ? 'Different' : 'Missing or different'} in ${device}’s config`,
@@ -153,7 +155,7 @@ export const doorStatus = (d: Door): DoorStatusText => {
 	});
 	switch (d.status) {
 		case 'listening': return { label: 'Listening', tone: 'ok', detail: sentence(detail), todo: '' };
-		case 'disabled': return { label: 'Turned off', tone: 'neutral', detail: sentence(detail), todo: 'Nobody can connect until the door is turned on.' };
+		case 'disabled': return { label: 'Turned off', tone: 'neutral', detail: sentence(detail), todo: 'Nobody can connect until the tunnel is turned on.' };
 		case 'entry_offline': return offline(entry, `Nothing listens on ${d.listen}`);
 		case 'exit_offline': return offline(exit, 'New connections fail');
 		case 'entry_needs_update': return update(entry);
@@ -164,7 +166,7 @@ export const doorStatus = (d: Door): DoorStatusText => {
 		case 'exit_not_configured': return configStatus(exit, entry, detail);
 		case 'address_in_use': return {
 			label: 'Address in use', tone: 'danger', detail: sentence(detail),
-			todo: `Stop the other program on ${entry}, or give the door another port here and in ${entry}’s config.`,
+			todo: `Stop the other program on ${entry}, or give the tunnel another port here and in ${entry}’s config.`,
 		};
 		case 'error':
 			if (/hasn't answered/.test(detail)) {
@@ -300,7 +302,7 @@ const portProblem = (port: string): string => {
 export const checkDoorForm = (f: DoorForm): DoorFormErrors => {
 	const errors: DoorFormErrors = {};
 	const name = f.name.trim();
-	if (!name) errors.name = 'Give the door a name.';
+	if (!name) errors.name = 'Give the tunnel a name.';
 	else if ([...name].length > 100) errors.name = 'Use at most 100 characters.';
 
 	if (!f.entryId) errors.entryId = 'Choose the entry device.';
@@ -372,19 +374,19 @@ export const doorErrorOf = (err: unknown): { field?: keyof DoorForm; text: strin
 	const title = apiErrorTitle(err);
 	const status = httpStatusOf(err);
 	if (code === 'listen_taken' || (status === 409 && !code)) {
-		return { field: 'listenPort', text: 'The entry device already has a door on this address. Choose another port, or change the other door.' };
+		return { field: 'listenPort', text: 'The entry device already has a tunnel on this address. Choose another port, or change the other tunnel.' };
 	}
 	if (code === 'too_many') {
-		return { text: 'The entry device already has the most doors that this server allows. Delete a door you don’t need, or ask whoever runs the server to raise the limit.' };
+		return { text: 'The entry device already has the most tunnels between devices that this server allows. Delete one you don’t need, or ask whoever runs the server to raise the limit.' };
 	}
 	if (code === 'invalid_door') {
 		const m = /^(\w+): ([\s\S]+)$/.exec(title);
 		const field = m ? FIELD_OF[m[1]!] : undefined;
 		const text = field ? m![2]! : title;
-		return { ...(field ? { field } : {}), text: text ? text[0]!.toUpperCase() + text.slice(1) : 'The server didn’t accept this door. Check the fields.' };
+		return { ...(field ? { field } : {}), text: text ? text[0]!.toUpperCase() + text.slice(1) : 'The server didn’t accept this tunnel. Check the fields.' };
 	}
-	if (status === 403 && !title) return { text: 'Only administrators can change doors.' };
-	if (status === 404) return { text: 'This door no longer exists. Somebody may have deleted it.' };
+	if (status === 403 && !title) return { text: 'Only administrators can change tunnels between devices.' };
+	if (status === 404) return { text: 'This tunnel no longer exists. Somebody may have deleted it.' };
 	return { text: `${apiErrorMessage(err).replace(/[.\s]+$/, '')}. Try again.` };
 };
 
@@ -401,10 +403,26 @@ export const osKind = (device: { os_kernel?: string } | null | undefined): OsKin
 
 export const configPath = (os: OsKind): string => (os === 'windows' ? 'C:\\Program Files\\rport\\rport.conf' : '/etc/rport/rport.conf');
 
-/** What turns doors on. A file may have only one [doors] section: with two, the client doesn't start. */
+/**
+ * What turns tunnels between devices on for a client before ENABLED_BY_LINES_CLIENT. A file may have only one [doors]
+ * section: with two, the client doesn't start.
+ */
 export const DOORS_SECTION = '[doors]\n  enabled = true';
+/** The first server that has tunnels between devices without a setting. */
+export const DOORS_ON_SERVER = '0.34.0';
 /** The first client that has a key to report and knows doors. */
 export const FIRST_DOORS_CLIENT = '0.33.0';
+/** From here on the lines alone are enough: without `enabled`, a client with a [[doors.…]] in its file uses it. */
+export const ENABLED_BY_LINES_CLIENT = '0.34.0';
+
+/**
+ * Whether a device's file needs `enabled = true` under [doors]: for clients before 0.34, and when the version isn't
+ * known. Release candidates and other builds of 0.34.0 count as 0.34.
+ */
+export const needsDoorsEnabled = (version: string | null | undefined): boolean => {
+	const numbers = /^\s*v?(\d+\.\d+(?:\.\d+)?)/i.exec(version ?? '')?.[1];
+	return !numbers || compareVersions(numbers, ENABLED_BY_LINES_CLIENT) < 0;
+};
 
 /**
  * Whether the lines for a device can be used as they are: they need the other device's key. While that isn't known, the
@@ -428,7 +446,7 @@ export const restartCommand = (os: OsKind): string => ({ windows: 'Restart-Servi
 export const firewallCommand = (d: Pick<Door, 'listen' | 'sources'>): string => {
 	const listen = splitAddress(d.listen);
 	if (!listen || isLoopback(listen.host)) return '';
-	return `New-NetFirewallRule -DisplayName 'Procy door ${listen.port}' -Direction Inbound -Protocol TCP -LocalPort ${listen.port} -RemoteAddress ${d.sources.map(sourceText).join(',')} -Action Allow`;
+	return `New-NetFirewallRule -DisplayName 'Procy tunnel ${listen.port}' -Direction Inbound -Protocol TCP -LocalPort ${listen.port} -RemoteAddress ${d.sources.map(sourceText).join(',')} -Action Allow`;
 };
 
 // ---- The path ----
