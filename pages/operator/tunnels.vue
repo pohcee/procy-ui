@@ -16,7 +16,7 @@
 					variant="secondary"
 					:disabled="loading"
 					aria-label="Reload tunnel security"
-					@click="reload"
+					@click="refresh"
 				>
 					<RefreshCw
 						:class="['h-4 w-4', loading ? 'animate-spin' : '']"
@@ -416,6 +416,13 @@
 				</AppCard>
 			</div>
 
+			<!-- Public-port use -->
+			<PortUseCard
+				id="port-use"
+				ref="portUse"
+				class="scroll-mt-6"
+			/>
+
 			<!-- Recent connections -->
 			<TunnelConnectionsCard
 				id="connections"
@@ -440,6 +447,7 @@ import { NuxtLink } from '#components';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import OpenTunnelsTable from '~/components/operator/console/OpenTunnelsTable.vue';
+import PortUseCard from '~/components/operator/console/PortUseCard.vue';
 import TunnelConnectionsCard from '~/components/operator/console/TunnelConnectionsCard.vue';
 import UsageTile from '~/components/usage/UsageTile.vue';
 import { dateTime, orgConsoleLink, timeAgo } from '~/utils/operatorConsole';
@@ -510,6 +518,13 @@ const reload = () => {
 	loadOpen();
 };
 onMounted(reload);
+
+// The port-use card loads itself when it appears; the refresh button reloads it with the rest.
+const portUse = ref<InstanceType<typeof PortUseCard> | null>(null);
+const refresh = () => {
+	reload();
+	portUse.value?.reload();
+};
 
 const setDays = (v: string | number) => {
 	days.value = operatorPeriod(v);

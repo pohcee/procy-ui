@@ -5,6 +5,7 @@ import {
 	hasActivityFilters, isOpenToAny, nodeLabel, operatorActivityLink, operatorActivityParams, operatorPeriod,
 	orgDisplayName, parseActivityQuery, parseActivitySummary, parseConnection, parseConnectionPage, parseCrossOrg,
 	parseOpenTunnels, parseOperatorActivityQuery, parseOperatorSummary, parseStatusList, protocolLabel, tunnelLabel,
+	encryptionLabel, parsePortUse,
 } from '../utils/tunnelActivity.ts';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -172,5 +173,76 @@ describe('operator filters', () => {
 		assert.deepEqual(operatorActivityParams(f, 50, 100), { org: 'a', node: 'n1', status: 'allowed', source_ip: '1.2.3.4', limit: '50', offset: '100' });
 		assert.equal(operatorActivityLink({ node: 'n1' }), '/operator/tunnels?node=n1#connections');
 		assert.equal(operatorActivityLink({}), '/operator/tunnels#connections');
+	});
+});
+
+describe('who connected, and whether encrypted', () => {
+	const connect = (over: Record<string, unknown> = {}) => parseConnection(row({
+		protocol: 'connect', scheme: 'ssh', local_port: 0, tunnel_id: '', username: 'jason', encryption: 'device', ...over,
+	}))!;
+	it('reads the person and the encryption', () => {
+		const c = connect();
+		assert.equal(c.username, 'jason');
+		assert.equal(c.encryption, 'device');
+		assert.equal(connect({ encryption: 'server' }).encryption, 'server');
+		assert.equal(connect({ encryption: 'quantum' }).encryption, '');
+	});
+	it('labels each encryption', () => {
+		assert.equal(encryptionLabel('device'), 'Encrypted to the device');
+		assert.equal(encryptionLabel('server'), 'Readable on the server');
+		assert.equal(encryptionLabel(''), '');
+	});
+	it('shows the person instead of a port', () => {
+		assert.equal(tunnelLabel(connect()), 'jason → 127.0.0.1:22');
+		assert.equal(protocolLabel('connect', 'ssh'), 'procy · SSH');
+		assert.equal(protocolLabel('connect', ''), 'procy');
+	});
+	it('renders an old server\'s row as before', () => {
+		const c = parseConnection(row())!;
+		assert.equal(c.username, '');
+		assert.equal(c.encryption, '');
+		assert.equal(tunnelLabel(c), ':20005 → 127.0.0.1:22');
+		assert.equal(protocolLabel(c.protocol, c.scheme), 'TCP · SSH');
+	});
+	it('a public port keeps its port even with a name', () => {
+		assert.equal(tunnelLabel({ localPort: 20005, remote: '127.0.0.1:22', username: 'jason' }), ':20005 → 127.0.0.1:22');
+	});
+	it('filters by person', () => {
+		const f = parseActivityQuery({ username: ' jason ' });
+		assert.equal(f.username, 'jason');
+		assert.deepEqual(activityQuery(f), { username: 'jason' });
+		assert.equal(hasActivityFilters(f), true);
+		assert.equal(hasActivityFilters(emptyFilters()), false);
+		assert.equal(activityParams(f, 50, new Date('2026-12-19T00:00:00Z'))['filter[username]'], 'jason');
+		assert.equal(activityParams(emptyFilters(), 50)['filter[username]'], undefined);
+	});
+	it('filters the operator list by person', () => {
+		const f = parseOperatorActivityQuery({ username: 'jason' });
+		assert.equal(f.username, 'jason');
+		assert.equal(operatorActivityParams(f, 50, 0).username, 'jason');
+		assert.equal(operatorActivityParams({}, 50, 0).username, undefined);
+		assert.equal(operatorActivityLink({ username: 'jason' }), '/operator/tunnels?username=jason#connections');
+	});
+});
+
+describe('public-port use (operator)', () => {
+	it('reads the contract, last used first', () => {
+		const rows = parsePortUse({ data: [
+			{ org: 'acme', org_name: 'Acme', port: 20123, protocol: 'tcp', tunnels_opened: 12, connections: 340, first_opened_at: '2026-12-01T00:00:00Z', last_opened_at: '2026-12-18T00:00:00Z', last_connection_at: '2026-12-18T10:00:00Z', last_client_id: 'c1', last_scheme: 'ssh', opened_by: 'api' },
+			{ org: 'beta', org_name: '', port: 20200, protocol: 'udp', tunnels_opened: 1, connections: 0, last_opened_at: '2026-12-19T00:00:00Z', opened_by: 'whatever' },
+			{ org: 'acme', port: 'x' },
+			'junk',
+		], meta: { count: 2 } });
+		assert.equal(rows.length, 2);
+		assert.equal(rows[0]!.org, 'beta');
+		assert.equal(rows[0]!.orgName, 'beta');
+		assert.equal(rows[0]!.openedBy, 'unknown');
+		assert.equal(rows[0]!.lastUsedAt, '2026-12-19T00:00:00Z');
+		assert.equal(rows[1]!.port, 20123);
+		assert.equal(rows[1]!.tunnelsOpened, 12);
+		assert.equal(rows[1]!.connections, 340);
+		assert.equal(rows[1]!.lastUsedAt, '2026-12-18T10:00:00Z');
+		assert.equal(rows[1]!.openedBy, 'api');
+		assert.deepEqual(parsePortUse(null), []);
 	});
 });

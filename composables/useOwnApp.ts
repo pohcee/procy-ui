@@ -1,7 +1,7 @@
 import { createGlobalState, useLocalStorage } from '@vueuse/core';
 import { tunnelHostOf, useTunnelConnect, useTunnelHost } from '~/composables/useTunnelConnect';
 import {
-	chooseUsername, createTunnelOpener, deviceCredential, OwnAppError, problemText, sessionMethod, sshCommandLine, usableUsername,
+	chooseUsername, createTunnelOpener, deviceCredential, OwnAppError, problemText, procyCommand, sessionMethod, sshCommandLine, usableUsername,
 	type DeviceRef, type Problem, type ReadyTunnel, type RememberedUsername, type SessionKind, type SessionMethod,
 } from '~/utils/ownApp';
 import { mainSessionKind } from '~/utils/connectSession';
@@ -89,6 +89,10 @@ export const useOwnApp = createGlobalState(() => {
 		if (!ready.value) return '';
 		return kind.value === 'rdp' ? address.value : sshCommandLine(host.value, ready.value.tunnel.lport, usable.value);
 	});
+	/** The same session through procy, without a tunnel; the port is known once the tunnel is found. */
+	const procy = computed(() => (device.value
+		? procyCommand(kind.value, device.value.name ?? '', { id: device.value.id, port: Number(ready.value?.tunnel.rport) || undefined })
+		: null));
 	const downloadsFile = computed(() => kind.value === 'rdp' && prefs.rdpConnectionMethod.value !== 'schema_link');
 
 	/** Keeps a username typed instead of the saved one, for the next time. */
@@ -177,7 +181,7 @@ export const useOwnApp = createGlobalState(() => {
 	};
 
 	return {
-		state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, downloadsFile,
+		state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, procy, downloadsFile,
 		open, close, openAgain, switchRdpMethod, rememberUsername, retry: () => void start(),
 		focusOpener: () => opener?.focus(),
 	};

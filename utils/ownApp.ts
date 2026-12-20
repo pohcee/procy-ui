@@ -93,6 +93,39 @@ export const sshCommandLine = (host: string, port: string | number, user: string
 	return `ssh -p ${port} ${user ? `${quoted}@` : ''}${host}`;
 };
 
+// ---- The procy command ----
+
+/** How to install procy and what its commands do. */
+export const PROCY_DOCS_URL = 'https://procy.sh/docs/remote-access/connecting-with-procy/';
+
+/** Plain in Bash and PowerShell alike. A leading @ would be splatting in PowerShell, a leading - an option. */
+const BOTH_PLAIN = /^[\w.][\w.-]*$/;
+
+/**
+ * One argument written so that Bash and PowerShell both pass it on unchanged, or null. Single quotes keep everything
+ * in both, but PowerShell ends them at typographic quotes too; double quotes then, if nothing in them is special.
+ */
+const bothShellsWord = (word: string): string | null => {
+	// eslint-disable-next-line no-control-regex
+	if (!word || /[\u0000-\u001f\u007f]/.test(word)) return null;
+	if (BOTH_PLAIN.test(word)) return word;
+	if (!/['‘-‛]/.test(word)) return `'${word}'`;
+	if (!/["$`\\!%“-„]/.test(word)) return `"${word}"`;
+	return null;
+};
+
+/**
+ * The procy command that opens this session in the user's own app, the same in a terminal on Linux, macOS and
+ * Windows. A device name that can't be written for both shells is replaced by the id; null if neither can.
+ */
+export const procyCommand = (kind: SessionKind, name: string, { id, port }: { id?: string; port?: number } = {}): string | null => {
+	const device = bothShellsWord(name) ?? (id ? bothShellsWord(id) : null);
+	if (!device) return null;
+	const end = device.startsWith('-') || device.startsWith('\'-') || device.startsWith('"-') ? '-- ' : '';
+	const extra = kind === 'rdp' && port && port !== DEFAULT_PORT.rdp ? ` ${port}` : '';
+	return `procy ${kind} ${end}${device}${extra}`;
+};
+
 // ---- Opening the tunnel ----
 
 export interface TunnelApi {

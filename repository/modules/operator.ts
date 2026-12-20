@@ -9,8 +9,8 @@ import {
 	type OrgStatsReport, type Overview, type StatsRange,
 } from '~/utils/operatorConsole';
 import {
-	operatorActivityParams, parseConnectionPage, parseCrossOrg, parseOpenTunnels, parseOperatorSummary,
-	type ConnectionPage, type CrossOrgSource, type OpenTunnel, type OperatorActivityFilters, type OperatorTunnelSummary,
+	operatorActivityParams, parseConnectionPage, parsePortUse, parseCrossOrg, parseOpenTunnels, parseOperatorSummary,
+	type ConnectionPage, type CrossOrgSource, type OpenTunnel, type OperatorActivityFilters, type OperatorTunnelSummary, type PortUse,
 } from '~/utils/tunnelActivity';
 import {
 	parseServerDetail, parseServerDevices, parseServerList,
@@ -192,6 +192,11 @@ class OperatorModule extends HttpFactory {
 	/** GET /operator/tunnel-activity/cross-org?days (1–30): addresses that reached one organization's tunnels but signed in only to others. */
 	async tunnelCrossOrg(days: number): Promise<CrossOrgSource[]> {
 		return parseCrossOrg(await this.call<unknown>('GET', `/api/v1/operator/tunnel-activity/cross-org${query({ days: String(days) })}`));
+	}
+
+	/** GET /operator/port-use?limit: which public ports organizations open and use. Older servers answer 404. */
+	async portUse(limit = 200): Promise<PortUse[]> {
+		return parsePortUse(await this.call<unknown>('GET', `/api/v1/operator/port-use${query({ limit: String(limit) })}`));
 	}
 
 	/** GET /operator/tunnel-activity/open-tunnels: tunnels without an ACL on connected devices. */

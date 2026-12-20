@@ -1,7 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import {
-	aclIncludes, chooseUsername, createTunnelOpener, deviceCredential, IDLE_MINUTES, normalizeIp, OwnAppError, problemText, reusableTunnel,
+	aclIncludes, chooseUsername, PROCY_DOCS_URL, procyCommand, createTunnelOpener, deviceCredential, IDLE_MINUTES, normalizeIp, OwnAppError, problemText, reusableTunnel,
 	sessionMethod, sshCommandLine, tunnelAccessText, usableUsername, type TunnelApi,
 } from '../utils/ownApp.ts';
 import type { Credential, Tunnel, TunnelPayload } from '../types.ts';
@@ -223,5 +225,53 @@ describe('sessionMethod', () => {
 		assert.equal(sessionMethod('browser', { browser: false, app: true }), 'app');
 		assert.equal(sessionMethod('browser', { browser: false, app: false }), null);
 		assert.equal(sessionMethod('garbage', { browser: true, app: true }), 'browser');
+	});
+});
+
+describe('the procy command', () => {
+	it('names the device as it is when that is safe', () => {
+		assert.equal(procyCommand('ssh', 'web-01'), 'procy ssh web-01');
+		assert.equal(procyCommand('rdp', 'PACS.gateway_2'), 'procy rdp PACS.gateway_2');
+	});
+	it('quotes a name the same way for Bash and PowerShell', () => {
+		assert.equal(procyCommand('ssh', 'my pc'), 'procy ssh \'my pc\'');
+		assert.equal(procyCommand('ssh', 'a;reboot'), 'procy ssh \'a;reboot\'');
+		assert.equal(procyCommand('ssh', '$(x)`y`'), 'procy ssh \'$(x)`y`\'');
+		assert.equal(procyCommand('ssh', '@all'), 'procy ssh \'@all\'');
+		assert.equal(procyCommand('ssh', 'it\'s mine'), 'procy ssh "it\'s mine"');
+		assert.equal(procyCommand('ssh', 'say “hi”'), 'procy ssh \'say “hi”\'');
+	});
+	it('ends the options before a name that starts with -', () => {
+		assert.equal(procyCommand('ssh', '-x'), 'procy ssh -- \'-x\'');
+		assert.equal(procyCommand('rdp', '--help'), 'procy rdp -- \'--help\'');
+	});
+	it('uses the id for a name no quoting keeps the same in both shells', () => {
+		assert.equal(procyCommand('ssh', 'it\'s $HOME', { id: 'b2c1-77' }), 'procy ssh b2c1-77');
+		assert.equal(procyCommand('ssh', 'it’s “hi”', { id: 'b2c1-77' }), 'procy ssh b2c1-77');
+		assert.equal(procyCommand('ssh', 'a\nb', { id: 'b2c1-77' }), 'procy ssh b2c1-77');
+		assert.equal(procyCommand('ssh', '', { id: 'b2c1-77' }), 'procy ssh b2c1-77');
+		assert.equal(procyCommand('ssh', 'it\'s $HOME'), null);
+	});
+	it('adds a remote desktop port only when it isn\'t the usual one', () => {
+		assert.equal(procyCommand('rdp', 'pc', { port: 3389 }), 'procy rdp pc');
+		assert.equal(procyCommand('rdp', 'pc', { port: 3390 }), 'procy rdp pc 3390');
+		assert.equal(procyCommand('ssh', 'pc', { port: 2222 }), 'procy ssh pc');
+	});
+	it('links to the page that explains it', () => {
+		assert.match(PROCY_DOCS_URL, /^https:\/\/procy\.sh\/docs\/remote-access\/connecting-with-procy\/$/);
+	});
+});
+
+describe('the own app dialog', () => {
+	const file = readFileSync(fileURLToPath(new URL('../components/device/OwnAppDialog.vue', import.meta.url)), 'utf-8');
+	const source = file.slice(file.indexOf('<template>'));
+	it('shows the procy command first and the tunnel under "Without procy"', () => {
+		const procy = source.indexOf(':command="procy"');
+		const without = source.indexOf('Without procy');
+		const tunnel = source.indexOf('Opening a tunnel');
+		assert.ok(procy > 0, 'the procy command is shown');
+		assert.ok(without > procy, '"Without procy" comes after it');
+		assert.ok(tunnel > without, 'the tunnel is under "Without procy"');
+		assert.ok(source.includes('PROCY_DOCS_URL'), 'it links to "Install procy"');
 	});
 });
