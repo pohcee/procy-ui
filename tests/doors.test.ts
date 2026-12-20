@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	checkDoorForm, configBlock, configPath, DOORS_CLAIM, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor,
-	inputOfDoor, inputOfForm, isLoopback, joinAddress, keyCommand, needsConfigChange, networkOf, osKind, parseDoor, parseDoors, parseIp,
+	checkDoorForm, configPath, DOORS_CLAIM, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor,
+	inputOfDoor, inputOfForm, isLoopback, joinAddress, keyCommand, linesReady, needsConfigChange, networkOf, osKind, parseDoor, parseDoors, parseIp,
 	restartCommand, sourceProblem, splitAddress, splitSources, suggestedAddresses, type Door, type DoorForm,
 } from '../utils/doors.ts';
 
@@ -59,6 +59,14 @@ describe('status', () => {
 		for (const status of ['disabled', 'entry_offline', 'exit_offline', 'entry_needs_update', 'exit_needs_update', 'entry_no_key', 'exit_no_key', 'entry_not_configured', 'exit_not_configured', 'address_in_use', 'error', 'unheard_of']) {
 			assert.notEqual(doorStatus(door({ status })).todo, '', status);
 		}
+	});
+	it('shows the server’s detail with every status, also when the door listens', () => {
+		const s = doorStatus(door({ status_detail: 'the entry device\'s own config allows fewer sources than the door' }));
+		assert.equal(s.label, 'Listening');
+		assert.equal(s.tone, 'ok');
+		assert.equal(s.detail, 'The entry device\'s own config allows fewer sources than the door.');
+		assert.equal(doorStatus(door({ status: 'entry_offline', status_detail: 'the entry device ct-gateway isn\'t connected' })).detail, 'The entry device ct-gateway isn\'t connected.');
+		assert.equal(doorStatus(door()).detail, '');
 	});
 	it('tells missing from different in a config', () => {
 		const at = (status: string, status_detail: string) => doorStatus(door({ status, status_detail }));
@@ -192,13 +200,18 @@ describe('what each device needs', () => {
 		assert.equal(osKind({ os_kernel: 'darwin' }), 'other');
 		assert.equal(osKind(undefined), null);
 	});
-	it('turns doors on once per file', () => {
-		const d = door();
-		assert.equal(configBlock(d.entryConfig, false), '[doors]\n  enabled = true\n\n[[doors.entry]]\n  listen = \'192.0.2.20:11112\'');
-		assert.equal(configBlock(d.entryConfig, true), '[[doors.entry]]\n  listen = \'192.0.2.20:11112\'');
+	it('offers lines for pasting only when they have the other device’s key', () => {
+		assert.equal(linesReady(door(), 'entry'), true);
+		assert.equal(linesReady(door(), 'exit'), true);
+		assert.equal(linesReady(door({ exit_fingerprint: '' }), 'entry'), false);
+		assert.equal(linesReady(door({ exit_fingerprint: '' }), 'exit'), true);
+		assert.equal(linesReady(door({ exit_config: '# [[doors.exit]]\n#   target = \'127.0.0.1:11112\'\n\n' }), 'exit'), false);
+		assert.equal(linesReady(door({ entry_config: '[[doors.entry]]\n  exit_key = \'SHA256:…\'\n' }), 'entry'), false);
+		assert.equal(linesReady(door({ entry_config: '' }), 'entry'), false);
+		assert.equal(linesReady(door({ entry_config: '[[doors.entry]]\n  # door a … b\n  exit_key = \'SHA256:abc\'\n' }), 'entry'), true);
 	});
 	it('gives PowerShell for Windows, and never SSH', () => {
-		assert.equal(keyCommand('windows'), '& \'C:\\Program Files\\rport\\rport.exe\' --print-device-key');
+		assert.equal(keyCommand('windows'), '& \'C:\\Program Files\\rport\\rport.exe\' --print-device-key -c \'C:\\Program Files\\rport\\rport.conf\'');
 		assert.match(keyCommand('linux'), /rport --print-device-key/);
 		assert.equal(restartCommand('windows'), 'Restart-Service rport');
 		assert.equal(restartCommand('linux'), 'sudo systemctl restart rport');

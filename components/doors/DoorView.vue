@@ -62,7 +62,7 @@
 				<p class="text-[13px] text-app-text-2">
 					{{ DOORS_CLAIM }}
 					<a
-						:href="`${DOORS_DOCS_URL}#what-it-doesnt-cover`"
+						:href="`${DOORS_DOCS_URL}#what-this-doesnt-cover`"
 						target="_blank"
 						rel="noopener"
 						class="font-medium text-app-link underline underline-offset-2"
@@ -75,7 +75,7 @@
 					</dt>
 					<dd class="min-w-0 text-app-text">
 						<span class="break-words font-mono">{{ door.sources.map(sourceText).join(', ') || '—' }}</span>
-						<span class="mt-0.5 block text-app-text-3">The list in {{ door.entryName }}’s own config applies too. A machine must be in both.</span>
+						<span class="mt-0.5 block text-app-text-3">If {{ door.entryName }}’s own config has a list too, a machine must be in both.</span>
 					</dd>
 					<dt class="text-app-text-3">
 						Open now
@@ -131,7 +131,7 @@
 				</p>
 				<p class="text-[13px] text-app-text-2">
 					Procy can’t change these files. The door works only when both devices have it in their own config, each with the key of the
-					other device. <template v-if="door.status !== 'listening'">
+					other device. A mistake in the file keeps the Procy client from starting, so make sure you can reach the device without Procy. <template v-if="door.status !== 'listening'">
 						The status above updates by itself.
 					</template>
 				</p>
@@ -172,7 +172,7 @@ const { tunnelActivity } = useCapabilities();
 const status = computed(() => doorStatus(props.door));
 
 // Open while there is something to set up. It stays open when the door starts to work, so that nothing jumps.
-const setupOpen = ref(!['listening', 'disabled'].includes(props.door.status));
+const setupOpen = ref(props.door.status === 'listening' ? !!props.door.statusDetail : props.door.status !== 'disabled');
 watch(() => props.edited, (edited) => {
 	if (edited) setupOpen.value = true;
 }, { immediate: true });

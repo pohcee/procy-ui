@@ -102,7 +102,7 @@ export type DoorTone = 'ok' | 'neutral' | 'warn' | 'danger';
 export interface DoorStatusText {
 	label: string;
 	tone: DoorTone;
-	/** Which setting, key or address it is about; '' when the label says it all. */
+	/** The server's note: which setting, key or address it is about. Also possible for a door that listens. */
 	detail: string;
 	/** What to do; '' when the door works. */
 	todo: string;
@@ -135,19 +135,19 @@ export const doorStatus = (d: Door): DoorStatusText => {
 	const exit = d.exitName;
 	const detail = d.statusDetail;
 	const offline = (name: string, effect: string): DoorStatusText => ({
-		label: `${name} is offline`, tone: 'warn', detail: '',
+		label: `${name} is offline`, tone: 'warn', detail: sentence(detail),
 		todo: `${effect} until ${name} is connected to Procy again. Check that the device is on and that its Procy client is running.`,
 	});
 	const update = (name: string): DoorStatusText => ({
-		label: `${name} needs an update`, tone: 'warn', detail: sentence(detail), todo: `Update the Procy client on ${name}.`,
+		label: `${name} needs an update`, tone: 'warn', detail: sentence(detail), todo: `Update the Procy client on ${name} to ${FIRST_DOORS_CLIENT} or newer.`,
 	});
 	const noKey = (name: string): DoorStatusText => ({
 		label: `${name} can’t read its key`, tone: 'danger', detail: sentence(detail),
 		todo: `Look in the log of the Procy client on ${name}. The client must be allowed to read its file device.key.`,
 	});
 	switch (d.status) {
-		case 'listening': return { label: 'Listening', tone: 'ok', detail: '', todo: '' };
-		case 'disabled': return { label: 'Turned off', tone: 'neutral', detail: '', todo: 'Nobody can connect until the door is turned on.' };
+		case 'listening': return { label: 'Listening', tone: 'ok', detail: sentence(detail), todo: '' };
+		case 'disabled': return { label: 'Turned off', tone: 'neutral', detail: sentence(detail), todo: 'Nobody can connect until the door is turned on.' };
 		case 'entry_offline': return offline(entry, `Nothing listens on ${d.listen}`);
 		case 'exit_offline': return offline(exit, 'New connections fail');
 		case 'entry_needs_update': return update(entry);
@@ -162,7 +162,7 @@ export const doorStatus = (d: Door): DoorStatusText => {
 		};
 		case 'error':
 			if (/hasn't answered/.test(detail)) {
-				return { label: `Waiting for ${entry}`, tone: 'neutral', detail: '', todo: `${entry} hasn’t confirmed the door yet. This usually takes a few seconds.` };
+				return { label: `Waiting for ${entry}`, tone: 'neutral', detail: sentence(detail), todo: 'This usually takes a few seconds.' };
 			}
 			return {
 				label: 'Not working', tone: 'danger', detail: sentence(detail),
@@ -395,12 +395,24 @@ export const osKind = (device: { os_kernel?: string } | null | undefined): OsKin
 
 export const configPath = (os: OsKind): string => (os === 'windows' ? 'C:\\Program Files\\rport\\rport.conf' : '/etc/rport/rport.conf');
 
-/** The lines for a device's rport.conf. A file may have only one [doors] section. */
-export const configBlock = (lines: string, hasSection: boolean): string => `${hasSection ? '' : '[doors]\n  enabled = true\n\n'}${lines.trimEnd()}`;
+/** What turns doors on. A file may have only one [doors] section: with two, the client doesn't start. */
+export const DOORS_SECTION = '[doors]\n  enabled = true';
+/** The first client that has a key to report and knows doors. */
+export const FIRST_DOORS_CLIENT = '0.33.0';
+
+/**
+ * Whether the lines for a device can be used as they are: they need the other device's key. While that isn't known, the
+ * server comments all of them out (or, in an earlier build, writes SHA256:… for it).
+ */
+export const linesReady = (d: Door, role: 'entry' | 'exit'): boolean => {
+	const key = role === 'entry' ? d.exitFingerprint : d.entryFingerprint;
+	const used = (role === 'entry' ? d.entryConfig : d.exitConfig).split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+	return !!key && used.length > 0 && !used.some(l => l.includes('SHA256:…'));
+};
 
 /** Prints the device's key. Only the client's own user and administrators may read it. */
 export const keyCommand = (os: OsKind): string => (os === 'windows'
-	? '& \'C:\\Program Files\\rport\\rport.exe\' --print-device-key'
+	? '& \'C:\\Program Files\\rport\\rport.exe\' --print-device-key -c \'C:\\Program Files\\rport\\rport.conf\''
 	: 'sudo rport --print-device-key -c /etc/rport/rport.conf');
 
 /** '' where it depends on the system. */

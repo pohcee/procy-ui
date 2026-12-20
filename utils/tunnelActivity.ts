@@ -112,7 +112,7 @@ const DOOR_REASON_LABELS: Record<string, string> = {
 	'door limit: new_per_second': 'Too many new connections at once',
 	'the organization\'s transfer limit': 'Your organization’s transfer limit is reached',
 	'exit_offline': 'The exit device is offline',
-	'exit_needs_update': 'The Procy client on the exit device needs an update',
+	'exit_needs_update': 'The exit device can’t take this door. The door’s status says why',
 	'exit_refused': EXIT_OFF,
 	'no_result': 'The connection wasn’t ready in time',
 	'unreachable': 'The exit device couldn’t reach the target',

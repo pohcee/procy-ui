@@ -1,9 +1,10 @@
 <template>
-	<!-- Several lines for a config file, with a button that copies them. -->
+	<!-- Several lines for a config file, with a button that copies them unless they are `incomplete`. -->
 	<div class="overflow-hidden rounded-[10px] bg-[#0F151D]">
-		<div class="flex items-center justify-between gap-3 border-b border-white/10 py-1.5 pl-3.5 pr-1.5">
-			<span class="min-w-0 break-all font-mono text-xs text-[#AEB9C7]">{{ file }}</span>
+		<div class="flex items-center justify-between gap-3 min-h-[56px] border-b border-white/10 py-1.5 pl-3.5 pr-1.5">
+			<span class="min-w-0 break-all font-mono text-xs text-[#AEB9C7]">{{ file }}<template v-if="incomplete"> (not complete)</template></span>
 			<button
+				v-if="!incomplete"
 				type="button"
 				class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-[#222B37] px-3.5 text-[13px] font-medium text-[#E6EBF2] hover:bg-[#2A3442] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 				@click="copy"
@@ -28,7 +29,7 @@
 import { Check, Copy } from 'lucide-vue-next';
 import { copyText } from '~/utils/clipboard';
 
-const props = defineProps<{ lines: string; file: string; label: string }>();
+const props = defineProps<{ lines: string; file: string; label: string; incomplete?: boolean }>();
 
 const snackbar = useSnackbar();
 const copied = ref(false);

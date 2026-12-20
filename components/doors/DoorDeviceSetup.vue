@@ -25,31 +25,54 @@
 			/>
 		</div>
 
-		<ol class="flex flex-col gap-4 text-[13px] text-app-text-2">
+		<div
+			v-if="!ready"
+			class="flex min-w-0 flex-col gap-3 text-[13px]"
+		>
+			<p class="rounded-[10px] bg-app-warn-bg p-3 text-app-warn [overflow-wrap:anywhere]">
+				Don’t use these lines yet: the key of <span class="font-mono">{{ otherName }}</span> is missing. {{ otherName }} has to connect to
+				Procy once with a Procy client of version {{ FIRST_DOORS_CLIENT }} or newer. The complete lines then show here.
+			</p>
+			<ConfigLines
+				incomplete
+				:file="configPath(system)"
+				:lines="config"
+				:label="`the config lines for ${name}`"
+			/>
+		</div>
+		<ol
+			v-else
+			class="flex flex-col gap-4 text-[13px] text-app-text-2"
+		>
 			<li class="flex min-w-0 flex-col gap-2">
 				<p>
-					<span class="font-semibold text-app-text">1.</span> Add these lines at the end of the config file on {{ name }}.
+					<span class="font-semibold text-app-text">1.</span> Open the config file on {{ name }} and look for a
+					<code class="font-mono">[doors]</code> section. If there is one, set <code class="font-mono">enabled = true</code> in it. If there is none, add one:
 				</p>
-				<OpCheckbox v-model="hasSection">
-					<span class="text-[13px]">The file already has a <code class="font-mono">[doors]</code> section that is in use</span>
-				</OpCheckbox>
 				<ConfigLines
 					:file="configPath(system)"
-					:lines="configBlock(config, hasSection)"
+					:lines="DOORS_SECTION"
+					:label="`the [doors] section for ${name}`"
+				/>
+				<p class="font-medium text-app-text">
+					The file may have only one [doors] section. With a second one, the Procy client doesn’t start.
+				</p>
+			</li>
+			<li class="flex min-w-0 flex-col gap-2">
+				<p>
+					<span class="font-semibold text-app-text">2.</span> Add these lines under that section:
+				</p>
+				<ConfigLines
+					:file="configPath(system)"
+					:lines="config"
 					:label="`the config lines for ${name}`"
 				/>
 				<p
-					v-if="hasSection"
+					v-if="role === 'exit'"
 					class="text-app-text-3"
 				>
-					Make sure that section has <code class="font-mono text-app-text-2">enabled = true</code>.
-				</p>
-				<p
-					v-if="!otherFingerprint"
-					class="rounded-[10px] bg-app-warn-bg p-3 text-app-warn"
-				>
-					Procy doesn’t know the key of {{ otherName }} yet. Print it on {{ otherName }} with the command shown for that device, and write it in place of
-					<code class="font-mono">SHA256:…</code>.
+					If the file already has a <code class="font-mono">[[doors.exit]]</code> with this target, add the key to its
+					<code class="font-mono">entry_keys</code> instead. The Procy client doesn’t start with two for one target.
 				</p>
 			</li>
 			<li
@@ -57,7 +80,7 @@
 				class="flex min-w-0 flex-col gap-2"
 			>
 				<p>
-					<span class="font-semibold text-app-text">2.</span> Let the allowed sources through the Windows firewall. Run this in PowerShell as administrator:
+					<span class="font-semibold text-app-text">3.</span> Let the allowed sources through the Windows firewall. Run this in PowerShell as administrator:
 				</p>
 				<CommandLine
 					:command="firewall"
@@ -66,7 +89,7 @@
 			</li>
 			<li class="flex min-w-0 flex-col gap-2">
 				<p>
-					<span class="font-semibold text-app-text">{{ firewall ? 3 : 2 }}.</span>
+					<span class="font-semibold text-app-text">{{ firewall ? 4 : 3 }}.</span>
 					Restart the Procy client on {{ name }}. Connections through this device end, and it reconnects by itself.
 					<template v-if="system === 'windows'">
 						In PowerShell as administrator:
@@ -91,7 +114,7 @@
 				{{ fingerprint }}
 			</p>
 			<p v-else>
-				Not known yet. {{ name }} reports it when its Procy client is up to date and connected.
+				Not known yet. {{ name }} has to connect to Procy once with a Procy client of version {{ FIRST_DOORS_CLIENT }} or newer.
 			</p>
 			<p>
 				{{ system === 'windows' ? 'Check this on the device, in PowerShell as administrator:' : 'Check this on the device:' }}
@@ -107,23 +130,23 @@
 <script setup lang="ts">
 import CommandLine from '~/components/drives/CommandLine.vue';
 import ConfigLines from '~/components/doors/ConfigLines.vue';
-import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
-import { configBlock, configPath, firewallCommand, keyCommand, restartCommand, type Door, type OsKind } from '~/utils/doors';
+import {
+	configPath, DOORS_SECTION, FIRST_DOORS_CLIENT, firewallCommand, keyCommand, linesReady, restartCommand, type Door, type OsKind,
+} from '~/utils/doors';
 
 /** `os`: null when it isn't known; then the person picks it. */
 const props = defineProps<{ door: Door; role: 'entry' | 'exit'; os: OsKind | null }>();
 
 const uid = useId();
-const hasSection = ref(false);
 const picked = ref<'linux' | 'windows'>('linux');
 const system = computed<OsKind>(() => props.os ?? picked.value);
 
 const entry = computed(() => props.role === 'entry');
 const name = computed(() => (entry.value ? props.door.entryName : props.door.exitName));
 const otherName = computed(() => (entry.value ? props.door.exitName : props.door.entryName));
-const config = computed(() => (entry.value ? props.door.entryConfig : props.door.exitConfig));
+const config = computed(() => (entry.value ? props.door.entryConfig : props.door.exitConfig).trimEnd());
+const ready = computed(() => linesReady(props.door, props.role));
 const fingerprint = computed(() => (entry.value ? props.door.entryFingerprint : props.door.exitFingerprint));
-const otherFingerprint = computed(() => (entry.value ? props.door.exitFingerprint : props.door.entryFingerprint));
 const firewall = computed(() => (entry.value && system.value === 'windows' ? firewallCommand(props.door) : ''));
 </script>
