@@ -55,8 +55,8 @@ const steps = [
 		sample: 'connect.procy.sh:443  outbound',
 	},
 	{
-		title: 'Manage it from the browser',
-		text: 'The device shows up on the Devices page within seconds. Run commands, open a tunnel to SSH or remote desktop, and watch its health.',
+		title: 'Manage it from anywhere',
+		text: 'The device shows up on the Devices page within seconds. Run commands, open SSH or remote desktop in the browser or with procy, and watch its health.',
 		sample: 'db-02  online  Ubuntu 24.04',
 	},
 ];

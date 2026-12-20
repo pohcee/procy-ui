@@ -82,8 +82,8 @@ const features = [
 	{
 		icon: Cable,
 		title: 'Tunnels',
-		text: 'Reach SSH, remote desktop or a device’s web admin page. Tunnels open when you ask and close when idle, and you can limit each one to your own address.',
-		doc: '/docs/remote-access/managing-tunnels/',
+		text: 'Reach SSH, remote desktop or a device’s web page through your sign-in, without a public port. Tunnels between devices link two sites, such as a modality and a PACS.',
+		doc: '/docs/remote-access/connecting-with-procy/',
 	},
 	{
 		icon: Activity,
@@ -124,7 +124,7 @@ const features = [
 	{
 		icon: Braces,
 		title: 'API and CLI',
-		text: 'Automate Procy through its REST API with personal API tokens, or use procy-cli for SSH, file copies and tunnels from your terminal.',
+		text: 'One procy program for Linux, macOS, FreeBSD and Windows: SSH, file copies, forwarding and drives from your terminal. Automate the rest with the REST API.',
 		doc: '/docs/api-and-cli/',
 	},
 ];

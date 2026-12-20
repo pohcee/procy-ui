@@ -88,8 +88,12 @@
 					machine in the middle can’t pose as Procy.
 				</li>
 				<li>
-					<strong>Tunnels on demand.</strong> Tunnels open when you ask for one and close when they are idle. Each tunnel
-					can be limited to the addresses you allow, and every connection attempt is recorded in tunnel activity.
+					<strong>Connections through your sign-in.</strong> People reach devices through their Procy sign-in, over
+					port 443, and every connection is checked against their organization and access. New organizations on procy.sh
+					have no public ports, unless an administrator turns them on. Connections with
+					<code>procy</code> to a device with a recent client, and tunnels between devices, are encrypted end to end: Procy
+					servers relay this traffic encrypted and don’t see its contents. Every connection is recorded in tunnel
+					activity, with who opened it.
 				</li>
 				<li>
 					<strong>Organizations kept apart.</strong> A member of one organization sees nothing of another, and access
