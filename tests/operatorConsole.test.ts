@@ -24,7 +24,7 @@ import {
 	parseActivity,
 	parseConsoleInvitations,
 	parseConsoleMembers,
-	parseConsoleOrgs,
+	orgPublicPorts, parseConsoleOrgs,
 	parseOrgDevices,
 	parseOverview,
 	parseStatsReport,
@@ -420,5 +420,17 @@ describe('serverNow', () => {
 		assert.equal(serverNow('2026-11-26T00:01:00Z', fallback).toISOString(), '2026-11-26T00:01:00.000Z');
 		assert.equal(serverNow(null, fallback), fallback);
 		assert.equal(serverNow('garbage', fallback), fallback);
+	});
+});
+
+describe('an organization’s public ports setting', () => {
+	it('is read when the server reports it, in either form', () => {
+		assert.deepEqual(orgPublicPorts({ public_ports: 'list' }), { mode: 'list', effective: 'list' });
+		assert.deepEqual(orgPublicPorts({ public_ports: 'open', public_ports_effective: 'off' }), { mode: 'open', effective: 'off' });
+		assert.deepEqual(orgPublicPorts({ public_ports: { mode: 'open', effective: 'list' } }), { mode: 'open', effective: 'list' });
+	});
+	it('is null otherwise', () => {
+		assert.equal(orgPublicPorts({}), null);
+		assert.equal(orgPublicPorts({ public_ports: 'closed' }), null);
 	});
 });
