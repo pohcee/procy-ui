@@ -128,7 +128,7 @@ import TunnelForm from '~/components/tunnels/TunnelForm.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import type { Client } from '~/types';
 import type { Door } from '~/utils/doors';
-import { betweenLink, type TunnelKind } from '~/utils/tunnelList';
+import { betweenLink, type TunnelStart } from '~/utils/tunnelList';
 
 const props = withDefaults(defineProps<{
 	modelValue: boolean;
@@ -137,7 +137,7 @@ const props = withDefaults(defineProps<{
 	/** A device that is filled in at first, and can be changed. */
 	deviceId?: string;
 	/** Skips the question where it starts. */
-	start?: TunnelKind | null;
+	start?: TunnelStart | null;
 	devices: Client[];
 	devicesLoading: boolean;
 	devicesError: string;
@@ -153,7 +153,7 @@ const { kinds } = useNewTunnel();
 const { portsOff, load: loadPorts } = usePublicPorts();
 void loadPorts();
 
-const step = ref<'choose' | TunnelKind>('choose');
+const step = ref<'choose' | TunnelStart>('choose');
 const canGoBack = computed(() => kinds.value.length > 1);
 const pickedId = ref<string | undefined>(undefined);
 const target = computed(() => props.device ?? props.devices.find(d => d.id === pickedId.value) ?? null);

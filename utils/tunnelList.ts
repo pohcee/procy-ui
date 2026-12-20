@@ -8,8 +8,8 @@ import { apiErrorMessage } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
 import type { Door } from './doors.ts';
 
-export type TunnelKind = 'device' | 'between';
-export type TunnelFilter = 'all' | TunnelKind;
+export type TunnelStart = 'device' | 'between';
+export type TunnelFilter = 'all' | TunnelStart;
 
 export const TUNNEL_FILTERS: { value: TunnelFilter; label: string }[] = [
 	{ value: 'all', label: 'All' },
@@ -32,7 +32,7 @@ export interface TunnelPart<T> {
 export const emptyPart = <T>(): TunnelPart<T> => ({ state: 'loading', items: [], error: '' });
 
 /** Loads one kind. Only tunnels between devices can be missing on a server; a 404 of the others is a failure. */
-export const loadPart = async <T>(kind: TunnelKind, list: () => Promise<T[]>, before: readonly T[] = []): Promise<TunnelPart<T>> => {
+export const loadPart = async <T>(kind: TunnelStart, list: () => Promise<T[]>, before: readonly T[] = []): Promise<TunnelPart<T>> => {
 	try {
 		return { state: 'ready', items: await list(), error: '' };
 	}
@@ -121,7 +121,7 @@ export const deviceTabOf = (value: unknown): string => {
 // ---- New tunnel ----
 
 /** The kinds of a new tunnel that are possible here. With one, the question where it starts is skipped. */
-export const newTunnelKinds = (can: { device: boolean; between: boolean }): TunnelKind[] => [
+export const newTunnelKinds = (can: { device: boolean; between: boolean }): TunnelStart[] => [
 	...(can.device ? ['device' as const] : []),
 	...(can.between ? ['between' as const] : []),
 ];

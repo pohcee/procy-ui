@@ -137,7 +137,7 @@ import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
 import type { Drive } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, viewOfQuery, type TunnelFilter, type TunnelKind } from '~/utils/tunnelList';
+import { BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, viewOfQuery, type TunnelFilter, type TunnelStart } from '~/utils/tunnelList';
 
 useHead({ title: 'Tunnels' });
 
@@ -177,10 +177,11 @@ onMounted(() => {
 
 // --- map or list, and the filter: the URL's, else the view used last ---
 
-const VIEWS = [{ value: 'map' as const, label: 'Map', icon: Network }, { value: 'list' as const, label: 'List', icon: List }];
-const storedView = useLocalStorage('procy-tunnels-view', 'map');
+const VIEWS = [{ value: 'list' as const, label: 'List', icon: List }, { value: 'map' as const, label: 'Map', icon: Network }];
+// The list is first: the map has only the tunnels to a device. (An earlier key stored "map" for everybody.)
+const storedView = useLocalStorage('procy-tunnels-first', 'list');
 const view = computed({
-	get: () => viewOfQuery(route.query) ?? (storedView.value === 'list' ? 'list' : 'map'),
+	get: () => viewOfQuery(route.query) ?? (storedView.value === 'map' ? 'map' : 'list'),
 	set: (value) => {
 		storedView.value = value;
 		void router.replace({ path: '/tunnels', query: { ...route.query, view: undefined, kind: value === 'map' ? undefined : route.query.kind } });
@@ -218,8 +219,8 @@ const mapTunnels = computed(() => rows.value.filter(r => r.client_id === mapDevi
 
 const newOpen = ref(false);
 const newDeviceId = ref('');
-const newStart = ref<TunnelKind | null>(null);
-const openNew = (deviceId = '', start: TunnelKind | null = null) => {
+const newStart = ref<TunnelStart | null>(null);
+const openNew = (deviceId = '', start: TunnelStart | null = null) => {
 	newDeviceId.value = deviceId;
 	newStart.value = start;
 	newOpen.value = true;
