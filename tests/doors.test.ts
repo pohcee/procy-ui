@@ -77,6 +77,9 @@ describe('status', () => {
 		const at = (status: string, status_detail: string) => doorStatus(door({ status, status_detail }));
 		assert.equal(at('exit_not_configured', 'target 127.0.0.1:11112 isn\'t in a [[doors.exit]] of the exit device pacs-gateway').label, 'Missing in pacs-gateway’s config');
 		assert.equal(at('entry_not_configured', '[doors] isn\'t enabled in the rport.conf of the entry device ct-gateway').label, 'Missing in ct-gateway’s config');
+		const off = at('entry_not_configured', '[doors] isn\'t enabled in the rport.conf of the entry device ct-gateway: it has enabled = false, which turns its tunnels to other devices off');
+		assert.equal(off.label, 'Turned off in ct-gateway’s config');
+		assert.match(off.todo ?? '', /^Remove enabled = false from \[doors\] in ct-gateway’s config/);
 		assert.equal(at('entry_not_configured', 'target: the entry device\'s config has a:1 for listen b:2, the door has c:3').label, 'Different in ct-gateway’s config');
 		const key = at('entry_not_configured', 'exit_key: the entry device\'s config has SHA256:a, but the key of the exit device pacs-gateway is SHA256:b');
 		assert.equal(key.label, 'Different in ct-gateway’s config');

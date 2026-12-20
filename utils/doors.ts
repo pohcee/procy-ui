@@ -119,16 +119,22 @@ const sentence = (s: string): string => {
 };
 
 const configStatus = (device: string, other: string, detail: string): DoorStatusText => {
-	const missing = /isn't (in|enabled)\b/.test(detail);
+	// a 0.34.0+ client with its lines and [doors] enabled = false: the lines are there, they are turned off
+	const off = /\benabled = false\b/.test(detail);
+	const missing = !off && /isn't (in|enabled)\b/.test(detail);
 	const different = /\bhas\b.*\bthe (?:door|tunnel) has\b|\bbut the key\b|\black the key\b|\bdiffers from\b/.test(detail);
 	const key = /^exit_key\b|^entry_keys\b/.test(detail);
 	return {
-		label: `${missing ? 'Missing' : different ? 'Different' : 'Missing or different'} in ${device}’s config`,
+		label: off
+			? `Turned off in ${device}’s config`
+			: `${missing ? 'Missing' : different ? 'Different' : 'Missing or different'} in ${device}’s config`,
 		tone: 'warn',
 		detail: sentence(detail),
-		todo: key
-			? `Print the key on ${other} itself and compare it. If it is the key shown here, put it in ${device}’s config and restart the Procy client on ${device}.`
-			: `Add the lines shown here to the config of ${device}, then restart the Procy client on it.`,
+		todo: off
+			? `Remove enabled = false from [doors] in ${device}’s config, or set it to true, then restart the Procy client on it.`
+			: key
+				? `Print the key on ${other} itself and compare it. If it is the key shown here, put it in ${device}’s config and restart the Procy client on ${device}.`
+				: `Add the lines shown here to the config of ${device}, then restart the Procy client on it.`,
 	};
 };
 
