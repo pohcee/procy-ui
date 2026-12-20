@@ -60,6 +60,11 @@ describe('status', () => {
 			assert.notEqual(doorStatus(door({ status })).todo, '', status);
 		}
 	});
+	it('doesn’t ask for a client update while the server is being updated', () => {
+		const s = doorStatus(door({ status: 'exit_needs_update', status_detail: 'the server node of the exit device pacs-gateway is still being updated' }));
+		assert.equal(s.label, 'Procy is being updated');
+		assert.doesNotMatch(s.todo, /client/);
+	});
 	it('shows the server’s detail with every status, also when the door listens', () => {
 		const s = doorStatus(door({ status_detail: 'the entry device\'s own config allows fewer sources than the door' }));
 		assert.equal(s.label, 'Listening');

@@ -138,9 +138,15 @@ export const doorStatus = (d: Door): DoorStatusText => {
 		label: `${name} is offline`, tone: 'warn', detail: sentence(detail),
 		todo: `${effect} until ${name} is connected to Procy again. Check that the device is on and that its Procy client is running.`,
 	});
-	const update = (name: string): DoorStatusText => ({
-		label: `${name} needs an update`, tone: 'warn', detail: sentence(detail), todo: `Update the Procy client on ${name} to ${FIRST_DOORS_CLIENT} or newer.`,
-	});
+	const update = (name: string): DoorStatusText => {
+		if (/server node .* is still being updated/.test(detail)) {
+			return { label: 'Procy is being updated', tone: 'neutral', detail: sentence(detail), todo: 'This ends by itself when the update is done.' };
+		}
+		return {
+			label: `${name} needs an update`, tone: 'warn', detail: sentence(detail),
+			todo: `Update the Procy client on ${name} to ${FIRST_DOORS_CLIENT} or newer.`,
+		};
+	};
 	const noKey = (name: string): DoorStatusText => ({
 		label: `${name} can’t read its key`, tone: 'danger', detail: sentence(detail),
 		todo: `Look in the log of the Procy client on ${name}. The client must be allowed to read its file device.key.`,
