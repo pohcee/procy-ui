@@ -4,13 +4,16 @@ import { useTunnelValidation } from '~/composables/tunnels/useTunnelValidation';
 import { TUNNEL_OPTIONS } from '~/constants';
 import { mainSessionKind } from '~/utils/connectSession';
 import { DEFAULT_PORT } from '~/utils/credentials';
+import { portsErrorMessage } from '~/utils/publicPorts';
 import { aclForModel, requestAcl } from '~/utils/tunnelAcl';
+import { usePublicPorts } from '~/composables/usePublicPorts';
 
 export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 	const tunnelStore = useTunnelStore();
 	const profileStore = useProfile();
 	const { ip: serverIp } = storeToRefs(profileStore);
 	const errors = ref({});
+	const { mode: portsMode } = usePublicPorts();
 
 	const kind = mainSessionKind(client) ?? 'ssh';
 	const formState = reactive<TunnelFormState>({
@@ -70,7 +73,7 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 			isLoading.value = true;
 			await loadIp().finally(() => isLoading.value = false);
 		}
-		const access = requestAcl(formState, serverIp.value);
+		const access = requestAcl(formState, serverIp.value, portsMode.value);
 		if ('problem' in access) {
 			problem.value = access.problem;
 			return;
@@ -104,6 +107,8 @@ export function useTunnelForm(client: Pick<Client, 'id' | 'os' | 'os_kernel'>) {
 			const { data, error } = await tunnelStore.createTunnel(client.id, payload);
 			if (error) {
 				errors.value = error;
+				// The public ports setting's refusals say what to do.
+				problem.value = portsErrorMessage({ data: error }) ?? '';
 			}
 			else {
 				if (formState.storeInLibrary && formState.name) {

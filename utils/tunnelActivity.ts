@@ -95,6 +95,13 @@ export interface TunnelConnection {
 	orgName: string;
 }
 
+/** Reasons the server gives for ending connections, in words; others are shown as they come. */
+export const REASON_LABELS: Record<string, string> = {
+	public_ports: 'Closed: public ports were turned down',
+	acl_changed: 'Ended: no longer in the tunnel’s IP list',
+};
+export const reasonLabel = (reason: string): string => REASON_LABELS[reason] ?? reason;
+
 export const parseConnection = (raw: unknown): TunnelConnection | null => {
 	const o = obj(raw);
 	if (!o) return null;

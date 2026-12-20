@@ -109,7 +109,7 @@
 							<span
 								v-if="c.reason"
 								class="mt-1 block max-w-[220px] text-xs text-app-text-3"
-							>{{ c.reason }}</span>
+							>{{ reasonLabel(c.reason) }}</span>
 						</td>
 						<td class="border-b border-app-border-subtle px-3 py-3 align-top">
 							<ConnectionState
@@ -203,7 +203,7 @@
 					v-if="c.reason"
 					class="text-xs text-app-text-3"
 				>
-					{{ c.reason }}
+					{{ reasonLabel(c.reason) }}
 				</p>
 			</li>
 		</ul>
@@ -218,7 +218,7 @@ import UnfamiliarBadge from '~/components/tunnels/UnfamiliarBadge.vue';
 import { orgConsoleLink, timeAgo } from '~/utils/operatorConsole';
 import { serverLink } from '~/utils/servers';
 import {
-	CONNECTION_STATE_LABELS, connectionDuration, encryptionLabel, formatSource, nodeLabel, protocolLabel, tunnelLabel, type TunnelConnection,
+	CONNECTION_STATE_LABELS, connectionDuration, encryptionLabel, formatSource, nodeLabel, protocolLabel, reasonLabel, tunnelLabel, type TunnelConnection,
 } from '~/utils/tunnelActivity';
 import { formatBytes } from '~/utils/usage';
 

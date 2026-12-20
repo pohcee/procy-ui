@@ -5,7 +5,7 @@ import {
 	hasActivityFilters, isOpenToAny, nodeLabel, operatorActivityLink, operatorActivityParams, operatorPeriod,
 	orgDisplayName, parseActivityQuery, parseActivitySummary, parseConnection, parseConnectionPage, parseCrossOrg,
 	parseOpenTunnels, parseOperatorActivityQuery, parseOperatorSummary, parseStatusList, protocolLabel, tunnelLabel,
-	encryptionLabel, parsePortUse,
+	encryptionLabel, parsePortUse, reasonLabel,
 } from '../utils/tunnelActivity.ts';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -244,5 +244,13 @@ describe('public-port use (operator)', () => {
 		assert.equal(rows[1]!.lastUsedAt, '2026-12-18T10:00:00Z');
 		assert.equal(rows[1]!.openedBy, 'api');
 		assert.deepEqual(parsePortUse(null), []);
+	});
+});
+
+describe('reasons', () => {
+	it('names the public ports reasons', () => {
+		assert.equal(reasonLabel('public_ports'), 'Closed: public ports were turned down');
+		assert.equal(reasonLabel('acl_changed'), 'Ended: no longer in the tunnel’s IP list');
+		assert.equal(reasonLabel('idle timeout'), 'idle timeout');
 	});
 });

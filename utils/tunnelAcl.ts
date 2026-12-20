@@ -3,6 +3,7 @@
  * the tunnel form sends. Tested in tests/tunnelAcl.test.ts.
  */
 import { normalizeIp } from './ownApp.ts';
+import { listProblem, type PortsMode } from './publicPorts.ts';
 import { isOpenToAny } from './tunnelActivity.ts';
 import type { TunnelFormState } from '../types';
 
@@ -21,8 +22,20 @@ export const aclForModel = (model: TunnelFormState['acl_model'], ip: string | nu
 	return model === 'specific' && address && !address.includes(':') ? `${address}/24` : address;
 };
 
-/** The list to send, or why the form must not be sent. The list is empty only for "No restrictions", risk accepted. */
+/**
+ * The list to send, or why the form must not be sent. The list is empty only for "No restrictions", risk accepted.
+ * `mode`: the organization's public ports setting; with "With an IP list" every entry must be /8 (IPv6 /32) or narrower.
+ */
 export const requestAcl = (
+	form: Pick<TunnelFormState, 'acl_model' | 'acl' | 'acl_risk'>, ip: string | null | undefined, mode?: PortsMode | null,
+): { acl: string } | { problem: string } => {
+	const access = aclOf(form, ip);
+	if ('problem' in access) return access;
+	const problem = listProblem(mode, access.acl);
+	return problem ? { problem } : access;
+};
+
+const aclOf = (
 	form: Pick<TunnelFormState, 'acl_model' | 'acl' | 'acl_risk'>, ip: string | null | undefined,
 ): { acl: string } | { problem: string } => {
 	if (form.acl_model === 'anyone') return form.acl_risk ? { acl: '' } : { problem: ACL_PROBLEM.risk };

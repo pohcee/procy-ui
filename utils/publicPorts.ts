@@ -221,6 +221,16 @@ export const portsErrorMessage = (err: unknown): string | null => {
 	return apiErrorTitle(err) || PORTS_MESSAGES[code]!;
 };
 
+/** Why a tunnel for the user's own app couldn't open, when the public ports setting is the reason; else null. */
+export const portsProblem = (err: unknown): { title: string; text: string } | null => {
+	const text = portsErrorMessage(err);
+	if (!text) return null;
+	const code = apiErrorCode(err);
+	if (code === ERR_PORTS_OFF) return { title: 'Public ports are off', text };
+	if (code === ERR_DEVICE_REFUSES_SERVER) return { title: 'The device doesn’t accept this connection', text };
+	return { title: 'The tunnel couldn’t be opened', text };
+};
+
 /** The impact sent with a 409 ERR_CODE_PUBLIC_PORTS_CONFIRM (in the answer's meta, or the error's), or null. */
 export const impactOfConflict = (err: unknown): PortsImpact | null => {
 	if (apiErrorCode(err) !== ERR_PORTS_CONFIRM) return null;

@@ -189,6 +189,10 @@
 							</td>
 							<td :class="[tdClass, 'font-medium text-app-text']">
 								{{ tun.name }}
+								<span
+									v-if="storedTunnelNote(portsMode, tun.acl)"
+									class="mt-0.5 block text-xs font-normal text-app-warn"
+								>{{ storedTunnelNote(portsMode, tun.acl) }}</span>
 							</td>
 							<td :class="tdClass">
 								{{ tun.further_options?.is_service_forwarding ? 'Yes' : 'No' }}
@@ -256,6 +260,8 @@ import { MoreHorizontal, Plus, Waypoints } from 'lucide-vue-next';
 import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelConnectButton from '~/components/tunnels/TunnelConnectButton.vue';
 import type { StoredTunnel, Tunnel } from '~/types';
+import { usePublicPorts } from '~/composables/usePublicPorts';
+import { storedTunnelNote } from '~/utils/publicPorts';
 import { activityLink, isOpenToAny } from '~/utils/tunnelActivity';
 
 const props = withDefaults(defineProps<{
@@ -272,6 +278,9 @@ const { canCreateTunnels, tunnelActivity } = useCapabilities();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const { copy } = useClipboard();
+const publicPorts = usePublicPorts();
+void publicPorts.load();
+const { mode: portsMode } = publicPorts;
 
 const tunnelColumns = ['Allowed clients', 'Exposed port', 'HTTP proxy', 'Destination', 'Port', 'Protocol', 'Name', 'Created'];
 const storedColumns = ['Allowed clients', 'Scheme', 'Destination', 'Port', 'Name', 'Service forwarding'];
