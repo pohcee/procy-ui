@@ -272,6 +272,7 @@ describe('connections through a local door', () => {
 	});
 	it('put the reasons in words', () => {
 		assert.equal(reasonLabel('source not allowed (on the entry client)', 'door'), 'Not in the door’s allowed sources');
+		assert.equal(reasonLabel('the door changed', 'door'), 'The door was changed while this connection was being set up');
 		assert.match(reasonLabel('unreachable', 'door'), /couldn’t reach the target/);
 		assert.equal(reasonLabel('unreachable'), 'unreachable');
 		assert.equal(reasonLabel('something new', 'door'), 'something new');

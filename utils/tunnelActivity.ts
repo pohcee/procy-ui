@@ -108,6 +108,7 @@ const DOOR_REASON_LABELS: Record<string, string> = {
 	'source not allowed (on the entry client)': NOT_ALLOWED,
 	'more sources than recorded one by one (on the entry client)': 'More refused addresses than are listed one by one',
 	'more refused connections than sent one by one (on the entry client)': 'More refused connections than are listed one by one',
+	'the door changed': 'The door was changed while this connection was being set up',
 	'door limit: max_connections': 'The door has the most open connections allowed',
 	'door limit: new_per_second': 'Too many new connections at once',
 	'the organization\'s transfer limit': 'Your organization’s transfer limit is reached',
