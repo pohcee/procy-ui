@@ -5,7 +5,7 @@ import {
 	hasActivityFilters, isOpenToAny, nodeLabel, operatorActivityLink, operatorActivityParams, operatorPeriod,
 	orgDisplayName, parseActivityQuery, parseActivitySummary, parseConnection, parseConnectionPage, parseCrossOrg,
 	parseOpenTunnels, parseOperatorActivityQuery, parseOperatorSummary, parseStatusList, protocolLabel, tunnelLabel,
-	encryptionLabel, parsePortUse, reasonLabel,
+	doorOf, encryptionLabel, parsePortUse, reasonLabel, connectionSource,
 } from '../utils/tunnelActivity.ts';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -252,5 +252,36 @@ describe('reasons', () => {
 		assert.equal(reasonLabel('public_ports'), 'Closed: public ports were turned down');
 		assert.equal(reasonLabel('acl_changed'), 'Ended: no longer in the tunnel’s IP list');
 		assert.equal(reasonLabel('idle timeout'), 'idle timeout');
+	});
+});
+
+describe('connections through a local door', () => {
+	const door = (over: Record<string, unknown> = {}) => parseConnection(row({
+		protocol: 'door', scheme: '', client_name: 'ct-gateway', tunnel_id: 'd1', local_port: 0, remote: '127.0.0.1:11112 via pacs-gateway',
+		source_ip: '192.0.2.31', encryption: 'device', source_familiar: false, ...over,
+	}))!;
+	it('say Door, the target, and from where to where they are encrypted', () => {
+		assert.equal(protocolLabel('door', ''), 'Door');
+		assert.deepEqual(doorOf(door()), { target: '127.0.0.1:11112', exit: 'pacs-gateway', encrypted: 'Encrypted from ct-gateway to pacs-gateway' });
+		assert.equal(doorOf(door({ remote: '127.0.0.1:104 via site via north' }))?.exit, 'site via north');
+		assert.equal(doorOf(parseConnection(row())!), null);
+	});
+	it('say nothing about encryption for a refused one', () => {
+		assert.equal(doorOf(door({ status: 'denied' }))?.encrypted, '');
+		assert.equal(doorOf(door({ remote: '', status: 'allowed' }))?.encrypted, '');
+	});
+	it('put the reasons in words', () => {
+		assert.equal(reasonLabel('source not allowed (on the entry client)', 'door'), 'Not in the door’s allowed sources');
+		assert.match(reasonLabel('unreachable', 'door'), /couldn’t reach the target/);
+		assert.equal(reasonLabel('unreachable'), 'unreachable');
+		assert.equal(reasonLabel('something new', 'door'), 'something new');
+	});
+	it('name the group of sources that aren’t listed one by one', () => {
+		assert.equal(connectionSource(door({ source_ip: '0.0.0.0', source_port: 0, status: 'denied' })), 'Several addresses');
+		assert.equal(connectionSource(door()), '192.0.2.31:51234');
+	});
+	it('aren’t marked as unfamiliar: machines on a network never sign in', () => {
+		assert.equal(door().sourceFamiliar, null);
+		assert.equal(parseConnection(row({ source_familiar: false }))?.sourceFamiliar, false);
 	});
 });

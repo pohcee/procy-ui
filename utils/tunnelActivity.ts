@@ -100,7 +100,29 @@ export const REASON_LABELS: Record<string, string> = {
 	public_ports: 'Closed: public ports were turned down',
 	acl_changed: 'Ended: no longer in the tunnel’s IP list',
 };
-export const reasonLabel = (reason: string): string => REASON_LABELS[reason] ?? reason;
+const NOT_ALLOWED = 'Not in the door’s allowed sources';
+const EXIT_OFF = 'The exit device doesn’t accept this door. Check [doors] in its config';
+/** The same for connections through a local door (server/doors/service.go, share/doors, share/session). */
+const DOOR_REASON_LABELS: Record<string, string> = {
+	'source not allowed': NOT_ALLOWED,
+	'source not allowed (on the entry client)': NOT_ALLOWED,
+	'more sources than recorded one by one (on the entry client)': 'More refused addresses than are listed one by one',
+	'more refused connections than sent one by one (on the entry client)': 'More refused connections than are listed one by one',
+	'door limit: max_connections': 'The door has the most open connections allowed',
+	'door limit: new_per_second': 'Too many new connections at once',
+	'the organization\'s transfer limit': 'Your organization’s transfer limit is reached',
+	'exit_offline': 'The exit device is offline',
+	'exit_needs_update': 'The Procy client on the exit device needs an update',
+	'exit_refused': EXIT_OFF,
+	'no_result': 'The connection wasn’t ready in time',
+	'unreachable': 'The exit device couldn’t reach the target',
+	'wrong_key': 'A device’s key isn’t the one in the other device’s config',
+	'not_configured': 'The exit device’s config doesn’t have this target with the entry device’s key',
+	'bad_hello': 'The two devices couldn’t agree on the connection. Check the logs of both Procy clients',
+	'setup_failed': 'The encrypted connection between the two devices failed. Check the logs of both Procy clients',
+};
+export const reasonLabel = (reason: string, protocol = ''): string =>
+	(protocol === 'door' ? DOOR_REASON_LABELS[reason] : undefined) ?? REASON_LABELS[reason] ?? reason;
 
 export const parseConnection = (raw: unknown): TunnelConnection | null => {
 	const o = obj(raw);
@@ -126,7 +148,8 @@ export const parseConnection = (raw: unknown): TunnelConnection | null => {
 		state: isState(o.state) ? o.state : (strOrNull(o.ended_at) ? 'closed' : ''),
 		bytesToDevice: num(o.bytes_to_device),
 		bytesToUser: num(o.bytes_to_user),
-		sourceFamiliar: boolOrNull(o.source_familiar),
+		// Machines that use a local door never sign in, so this would mark all of them.
+		sourceFamiliar: o.protocol === 'door' ? null : boolOrNull(o.source_familiar),
 		username: str(o.username),
 		encryption: isEncryption(o.encryption) ? o.encryption : '',
 		org,
@@ -377,6 +400,23 @@ export const formatSource = (ip: string, port: number): string => {
 	return ip.includes(':') ? `[${ip}]:${port}` : `${ip}:${port}`;
 };
 
+/** The source of a connection. A door's refused sources past a limit are counted together, under 0.0.0.0. */
+export const connectionSource = (c: Pick<TunnelConnection, 'protocol' | 'sourceIp' | 'sourcePort'>): string =>
+	(c.protocol === 'door' && c.sourceIp === '0.0.0.0' ? 'Several addresses' : formatSource(c.sourceIp, c.sourcePort));
+
+/**
+ * A connection through a local door: its target and exit device (recorded as "TARGET via EXIT"), and between which
+ * devices it was encrypted ('' for a refused one). null for any other connection.
+ */
+export const doorOf = (c: TunnelConnection): { target: string; exit: string; encrypted: string } | null => {
+	if (c.protocol !== 'door') return null;
+	const at = c.remote.indexOf(' via ');
+	const target = at < 0 ? c.remote : c.remote.slice(0, at);
+	const exit = at < 0 ? '' : c.remote.slice(at + 5);
+	const encrypted = c.encryption === 'device' && c.status === 'allowed' && exit ? `Encrypted from ${c.clientName || c.clientId} to ${exit}` : '';
+	return { target, exit, encrypted };
+};
+
 /** "45 s", "3 min 12 s", "1 h 5 min", "2 d 3 h". Negative or non-finite input counts as 0. */
 export const formatConnectionDuration = (ms: number): string => {
 	const total = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0;
@@ -420,9 +460,9 @@ export const tunnelLabel = (c: Pick<TunnelConnection, 'localPort' | 'remote'> & 
 	return from || c.remote || '—';
 };
 
-/** "TCP · SSH", "Proxy · RDP", "UDP", "procy · SSH" (a person's connection through procy). */
+/** "TCP · SSH", "Proxy · RDP", "UDP", "Door", "procy · SSH" (a person's connection through procy). */
 export const protocolLabel = (protocol: string, scheme: string): string => {
-	const p = protocol === 'proxy' ? 'Proxy' : protocol === 'connect' ? 'procy' : protocol.toUpperCase();
+	const p = protocol === 'proxy' ? 'Proxy' : protocol === 'connect' ? 'procy' : protocol === 'door' ? 'Door' : protocol.toUpperCase();
 	const s = scheme && scheme.toLowerCase() !== protocol.toLowerCase() ? scheme.toUpperCase() : '';
 	return [p, s].filter(Boolean).join(' · ') || '—';
 };

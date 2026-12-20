@@ -73,15 +73,23 @@
 							</template>
 						</td>
 						<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 align-top text-[13px]">
-							<span class="font-mono text-app-text">{{ tunnelLabel(c) }}</span>
-							<span class="block text-xs text-app-text-3">{{ protocolLabel(c.protocol, c.scheme) }}<template v-if="c.tunnelId"> · tunnel {{ c.tunnelId }}</template></span>
-							<span
-								v-if="c.encryption"
-								class="block text-xs text-app-text-3"
-							>{{ encryptionLabel(c.encryption) }}</span>
+							<DoorConnection
+								v-if="c.protocol === 'door'"
+								:connection="c"
+								:name="doorNames?.[c.tunnelId]"
+								:linked="!operator"
+							/>
+							<template v-else>
+								<span class="font-mono text-app-text">{{ tunnelLabel(c) }}</span>
+								<span class="block text-xs text-app-text-3">{{ protocolLabel(c.protocol, c.scheme) }}<template v-if="c.tunnelId"> · tunnel {{ c.tunnelId }}</template></span>
+								<span
+									v-if="c.encryption"
+									class="block text-xs text-app-text-3"
+								>{{ encryptionLabel(c.encryption) }}</span>
+							</template>
 						</td>
 						<td class="border-b border-app-border-subtle px-3 py-3 align-top text-[13px]">
-							<span class="block whitespace-nowrap font-mono text-app-text">{{ formatSource(c.sourceIp, c.sourcePort) }}</span>
+							<span class="block whitespace-nowrap font-mono text-app-text">{{ connectionSource(c) }}</span>
 							<UnfamiliarBadge
 								v-if="unfamiliar(c)"
 								class="mt-1"
@@ -105,11 +113,12 @@
 							<ConnectionStatusPill
 								:status="c.status"
 								:attempts="c.attempts"
+								:door="c.protocol === 'door'"
 							/>
 							<span
 								v-if="c.reason"
 								class="mt-1 block max-w-[220px] text-xs text-app-text-3"
-							>{{ reasonLabel(c.reason) }}</span>
+							>{{ reasonLabel(c.reason, c.protocol) }}</span>
 						</td>
 						<td class="border-b border-app-border-subtle px-3 py-3 align-top">
 							<ConnectionState
@@ -126,10 +135,10 @@
 							<span
 								v-if="c.bytesToDevice || c.bytesToUser"
 								class="text-app-text-2"
-								:title="`${formatBytes(c.bytesToUser)} to the user, ${formatBytes(c.bytesToDevice)} to the device`"
+								:title="directions(c)"
 							>
 								{{ formatBytes(c.bytesToUser + c.bytesToDevice) }}
-								<span class="sr-only">({{ formatBytes(c.bytesToUser) }} to the user, {{ formatBytes(c.bytesToDevice) }} to the device)</span>
+								<span class="sr-only">({{ directions(c) }})</span>
 							</span>
 							<span
 								v-else
@@ -162,23 +171,33 @@
 							v-else
 							class="block truncate text-sm font-medium text-app-text"
 						>{{ c.clientName || c.clientId || '—' }}</span>
-						<p class="mt-0.5 font-mono text-xs text-app-text-3">
-							{{ tunnelLabel(c) }} · {{ protocolLabel(c.protocol, c.scheme) }}
-						</p>
-						<p
-							v-if="c.encryption"
-							class="mt-0.5 text-xs text-app-text-3"
-						>
-							{{ encryptionLabel(c.encryption) }}
-						</p>
+						<DoorConnection
+							v-if="c.protocol === 'door'"
+							class="mt-0.5 text-[13px]"
+							:connection="c"
+							:name="doorNames?.[c.tunnelId]"
+							:linked="!operator"
+						/>
+						<template v-else>
+							<p class="mt-0.5 font-mono text-xs text-app-text-3">
+								{{ tunnelLabel(c) }} · {{ protocolLabel(c.protocol, c.scheme) }}
+							</p>
+							<p
+								v-if="c.encryption"
+								class="mt-0.5 text-xs text-app-text-3"
+							>
+								{{ encryptionLabel(c.encryption) }}
+							</p>
+						</template>
 					</div>
 					<ConnectionStatusPill
 						:status="c.status"
 						:attempts="c.attempts"
+						:door="c.protocol === 'door'"
 					/>
 				</div>
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-app-text-3">
-					<span class="font-mono text-app-text-2">{{ formatSource(c.sourceIp, c.sourcePort) }}</span>
+					<span class="font-mono text-app-text-2">{{ connectionSource(c) }}</span>
 					<UnfamiliarBadge v-if="unfamiliar(c)" />
 					<template v-if="operator && c.orgName && !hideOrg">
 						· <NuxtLink
@@ -193,7 +212,7 @@
 				<p class="flex flex-wrap items-center gap-x-2 text-xs text-app-text-3">
 					<span class="font-mono">{{ c.startedAt ? stamp(c.startedAt) : '—' }}</span>
 					<template v-if="c.status !== 'denied' && c.state">
-						· <span>{{ CONNECTION_STATE_LABELS[c.state] }}<template v-if="durationOf(c).duration !== '—'"> {{ durationOf(c).live ? 'for ' : '' }}{{ durationOf(c).duration }}</template></span>
+						· <span>{{ CONNECTION_STATE_LABELS[c.state] }}<template v-if="durationOf(c).duration !== '—'">{{ durationOf(c).live ? ' for ' : ' ' }}{{ durationOf(c).duration }}</template></span>
 					</template>
 					<template v-if="c.bytesToDevice || c.bytesToUser">
 						· <span>{{ formatBytes(c.bytesToUser + c.bytesToDevice) }}</span>
@@ -203,7 +222,7 @@
 					v-if="c.reason"
 					class="text-xs text-app-text-3"
 				>
-					{{ reasonLabel(c.reason) }}
+					{{ reasonLabel(c.reason, c.protocol) }}
 				</p>
 			</li>
 		</ul>
@@ -212,13 +231,14 @@
 
 <script setup lang="ts">
 import { useDateFormat } from '@vueuse/core';
+import DoorConnection from '~/components/doors/DoorConnection.vue';
 import ConnectionState from '~/components/tunnels/ConnectionState.vue';
 import ConnectionStatusPill from '~/components/tunnels/ConnectionStatusPill.vue';
 import UnfamiliarBadge from '~/components/tunnels/UnfamiliarBadge.vue';
 import { orgConsoleLink, timeAgo } from '~/utils/operatorConsole';
 import { serverLink } from '~/utils/servers';
 import {
-	CONNECTION_STATE_LABELS, connectionDuration, encryptionLabel, formatSource, nodeLabel, protocolLabel, reasonLabel, tunnelLabel, type TunnelConnection,
+	CONNECTION_STATE_LABELS, connectionDuration, encryptionLabel, nodeLabel, protocolLabel, reasonLabel, connectionSource, tunnelLabel, type TunnelConnection,
 } from '~/utils/tunnelActivity';
 import { formatBytes } from '~/utils/usage';
 
@@ -229,6 +249,8 @@ const props = withDefaults(defineProps<{
 	hideOrg?: boolean;
 	hideServer?: boolean;
 	caption?: string;
+	/** Names of local doors, by ID. */
+	doorNames?: Record<string, string>;
 	/** The clock for live durations (ticks in the parent). */
 	now?: Date;
 }>(), {
@@ -236,6 +258,7 @@ const props = withDefaults(defineProps<{
 	hideOrg: false,
 	hideServer: false,
 	caption: undefined,
+	doorNames: undefined,
 	now: () => new Date(),
 });
 
@@ -253,6 +276,9 @@ const columns = computed(() => [
 
 const stamp = (iso: string) => useDateFormat(iso, 'YYYY-MM-DD HH:mm:ss').value;
 const unfamiliar = (c: TunnelConnection) => c.sourceFamiliar === false && c.status !== 'denied';
+const directions = (c: TunnelConnection) => (c.protocol === 'door'
+	? `${formatBytes(c.bytesToDevice)} to the target, ${formatBytes(c.bytesToUser)} back`
+	: `${formatBytes(c.bytesToUser)} to the user, ${formatBytes(c.bytesToDevice)} to the device`);
 const durationOf = (c: TunnelConnection) => {
 	const d = connectionDuration(c, props.now);
 	return { duration: d.label, live: d.live };

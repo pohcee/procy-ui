@@ -247,7 +247,12 @@
 							v-if="filters.tunnelId"
 							class="inline-flex items-center gap-1 rounded-md bg-app-chip py-0.5 pl-2 pr-0.5 text-xs font-medium text-app-text-2"
 						>
-							Tunnel <span class="font-mono">{{ filters.tunnelId }}</span>
+							<template v-if="doorNames[filters.tunnelId]">
+								Door <span class="[overflow-wrap:anywhere]">{{ doorNames[filters.tunnelId] }}</span>
+							</template>
+							<template v-else>
+								Tunnel <span class="font-mono">{{ filters.tunnelId }}</span>
+							</template>
 							<template v-if="filters.clientId">
 								on <span class="font-mono">{{ deviceName(filters.clientId) }}</span>
 							</template>
@@ -294,6 +299,7 @@
 						<ConnectionsTable
 							:rows="page.rows"
 							:now="now"
+							:door-names="doorNames"
 							:class="loading ? 'opacity-60' : ''"
 							caption="Tunnel connections, newest first"
 						/>
@@ -470,6 +476,27 @@ watch(() => route.fullPath, () => {
 watch(tunnelActivity, (on) => {
 	if (on) reload();
 }, { immediate: true });
+
+// ---- names of local doors ----
+
+const doorNames = ref<Record<string, string>>({});
+const { available: doorsAvailable, load: askForDoors } = useDoors();
+let doorsAsked = false;
+// Only once a door shows up or is filtered for, and the page doesn't wait for it: without names, a door shows where it leads.
+watch(page, async (p) => {
+	const id = filters.value.tunnelId;
+	// The server numbers tunnels; a door has a longer ID.
+	const unknown = p?.rows.some(r => r.protocol === 'door' && !doorNames.value[r.tunnelId]) || (!!p && !!id && !/^\d+$/.test(id));
+	if (!unknown || doorsAsked) return;
+	doorsAsked = true;
+	try {
+		await askForDoors();
+		if (doorsAvailable.value) doorNames.value = Object.fromEntries((await $api.doors.list()).map(d => [d.id, d.name]));
+	}
+	catch {
+		// The rows are complete without it.
+	}
+});
 
 // ---- tiles ----
 
