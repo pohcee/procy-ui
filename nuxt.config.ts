@@ -92,7 +92,7 @@ export default defineNuxtConfig({
 			routes: [
 				// The public home page, and /login (a redirect to the sign-in page).
 				'/', '/login',
-				'/execute', '/schedules', '/tunnels', '/library', '/audits',
+				'/execute', '/schedules', '/tunnels', '/local-doors', '/library', '/audits',
 				'/profile', '/users', '/user-groups', '/client-access', '/client-groups',
 				'/vault', '/api-tokens', '/info', '/dashboard', '/auth',
 				'/usage', '/invitations', '/billing', '/organization',

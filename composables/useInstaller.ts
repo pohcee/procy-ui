@@ -1,6 +1,21 @@
 import type { InstallerResponse } from '~/types';
 import { readAuthToken } from '~/utils/authToken';
 
+export interface ProcyServiceHint {
+	platform: 'linux' | 'windows';
+	label: string;
+	commands: string[];
+}
+
+/**
+ * What the device gets besides the client: the installer adds the `procy` command, which manages the client on the
+ * device. Static on purpose: it needs nothing from the server, so the dialog reads the same with any server.
+ */
+export const PROCY_SERVICE_HINTS: readonly ProcyServiceHint[] = [
+	{ platform: 'linux', label: 'Linux', commands: ['procy service status', 'procy service update'] },
+	{ platform: 'windows', label: 'Windows', commands: ['procy service status', 'procy service update'] },
+];
+
 export const useInstaller = () => {
 	const isLoading = ref(false);
 	const error = ref<string | null>(null);
