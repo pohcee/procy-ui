@@ -123,6 +123,11 @@
 					:device-name="device.name || device.id"
 					@addtunnel="tunnelStore.openAddTunel()"
 				/>
+				<DeviceDoorsTab
+					v-else-if="selectedTab === 'doors' && device?.id"
+					:id="device.id"
+					:device-name="device.name || device.id"
+				/>
 				<DeviceInventoryTab
 					v-else-if="selectedTab === 'inventory'"
 					:device="device"
@@ -192,6 +197,7 @@ const allTabs: { id: string; label: string; capability?: Capability }[] = [
 	{ id: 'files', label: 'Files', capability: 'file_upload' },
 	{ id: 'drives', label: 'Drives' },
 	{ id: 'tunnels', label: 'Tunnels' },
+	{ id: 'doors', label: 'Local doors' },
 	{ id: 'inventory', label: 'Inventory' },
 	{ id: 'schedules', label: 'Schedules', capability: 'scheduled_jobs' },
 	{ id: 'audit', label: 'Audit' },
@@ -199,8 +205,15 @@ const allTabs: { id: string; label: string; capability?: Capability }[] = [
 ];
 const { has } = useCapabilities();
 const { canMapDrives } = useConnect();
+const { available: doorsAvailable, load: askForDoors } = useDoors();
+void askForDoors();
 // Tabs for features the server doesn't offer are hidden.
-const tabs = computed(() => allTabs.filter(t => (t.id === 'drives' ? canMapDrives.value : !t.capability || has(t.capability))));
+const offered = (t: typeof allTabs[number]) => {
+	if (t.id === 'drives') return canMapDrives.value;
+	if (t.id === 'doors') return doorsAvailable.value === true;
+	return !t.capability || has(t.capability);
+};
+const tabs = computed(() => allTabs.filter(offered));
 const tabIds = computed(() => tabs.value.map(t => t.id));
 
 const route = useRoute();
