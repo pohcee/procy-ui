@@ -12,13 +12,11 @@ describe('PROCY_SERVICE_HINTS', () => {
 	it('shows the Linux commands without sudo: procy service asks for sudo itself, by its own path', () => {
 		const linux = PROCY_SERVICE_HINTS.find(h => h.platform === 'linux');
 		assert.deepEqual(linux?.commands, ['procy service status', 'procy service update']);
-		assert.equal(linux?.note, '');
 	});
 
-	it('tells Windows devices to use a terminal opened as administrator, never SSH', () => {
+	it('shows the same commands on Windows, where procy asks for administrator rights itself, and never SSH', () => {
 		const windows = PROCY_SERVICE_HINTS.find(h => h.platform === 'windows');
-		assert.deepEqual(windows?.commands, ['procy service status']);
-		assert.equal(windows?.note, 'in a terminal opened as administrator.');
+		assert.deepEqual(windows?.commands, ['procy service status', 'procy service update']);
 		assert.doesNotMatch(JSON.stringify(windows), /ssh/i);
 	});
 

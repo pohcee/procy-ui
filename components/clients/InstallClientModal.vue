@@ -186,7 +186,6 @@
 								/>
 							</button>
 						</span>
-						<span v-if="hint.note">{{ hint.note }}</span>
 					</p>
 				</div>
 			</template>
