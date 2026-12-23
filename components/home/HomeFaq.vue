@@ -78,8 +78,13 @@ const questions = computed<Question[]>(() => [
 	},
 	{
 		q: 'Can Procy see what goes through my tunnels?',
-		a: 'No. For each connection Procy records only who opened it, addresses, ports, byte counts and timing. Nothing that passes through is read or kept, and the records are deleted after 30 days. Connections with procy to a device with a recent client, and tunnels between devices, are also encrypted end to end: Procy servers relay this traffic encrypted and don’t see its contents.',
+		a: 'Procy doesn’t read or keep what goes through them. For each connection it records only who opened it, addresses, ports, byte counts and timing, and deletes that after 30 days. Connections with procy to a device with a recent client, and tunnels between devices, are also encrypted end to end: Procy servers relay this traffic encrypted and don’t see its contents.',
 		link: { label: 'Tunnel activity', href: '/docs/remote-access/tunnel-activity/' },
+	},
+	{
+		q: 'Are my sessions recorded?',
+		a: 'Only if your organization wants it. An administrator can turn on recording for terminals opened in the browser, or allow only recorded terminals on certain devices, and the person sees that the session is recorded. Recordings are encrypted with your organization’s own key and deleted after the time you set. Commands you run on devices keep their output in the command history either way.',
+		link: { label: 'Recording terminal sessions', href: '/docs/remote-access/session-recording/' },
 	},
 	{
 		q: 'Where is my data stored?',
