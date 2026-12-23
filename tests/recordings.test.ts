@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	emptyRecordingFilters, formatRecordingDuration, formatWhen, integrityText, NOT_RECORDED, parseEnded, parseEventsPage, parseRecording,
 	parseRecordingIndex, parseRecordingPage, parseRecordingQuery, parseRecordingSettings, parseUnrecorded, RECORDED_SCREEN, recordingBadge,
-	recordingNotice, recordingParams, recordingQuery, settingsChange, settingsConfirmation, settingsError, unrecordedText, utcOffset, vaultWarning,
+	recordingNotice, recordingParams, recordingQuery, SERVER_DOESNT_RECORD, serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, utcOffset, vaultWarning,
 } from '../utils/recordings.ts';
 
 const settings = (over: Record<string, unknown> = {}) => ({
@@ -36,6 +36,19 @@ describe('parseRecordingSettings', () => {
 		// An older server.
 		const old = parseRecordingSettings(settings())!;
 		assert.deepEqual([old.minRetentionDays, old.effectiveRetentionDays, old.retentionShortenedUntil, old.vault, old.serverRecords], [0, 90, null, '', true]);
+	});
+
+	it('says when the server can’t open its recordings, and what happens to terminals', () => {
+		const s = (o: Record<string, unknown>) => parseRecordingSettings(settings({ server_records: false, problem: 'the server can’t open the recordings database', ...o }));
+		assert.equal(serverWarning(parseRecordingSettings(settings())), '');
+		assert.equal(serverWarning(parseRecordingSettings(settings({ server_records: false }))), SERVER_DOESNT_RECORD);
+		const unknown = s({ mode: 'required', mode_unknown: true })!;
+		assert.equal(unknown.modeUnknown, true);
+		assert.match(serverWarning(unknown), /^Recordings are unavailable on this server: the server can’t open the recordings database\. .*can’t be read either.*refused\.$/);
+		assert.match(serverWarning(s({ mode: 'required' })), /requires recording, so its terminal sessions are refused/);
+		assert.match(serverWarning(s({ mode: 'on' })), /go on unrecorded\.$/);
+		assert.match(serverWarning(s({ mode: 'off' })), /database\.$/);
+		assert.equal(parseRecordingSettings(settings())!.problem, '');
 	});
 
 	it('warns when the vault is locked or not set up', () => {

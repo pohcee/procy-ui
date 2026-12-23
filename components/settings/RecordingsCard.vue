@@ -21,11 +21,11 @@
 			@submit.prevent="save"
 		>
 			<p
-				v-if="!settings.serverRecords"
+				v-if="serverText"
 				role="alert"
 				class="rounded-[10px] bg-app-danger-bg p-3 text-[13px] text-app-danger"
 			>
-				{{ SERVER_DOESNT_RECORD }}
+				{{ serverText }}
 			</p>
 			<p
 				v-if="vaultText"
@@ -39,7 +39,7 @@
 				>Go to the vault</NuxtLink>
 			</p>
 			<div
-				v-if="isAdmin && unrecorded && unrecorded.count > 0 && settings.mode === 'required'"
+				v-if="isAdmin && !unavailable && unrecorded && unrecorded.count > 0 && settings.mode === 'required'"
 				role="status"
 				class="flex flex-wrap items-center gap-3 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text"
 			>
@@ -75,7 +75,7 @@
 						type="radio"
 						:name="`${uid}-mode`"
 						:value="m"
-						:disabled="!isAdmin || saving"
+						:disabled="!isAdmin || saving || unavailable"
 						class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
 					>
 					<span class="min-w-0">
@@ -98,7 +98,7 @@
 					:min="minDays"
 					:max="settings.maxRetentionDays"
 					class="max-w-[160px]"
-					:disabled="!isAdmin || saving"
+					:disabled="!isAdmin || saving || unavailable"
 					:invalid="touched && !!invalid"
 					@blur="touched = true"
 				/>
@@ -183,7 +183,7 @@
 				</AppButton>
 				<AppButton
 					type="submit"
-					:disabled="!changed || saving"
+					:disabled="!changed || saving || unavailable"
 				>
 					{{ saving ? 'Saving…' : 'Save' }}
 				</AppButton>
@@ -240,7 +240,7 @@ import Modal from '~/components/Modal.vue';
 import { apiErrorCode } from '~/utils/billing';
 import {
 	CONFIRMATION_REQUIRED, formatWhen, minRetention, NOT_RECORDED, RECORDED_SCREEN, RECORDING_MODE_TEXT, RECORDING_MODES, RELAYED_ENCRYPTED,
-	SERVER_DOESNT_RECORD, settingsChange, settingsConfirmation, settingsError, unrecordedText, vaultWarning,
+	serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, vaultWarning,
 	type RecordingSettings, type RecordingSettingsMode, type Unrecorded,
 } from '~/utils/recordings';
 import { formatBytes } from '~/utils/usage';
@@ -282,6 +282,9 @@ watch(sessionRecording, async (on) => {
 
 const minDays = computed(() => minRetention(settings.value?.minRetentionDays ?? 0));
 const vaultText = computed(() => vaultWarning(settings.value));
+const serverText = computed(() => serverWarning(settings.value));
+/** The server can't open its recordings: nothing can be changed. */
+const unavailable = computed(() => !!settings.value?.problem);
 const invalid = computed(() => (settings.value
 	? settingsError(mode.value, days.value, settings.value.maxRetentionDays, settings.value.minRetentionDays)
 	: ''));

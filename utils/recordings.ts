@@ -52,8 +52,12 @@ export interface RecordingSettings {
 	updatedBy: string;
 	/** Recordings are encrypted with the vault's key; '' when the server doesn't say. */
 	vault: VaultState | '';
-	/** False on a server whose configuration turns recording off (true when not said). */
+	/** False on a server whose configuration turns recording off, or that can't open its recordings (true when not said). */
 	serverRecords: boolean;
+	/** Why the server can't open its recordings database; '' when it can. Nothing can be changed then. */
+	problem: string;
+	/** With a problem: the setting can't be read either, and terminals are refused as with Required. */
+	modeUnknown: boolean;
 }
 
 export const parseRecordingSettings = (raw: unknown): RecordingSettings | null => {
@@ -76,6 +80,8 @@ export const parseRecordingSettings = (raw: unknown): RecordingSettings | null =
 		updatedBy: str(o.updated_by),
 		vault: (VAULT_STATES as readonly unknown[]).includes(o.vault) ? o.vault as VaultState : '',
 		serverRecords: o.server_records !== false,
+		problem: str(o.problem),
+		modeUnknown: o.mode_unknown === true,
 	};
 };
 
@@ -87,6 +93,22 @@ export const vaultWarning = (s: RecordingSettings | null): string => {
 };
 
 export const SERVER_DOESNT_RECORD = 'This server doesn’t record terminal sessions; with Required, terminals are refused here.';
+
+/** Why this server records nothing now, '' when it records. */
+export const serverWarning = (s: RecordingSettings | null): string => {
+	if (!s) return '';
+	if (s.problem) {
+		const terminals = s.modeUnknown
+			? 'This organization’s setting can’t be read either, so its terminal sessions are refused.'
+			: s.mode === 'required'
+				? 'This organization requires recording, so its terminal sessions are refused.'
+				: s.mode === 'on'
+					? 'Terminal sessions go on unrecorded.'
+					: '';
+		return `Recordings are unavailable on this server: ${s.problem}. ${terminals}`.trim();
+	}
+	return s.serverRecords ? '' : SERVER_DOESNT_RECORD;
+};
 
 /** What a recording holds: the screen, not commands. */
 export const RECORDED_SCREEN = 'A recording shows what appeared on the screen, not commands. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is. A program can hide its output or turn off echo.';
