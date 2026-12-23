@@ -102,8 +102,9 @@
 				<li>
 					<strong>Operator access you can see.</strong> In their console, the people who run procy.sh see metadata about
 					your organization only. To look inside it they have to join it, add someone to it or download its export; to take
-					a device out of it, or put one in, they have to move it; and they can remove administrators. Each of these goes
-					in your audit log, and your administrators (and an administrator who was removed) get an email saying who, when,
+					a device out of it, or put one in, they have to move it; and they can remove or demote administrators. Each of
+					these, also when an operator who joined changes your members on the website, goes in your audit log, and your
+					administrators (and an administrator who was removed or demoted) get an email saying who, when,
 					with which role or which device, and, if they gave one, why. A device moved in comes from “another organization”:
 					its name isn’t given. The member list marks operators and the members they added. Operators can’t turn this off
 					in Procy; whoever runs the servers and the database could still get around it there.
