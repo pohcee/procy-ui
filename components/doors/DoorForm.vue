@@ -185,6 +185,13 @@
 						v-bind="described('exitId', true)"
 					/>
 				</OpField>
+				<p
+					v-if="exitGated"
+					class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-3 text-sm text-app-warn"
+					role="status"
+				>
+					{{ DOOR_INTO_GATED }}
+				</p>
 				<div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
 					<OpField
 						label="Target"
@@ -273,6 +280,7 @@
 
 <script setup lang="ts">
 import DevicePicker from '~/components/doors/DevicePicker.vue';
+import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
@@ -330,6 +338,10 @@ watch(form, () => {
 	refused.value = {};
 	error.value = '';
 });
+
+// Access requests: the exit device needs approval, and the tunnel wouldn't ask for it.
+const access = useAccessRequests();
+const exitGated = computed(() => access.enabled.value && leadsIntoGated(form.exitId, access.devices.value));
 
 const ROLES = [{ value: 'entry' as const, label: 'Entry device' }, { value: 'exit' as const, label: 'Exit device' }];
 /** Which end the device of this page is; '' once another device was chosen for both. */

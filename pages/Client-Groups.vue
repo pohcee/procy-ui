@@ -13,6 +13,67 @@
 			</AppButton>
 		</template>
 
+		<div
+			v-if="closedTunnels"
+			class="mb-4 flex gap-3 rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
+			role="alert"
+		>
+			<div class="min-w-0 flex-1">
+				<template v-if="closedTunnels.list.length">
+					<p class="font-medium">
+						Public ports closed on devices of {{ closedTunnels.groupId }}
+					</p>
+					<p class="mt-1">
+						These ports let anyone in their ACL in without an approved request. They are closed now, and new
+						public ports to these devices are refused. Use procy forward or the browser instead.
+					</p>
+					<ul class="mt-2 list-disc pl-5">
+						<li
+							v-for="t in closedTunnels.list"
+							:key="`${t.client_id}-${t.tunnel_id}`"
+						>
+							{{ t.client_name || t.client_id }}: port <span class="font-mono">{{ t.port }}</span>
+						</li>
+					</ul>
+				</template>
+				<template v-if="closedTunnels.doors.length">
+					<p
+						class="font-medium"
+						:class="{ 'mt-3': closedTunnels.list.length }"
+					>
+						Tunnels between devices still open
+					</p>
+					<p class="mt-1">
+						{{ doorWarning(closedTunnels.doors) }}
+					</p>
+					<ul class="mt-2 list-disc pl-5">
+						<li
+							v-for="d in closedTunnels.doors"
+							:key="d.id"
+						>
+							<NuxtLink
+								:to="`/tunnels/${encodeURIComponent(d.id)}`"
+								class="underline"
+							>
+								{{ d.name || d.id }}
+							</NuxtLink>
+						</li>
+					</ul>
+				</template>
+			</div>
+			<button
+				type="button"
+				aria-label="Dismiss"
+				class="-m-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-app-hover"
+				@click="closedTunnels = null"
+			>
+				<X
+					class="h-4 w-4"
+					aria-hidden="true"
+				/>
+			</button>
+		</div>
+
 		<AppCard flush>
 			<div
 				v-if="pending && !response"
@@ -73,6 +134,10 @@
 									v-else
 									class="text-app-text-4"
 								>—</span>
+								<span
+									v-if="access.policyOf(group.id)"
+									class="st-chip mt-1"
+								>Needs approved requests</span>
 							</td>
 							<td>
 								<div class="flex flex-wrap gap-1.5">
@@ -113,6 +178,10 @@
 							>
 								{{ group.description }}
 							</p>
+							<span
+								v-if="access.policyOf(group.id)"
+								class="st-chip mt-1"
+							>Needs approved requests</span>
 							<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
 								<span class="text-xs text-app-text-3">Access:</span>
 								<span
@@ -146,7 +215,7 @@
 
 		<ClientGroupModal
 			ref="groupModal"
-			@saved="refresh"
+			@saved="onSaved"
 		/>
 		<Modal
 			v-model="deleteConfirmOpen"
@@ -165,9 +234,10 @@
 </template>
 
 <script setup lang="ts">
-import { Boxes, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { Boxes, Pencil, Plus, Trash2, X } from 'lucide-vue-next';
 import ClientGroupModal from '~/components/custom/ClientGroupModal.vue';
 import type { ClientGroup } from '~/types';
+import { doorWarning, type ClosedPublicTunnel, type DoorInto } from '~/utils/accessRequests';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -181,6 +251,15 @@ const activeGroup = ref<ClientGroup | null>(null);
 const { data: response, refresh, pending } = useLazyAsyncData(`clients-group`, () => $api.groups.paginate(page.value, ITEMS_PER_PAGE), {
 	watch: [page],
 });
+
+// Access requests: the public ports the server closed on the group's devices, which can't check an approval, and the
+// tunnels between devices into devices that need approval, which keep working.
+const access = useAccessRequests();
+const closedTunnels = ref<{ groupId: string; list: ClosedPublicTunnel[]; doors: DoorInto[] } | null>(null);
+const onSaved = async (groupId: string, list: ClosedPublicTunnel[], doors: DoorInto[] = []) => {
+	closedTunnels.value = list.length || doors.length ? { groupId, list, doors } : null;
+	await refresh();
+};
 
 const handlePrevious = async () => {
 	if (page.value > 0) {
@@ -202,6 +281,7 @@ const triggerDelete = (group: ClientGroup) => {
 const confirmDelete = async () => {
 	if (!activeGroup.value) return;
 	await $api.groups.delete(activeGroup.value.id);
+	if (access.policyOf(activeGroup.value.id)) access.setPolicy(activeGroup.value.id, null);
 	snackbar.add({ type: 'success', text: 'Client group deleted' });
 	deleteConfirmOpen.value = false;
 	await refresh();

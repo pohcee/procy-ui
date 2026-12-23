@@ -42,10 +42,10 @@
 				Other connection…
 			</AppButton>
 			<AppButton
-				:to="`/dashboard/${encodeURIComponent(deviceId)}`"
-				variant="secondary"
+				:to="`/dashboard/${encodeURIComponent(deviceId)}${message.requestAccess ? '#access-request' : ''}`"
+				:variant="message.requestAccess ? 'primary' : 'secondary'"
 			>
-				Device page
+				{{ message.requestAccess ? 'Ask for access' : 'Device page' }}
 			</AppButton>
 		</div>
 	</component>

@@ -34,6 +34,11 @@
 					aria-hidden="true"
 				/>
 				{{ item.label }}
+				<span
+					v-if="item.badge && item.badge()"
+					class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-app-accent px-1.5 text-xs font-semibold text-white"
+					:aria-label="`${item.badge()} waiting for you`"
+				>{{ item.badge() }}</span>
 				<ExternalLink
 					v-if="item.external"
 					class="ml-auto h-3.5 w-3.5 shrink-0 opacity-60"
@@ -46,7 +51,7 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, CirclePlay, Settings, Terminal, Waypoints } from 'lucide-vue-next';
+import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, CirclePlay, Settings, ShieldCheck, Terminal, Waypoints } from 'lucide-vue-next';
 import type { Capability } from '~/composables/useCapabilities';
 
 /** Public documentation; absolute so it also works on servers that don't host the docs. */
@@ -67,6 +72,8 @@ interface NavItem {
 	capability?: Capability;
 	/** Shown only when this is true (opt-in features: operator, usage). */
 	when?: () => boolean;
+	/** A count beside the label, hidden at 0. */
+	badge?: () => number;
 }
 
 interface NavSection {
@@ -83,6 +90,7 @@ const route = useRoute();
 const { has, operator, usage, billing, tunnelActivity, sessionRecording } = useCapabilities();
 const { isAdmin } = useIsAdmin();
 const { can } = usePermissions();
+const accessRequests = useAccessRequests();
 
 const allSections: NavSection[] = [
 	// Platform operators have the operator console's own navigation (components/operator/console/OperatorNav.vue).
@@ -95,6 +103,8 @@ const allSections: NavSection[] = [
 			{ label: 'Execute', to: '/execute', icon: Terminal },
 			{ label: 'Schedules', to: '/schedules', icon: Clock, capability: 'scheduled_jobs' },
 			{ label: 'Tunnels', to: '/tunnels', icon: ArrowLeftRight },
+			// When some client group needs approved requests; the count is what waits for this user's answer.
+			{ label: 'Access requests', to: '/access-requests', icon: ShieldCheck, when: () => accessRequests.enabled.value, badge: () => accessRequests.pendingToDecide.value },
 			{ label: 'Script library', to: '/library', icon: BookOpen, capability: 'library' },
 			{ label: 'Audit log', to: '/audits', icon: ListChecks },
 			// Shown like the audit log (the server asks for the same auditlog permission), when the server records it.

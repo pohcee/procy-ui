@@ -220,6 +220,17 @@ describe('opening a session', () => {
 		assert.equal(t.sockets.length, 1);
 	});
 
+	it('passes on a refusal with a code of its own (a device that needs an approved access request)', async () => {
+		const t = setup({ onUnreachable: async () => ({ code: 'access_request_required' as const, message: 'Needs approval.' }) });
+		await t.session.start({ clientId: 'dev' });
+		t.last().drop();
+		await Promise.resolve();
+		await Promise.resolve();
+		assert.deepEqual(t.state(), { kind: 'error', code: 'access_request_required', message: 'Needs approval.' });
+		t.clock.advance(60_000);
+		assert.equal(t.sockets.length, 1);
+	});
+
 	it('ignores a refusal that arrives after another start', async () => {
 		let answer = (_: string) => {};
 		const t = setup({ onUnreachable: () => new Promise((resolve) => {

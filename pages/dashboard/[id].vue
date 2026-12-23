@@ -68,14 +68,24 @@
 			v-if="!clientError"
 			class="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7"
 		>
+			<DeviceAccessPanel
+				v-if="device?.id"
+				:client-id="device.id"
+			/>
 			<div
 				:id="`device-panel-${selectedTab}`"
 				role="tabpanel"
 				:aria-labelledby="`device-tab-${selectedTab}`"
 				class="min-w-0 text-sm"
 			>
+				<p
+					v-if="accessBlocked && USES_DEVICE.includes(selectedTab)"
+					class="rounded-xl border border-app-border bg-app-surface px-5 py-8 text-center text-app-text-3"
+				>
+					Ask for access above to use this. You can use the device once a request is approved.
+				</p>
 				<DeviceOverviewTab
-					v-if="selectedTab === 'overview'"
+					v-else-if="selectedTab === 'overview'"
 					:device="device"
 					:metrics="metrics"
 					:disks="disks"
@@ -174,6 +184,7 @@
 <script lang="ts" setup>
 import { useClipboard } from '@vueuse/core';
 import DrivesTab from '~/components/drives/DrivesTab.vue';
+import DeviceAccessPanel from '~/components/accessRequests/DeviceAccessPanel.vue';
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceHeader from '~/components/device/DeviceHeader.vue';
 import DeviceOverviewTab from '~/components/device/DeviceOverviewTab.vue';
@@ -223,6 +234,11 @@ const { copy } = useClipboard();
 const { deviceId, clientStore, device, metrics, disks, diskHistory } = useClientDetail();
 const { currentClientError: clientError } = storeToRefs(clientStore);
 const { toggleFavorite } = useFavoriteDevices();
+
+// A device that needs an approved access request, and none runs: the tabs that use it point to the request form.
+const USES_DEVICE = ['run', 'files', 'drives', 'tunnels'];
+const accessRequests = useAccessRequests();
+const accessBlocked = computed(() => accessRequests.blocked(device.value?.id));
 
 const queryTab = () => {
 	const tab = deviceTabOf(route.query.tab);
