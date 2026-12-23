@@ -115,7 +115,7 @@
 		</template>
 		<div>
 			<button
-				v-if="ids.length < DOOR_MAX_DEVICES"
+				v-if="canAdd && ids.length < DOOR_MAX_DEVICES"
 				type="button"
 				class="inline-flex min-h-[32px] items-center gap-1 rounded text-[13px] font-medium text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 				@click="add"
@@ -140,7 +140,7 @@ import { DOOR_MAX_DEVICES, moveDevice, removeDevice, type DoorRole } from '~/uti
 /**
  * `ids`: all devices of the role, the first included ('' for a row without one). `other`: the devices of the other role.
  * `firstId`: the id of the first picker; the others are `${firstId}-2` and so on. `firstError`: about the first device;
- * `listError`: about the list.
+ * `listError`: about the list. `canAdd`: the server takes several devices of a role (door_members).
  */
 const props = defineProps<{
 	role: DoorRole;
@@ -152,6 +152,7 @@ const props = defineProps<{
 	help: string;
 	firstError?: string;
 	listError?: string;
+	canAdd: boolean;
 }>();
 const emit = defineEmits<{ (e: 'update:ids', ids: string[]): void }>();
 

@@ -52,10 +52,12 @@ export const useCapabilities = () => {
 	const recordedTerminalAccess = computed(() => statusStore.isEnabled('recorded_terminal_access'));
 	/** AI agents can be given tools (opt-in: only an explicit `agent_access: true` counts). */
 	const agentAccess = computed(() => statusStore.isEnabled('agent_access'));
+	/** Several entry and exit devices per tunnel (opt-in: only an explicit `door_members: true` counts; an older server refuses the lists). */
+	const doorMembers = computed(() => statusStore.isEnabled('door_members'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
-		agentAccess,
+		agentAccess, doorMembers,
 	};
 };

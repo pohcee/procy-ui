@@ -62,6 +62,7 @@
 					:loading="devicesLoading"
 					:other="exitIds"
 					:first-id="`${uid}-entryId`"
+					:can-add="doorMembers"
 					:help="entryIds.length > 1 ? 'Devices on the same network as the machines. Each one listens on the address below.' : 'A device on the same network as the machines.'"
 					:first-error="errors.entryId"
 					:list-error="errors.moreEntryIds"
@@ -182,6 +183,7 @@
 					:loading="devicesLoading"
 					:other="entryIds"
 					:first-id="`${uid}-exitId`"
+					:can-add="doorMembers"
 					:help="exitIds.length > 1 ? 'Devices that can reach the service. New connections go to the first one that works.' : 'A device that can reach the service. Best is the machine that runs the service.'"
 					:first-error="errors.exitId"
 					:list-error="errors.moreExitIds"
@@ -318,7 +320,9 @@ const saving = ref(false);
 const networkNote = ref('');
 
 // Problems show after the first try to save, and go away as they are fixed. The server's go away with any change.
-const errors = computed<DoorFormErrors>(() => (tried.value ? { ...refused.value, ...checkDoorForm(form) } : {}));
+// a server without several devices per tunnel (door_members) gets one of each, and is offered no more
+const { doorMembers } = useCapabilities();
+const errors = computed<DoorFormErrors>(() => (tried.value ? { ...refused.value, ...checkDoorForm(form, doorMembers.value) } : {}));
 const described = (field: keyof DoorForm, help = false) => {
 	if (errors.value[field]) return { 'aria-describedby': `${uid}-${field}-error` };
 	return help ? { 'aria-describedby': `${uid}-${field}-help` } : {};
@@ -421,14 +425,14 @@ const save = async () => {
 	split('targetHost', 'targetPort');
 	tried.value = true;
 	await nextTick();
-	if (Object.keys(checkDoorForm(form)).length) {
+	if (Object.keys(checkDoorForm(form, doorMembers.value)).length) {
 		await focusFirstError();
 		return;
 	}
 	saving.value = true;
 	error.value = '';
 	try {
-		const input = inputOfForm(form);
+		const input = inputOfForm(form, doorMembers.value);
 		const saved = props.door ? await $api.doors.update(props.door.id, input) : await $api.doors.create(input);
 		emit('update:modelValue', false);
 		emit('saved', saved);

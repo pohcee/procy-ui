@@ -94,13 +94,13 @@ export interface Door {
 export interface DoorInput {
 	name: string;
 	entry_client_id: string;
-	/** All entry devices in order; the first is entry_client_id. */
-	entry_client_ids: string[];
+	/** All entry devices in order; the first is entry_client_id. Only to a server with door_members. */
+	entry_client_ids?: string[];
 	listen: string;
 	sources: string[];
 	exit_client_id: string;
-	/** All exit devices in order; the first is exit_client_id. */
-	exit_client_ids: string[];
+	/** All exit devices in order; the first is exit_client_id. Only to a server with door_members. */
+	exit_client_ids?: string[];
 	target: string;
 	enabled: boolean;
 }
@@ -471,7 +471,11 @@ const portProblem = (port: string): string => {
 };
 
 /** What is wrong with the form, by field. */
-export const checkDoorForm = (f: DoorForm): DoorFormErrors => {
+/**
+ * `members`: the server takes several entry and exit devices (its capability door_members); without it, only one of
+ * each.
+ */
+export const checkDoorForm = (f: DoorForm, members = true): DoorFormErrors => {
 	const errors: DoorFormErrors = {};
 	const name = f.name.trim();
 	if (!name) errors.name = 'Give the tunnel a name.';
@@ -480,6 +484,7 @@ export const checkDoorForm = (f: DoorForm): DoorFormErrors => {
 	const entries = devicesInForm(f, 'entry');
 	const exits = devicesInForm(f, 'exit');
 	const listProblem = (role: DoorRole, list: string[]): string => {
+		if (!members && list.length > 1) return `This server takes one ${role} device per tunnel. Remove the others.`;
 		if (list.slice(1).some(id => !id)) return 'Choose a device in each row, or remove the row.';
 		if (list.length > DOOR_MAX_DEVICES) return `Use at most ${DOOR_MAX_DEVICES} ${role} devices.`;
 		return new Set(list).size < list.length ? 'Each device can be in the list only once.' : '';
@@ -516,23 +521,27 @@ export const checkDoorForm = (f: DoorForm): DoorFormErrors => {
 	return errors;
 };
 
-/** Both the first device and the whole list of each role: a server before several devices reads the first. */
-export const inputOfForm = (f: DoorForm): DoorInput => ({
+/**
+ * What the API takes. `members`: the server takes several entry and exit devices (its capability door_members): then
+ * the whole list of each role goes with the first device. A server without it refuses the lists (it doesn't know the
+ * fields), so it gets the first of each only.
+ */
+export const inputOfForm = (f: DoorForm, members: boolean): DoorInput => ({
 	name: f.name.trim(),
 	entry_client_id: f.entryId,
-	entry_client_ids: devicesInForm(f, 'entry'),
+	...(members ? { entry_client_ids: devicesInForm(f, 'entry') } : {}),
 	listen: joinAddress(f.listenHost, f.listenPort),
 	sources: splitSources(f.sources),
 	exit_client_id: f.exitId,
-	exit_client_ids: devicesInForm(f, 'exit'),
+	...(members ? { exit_client_ids: devicesInForm(f, 'exit') } : {}),
 	target: joinAddress(f.targetHost, f.targetPort),
 	enabled: f.enabled,
 });
 
-/** The door as it is, turned on or off. */
-export const inputOfDoor = (d: Door, enabled: boolean): DoorInput => ({
-	name: d.name, entry_client_id: d.entryId, entry_client_ids: d.entryIds, listen: d.listen, sources: d.sources, exit_client_id: d.exitId,
-	exit_client_ids: d.exitIds, target: d.target, enabled,
+/** The door as it is, turned on or off, with all its devices (`members`, as for inputOfForm). */
+export const inputOfDoor = (d: Door, enabled: boolean, members: boolean): DoorInput => ({
+	name: d.name, entry_client_id: d.entryId, ...(members ? { entry_client_ids: d.entryIds } : {}), listen: d.listen, sources: d.sources,
+	exit_client_id: d.exitId, ...(members ? { exit_client_ids: d.exitIds } : {}), target: d.target, enabled,
 });
 
 /** A single address without its /32 or /128. */

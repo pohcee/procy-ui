@@ -222,6 +222,8 @@ export interface ServerCapabilities {
 	recorded_terminal_access?: boolean;
 	/** AI agents can be given tools (GET /agent-access/settings, the MCP endpoint /mcp). Reported only when true. */
 	agent_access?: boolean;
+	/** A tunnel between devices takes several entry and exit devices (entry_client_ids, exit_client_ids). Reported only when true. */
+	door_members?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

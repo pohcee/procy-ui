@@ -156,7 +156,7 @@ describe('allowed sources', () => {
 describe('the form', () => {
 	it('accepts a door as in the spec', () => {
 		assert.deepEqual(checkDoorForm(form()), {});
-		assert.deepEqual(inputOfForm(form({ name: ' Warehouse to ERP ', listenHost: '::1', sources: '::1' })), {
+		assert.deepEqual(inputOfForm(form({ name: ' Warehouse to ERP ', listenHost: '::1', sources: '::1' }), true), {
 			name: 'Warehouse to ERP', entry_client_id: 'c1', entry_client_ids: ['c1'], listen: '[::1]:11112', sources: ['::1'], exit_client_id: 'c2', exit_client_ids: ['c2'],
 			target: '127.0.0.1:11112', enabled: true,
 		});
@@ -185,7 +185,7 @@ describe('the form', () => {
 	});
 	it('reads a door back for editing', () => {
 		assert.deepEqual(formOfDoor(door()), form({ sources: '192.0.2.31\n192.0.2.32' }));
-		assert.deepEqual(inputOfDoor(door(), false), { ...inputOfForm(formOfDoor(door())), sources: ['192.0.2.31/32', '192.0.2.32/32'], enabled: false });
+		assert.deepEqual(inputOfDoor(door(), false, true), { ...inputOfForm(formOfDoor(door()), true), sources: ['192.0.2.31/32', '192.0.2.32/32'], enabled: false });
 	});
 	it('knows which edits need the configs changed too', () => {
 		assert.equal(needsConfigChange(door(), door({ name: 'Other', enabled: false })), false);
@@ -388,12 +388,28 @@ describe('a tunnel with several devices', () => {
 		assert.equal(f.entryId, 'e1');
 		assert.deepEqual(f.moreEntryIds, ['e2']);
 		assert.deepEqual(f.moreExitIds, ['x2']);
-		const input = inputOfForm(f);
+		const input = inputOfForm(f, true);
 		assert.equal(input.entry_client_id, 'e1');
 		assert.deepEqual(input.entry_client_ids, ['e1', 'e2']);
 		assert.deepEqual(input.exit_client_ids, ['x1', 'x2']);
-		const toggled = inputOfDoor(group(), false);
+		const toggled = inputOfDoor(group(), false, true);
 		assert.deepEqual([toggled.entry_client_ids, toggled.exit_client_ids, toggled.enabled], [['e1', 'e2'], ['x1', 'x2'], false]);
+	});
+	it('sends a server without several devices (no door_members) the form it knows: the first of each, no lists', () => {
+		const input = inputOfForm(form(), false);
+		assert.deepEqual(input, {
+			name: 'Warehouse to ERP', entry_client_id: 'c1', listen: '192.0.2.20:11112', sources: ['192.0.2.31'], exit_client_id: 'c2',
+			target: '127.0.0.1:11112', enabled: true,
+		});
+		assert.equal('entry_client_ids' in input, false);
+		assert.equal('exit_client_ids' in inputOfDoor(door(), false, false), false);
+		assert.equal(inputOfDoor(door(), false, false).enabled, false);
+	});
+	it('refuses several devices of a role for a server without them', () => {
+		const f = formOfDoor(group());
+		assert.match(checkDoorForm(f, false).moreEntryIds!, /one entry device/);
+		assert.match(checkDoorForm(f, false).moreExitIds!, /one exit device/);
+		assert.equal(checkDoorForm(f, true).moreEntryIds, undefined);
 	});
 	it('knows that another exit device needs the configs changed', () => {
 		assert.equal(needsConfigChange(group(), group({ exit_client_ids: ['x1', 'x2', 'x3'] })), true);
@@ -453,7 +469,7 @@ describe('the form with several devices', () => {
 		assert.deepEqual(removeDevice(['a'], 0), [''], 'the last row stays, empty');
 	});
 	it('sends the lists for one device too', () => {
-		const input = inputOfForm(form());
+		const input = inputOfForm(form(), true);
 		assert.deepEqual([input.entry_client_ids, input.exit_client_ids], [['c1'], ['c2']]);
 	});
 });

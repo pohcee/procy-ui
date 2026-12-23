@@ -287,12 +287,14 @@ const toggle = () => {
 	if (door.value?.enabled && door.value.openConnections) turnOffOpen.value = true;
 	else if (door.value) void setEnabled(!door.value.enabled);
 };
+const { doorMembers } = useCapabilities();
 const setEnabled = async (enabled: boolean) => {
 	if (busy.value) return;
 	busy.value = true;
 	try {
 		// The whole tunnel is sent, so as it is now: somebody else may have changed it.
-		take(await $api.doors.update(id, inputOfDoor(await $api.doors.get(id), enabled)));
+		// with all its devices where the server has several (door_members): none is lost
+		take(await $api.doors.update(id, inputOfDoor(await $api.doors.get(id), enabled, doorMembers.value)));
 		snackbar.add({ type: 'success', text: enabled ? 'Tunnel turned on' : 'Tunnel turned off' });
 	}
 	catch (e) {
