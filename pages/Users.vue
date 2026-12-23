@@ -305,7 +305,7 @@ import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
 import LinkedIdentitiesDialog from '~/components/users/LinkedIdentitiesDialog.vue';
 import PendingInvitations from '~/components/users/PendingInvitations.vue';
 import { isSharedAccountRefusal, type InviteOutcome } from '~/utils/membership';
-import { isServiceAccount, isSystemOrg, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
+import { isServiceAccount, isSystemOrg, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
 import ManageSessionModal from '~/components/users/ManageSessionModal.vue';
@@ -347,6 +347,11 @@ const linkedNames = ref<Record<string, string>>({});
 watch([users, severalProviders], async ([list, several]) => {
 	if (!several || !list) return;
 	for (const u of list.filter(x => x.oidc_linked && !(x.username in linkedNames.value))) {
+		if (Array.isArray(u.oidc_providers)) {
+			// newer servers name them in the list: no request per member
+			linkedNames.value = { ...linkedNames.value, [u.username]: linkedProviderIdsLabel(signInProviders.providers.value, u.oidc_providers) };
+			continue;
+		}
 		try {
 			const ids = await $api.users.oidcIdentities(u.username);
 			if (ids === null) return; // an older server: no list for anyone

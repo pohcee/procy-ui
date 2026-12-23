@@ -4,7 +4,7 @@ import {
 	adminConsentHref, adminConsentProvider, authMethodLabel, googleSignupErrorMessage, googleSignupHref, joinOr, oidcErrorMessage,
 	oidcLoginHref, oidcRequiredMessage, parseGoogleSignupFragment, parseOidcFragment, parseOidcIdentities, parseOidcProviders,
 	parseOrgSignIn, providerById, providerName, providerNameFor, requireOidcTitle, signInLabel, SSO_FALLBACK_NAME, ssoName,
-	ssoNames, linkedProvidersLabel, type OidcProviderEntry,
+	ssoNames, linkedProvidersLabel, linkedProviderIdsLabel, type OidcProviderEntry,
 } from '../utils/oidc.ts';
 import { parseSignupConfig, signupProviders, signupFacts, parseSignups } from '../utils/signup.ts';
 import { signInMethodLabel } from '../utils/operatorConsole.ts';
@@ -272,6 +272,12 @@ describe('members of one organization with different providers', () => {
 		assert.equal(linkedProvidersLabel([id('google', 'Google'), id('microsoft', 'Microsoft')]), 'Google and Microsoft linked');
 		assert.equal(linkedProvidersLabel([id('google', 'Google'), id('microsoft', 'Microsoft'), id('', 'Okta')]), 'Google, Microsoft and Okta linked');
 		assert.equal(linkedProvidersLabel([]), 'Single sign-on (not linked yet)');
+	});
+	it('reads the provider ids of the users list', () => {
+		assert.equal(linkedProviderIdsLabel([google, microsoft], ['microsoft']), 'Microsoft linked');
+		assert.equal(linkedProviderIdsLabel([google, microsoft], ['google', 'microsoft']), 'Google and Microsoft linked');
+		assert.equal(linkedProviderIdsLabel([google, microsoft], ['removed']), 'Sign-in linked');
+		assert.equal(linkedProviderIdsLabel([], ['google']), 'Sign-in linked', 'providers not loaded yet');
 	});
 	it('labels the method neutrally when several providers are configured', () => {
 		const sso = ssoName([google, microsoft]);

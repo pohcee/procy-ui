@@ -275,6 +275,8 @@ export interface User {
 	sign_in?: 'both' | 'password' | 'oidc' | 'service';
 	/** An identity of a sign-in provider is linked (pinned) to this login (Postgres servers). */
 	oidc_linked?: boolean;
+	/** The ids of the providers linked to this login (newer servers with several providers). */
+	oidc_providers?: string[];
 }
 
 export interface UserPayload {

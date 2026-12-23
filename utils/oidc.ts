@@ -481,5 +481,14 @@ export const linkedProvidersLabel = (identities: readonly OidcIdentity[]): strin
 	return names.length ? `${joinAnd(names)} linked` : 'Single sign-on (not linked yet)';
 };
 
+/**
+ * The same label from the provider ids GET /users sends per member (`oidc_providers`, newer servers): no request
+ * per member. Ids the list doesn't know are left out.
+ */
+export const linkedProviderIdsLabel = (list: readonly OidcProviderEntry[], ids: readonly string[]): string => {
+	const names = [...new Set(ids.map(id => list.find(p => p.id === id)).filter(p => !!p).map(p => providerName(p)))];
+	return names.length ? `${joinAnd(names)} linked` : 'Sign-in linked';
+};
+
 /** "Google or Microsoft sign-in", or "single sign-on" when no provider is known (`names`: ssoNames). */
 export const ssoSignInPhrase = (names: string): string => (names === SSO_FALLBACK_NAME ? SSO_FALLBACK_NAME : `${names} sign-in`);
