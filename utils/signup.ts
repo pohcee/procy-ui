@@ -106,6 +106,10 @@ export const signupProviders = (c: SignupConfig | null | undefined): SignupProvi
 	return c.googleSignup ? [{ id: '', type: 'google', buttonLabel: c.googleButtonLabel, signupUrl: c.googleSignupUrl }] : [];
 };
 
+/** The signup provider a fragment names; the only one when it names none (older servers); else null. */
+export const signupProviderFor = (list: readonly SignupProvider[], id: string): SignupProvider | null =>
+	(id ? list.find(p => p.id === id) : list.length === 1 ? list[0] : undefined) ?? null;
+
 /** Only a path of the API server: never navigate to another host named by a response. */
 const apiPath = (v: unknown, fallback: string): string => {
 	const u = typeof v === 'string' ? v.trim() : '';
@@ -255,6 +259,50 @@ export const safeNext = (value: unknown): string | null => {
 	if (typeof v !== 'string' || !v.startsWith('/') || v.startsWith('//') || /[\\\s]/.test(v) || v.length > 2048) return null;
 	if (/^\/auth\/?(\?|#|$)/i.test(v)) return null;
 	return v;
+};
+
+// ---- The organization name across a signup with a provider ----
+
+/** localStorage: the organization name typed on /signup, kept until the signup completes (also across an admin's approval). */
+export const SIGNUP_ORG_KEY = 'procy.signup.organization';
+
+/** An organization name of a fragment, query or storage: trimmed, at most 200 characters, else ''. */
+export const signupOrgParam = (value: unknown): string => {
+	const v = Array.isArray(value) ? value[0] : value;
+	const s = typeof v === 'string' ? v.trim() : '';
+	return s.length <= 200 ? s : '';
+};
+
+type OrgStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export const readSavedOrganization = (storage: OrgStorage | null | undefined): string => {
+	try {
+		return signupOrgParam(storage?.getItem(SIGNUP_ORG_KEY));
+	}
+	catch {
+		return '';
+	}
+};
+
+/** Keeps the name; an empty one forgets it. Blocked storage is ignored. */
+export const saveOrganization = (storage: OrgStorage | null | undefined, value: string): void => {
+	try {
+		const v = signupOrgParam(value);
+		if (v) storage?.setItem(SIGNUP_ORG_KEY, v);
+		else storage?.removeItem(SIGNUP_ORG_KEY);
+	}
+	catch {
+		// Private mode or blocked storage: nothing kept.
+	}
+};
+
+export const clearSavedOrganization = (storage: OrgStorage | null | undefined): void => {
+	try {
+		storage?.removeItem(SIGNUP_ORG_KEY);
+	}
+	catch {
+		// ignore
+	}
 };
 
 // ---- Email confirmation (signed-in accounts) ----

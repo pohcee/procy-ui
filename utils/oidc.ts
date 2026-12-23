@@ -8,7 +8,7 @@
  * "Google" everywhere: the UI then shows that one button and the same texts as before.
  */
 import { loginNeedsOrgChoice, type OrgRef } from './membership.ts';
-import { safeNext } from './signup.ts';
+import { safeNext, signupOrgParam, validateSignup } from './signup.ts';
 
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' ? v as Record<string, unknown> : null);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -201,15 +201,32 @@ export const adminConsentHref = (apiBase: URL | string, provider: OidcProviderEn
 // ---- The callback's fragment (/auth/oidc#…) ----
 
 /**
- * The provider didn't vouch for the email address: the server sent a code to it (`#confirm=<token>&email=…`). The
- * token goes only into POST /oidc/confirm.
+ * The provider didn't vouch for the email address: the server sent a code to it (`#confirm=<token>&email=…`), or
+ * the provider sent no address and the person types one first (`#confirm=<token>&needs_email=1`). The token goes
+ * only into POST /oidc/confirm/email and /oidc/confirm. `organizationName`: a signup's organization ('' else).
  */
-export interface OidcConfirmFragment { kind: 'confirm'; token: string; email: string; provider: string; returnTo: string }
+export interface OidcConfirmFragment {
+	kind: 'confirm';
+	token: string;
+	email: string;
+	provider: string;
+	returnTo: string;
+	needsEmail: boolean;
+	organizationName: string;
+}
 
 const confirmFragment = (params: URLSearchParams, provider: string): OidcConfirmFragment | null => {
 	const token = params.get('confirm')?.trim();
 	if (!token) return null;
-	return { kind: 'confirm', token, email: (params.get('email') ?? '').trim(), provider, returnTo: safeReturnTo(params.get('return_to')) };
+	return {
+		kind: 'confirm',
+		token,
+		email: (params.get('email') ?? '').trim(),
+		provider,
+		returnTo: safeReturnTo(params.get('return_to')),
+		needsEmail: params.get('needs_email')?.trim() === '1',
+		organizationName: signupOrgParam(params.get('organization_name')),
+	};
 };
 
 /** Where a connection started from the profile goes back to by default. */
@@ -272,10 +289,15 @@ const confirmMessages = (n: string, noEmail: string): Record<string, string> => 
 	other_provider: `This account already signs in another way. Sign in that way, then connect ${n} from your profile.`,
 	reauth_required: 'For your security, sign in again before connecting an account.',
 	connect_mismatch: 'This account connection was started in another browser session. Start it again from your profile.',
+	email_required: `${n} didn’t send an email address for this account, and this server can’t send email to confirm one. ${noEmail}`,
+	invalid_email: 'The email address wasn’t accepted. Please start again and use your work address.',
 });
 
-/** Only `other_provider` shows the server's description (it names the account's current way of signing in). */
-const SHOWN_DESCRIPTION = new Set(['other_provider']);
+/**
+ * Only these show the server's description: `other_provider` names the account's current way of signing in,
+ * `email_required` says why no address could be confirmed.
+ */
+const SHOWN_DESCRIPTION = new Set(['other_provider', 'email_required']);
 
 const withDescription = (reason: string, message: string, description: string): string => {
 	if (!SHOWN_DESCRIPTION.has(reason)) return message;
@@ -339,8 +361,11 @@ export const googleSignupHref = (apiBase: URL | string, signupUrl: string, organ
 export type GoogleSignupFragment
 	= | { kind: 'awaiting_approval'; organizationName: string; email: string; provider: string }
 		| { kind: 'completed'; organization: string; organizationName: string; email: string; provider: string }
-		| { kind: 'error'; reason: string; description: string; provider: string }
+		/** `organizationName`: what the person typed, to fill the form again. */
+		| { kind: 'error'; reason: string; description: string; provider: string; organizationName: string }
 		| OidcConfirmFragment
+		/** A Microsoft administrator's approval, started from the signup page. */
+		| { kind: 'admin_consent'; granted: boolean; provider: string; organizationName: string }
 		| { kind: 'none' };
 
 /**
@@ -353,9 +378,11 @@ export const parseGoogleSignupFragment = (hash: string): GoogleSignupFragment =>
 	const get = (k: string) => (params.get(k) ?? '').trim();
 	const provider = providerIdParam(get('provider'));
 	const error = get('error');
-	if (error) return { kind: 'error', reason: error, description: get('error_description'), provider };
+	const organizationName = signupOrgParam(get('organization_name'));
+	if (error) return { kind: 'error', reason: error, description: get('error_description'), provider, organizationName };
 	const confirm = confirmFragment(params, provider);
 	if (confirm) return confirm;
+	if (params.has('admin_consent')) return { kind: 'admin_consent', granted: get('admin_consent') === 'granted', provider, organizationName };
 	const status = get('status');
 	if (status === 'awaiting_approval') return { kind: 'awaiting_approval', organizationName: get('organization_name'), email: get('email'), provider };
 	if (status === 'completed') {
@@ -394,6 +421,23 @@ export const googleSignupErrorMessage = (reason: string, description = '', provi
 /** "Okta didn’t confirm this address for us. We sent a code to a@b.c. Enter it to confirm the address." */
 export const confirmPrompt = (email: string, providerLabel: string): string =>
 	`${providerLabel} didn’t confirm this address for us. We sent a code to ${email || 'your email address'}. Enter it to confirm the address.`;
+
+/** The provider sent no address: the person types their work address first. */
+export const needsEmailPrompt = (providerLabel: string): string =>
+	`${providerLabel} didn’t send an email address for this account. Enter your work address and we’ll send you a code to confirm it.`;
+
+/** The code step for a typed address: it isn't confirmed until the code is accepted. */
+export const typedConfirmPrompt = (email: string): string =>
+	`The code was sent to ${email || 'the address you entered'}. Enter it to confirm the address.`;
+
+/** Whether a typed address looks like one (the server checks it). */
+export const typedEmailReady = (v: string): boolean => !validateSignup({ email: v ?? '', organization: 'x' }).email;
+
+/** POST /oidc/confirm/email → { data: { email } }: the address the code went to, else the typed one. */
+export const confirmEmailSent = (raw: unknown, typed: string): string => {
+	const data = obj(obj(raw)?.data) ?? obj(raw);
+	return str(data?.email).trim() || typed.trim();
+};
 
 /** The code as typed, without spaces or dashes. */
 export const normalizeConfirmCode = (v: string): string => (v ?? '').replace(/[\s-]/g, '');
@@ -438,6 +482,13 @@ export const confirmFailure = (status: number | undefined, code: string, title: 
 	if (status === 410) return { kind: 'restart', message: 'The code expired. Start again to get a new one.' };
 	if (status === 429) return { kind: 'restart', message: 'Too many tries. Start again later to get a new code.' };
 	return { kind: 'failed', message: 'The address couldn’t be confirmed. Please try again later.' };
+};
+
+/** What a refused POST /oidc/confirm/email means. */
+export const confirmEmailFailure = (status: number | undefined, code: string, title: string): ConfirmFailure => {
+	if (status === 400 && code === 'invalid_email') return { kind: 'retry', message: title.trim() ? `That address can’t be used. ${title.trim()}` : 'That address can’t be used.' };
+	if (status === 410 || status === 429) return confirmFailure(status, code, '');
+	return { kind: 'failed', message: 'The code couldn’t be sent. Please try again later.' };
 };
 
 // ---- Connecting another provider to the signed-in account (POST /me/oidc-connect, …/finish) ----

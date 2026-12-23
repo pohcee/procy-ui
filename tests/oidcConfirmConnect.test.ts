@@ -1,11 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	confirmEmailFailure, confirmEmailSent, needsEmailPrompt, typedEmailReady, typedConfirmPrompt,
 	confirmCodeReady, confirmFailure, confirmLocation, confirmPrompt, connectableProviders, connectedMessage, connectFinishErrorMessage,
 	connectStartFailure, connectStartHref, firstApiError, googleSignupErrorMessage, normalizeConfirmCode, oidcConnectErrorMessage,
 	oidcErrorMessage, parseConnectedIdentity, parseGoogleSignupFragment, parseOidcFragment, sameOriginUrl, type OidcIdentity,
 	type OidcProviderEntry,
 } from '../utils/oidc.ts';
+import { clearSavedOrganization, signupProviderFor, readSavedOrganization, saveOrganization, SIGNUP_ORG_KEY, signupOrgParam } from '../utils/signup.ts';
 
 const google: OidcProviderEntry = { id: 'google', type: 'google', buttonLabel: 'Sign in with Google', loginUrl: '/api/v1/oidc/login?provider=google' };
 const microsoft: OidcProviderEntry = { id: 'microsoft', type: 'microsoft', buttonLabel: 'Sign in with Microsoft', loginUrl: '/api/v1/oidc/login?provider=microsoft' };
@@ -16,13 +18,13 @@ const NEW_REASONS = ['email_confirmation_unavailable', 'confirmation_limited', '
 describe('email confirmation fragment', () => {
 	it('reads #confirm on the sign-in page', () => {
 		assert.deepEqual(parseOidcFragment('#confirm=tok123&email=a%40b.c&provider=okta&return_to=%2Ftunnels'), {
-			kind: 'confirm', token: 'tok123', email: 'a@b.c', provider: 'okta', returnTo: '/tunnels',
+			kind: 'confirm', token: 'tok123', email: 'a@b.c', provider: 'okta', returnTo: '/tunnels', needsEmail: false, organizationName: '',
 		});
-		assert.deepEqual(parseOidcFragment('confirm=tok&email=a%40b.c'), { kind: 'confirm', token: 'tok', email: 'a@b.c', provider: '', returnTo: '/dashboard' });
+		assert.deepEqual(parseOidcFragment('confirm=tok&email=a%40b.c'), { kind: 'confirm', token: 'tok', email: 'a@b.c', provider: '', returnTo: '/dashboard', needsEmail: false, organizationName: '' });
 	});
 	it('reads #confirm on the signup page', () => {
 		assert.deepEqual(parseGoogleSignupFragment('#confirm=tok123&email=a%40b.c&provider=okta'), {
-			kind: 'confirm', token: 'tok123', email: 'a@b.c', provider: 'okta', returnTo: '/dashboard',
+			kind: 'confirm', token: 'tok123', email: 'a@b.c', provider: 'okta', returnTo: '/dashboard', needsEmail: false, organizationName: '',
 		});
 	});
 	it('an error wins over a token', () => {
@@ -187,5 +189,106 @@ describe('finishing a connection', () => {
 		assert.match(connectFinishErrorMessage(410, 'connect_expired', 'Okta'), /expired/);
 		assert.match(connectFinishErrorMessage(409, 'account_mismatch', 'Okta'), /This Okta account is linked to another Procy account, or yours already has one/);
 		assert.match(connectFinishErrorMessage(500, '', 'Okta'), /Okta/);
+	});
+});
+
+describe('a typed address (needs_email)', () => {
+	it('reads #confirm=…&needs_email=1 on both pages', () => {
+		assert.deepEqual(parseOidcFragment('#confirm=tok&needs_email=1&provider=okta'), {
+			kind: 'confirm', token: 'tok', email: '', provider: 'okta', returnTo: '/dashboard', needsEmail: true, organizationName: '',
+		});
+		assert.deepEqual(parseGoogleSignupFragment('#confirm=tok&needs_email=1&provider=microsoft&organization_name=Acme%20Co'), {
+			kind: 'confirm', token: 'tok', email: '', provider: 'microsoft', returnTo: '/dashboard', needsEmail: true, organizationName: 'Acme Co',
+		});
+		assert.equal((parseOidcFragment('#confirm=tok&needs_email=0') as { needsEmail: boolean }).needsEmail, false);
+	});
+	it('asks for the work address, naming the provider', () => {
+		assert.equal(needsEmailPrompt('Microsoft'), 'Microsoft didn’t send an email address for this account. Enter your work address and we’ll send you a code to confirm it.');
+	});
+	it('only says the code was sent, never that the address is confirmed', () => {
+		assert.equal(typedConfirmPrompt('a@b.c'), 'The code was sent to a@b.c. Enter it to confirm the address.');
+		assert.doesNotMatch(typedConfirmPrompt('a@b.c'), /confirmed/);
+	});
+	it('checks the typed address before sending', () => {
+		assert.equal(typedEmailReady(' ann@acme.test '), true);
+		assert.equal(typedEmailReady('ann'), false);
+		assert.equal(typedEmailReady(''), false);
+	});
+	it('reads the address the code went to, else the typed one', () => {
+		assert.equal(confirmEmailSent({ data: { email: 'ann@acme.test' } }, 'Ann@Acme.test'), 'ann@acme.test');
+		assert.equal(confirmEmailSent({ data: {} }, ' Ann@Acme.test '), 'Ann@Acme.test');
+	});
+	it('reads why POST /oidc/confirm/email refused', () => {
+		assert.deepEqual(confirmEmailFailure(400, 'invalid_email', 'Use your work address.'), { kind: 'retry', message: 'That address can’t be used. Use your work address.' });
+		assert.deepEqual(confirmEmailFailure(400, 'invalid_email', ''), { kind: 'retry', message: 'That address can’t be used.' });
+		assert.equal(confirmEmailFailure(410, 'confirmation_expired', '').kind, 'restart');
+		assert.equal(confirmEmailFailure(429, 'confirmation_limited', '').kind, 'restart');
+		assert.equal(confirmEmailFailure(500, '', 'secret').kind, 'failed');
+		assert.doesNotMatch(confirmEmailFailure(500, '', 'secret').message, /secret/);
+	});
+	it('has messages for email_required (with its description) and invalid_email', () => {
+		for (const r of ['email_required', 'invalid_email']) {
+			assert.notEqual(oidcErrorMessage(r, '', 'Okta'), oidcErrorMessage('nope', '', 'Okta'), r);
+			assert.notEqual(googleSignupErrorMessage(r, '', 'Okta'), googleSignupErrorMessage('nope', '', 'Okta'), r);
+		}
+		assert.match(oidcErrorMessage('email_required', 'This server can’t send email.', 'Okta'), /Okta didn’t send an email address.* This server can’t send email\.$/);
+		assert.match(googleSignupErrorMessage('email_required', 'This server can’t send email.', 'Okta'), /This server can’t send email\.$/);
+		assert.doesNotMatch(oidcErrorMessage('email_required', 'a\nb', 'Okta'), /\n/);
+		assert.ok(oidcErrorMessage('email_required', 'x'.repeat(1000), 'Okta').length < 500);
+		assert.doesNotMatch(oidcErrorMessage('invalid_email', 'Call 555-0100', 'Okta'), /555/);
+	});
+});
+
+describe('signup: the organization survives the round trip', () => {
+	it('carries organization_name on errors', () => {
+		assert.deepEqual(parseGoogleSignupFragment('#error=admin_consent_required&provider=microsoft&organization_name=Acme%20Co'), {
+			kind: 'error', reason: 'admin_consent_required', description: '', provider: 'microsoft', organizationName: 'Acme Co',
+		});
+	});
+	it('reads the admin consent return on the signup page', () => {
+		assert.deepEqual(parseGoogleSignupFragment('#admin_consent=granted&provider=microsoft'), { kind: 'admin_consent', granted: true, provider: 'microsoft', organizationName: '' });
+		assert.deepEqual(parseGoogleSignupFragment('#admin_consent=failed&provider=microsoft&organization_name=Acme'), { kind: 'admin_consent', granted: false, provider: 'microsoft', organizationName: 'Acme' });
+	});
+	it('keeps a usable organization name only', () => {
+		assert.equal(signupOrgParam('  Acme Co  '), 'Acme Co');
+		assert.equal(signupOrgParam(['Acme']), 'Acme');
+		assert.equal(signupOrgParam('x'.repeat(201)), '');
+		assert.equal(signupOrgParam(3), '');
+	});
+	it('saves, reads and clears it in storage', () => {
+		const m = new Map<string, string>();
+		const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+		assert.equal(SIGNUP_ORG_KEY, 'procy.signup.organization');
+		assert.equal(readSavedOrganization(storage), '');
+		saveOrganization(storage, ' Acme ');
+		assert.equal(m.get(SIGNUP_ORG_KEY), 'Acme');
+		assert.equal(readSavedOrganization(storage), 'Acme');
+		saveOrganization(storage, '  ');
+		assert.equal(readSavedOrganization(storage), '', 'an emptied field forgets it');
+		saveOrganization(storage, 'Acme');
+		clearSavedOrganization(storage);
+		assert.equal(readSavedOrganization(storage), '');
+	});
+	it('never throws when storage is blocked', () => {
+		const fail = (): never => {
+			throw new Error('no');
+		};
+		const broken = { getItem: fail, setItem: fail, removeItem: fail };
+		assert.equal(readSavedOrganization(broken), '');
+		saveOrganization(broken, 'Acme');
+		clearSavedOrganization(broken);
+		assert.equal(readSavedOrganization(null), '');
+	});
+});
+
+describe('the provider a signup restarts with', () => {
+	const g = { id: 'google', type: 'google' as const, buttonLabel: 'Continue with Google', signupUrl: '/api/v1/oidc/signup?provider=google' };
+	const m = { id: 'microsoft', type: 'microsoft' as const, buttonLabel: 'Continue with Microsoft', signupUrl: '/api/v1/oidc/signup?provider=microsoft' };
+	it('is the one the fragment names, or the only/legacy one', () => {
+		assert.equal(signupProviderFor([g, m], 'microsoft'), m);
+		assert.equal(signupProviderFor([g, m], 'okta'), null);
+		assert.equal(signupProviderFor([g, m], ''), null, 'several and none named: no guess');
+		assert.equal(signupProviderFor([g], ''), g);
+		assert.equal(signupProviderFor([], 'google'), null);
 	});
 });

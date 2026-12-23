@@ -204,7 +204,7 @@ describe('parseGoogleSignupFragment', () => {
 		assert.equal((parseGoogleSignupFragment('#status=completed&organization=acme') as { organizationName: string }).organizationName, 'acme');
 	});
 	it('reads an error, which wins over a status', () => {
-		assert.deepEqual(parseGoogleSignupFragment('#error=account_exists&error_description=x&status=completed'), { kind: 'error', reason: 'account_exists', description: 'x', provider: '' });
+		assert.deepEqual(parseGoogleSignupFragment('#error=account_exists&error_description=x&status=completed'), { kind: 'error', reason: 'account_exists', description: 'x', provider: '', organizationName: '' });
 	});
 	it('is none without a known status or an error', () => {
 		assert.deepEqual(parseGoogleSignupFragment(''), { kind: 'none' });
