@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	checkDoorForm, configPath, deviceDeletionEffects, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
+	checkDoorForm, configPath, DELETION_UNSEEN_NOTE, deviceDeletionEffects, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
 	devicesInForm, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
 	keyCommand, linesReady, listNames, missingKeysFor, moveDevice, needsConfigChange, needsDoorsEnabled, networkOf, osKind, parseDoor, parseDoors, parseIp,
 	removeDevice, restartCommand, setDevicesInForm, sourceProblem, splitAddress, splitSources, suggestedAddresses, withOthers, type Door, type DoorForm,
@@ -474,6 +474,9 @@ describe('deleting devices', () => {
 		],
 	})!;
 
+	it('says that tunnels the user can\'t see aren\'t listed', () => {
+		assert.equal(DELETION_UNSEEN_NOTE, 'Tunnels between devices you can’t see aren’t listed.');
+	});
 	it('deletes a tunnel whose only entry device is deleted', () => {
 		const t = tunnel('t1', ['a'], ['b']);
 		const r = deviceDeletionEffects([t], ['a']);

@@ -666,6 +666,12 @@ export const withOthers = (name: string, ids: string[]): string => (ids.length >
 
 // ---- Deleting devices ----
 
+/**
+ * Said under what deleting devices does to tunnels between devices: the list holds only the tunnels the user may see, and
+ * the server changes or deletes the others too.
+ */
+export const DELETION_UNSEEN_NOTE = 'Tunnels between devices you can’t see aren’t listed.';
+
 /** A tunnel that keeps working without the deleted devices. */
 export interface DoorReduced {
 	door: Door;
