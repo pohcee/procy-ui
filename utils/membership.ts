@@ -123,11 +123,55 @@ export const parseMembers = (raw: unknown): OrgMember[] => listOf(raw).flatMap((
 	return [{ username, groups: strList(o.groups), organizations: n, ...(signIn ? { sign_in: signIn } : {}) }];
 }).sort((a, b) => a.username.localeCompare(b.username));
 
+/**
+ * Whether the organization's other administrators are emailed about an addition or invitation of the operator API
+ * (the server's `access_notice`): `queued` (to `recipients` of them), `no_mail` (the server can't send email),
+ * `no_recipients` (no other administrator with an email address) or `unknown`. The audit log records it either way.
+ */
+export interface AccessNotice {
+	email: 'queued' | 'no_mail' | 'no_recipients' | 'unknown';
+	recipients: number;
+}
+
+const accessNoticeOf = (raw: unknown): AccessNotice | undefined => {
+	const o = obj(raw);
+	if (!o) return undefined;
+	const e = str(o.email);
+	const email = e === 'queued' || e === 'no_mail' || e === 'no_recipients' ? e : 'unknown';
+	const n = typeof o.recipients === 'number' && Number.isFinite(o.recipients) && o.recipients > 0 ? Math.floor(o.recipients) : 0;
+	return { email, recipients: n };
+};
+
+/**
+ * The hint at a member's mark: administrators are said to be emailed only when the server made a notice for some
+ * (`operator_notice`): not for a new organization's first administrator, nor for members from before the notices.
+ */
+export const operatorMemberHint = (u: { operator?: boolean; added_by_operator?: boolean; operator_notice?: boolean }): string =>
+	u.operator_notice === true
+		? 'The audit log shows when and by whom. Administrators are emailed about it when the server can send email. Remove them if you did not expect it.'
+		: 'The audit log shows when and by whom, if it happened since the server tells administrators about it. Remove them if you did not expect it.';
+
+/** The member list's mark at a member of a server with operators ("" for none). */
+export const operatorMemberMark = (u: { operator?: boolean; added_by_operator?: boolean }): string => {
+	if (u.operator === true) return 'Platform operator';
+	if (u.added_by_operator === true) return 'Added by a platform operator';
+	return '';
+};
+
+/** The most characters of an operator's reason (the server's operatoraccess.MaxReason). */
+export const MAX_REASON = 500;
+
+/** An operator's reason for adding someone: optional, one line of at most MAX_REASON characters. Null when acceptable. */
+export const reasonError = (reason: string): string | null => {
+	if ([...reason.trim()].length > MAX_REASON) return `At most ${MAX_REASON} characters.`;
+	return null;
+};
+
 /** What inviting a login did (POST /organization/members → OrganizationInvited; operators: POST …/admins). */
 export type InviteOutcome = (
 	/** A new account, a member at once, with a generated password shown only this once. */
 	| { kind: 'new-account'; username: string; organization: string; password: string }
-	/** A new account without a password, a member at once: it signs in with Google as its email address. */
+	/** A new account without a password, a member at once: it signs in with a provider as its email address. */
 	| { kind: 'google'; username: string; organization: string }
 	/** An existing account that is a member at once (an operator adding itself). */
 	| { kind: 'joined'; username: string; organization: string }
@@ -136,6 +180,8 @@ export type InviteOutcome = (
 ) & {
 	/** The server emailed the login about it (left out when it didn't). */
 	notified?: boolean;
+	/** The operator API: whether the organization's administrators are emailed about it. */
+	accessNotice?: AccessNotice;
 };
 
 export const inviteOutcome = (raw: unknown, fallbackUsername = ''): InviteOutcome => {
@@ -143,26 +189,43 @@ export const inviteOutcome = (raw: unknown, fallbackUsername = ''): InviteOutcom
 	const username = str(o.username) || fallbackUsername;
 	const organization = str(o.organization);
 	const password = str(o.password);
-	const mailed = o.notified === true ? { notified: true } : {};
-	if (o.new_account === true && password) return { kind: 'new-account', username, organization, password, ...mailed };
-	if (o.new_account === true && o.no_password === true) return { kind: 'google', username, organization, ...mailed };
-	if (o.joined === true) return { kind: 'joined', username, organization };
-	return { kind: 'pending', username, organization, ...mailed };
+	const accessNotice = accessNoticeOf(o.access_notice);
+	const extra = { ...(o.notified === true ? { notified: true } : {}), ...(accessNotice ? { accessNotice } : {}) };
+	if (o.new_account === true && password) return { kind: 'new-account', username, organization, password, ...extra };
+	if (o.new_account === true && o.no_password === true) return { kind: 'google', username, organization, ...extra };
+	if (o.joined === true) return { kind: 'joined', username, organization, ...(accessNotice ? { accessNotice } : {}) };
+	return { kind: 'pending', username, organization, ...extra };
+};
+
+/** What the operator is told about the email to the organization's administrators ("" without a notice). */
+const adminsNote = (o: InviteOutcome): string => {
+	const n = o.accessNotice;
+	if (!n) return '';
+	const what = o.kind === 'joined' ? 'that you joined' : o.kind === 'pending' ? `that you invited ${o.username}` : `that you added ${o.username}`;
+	switch (n.email) {
+		case 'queued': return `The organization's ${n.recipients} other administrator${n.recipients === 1 ? ' is' : 's are'} emailed ${what}.`;
+		case 'no_mail': return `This server can't send email, so its administrators aren't emailed ${what}. The organization's audit log shows it.`;
+		case 'no_recipients': return `The organization has no other administrator with an email address, so nobody is emailed ${what}. Its audit log shows it.`;
+		default: return 'The organization\'s audit log shows it.';
+	}
 };
 
 /** What the dialog says about the email after adding or inviting someone ("" when there is nothing to say). */
 export const inviteEmailNote = (o: InviteOutcome): string => {
-	if (o.kind === 'joined') return '';
-	if (!o.notified) return 'No email was sent: let them know yourself.';
-	if (o.kind === 'pending') return `We emailed ${o.username} a link to accept the invitation.`;
-	if (o.kind === 'new-account') return `We emailed ${o.username} how to sign in. The email doesn't hold the password: give it to them yourself.`;
-	return `We emailed ${o.username} how to sign in.`;
+	const admins = adminsNote(o);
+	if (o.kind === 'joined') return admins;
+	let login: string;
+	if (!o.notified) login = 'No email was sent: let them know yourself.';
+	else if (o.kind === 'pending') login = `We emailed ${o.username} a link to accept the invitation.`;
+	else if (o.kind === 'new-account') login = `We emailed ${o.username} how to sign in. The email doesn't hold the password: give it to them yourself.`;
+	else login = `We emailed ${o.username} how to sign in.`;
+	return admins ? `${login} ${admins}` : login;
 };
 
 /** Whether an outcome made the login a member right away (it counts in the organization's members). */
 export const isMemberNow = (o: InviteOutcome): boolean => o.kind !== 'pending';
 
-/** An administrator to add: an email address, since Google sign-in finds the account by it. Null when acceptable. */
+/** An administrator to add: an email address, since sign-in with a provider finds the account by it. Null when acceptable. */
 export const adminEmailError = (login: string): string | null => {
 	const v = login.trim();
 	if (!v) return 'Enter their email address.';
@@ -189,7 +252,7 @@ export const sendsTwoFaCodes = (s: TwoFaStatus | null | undefined): boolean | nu
 
 /**
  * Whether the "Add an administrator" dialog offers a 2FA delivery address. It only applies to a new account
- * with a password when the server sends codes, so not in an organization that requires Google sign-in (its
+ * with a password when the server sends codes, so not in an organization that requires sign-in with a provider (its
  * new accounts get no password) nor when the server sends none. Unknown (`twoFaOn` null) still offers it.
  */
 export const showAdminTwoFa = ({ requireOidc, twoFaOn }: { requireOidc?: boolean; twoFaOn: boolean | null }): boolean =>

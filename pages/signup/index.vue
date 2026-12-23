@@ -73,7 +73,7 @@
 				v-else
 				class="flex flex-col gap-6"
 				novalidate
-				@submit.prevent="config.emailSignup ? submit() : continueWithGoogle()"
+				@submit.prevent="config.emailSignup ? submit() : continueWith(providers[0])"
 			>
 				<div>
 					<h1 class="text-2xl font-bold tracking-tight text-app-text">
@@ -111,28 +111,38 @@
 						>{{ shown.organization }}</span>
 					</div>
 
-					<!-- "Continue with Google" ([oidc] on): a full-page navigation to the server, which sends the browser to Google. -->
-					<template v-if="config.googleSignup">
+					<!--
+						"Continue with Google", "Continue with Microsoft" ([oidc] on), one button per provider: a full-page
+						navigation to the server, which sends the browser to the provider. Older servers: one Google button.
+					-->
+					<template v-if="providers.length > 0">
 						<div class="flex flex-col gap-1.5">
-							<button
-								type="button"
-								class="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-semibold text-app-text transition-colors hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-60"
-								:disabled="leaving"
-								aria-describedby="signup-google-help"
-								@click="continueWithGoogle"
-							>
-								<LoaderCircle
-									v-if="leaving"
-									class="h-4 w-4 animate-spin"
-									aria-hidden="true"
-								/>
-								<GoogleLogo v-else />
-								{{ config.googleButtonLabel }}
-							</button>
+							<div class="flex flex-col gap-3">
+								<button
+									v-for="p in providers"
+									:key="p.id || 'default'"
+									type="button"
+									class="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-semibold text-app-text transition-colors hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-60"
+									:disabled="leaving !== null"
+									aria-describedby="signup-google-help"
+									@click="continueWith(p)"
+								>
+									<LoaderCircle
+										v-if="leaving === p.id"
+										class="h-4 w-4 animate-spin"
+										aria-hidden="true"
+									/>
+									<ProviderLogo
+										v-else
+										:type="p.type"
+									/>
+									{{ p.buttonLabel }}
+								</button>
+							</div>
 							<span
 								id="signup-google-help"
 								class="text-[13px] text-app-text-3"
-							>Google confirms your email address, so no link is mailed.</span>
+							>{{ providerNames }} {{ providers.length > 1 ? 'confirm' : 'confirms' }} your email address, so no link is mailed.</span>
 						</div>
 						<div
 							v-if="config.emailSignup"
@@ -256,12 +266,15 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core';
 import { ArrowLeft, CircleAlert, LoaderCircle, MailCheck } from 'lucide-vue-next';
-import GoogleLogo from '~/components/GoogleLogo.vue';
+import ProviderLogo from '~/components/ProviderLogo.vue';
 import PreviewNotice from '~/components/PreviewNotice.vue';
 import SignupCaptcha from '~/components/signup/SignupCaptcha.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { googleSignupHref } from '~/utils/oidc';
-import { signupErrorMessage, validateSignup, type SignupConfig, type SignupForm } from '~/utils/signup';
+import { googleSignupHref, joinOr, providerName } from '~/utils/oidc';
+import {
+	readSavedOrganization, saveOrganization, signupErrorMessage, signupOrgParam, signupProviders, validateSignup, type SignupConfig, type SignupForm,
+	type SignupProvider,
+} from '~/utils/signup';
 
 definePageMeta({ layout: 'auth' });
 useHead({ title: 'Sign up' });
@@ -282,6 +295,28 @@ onMounted(async () => {
 });
 
 const form = reactive<SignupForm>({ email: '', organization: '' });
+
+// The organization name survives a signup with a provider that comes back here (a refused signup sends it as
+// ?organization=) and a later visit (after an administrator's approval): kept in this browser until the signup is
+// through.
+const route = useRoute();
+const orgStorage = (): Storage | null => {
+	try {
+		return window.localStorage;
+	}
+	catch {
+		return null;
+	}
+};
+onMounted(() => {
+	form.organization = signupOrgParam(route.query.organization) || readSavedOrganization(orgStorage()) || form.organization;
+	if (route.query.organization !== undefined) {
+		// Not in the address bar any more (a reload keeps it from storage).
+		const { organization: _drop, ...query } = route.query;
+		void navigateTo({ path: route.path, query, hash: route.hash }, { replace: true });
+	}
+});
+watch(() => form.organization, value => saveOrganization(orgStorage(), value));
 const touched = ref(new Set<keyof SignupForm>());
 const submitted = ref(false);
 const errors = computed(() => validateSignup(form));
@@ -334,24 +369,28 @@ const startOver = () => {
 	captchaToken.value = '';
 };
 
-// "Continue with Google" needs only the organization name; Google proves the email address.
+// "Continue with Google" (or Microsoft, …) needs only the organization name; the provider proves the email address.
 const runtimeConfig = useRuntimeConfig();
+const providers = computed(() => signupProviders(config.value));
+/** "Google", "Google or Microsoft": who confirms the address. */
+const providerNames = computed(() => joinOr([...new Set(providers.value.map(p => providerName({ id: p.id, type: p.type, buttonLabel: p.buttonLabel, loginUrl: '' })))]));
 const orgInput = ref<HTMLInputElement | null>(null);
-const leaving = ref(false);
-const continueWithGoogle = () => {
+/** The id of the provider the browser is leaving for, else null. */
+const leaving = ref<string | null>(null);
+const continueWith = (p: SignupProvider | undefined) => {
 	touch('organization');
 	error.value = '';
-	if (errors.value.organization || !config.value?.googleSignup) {
+	if (errors.value.organization || !p) {
 		orgInput.value?.focus();
 		return;
 	}
-	leaving.value = true;
-	window.location.assign(googleSignupHref(apiBaseUrl(runtimeConfig.public.apiUrl), config.value.googleSignupUrl, form.organization));
+	leaving.value = p.id;
+	window.location.assign(googleSignupHref(apiBaseUrl(runtimeConfig.public.apiUrl), p.signupUrl, form.organization));
 };
 
-// Back from Google with the browser's back button (page cache): the button works again.
+// Back from the provider with the browser's back button (page cache): the buttons work again.
 useEventListener('pageshow', () => {
-	leaving.value = false;
+	leaving.value = null;
 });
 
 const consentLink = 'rounded font-medium text-app-text-2 underline underline-offset-2 hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';

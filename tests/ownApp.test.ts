@@ -231,7 +231,7 @@ describe('sessionMethod', () => {
 describe('the procy command', () => {
 	it('names the device as it is when that is safe', () => {
 		assert.equal(procyCommand('ssh', 'web-01'), 'procy ssh web-01');
-		assert.equal(procyCommand('rdp', 'PACS.gateway_2'), 'procy rdp PACS.gateway_2');
+		assert.equal(procyCommand('rdp', 'ERP.gateway_2'), 'procy rdp ERP.gateway_2');
 	});
 	it('quotes a name the same way for Bash and PowerShell', () => {
 		assert.equal(procyCommand('ssh', 'my pc'), 'procy ssh \'my pc\'');

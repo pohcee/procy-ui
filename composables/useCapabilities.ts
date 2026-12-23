@@ -46,9 +46,11 @@ export const useCapabilities = () => {
 	const remoteDesktop = computed(() => statusStore.isEnabled('remote_desktop'));
 	/** Folders and shared drives mapped on people's computers (opt-in: only an explicit `drives: true` counts). */
 	const drives = computed(() => statusStore.isEnabled('drives'));
+	/** Terminal sessions in the browser can be recorded (opt-in: only an explicit `session_recording: true` counts). */
+	const sessionRecording = computed(() => statusStore.isEnabled('session_recording'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
-		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives,
+		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording,
 	};
 };

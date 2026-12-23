@@ -4,6 +4,13 @@
 		and what is encrypted on it, its numbers, and what each device needs.
 	-->
 	<div class="flex flex-col gap-5">
+		<p
+			v-if="exitGated"
+			class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
+			role="status"
+		>
+			{{ DOOR_INTO_GATED }} Review it.
+		</p>
 		<AppCard>
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-wrap items-start justify-between gap-3">
@@ -229,6 +236,7 @@ import {
 	deviceStatus, DOORS_CLAIM, DOORS_DOCS_URL, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE, doorStatus, isGroup, osKind,
 	sourceText, type Door, type DoorDevice,
 } from '~/utils/doors';
+import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
 import type { Client } from '~/types';
 import { activityLink } from '~/utils/tunnelActivity';
 import { formatBytes, formatCount } from '~/utils/usage';
@@ -252,6 +260,10 @@ const roleLabel = (x: DoorDevice): string => {
 	const n = props.door.devices.filter(d => d.role === x.role).indexOf(x) + 1;
 	return x.role === 'entry' ? `Entry device ${n}` : `Exit device ${n}${n === 1 ? ', tried first' : ''}`;
 };
+
+// Access requests: an exit device, the first or a further one, needs approval, and the tunnel doesn't ask for it.
+const access = useAccessRequests();
+const exitGated = computed(() => access.enabled.value && leadsIntoGated(props.door.exitIds, access.devices.value));
 
 // Open while there is something to set up. It stays open when the tunnel starts to work, so that nothing jumps.
 const setupOpen = ref(props.door.status === 'listening' ? !!props.door.statusDetail || props.door.devices.some(x => !!x.statusDetail) : props.door.status !== 'disabled');

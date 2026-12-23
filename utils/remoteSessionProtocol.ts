@@ -24,6 +24,10 @@ export type ErrorCode
 		| 'host_key_rejected' | 'server_busy' | 'desktop_unavailable' | 'nla_required' | 'internal'
 		// The device doesn't accept connections made by the server (its [connections] accept_from_server setting).
 		| 'device_refuses'
+		// The organization requires recording and it can't start (vault locked, storage full): the message says why.
+		| 'recording_unavailable'
+		// The device needs an approved access request, and none runs for this user (pohcee/procy#46).
+		| 'access_request_required'
 		// This side: the server can't be reached at all, the connection dropped before the session was up, or the server
 		// refused the websocket itself.
 		| 'unreachable' | 'connection_lost' | 'refused';
@@ -31,6 +35,12 @@ export type ErrorCode
 export type EndReason
 	= | 'exited' | 'disconnected' | 'idle' | 'access_lost' | 'device_offline' | 'server_stopping' | 'taken_over'
 		| 'desktop_taken' | 'connection_lost'
+		// The organization requires recording, and it failed or reached its size limit.
+		| 'recording_failed'
+		// An administrator ended the organization's terminal sessions that weren't recorded (recording is now required).
+		| 'recording_required'
+		// The approved access request ended (pohcee/procy#46).
+		| 'access_ended'
 		// This side: the server no longer has the session, five minutes went by without a connection, or the user stopped
 		// (while the connection was away, so the server may not know yet).
 		| 'expired' | 'lost' | 'cancelled' | 'disconnected_away';
@@ -81,6 +91,9 @@ export interface DesktopOptions {
 	sound: boolean;
 }
 
+/** Whether the server records the session's output: '' when it doesn't (or is a server without recordings). */
+export type RecordingMode = '' | 'on' | 'required';
+
 export interface ReadyInfo {
 	sessionId: string;
 	/** For the files of the device, '' if the server has none. Each connection gets a new one. */
@@ -103,6 +116,8 @@ export interface ReadyInfo {
 	replaced: boolean;
 	/** The connection dropped right after something was typed, which may not have arrived. */
 	inputLost: boolean;
+	/** The server records this session's output ('on': when it can, 'required': or no session). */
+	recording: RecordingMode;
 }
 
 export interface SocketLike {
@@ -155,6 +170,8 @@ export interface RemoteSessionOptions {
 	onReady?: (info: ReadyInfo) => void;
 	/** The answer to addKey. `message` is for the user. */
 	onKeyAdded?: (ok: boolean, message: string) => void;
+	/** Recording stopped in the middle of the session (`on` mode), which goes on unrecorded. `message` is for the user. */
+	onRecording?: (state: 'stopped', message: string) => void;
 	/**
 	 * Output as bytes (a character may be split over two calls). Call `done` once it is on the screen. `replay`: it was
 	 * printed before the page was loaded.
@@ -162,9 +179,9 @@ export interface RemoteSessionOptions {
 	onOutput: (bytes: Uint8Array, done: () => void, replay: boolean) => void;
 	/**
 	 * The socket couldn't be opened, and a browser doesn't say why. The caller can ask the server: a text means that it
-	 * refuses, so trying again is pointless.
+	 * refuses, so trying again is pointless. A code with it says why, when the page has words of its own for that.
 	 */
-	onUnreachable?: () => Promise<string | null> | undefined;
+	onUnreachable?: () => Promise<string | { code: ErrorCode; message: string } | null> | undefined;
 }
 
 /** Large input goes out in frames of this size. */
@@ -580,9 +597,9 @@ export class RemoteSession {
 
 	private askWhy(): void {
 		const run = this.run;
-		this.o.onUnreachable?.()?.then((message) => {
-			if (message && run === this.run && !this.disposed && this.phase !== 'live') {
-				this.finish({ kind: 'error', code: 'refused', message });
+		this.o.onUnreachable?.()?.then((answer) => {
+			if (answer && run === this.run && !this.disposed && this.phase !== 'live') {
+				this.finish({ kind: 'error', ...(typeof answer === 'string' ? { code: 'refused', message: answer } : answer) });
 			}
 		}, () => {});
 	}
@@ -644,6 +661,9 @@ export class RemoteSession {
 			}
 			case 'key_added':
 				this.o.onKeyAdded?.(m.ok === true, str(m.message));
+				break;
+			case 'recording':
+				if (m.state === 'stopped') this.o.onRecording?.('stopped', str(m.message));
 				break;
 			case 'host_key_changed':
 				this.setState({
@@ -709,6 +729,7 @@ export class RemoteSession {
 			notice: str(m.notice),
 			resumed, replay, gap, replaced, inputLost,
 			truncated: resumed && m.truncated === true,
+			recording: m.recording === 'on' || m.recording === 'required' ? m.recording : '',
 		});
 		this.resize();
 		this.sendHeld();

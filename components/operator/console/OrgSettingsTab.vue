@@ -41,7 +41,7 @@
 			</div>
 		</AppCard>
 
-		<!-- Sign-in: whether the members must sign in with Google (servers that report require_oidc). -->
+		<!-- Sign-in: whether the members must sign in with a provider (servers that report require_oidc). -->
 		<AppCard
 			v-if="typeof org.require_oidc === 'boolean'"
 			title="Sign-in"
@@ -52,23 +52,23 @@
 						id="op-require-oidc-label"
 						class="text-sm font-medium text-app-text"
 					>
-						Require Google sign-in
+						{{ requireTitle }}
 					</p>
 					<p
 						id="op-require-oidc-help"
 						class="mt-0.5 text-[13px] text-app-text-3"
 					>
 						<template v-if="systemOrg">
-							Platform operators always sign in with Google only.
+							Platform operators always sign in with {{ ssoName }} only.
 						</template>
 						<template v-else-if="!oidcEnabled && !org.require_oidc">
-							Google sign-in isn’t enabled on this server, so it can’t be required.
+							{{ capitalize(ssoSignInPhrase(ssoNames)) }} isn’t enabled on this server, so it can’t be required.
 						</template>
 						<template v-else-if="org.require_oidc">
-							Members sign in with their Google account only; passwords don’t work here.
+							Members sign in with their {{ ssoNames }} account only; passwords don’t work here.
 						</template>
 						<template v-else>
-							Members sign in with a password or Google, as each member’s sign-in setting allows.
+							Members sign in with a password or {{ ssoNames }}, as each member’s sign-in setting allows.
 						</template>
 					</p>
 				</div>
@@ -94,15 +94,15 @@
 		</AppCard>
 		<Modal
 			v-model="confirmRequireOidc"
-			title="Require Google sign-in?"
-			ok-text="Require Google sign-in"
+			:title="`${requireTitle}?`"
+			:ok-text="requireTitle"
 			cancel-text="Cancel"
 			:show-cancel="true"
 			@ok="saveRequireOidc(true)"
 		>
 			<p class="text-sm text-app-text-2">
 				Members of {{ org.name || org.id }} with only a password will no longer be able to sign in. Their password
-				sessions end, and they must sign in with the Google account of their email address. API tokens keep working.
+				sessions end, and they must sign in with the {{ ssoNames }} account of their email address. API tokens keep working.
 			</p>
 		</Modal>
 
@@ -249,7 +249,7 @@ import OrgDeviceLimit from '~/components/operator/OrgDeviceLimit.vue';
 import OrgStatusPill from '~/components/operator/OrgStatusPill.vue';
 import type { Organization } from '~/repository/modules/operator';
 import { downloadJson } from '~/utils/download';
-import { isSystemOrg } from '~/utils/oidc';
+import { isSystemOrg, requireOidcTitle, ssoSignInPhrase } from '~/utils/oidc';
 import { orgConsoleLink, orgPublicPorts, shortDate } from '~/utils/operatorConsole';
 import { MODE_TEXT } from '~/utils/publicPorts';
 import { exportFileName, type OrgDeletion } from '~/utils/signup';
@@ -284,6 +284,12 @@ const exportOrg = async () => {
 };
 
 // ---- sign-in (PUT …/sign-in { require_oidc } → the organization) ----
+// The providers' names ("Google or Microsoft") of GET /auth/provider; older servers: "Google", as before.
+const signInProviders = useSignInProviders();
+const ssoName = computed(() => signInProviders.ssoName.value);
+const ssoNames = computed(() => signInProviders.ssoNames.value);
+const requireTitle = computed(() => requireOidcTitle([], signInProviders.providers.value));
+const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const oidcEnabled = computed(() => statusStore.status?.oidc_enabled !== false);
 const systemOrg = computed(() => isSystemOrg(props.org.id));
 const savingSignIn = ref(false);
@@ -294,7 +300,7 @@ const saveRequireOidc = async (value: boolean) => {
 	try {
 		const updated = await $api.operator.setSignIn(props.org.id, value);
 		emit('changed', { ...props.org, ...updated, require_oidc: updated?.require_oidc ?? value });
-		snackbar.add({ type: 'success', text: value ? 'Google sign-in is now required' : 'Passwords are allowed again' });
+		snackbar.add({ type: 'success', text: value ? `${capitalize(ssoSignInPhrase(ssoNames.value))} is now required` : 'Passwords are allowed again' });
 	}
 	catch (e) {
 		snackbar.add({ type: 'error', text: `Couldn't change the sign-in setting: ${apiErrorMessage(e)}` });

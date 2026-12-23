@@ -8,11 +8,11 @@ import {
 } from '../utils/doors.ts';
 
 const raw = (over: Record<string, unknown> = {}) => ({
-	id: 'd1', name: 'CT to PACS',
+	id: 'd1', name: 'Warehouse to ERP',
 	entry_client_id: 'c1', listen: '192.0.2.20:11112', sources: ['192.0.2.31/32', '192.0.2.32/32'],
 	exit_client_id: 'c2', target: '127.0.0.1:11112', enabled: true,
 	status: 'listening', status_detail: '',
-	entry_name: 'ct-gateway', exit_name: 'pacs-gateway',
+	entry_name: 'warehouse-gateway', exit_name: 'erp-gateway',
 	entry_fingerprint: 'SHA256:entry', exit_fingerprint: 'SHA256:exit',
 	entry_config: '[[doors.entry]]\n  listen = \'192.0.2.20:11112\'\n', exit_config: '[[doors.exit]]\n  target = \'127.0.0.1:11112\'\n',
 	open_connections: 2, today: { connections: 148, denied: 3, failed: 0, bytes: 6_200_000_000 },
@@ -20,7 +20,7 @@ const raw = (over: Record<string, unknown> = {}) => ({
 });
 const door = (over: Record<string, unknown> = {}): Door => parseDoor(raw(over))!;
 const form = (over: Partial<DoorForm> = {}): DoorForm => ({
-	name: 'CT to PACS', entryId: 'c1', listenHost: '192.0.2.20', listenPort: '11112', sources: '192.0.2.31', exitId: 'c2',
+	name: 'Warehouse to ERP', entryId: 'c1', listenHost: '192.0.2.20', listenPort: '11112', sources: '192.0.2.31', exitId: 'c2',
 	targetHost: '127.0.0.1', targetPort: '11112', enabled: true, moreEntryIds: [], moreExitIds: [], ...over,
 });
 const apiError = (code: string, title: string, status = 400) => ({ response: { status }, data: { errors: [{ code, title }] } });
@@ -28,8 +28,8 @@ const apiError = (code: string, title: string, status = 400) => ({ response: { s
 describe('the doors of an answer', () => {
 	it('reads the contract', () => {
 		const d = door();
-		assert.equal(d.name, 'CT to PACS');
-		assert.equal(d.entryName, 'ct-gateway');
+		assert.equal(d.name, 'Warehouse to ERP');
+		assert.equal(d.entryName, 'warehouse-gateway');
 		assert.equal(d.status, 'listening');
 		assert.deepEqual(d.today, { connections: 148, denied: 3, failed: 0, bytes: 6_200_000_000 });
 	});
@@ -52,17 +52,17 @@ describe('status', () => {
 	it('names the device, and says what to do', () => {
 		assert.equal(doorStatus(door()).label, 'Listening');
 		assert.equal(doorStatus(door({ status: 'disabled' })).label, 'Turned off');
-		assert.equal(doorStatus(door({ status: 'entry_offline' })).label, 'ct-gateway is offline');
-		assert.equal(doorStatus(door({ status: 'exit_offline' })).label, 'pacs-gateway is offline');
-		assert.equal(doorStatus(door({ status: 'exit_needs_update' })).label, 'pacs-gateway needs an update');
-		assert.equal(doorStatus(door({ status: 'entry_no_key' })).label, 'ct-gateway can’t read its key');
+		assert.equal(doorStatus(door({ status: 'entry_offline' })).label, 'warehouse-gateway is offline');
+		assert.equal(doorStatus(door({ status: 'exit_offline' })).label, 'erp-gateway is offline');
+		assert.equal(doorStatus(door({ status: 'exit_needs_update' })).label, 'erp-gateway needs an update');
+		assert.equal(doorStatus(door({ status: 'entry_no_key' })).label, 'warehouse-gateway can’t read its key');
 		assert.equal(doorStatus(door({ status: 'address_in_use' })).label, 'Address in use');
 		for (const status of ['disabled', 'entry_offline', 'exit_offline', 'entry_needs_update', 'exit_needs_update', 'entry_no_key', 'exit_no_key', 'entry_not_configured', 'exit_not_configured', 'address_in_use', 'error', 'unheard_of']) {
 			assert.notEqual(doorStatus(door({ status })).todo, '', status);
 		}
 	});
 	it('doesn’t ask for a client update while the server is being updated', () => {
-		const s = doorStatus(door({ status: 'exit_needs_update', status_detail: 'the server node of the exit device pacs-gateway is still being updated' }));
+		const s = doorStatus(door({ status: 'exit_needs_update', status_detail: 'the server node of the exit device erp-gateway is still being updated' }));
 		assert.equal(s.label, 'Procy is being updated');
 		assert.doesNotMatch(s.todo, /client/);
 	});
@@ -71,28 +71,28 @@ describe('status', () => {
 		assert.equal(s.label, 'Listening');
 		assert.equal(s.tone, 'ok');
 		assert.equal(s.detail, 'The entry device\'s own config allows fewer sources than the door.');
-		assert.equal(doorStatus(door({ status: 'entry_offline', status_detail: 'the entry device ct-gateway isn\'t connected' })).detail, 'The entry device ct-gateway isn\'t connected.');
+		assert.equal(doorStatus(door({ status: 'entry_offline', status_detail: 'the entry device warehouse-gateway isn\'t connected' })).detail, 'The entry device warehouse-gateway isn\'t connected.');
 		assert.equal(doorStatus(door()).detail, '');
 	});
 	it('tells missing from different in a config', () => {
 		const at = (status: string, status_detail: string) => doorStatus(door({ status, status_detail }));
-		assert.equal(at('exit_not_configured', 'target 127.0.0.1:11112 isn\'t in a [[doors.exit]] of the exit device pacs-gateway').label, 'Missing in pacs-gateway’s config');
-		assert.equal(at('entry_not_configured', '[doors] isn\'t enabled in the rport.conf of the entry device ct-gateway').label, 'Missing in ct-gateway’s config');
-		const off = at('entry_not_configured', '[doors] isn\'t enabled in the rport.conf of the entry device ct-gateway: it has enabled = false, which turns its tunnels to other devices off');
-		assert.equal(off.label, 'Turned off in ct-gateway’s config');
-		assert.match(off.todo ?? '', /^Remove enabled = false from \[doors\] in ct-gateway’s config/);
-		assert.equal(at('entry_not_configured', 'target: the entry device\'s config has a:1 for listen b:2, the door has c:3').label, 'Different in ct-gateway’s config');
-		const key = at('entry_not_configured', 'exit_key: the entry device\'s config has SHA256:a, but the key of the exit device pacs-gateway is SHA256:b');
-		assert.equal(key.label, 'Different in ct-gateway’s config');
-		assert.match(key.todo, /Print the key on pacs-gateway itself/);
+		assert.equal(at('exit_not_configured', 'target 127.0.0.1:11112 isn\'t in a [[doors.exit]] of the exit device erp-gateway').label, 'Missing in erp-gateway’s config');
+		assert.equal(at('entry_not_configured', '[doors] isn\'t enabled in the rport.conf of the entry device warehouse-gateway').label, 'Missing in warehouse-gateway’s config');
+		const off = at('entry_not_configured', '[doors] isn\'t enabled in the rport.conf of the entry device warehouse-gateway: it has enabled = false, which turns its tunnels to other devices off');
+		assert.equal(off.label, 'Turned off in warehouse-gateway’s config');
+		assert.match(off.todo ?? '', /^Remove enabled = false from \[doors\] in warehouse-gateway’s config/);
+		assert.equal(at('entry_not_configured', 'target: the entry device\'s config has a:1 for listen b:2, the door has c:3').label, 'Different in warehouse-gateway’s config');
+		const key = at('entry_not_configured', 'exit_key: the entry device\'s config has SHA256:a, but the key of the exit device erp-gateway is SHA256:b');
+		assert.equal(key.label, 'Different in warehouse-gateway’s config');
+		assert.match(key.todo, /Print the key on erp-gateway itself/);
 		assert.match(key.detail, /^Exit_key|^exit_key/);
-		assert.match(at('exit_not_configured', 'entry_keys for target t on the exit device pacs-gateway lack the key of the entry device ct-gateway, SHA256:a').todo, /Print the key on ct-gateway itself/);
+		assert.match(at('exit_not_configured', 'entry_keys for target t on the exit device erp-gateway lack the key of the entry device warehouse-gateway, SHA256:a').todo, /Print the key on warehouse-gateway itself/);
 	});
 	it('waits for the first answer without calling it an error', () => {
-		const s = doorStatus(door({ status: 'error', status_detail: 'the entry device ct-gateway hasn\'t answered for this door yet' }));
-		assert.equal(s.label, 'Waiting for ct-gateway');
+		const s = doorStatus(door({ status: 'error', status_detail: 'the entry device warehouse-gateway hasn\'t answered for this door yet' }));
+		assert.equal(s.label, 'Waiting for warehouse-gateway');
 		assert.equal(s.tone, 'neutral');
-		assert.equal(doorStatus(door({ status: 'error', status_detail: 'can\'t listen on 192.0.2.20:104: permission denied' })).tone, 'danger');
+		assert.equal(doorStatus(door({ status: 'error', status_detail: 'can\'t listen on 192.0.2.20:515: permission denied' })).tone, 'danger');
 	});
 });
 
@@ -109,18 +109,18 @@ describe('the devices in the list', () => {
 describe('addresses', () => {
 	it('splits and joins host and port, IPv6 in brackets', () => {
 		assert.deepEqual(splitAddress('192.0.2.20:11112'), { host: '192.0.2.20', port: '11112' });
-		assert.deepEqual(splitAddress('[2001:db8::1]:104'), { host: '2001:db8::1', port: '104' });
-		assert.deepEqual(splitAddress('pacs.example:104'), { host: 'pacs.example', port: '104' });
+		assert.deepEqual(splitAddress('[2001:db8::1]:515'), { host: '2001:db8::1', port: '515' });
+		assert.deepEqual(splitAddress('printer.example:515'), { host: 'printer.example', port: '515' });
 		assert.equal(splitAddress('2001:db8::1'), null);
 		assert.equal(splitAddress('192.0.2.20'), null);
-		assert.equal(joinAddress('2001:db8::1', '104'), '[2001:db8::1]:104');
-		assert.equal(joinAddress('[::1]', '104'), '[::1]:104');
-		assert.equal(joinAddress(' 192.0.2.20 ', ' 104 '), '192.0.2.20:104');
+		assert.equal(joinAddress('2001:db8::1', '515'), '[2001:db8::1]:515');
+		assert.equal(joinAddress('[::1]', '515'), '[::1]:515');
+		assert.equal(joinAddress(' 192.0.2.20 ', ' 515 '), '192.0.2.20:515');
 	});
 	it('reads IP addresses strictly', () => {
 		assert.equal(parseIp('192.0.2.20')?.version, 4);
 		assert.equal(parseIp('2001:DB8::1')?.text, '2001:db8::1');
-		for (const bad of ['', '192.0.2', '192.0.2.256', '192.0.2.01', 'fe80::1%eth0', 'pacs.example', '1234', '::1/128', '1::2::3']) assert.equal(parseIp(bad), null, bad);
+		for (const bad of ['', '192.0.2', '192.0.2.256', '192.0.2.01', 'fe80::1%eth0', 'printer.example', '1234', '::1/128', '1::2::3']) assert.equal(parseIp(bad), null, bad);
 	});
 	it('knows what stays on a device', () => {
 		for (const host of ['127.0.0.1', '127.8.0.1', '::1', '[::1]', 'localhost', 'LOCALHOST']) assert.equal(isLoopback(host), true, host);
@@ -156,8 +156,8 @@ describe('allowed sources', () => {
 describe('the form', () => {
 	it('accepts a door as in the spec', () => {
 		assert.deepEqual(checkDoorForm(form()), {});
-		assert.deepEqual(inputOfForm(form({ name: ' CT to PACS ', listenHost: '::1', sources: '::1' })), {
-			name: 'CT to PACS', entry_client_id: 'c1', entry_client_ids: ['c1'], listen: '[::1]:11112', sources: ['::1'], exit_client_id: 'c2', exit_client_ids: ['c2'],
+		assert.deepEqual(inputOfForm(form({ name: ' Warehouse to ERP ', listenHost: '::1', sources: '::1' })), {
+			name: 'Warehouse to ERP', entry_client_id: 'c1', entry_client_ids: ['c1'], listen: '[::1]:11112', sources: ['::1'], exit_client_id: 'c2', exit_client_ids: ['c2'],
 			target: '127.0.0.1:11112', enabled: true,
 		});
 	});
@@ -169,12 +169,12 @@ describe('the form', () => {
 	});
 	it('listens on an IP address only, and leads to one host', () => {
 		assert.match(checkDoorForm(form({ listenHost: 'gateway' })).listenHost!, /IP address/);
-		assert.equal(checkDoorForm(form({ targetHost: 'pacs.example' })).targetHost, undefined);
-		for (const targetHost of ['192.0.2.0/24', 'a b', '-x', '192.0.2.999', 'a..b', 'http://pacs']) assert.ok(checkDoorForm(form({ targetHost })).targetHost, targetHost);
+		assert.equal(checkDoorForm(form({ targetHost: 'printer.example' })).targetHost, undefined);
+		for (const targetHost of ['192.0.2.0/24', 'a b', '-x', '192.0.2.999', 'a..b', 'http://printer']) assert.ok(checkDoorForm(form({ targetHost })).targetHost, targetHost);
 	});
 	it('checks ports', () => {
 		for (const listenPort of ['', '0', '65536', '1.5', 'x']) assert.ok(checkDoorForm(form({ listenPort })).listenPort, listenPort);
-		assert.equal(checkDoorForm(form({ listenPort: '104' })).listenPort, undefined);
+		assert.equal(checkDoorForm(form({ listenPort: '515' })).listenPort, undefined);
 	});
 	it('refuses everyone as a source', () => {
 		assert.match(checkDoorForm(form({ sources: '192.0.2.31\n0.0.0.0/0' })).sources!, /every address/);
@@ -189,7 +189,7 @@ describe('the form', () => {
 	});
 	it('knows which edits need the configs changed too', () => {
 		assert.equal(needsConfigChange(door(), door({ name: 'Other', enabled: false })), false);
-		for (const over of [{ listen: '192.0.2.20:104' }, { target: 'pacs.example:104' }, { sources: ['192.0.2.0/24'] }, { exit_client_id: 'c3' }]) {
+		for (const over of [{ listen: '192.0.2.20:515' }, { target: 'printer.example:515' }, { sources: ['192.0.2.0/24'] }, { exit_client_id: 'c3' }]) {
 			assert.equal(needsConfigChange(door(), door(over)), true);
 		}
 	});
@@ -209,7 +209,7 @@ describe('the words', () => {
 	it('reads a server that says tunnel as well as one that says door', () => {
 		for (const word of ['door', 'tunnel']) {
 			const detail = `target: the entry device's config has a:1 for listen b:2, the ${word} has c:3`;
-			assert.equal(doorStatus(door({ status: 'entry_not_configured', status_detail: detail })).label, 'Different in ct-gateway’s config');
+			assert.equal(doorStatus(door({ status: 'entry_not_configured', status_detail: detail })).label, 'Different in warehouse-gateway’s config');
 		}
 	});
 });
@@ -267,14 +267,14 @@ describe('what each device needs', () => {
 
 describe('the path', () => {
 	it('says what isn’t encrypted at both ends', () => {
-		const p = doorPath(door({ target: '192.0.2.200:104' }));
+		const p = doorPath(door({ target: '192.0.2.200:515' }));
 		assert.equal(p.before, 'Not encrypted by Procy');
 		assert.equal(p.after, 'Not encrypted by Procy');
 	});
 	it('says when an end stays on its device', () => {
-		assert.equal(doorPath(door()).after, 'Stays on pacs-gateway');
-		assert.equal(doorPath(door({ listen: '127.0.0.1:104' })).before, 'Stays on ct-gateway');
-		assert.equal(doorPath(door({ target: '[::1]:104' })).after, 'Stays on pacs-gateway');
+		assert.equal(doorPath(door()).after, 'Stays on erp-gateway');
+		assert.equal(doorPath(door({ listen: '127.0.0.1:515' })).before, 'Stays on warehouse-gateway');
+		assert.equal(doorPath(door({ target: '[::1]:515' })).after, 'Stays on erp-gateway');
 	});
 	it('claims exactly one thing', () => {
 		assert.equal(DOORS_CLAIM, 'Procy servers relay this traffic encrypted and don\'t see its contents.');
@@ -308,7 +308,7 @@ describe('a tunnel with several devices', () => {
 		assert.deepEqual(d.exitIds, ['c2']);
 		assert.equal(isGroup(d), false);
 		assert.deepEqual(d.devices.map(x => [x.role, x.clientId, x.name, x.config === (x.role === 'entry' ? d.entryConfig : d.exitConfig)]), [
-			['entry', 'c1', 'ct-gateway', true], ['exit', 'c2', 'pacs-gateway', true],
+			['entry', 'c1', 'warehouse-gateway', true], ['exit', 'c2', 'erp-gateway', true],
 		]);
 	});
 	it('keeps the order of the lists, names a device by its ID, and skips what isn’t a device', () => {

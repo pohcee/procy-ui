@@ -147,7 +147,7 @@
 import { CircleAlert, KeyRound, LoaderCircle } from 'lucide-vue-next';
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
 import {
-	DEFAULT_PASSWORD_MIN_LENGTH, linkErrorMessage, passwordRefusal, signInAfterSignup, validatePassword, verifyErrorKind,
+	clearSavedOrganization, DEFAULT_PASSWORD_MIN_LENGTH, linkErrorMessage, passwordRefusal, signInAfterSignup, validatePassword, verifyErrorKind,
 	type PasswordForm, type VerifyOutcome,
 } from '~/utils/signup';
 
@@ -219,6 +219,13 @@ const submit = async () => {
 	sending.value = true;
 	try {
 		outcome.value = await $api.signup.verify(token.value, form.password);
+		// The signup is through: the organization name kept by the signup form isn't needed any more.
+		try {
+			clearSavedOrganization(window.localStorage);
+		}
+		catch {
+			// blocked storage
+		}
 		form.password = '';
 		form.confirm = '';
 	}

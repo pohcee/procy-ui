@@ -82,7 +82,7 @@ const features = [
 	{
 		icon: Cable,
 		title: 'Tunnels',
-		text: 'Reach SSH, remote desktop or a device’s web page through your sign-in, without a public port. Tunnels between devices link two sites, such as a modality and a PACS.',
+		text: 'Reach SSH, remote desktop or a device’s web page through your sign-in, without a public port. Tunnels between devices link two sites, such as warehouse terminals and their ERP server.',
 		doc: '/docs/remote-access/connecting-with-procy/',
 	},
 	{

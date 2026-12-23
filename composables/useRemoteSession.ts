@@ -1,6 +1,8 @@
 import { useEventListener } from '@vueuse/core';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { ACCESS_REQUEST_REQUIRED } from '~/utils/accessRequests';
 import { apiErrorMessage, apiErrorTitle } from '~/utils/apiError';
+import { apiErrorCode } from '~/utils/billing';
 import { readAuthToken } from '~/utils/authToken';
 import { RemoteSession, type DesktopOptions, type ReadyInfo, type SessionState, type SocketLike } from '~/utils/remoteSessionProtocol';
 import type { SessionKind } from '~/utils/ownApp';
@@ -15,6 +17,7 @@ interface Options {
 	onOutput: (bytes: Uint8Array, done: () => void, replay: boolean) => void;
 	onReady: (info: ReadyInfo) => void;
 	onKeyAdded?: (ok: boolean, message: string) => void;
+	onRecording?: (state: 'stopped', message: string) => void;
 }
 
 /** A RemoteSession (utils/remoteSessionProtocol.ts) with this browser's socket, storage and events. */
@@ -50,6 +53,7 @@ export const useRemoteSession = (options: Options) => {
 			const response = await fetch(address());
 			if (![402, 403, 404].includes(response.status)) return null;
 			const error = { data: await response.json() };
+			if (apiErrorCode(error) === ACCESS_REQUEST_REQUIRED) return { code: 'access_request_required' as const, message: apiErrorTitle(error) };
 			return apiErrorTitle(error) && apiErrorMessage(error);
 		},
 	});

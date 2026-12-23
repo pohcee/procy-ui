@@ -53,15 +53,15 @@ describe('oidcLoginHref', () => {
 
 describe('parseOidcFragment', () => {
 	it('reads a sign-in code and the return path', () => {
-		assert.deepEqual(parseOidcFragment('#code=abc123&return_to=%2Ftunnels'), { kind: 'code', code: 'abc123', returnTo: '/tunnels' });
-		assert.deepEqual(parseOidcFragment('code=abc'), { kind: 'code', code: 'abc', returnTo: '/dashboard' });
+		assert.deepEqual(parseOidcFragment('#code=abc123&return_to=%2Ftunnels'), { kind: 'code', code: 'abc123', returnTo: '/tunnels', provider: '' });
+		assert.deepEqual(parseOidcFragment('code=abc'), { kind: 'code', code: 'abc', returnTo: '/dashboard', provider: '' });
 	});
 	it('sanitizes the return path', () => {
 		assert.equal((parseOidcFragment('#code=a&return_to=https%3A%2F%2Fevil.example') as { returnTo: string }).returnTo, '/dashboard');
 	});
 	it('reads an error first', () => {
 		assert.deepEqual(parseOidcFragment('#error=unknown_account&error_description=No+account+for+x%40y.z'), {
-			kind: 'error', reason: 'unknown_account', description: 'No account for x@y.z',
+			kind: 'error', reason: 'unknown_account', description: 'No account for x@y.z', provider: '',
 		});
 		assert.equal(parseOidcFragment('#error=access_denied&code=abc').kind, 'error');
 	});
@@ -168,8 +168,8 @@ describe('sign-in methods', () => {
 
 describe('parseOrgSignIn', () => {
 	it('reads the organization setting', () => {
-		assert.deepEqual(parseOrgSignIn({ data: { require_oidc: true, oidc_enabled: true } }), { requireOidc: true, oidcEnabled: true });
-		assert.deepEqual(parseOrgSignIn({ require_oidc: false }), { requireOidc: false, oidcEnabled: false });
+		assert.deepEqual(parseOrgSignIn({ data: { require_oidc: true, oidc_enabled: true } }), { requireOidc: true, oidcEnabled: true, providers: [] });
+		assert.deepEqual(parseOrgSignIn({ require_oidc: false }), { requireOidc: false, oidcEnabled: false, providers: [] });
 		assert.equal(parseOrgSignIn({ data: {} }), null);
 	});
 });
@@ -194,17 +194,17 @@ describe('googleSignupHref', () => {
 describe('parseGoogleSignupFragment', () => {
 	it('reads a signup awaiting approval', () => {
 		assert.deepEqual(parseGoogleSignupFragment('#status=awaiting_approval&organization_name=Acme%20Co&email=ann%40acme.test'), {
-			kind: 'awaiting_approval', organizationName: 'Acme Co', email: 'ann@acme.test',
+			kind: 'awaiting_approval', organizationName: 'Acme Co', email: 'ann@acme.test', provider: '',
 		});
 	});
 	it('reads a completed signup', () => {
 		assert.deepEqual(parseGoogleSignupFragment('status=completed&organization=acme&organization_name=Acme&email=ann%40acme.test'), {
-			kind: 'completed', organization: 'acme', organizationName: 'Acme', email: 'ann@acme.test',
+			kind: 'completed', organization: 'acme', organizationName: 'Acme', email: 'ann@acme.test', provider: '',
 		});
 		assert.equal((parseGoogleSignupFragment('#status=completed&organization=acme') as { organizationName: string }).organizationName, 'acme');
 	});
 	it('reads an error, which wins over a status', () => {
-		assert.deepEqual(parseGoogleSignupFragment('#error=account_exists&error_description=x&status=completed'), { kind: 'error', reason: 'account_exists', description: 'x' });
+		assert.deepEqual(parseGoogleSignupFragment('#error=account_exists&error_description=x&status=completed'), { kind: 'error', reason: 'account_exists', description: 'x', provider: '', organizationName: '' });
 	});
 	it('is none without a known status or an error', () => {
 		assert.deepEqual(parseGoogleSignupFragment(''), { kind: 'none' });

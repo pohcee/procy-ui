@@ -17,7 +17,7 @@
 			lost-hint="It can't be shown again; if it's lost, remove the member and invite them again."
 		/>
 
-		<!-- New Google-only account: a member at once, no password -->
+		<!-- New account without a password (signs in with a provider): a member at once -->
 		<div
 			v-else-if="outcome && outcome.kind !== 'pending'"
 			class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-blue-bg p-3.5 text-sm text-app-text"
@@ -28,7 +28,7 @@
 				aria-hidden="true"
 			/>
 			<span>
-				<span class="font-semibold">{{ outcome.username }}</span> is a member now and signs in with Google. There is no password.
+				<span class="font-semibold">{{ outcome.username }}</span> is a member now and signs in with {{ ssoNames }}. There is no password.
 			</span>
 		</div>
 
@@ -160,6 +160,8 @@ import type { UserGroup } from '~/types';
 import { inviteEmailNote, inviteLoginError, type InviteOutcome } from '~/utils/membership';
 
 const props = defineProps<{ modelValue: boolean; groups: UserGroup[] }>();
+// "Google or Microsoft": never one provider for everyone (the person uses the one of their email address).
+const { ssoNames } = useSignInProviders();
 const emit = defineEmits<{
 	(e: 'update:modelValue', open: boolean): void;
 	(e: 'invited', outcome: InviteOutcome): void;
@@ -203,7 +205,7 @@ const submit = async () => {
 	saving.value = true;
 	error.value = null;
 	try {
-		// emails are matched case-insensitively at Google sign-in: one spelling keeps accounts from doubling up
+		// emails are matched case-insensitively at sign-in with a provider: one spelling keeps accounts from doubling up
 		const login = username.value.trim().includes('@') ? username.value.trim().toLowerCase() : username.value.trim();
 		const res = await $api.membership.invite({
 			username: login,

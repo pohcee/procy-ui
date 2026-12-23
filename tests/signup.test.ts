@@ -11,7 +11,7 @@ describe('parseSignupConfig', () => {
 	it('reads the public settings', () => {
 		assert.deepEqual(parseSignupConfig({ data: { enabled: true, captcha: 'turnstile', captcha_site_key: '0xKEY', require_approval: true, password_min_length: 12, trial_days: 14 } }), {
 			enabled: true, captcha: 'turnstile', captchaSiteKey: '0xKEY', requireApproval: true, passwordMinLength: 12, trialDays: 14,
-			googleSignup: false, googleSignupUrl: DEFAULT_GOOGLE_SIGNUP_URL, googleButtonLabel: DEFAULT_GOOGLE_BUTTON_LABEL, emailSignup: true,
+			googleSignup: false, googleSignupUrl: DEFAULT_GOOGLE_SIGNUP_URL, googleButtonLabel: DEFAULT_GOOGLE_BUTTON_LABEL, oidcSignupProviders: [], emailSignup: true,
 		});
 	});
 	it('reads whether the email form is offered (older servers: yes)', () => {
