@@ -260,7 +260,7 @@ const waiting = computed(() => parts.value.some(p => p.state === 'loading'));
 const allForbidden = computed(() => parts.value.every(p => p.state === 'forbidden' || p.state === 'absent'));
 const allFailed = computed(() => parts.value.some(p => p.state === 'failed') && !parts.value.some(p => p.state === 'ready'));
 
-const BETWEEN_TEXT = 'A tunnel between devices starts at an address on one device and leads to a service near another. Use it when a machine can’t run Procy itself, such as a scanner that sends to a server at another site.';
+const BETWEEN_TEXT = 'A tunnel between devices starts at an address on one device and leads to a service near another. Use it when a machine can’t run Procy itself, such as a warehouse terminal that talks to a server at another site.';
 const empty = computed(() => {
 	const where = props.device ? ` on ${props.device.name}` : '';
 	if (current.value === 'between') {

@@ -45,7 +45,7 @@
 				<OpInput
 					:id="`${uid}-name`"
 					v-model="form.name"
-					placeholder="e.g. CT to PACS"
+					placeholder="e.g. Warehouse to ERP"
 					:invalid="!!errors.name"
 					v-bind="described('name')"
 				/>
