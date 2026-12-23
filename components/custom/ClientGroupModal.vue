@@ -68,9 +68,9 @@
 import type { ClientGroup } from '~/types';
 import { clientGroupSavePayload } from '~/utils/clientGroup';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
-import { DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, durationProblem, policyBody, type ClosedPublicTunnel } from '~/utils/accessRequests';
+import { DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, durationProblem, policyBody, type ClosedPublicTunnel, type DoorInto } from '~/utils/accessRequests';
 
-const emit = defineEmits<{ (e: 'saved', groupId: string, closedPublicTunnels: ClosedPublicTunnel[]): void }>();
+const emit = defineEmits<{ (e: 'saved', groupId: string, closedPublicTunnels: ClosedPublicTunnel[], doorsIntoDevices: DoorInto[]): void }>();
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -154,37 +154,43 @@ const save = async () => {
 	// Saved: trying again after a failed access request setting updates the group.
 	const created = !isEditing.value;
 	isEditing.value = true;
-	let closedPublicTunnels: ClosedPublicTunnel[] = [];
+	let saved: PolicySaved = { closedPublicTunnels: [], doorsIntoDevices: [] };
 	try {
-		if (access.available.value) closedPublicTunnels = await savePolicy(id.value);
+		if (access.available.value) saved = await savePolicy(id.value);
 		snackbar.add({ type: 'success', text: `Client group ${created ? 'created' : 'updated'}` });
-		emit('saved', id.value, closedPublicTunnels);
+		emit('saved', id.value, saved.closedPublicTunnels, saved.doorsIntoDevices);
 		close();
 	}
 	catch (e) {
 		snackbar.add({ type: 'error', text: `The client group was saved, but not its access request setting: ${apiErrorMessage(e)}` });
-		emit('saved', id.value, []);
+		emit('saved', id.value, [], []);
 	}
 	finally {
 		isSaving.value = false;
 	}
 };
 
-/** Turns the setting on, changes or removes it; returns the public ports the server closed on the group's devices. */
-const savePolicy = async (groupId: string): Promise<ClosedPublicTunnel[]> => {
+interface PolicySaved { closedPublicTunnels: ClosedPublicTunnel[]; doorsIntoDevices: DoorInto[] }
+
+/**
+ * Turns the setting on, changes or removes it; returns the public ports the server closed on the group's devices,
+ * and the tunnels between devices into devices that need approval.
+ */
+const savePolicy = async (groupId: string): Promise<PolicySaved> => {
+	const none: PolicySaved = { closedPublicTunnels: [], doorsIntoDevices: [] };
 	const had = access.policyOf(groupId);
 	if (!policyOn.value) {
 		if (had) {
 			await $api.accessRequests.deletePolicy(groupId);
 			access.setPolicy(groupId, null);
 		}
-		return [];
+		return none;
 	}
 	const body = policyBody(approverGroup.value, maxMinutes.value);
-	if (had && had.approver_group === body.approver_group && had.max_minutes === body.max_minutes) return [];
-	const { policy, closedPublicTunnels } = await $api.accessRequests.savePolicy(groupId, body);
+	if (had && had.approver_group === body.approver_group && had.max_minutes === body.max_minutes) return none;
+	const { policy, closedPublicTunnels, doorsIntoDevices } = await $api.accessRequests.savePolicy(groupId, body);
 	access.setPolicy(groupId, policy ?? { group_id: groupId, ...body, updated_at: '', updated_by: '' });
-	return closedPublicTunnels;
+	return { closedPublicTunnels, doorsIntoDevices };
 };
 
 defineExpose({ openForCreate, openForEdit });

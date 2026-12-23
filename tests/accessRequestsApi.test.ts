@@ -40,6 +40,16 @@ describe('the calls', () => {
 		assert.equal(calls[0]!.options.method, 'PUT');
 		assert.equal(out.policy?.approver_group, 'ops');
 		assert.equal(out.closedPublicTunnels[0]?.port, 20001);
+		assert.deepEqual(out.doorsIntoDevices, [], 'none, also from a server before them');
+	});
+	it('read the tunnels between devices into devices that need approval', async () => {
+		const saved = moduleWith({ data: { policy: { group_id: 'g' }, doors_into_devices: [{ id: 'd1', name: 'RDP', exit_client_id: 'c1' }, { nope: 1 }] } });
+		assert.deepEqual((await saved.api.savePolicy('g', { approver_group: '', max_minutes: 60 })).doorsIntoDevices, [{ id: 'd1', name: 'RDP', exit_client_id: 'c1' }]);
+		const { api, calls } = moduleWith({ data: [{ id: 'd1', name: 'RDP', exit_client_id: 'c1' }] });
+		assert.deepEqual((await api.doorsInto())?.map(d => d.id), ['d1']);
+		assert.equal(calls[0]!.url, '/api/v1/access-requests/doors');
+		assert.equal(await moduleWith(failure(404)).api.doorsInto(), null, 'an older server');
+		assert.equal(await moduleWith(failure(403)).api.doorsInto(), null, 'not an administrator');
 	});
 	it('approve with a shorter time, deny and end by ID', async () => {
 		const { api, calls } = moduleWith({ data: { id: 'r1', state: 'approved' } });

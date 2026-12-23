@@ -1,9 +1,11 @@
 import { HttpFactory, HttpMethod } from '~/repository/factory';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	parseClosedPublicTunnels, parseDevices, parsePolicies, parsePolicy, parseRequest, parseRequests,
-	type AccessDevice, type AccessPolicy, type AccessRequest, type ClosedPublicTunnel,
+	parseClosedPublicTunnels, parseDevices, parseDoorsInto, parsePolicies, parsePolicy, parseRequest, parseRequests,
+	type AccessDevice, type AccessPolicy, type AccessRequest, type ClosedPublicTunnel, type DoorInto,
 } from '~/utils/accessRequests';
+
+const isObjectWithData = (v: unknown): v is { data: unknown } => !!v && typeof v === 'object' && 'data' in v;
 
 const noFeature = () => Object.assign(new Error('This server doesn’t have access requests'), { status: 404 });
 
@@ -38,10 +40,34 @@ class AccessRequestsModule extends HttpFactory {
 		}
 	}
 
-	/** Turns the setting on, or changes it. The answer names the public ports the server closed on the group's devices. */
-	async savePolicy(groupId: string, body: { approver_group: string; max_minutes: number }): Promise<{ policy: AccessPolicy | null; closedPublicTunnels: ClosedPublicTunnel[] }> {
-		const raw = await this.call<{ data?: { policy?: unknown; closed_public_tunnels?: unknown } }>(HttpMethod.PUT, `${this.RESOURCE}/policies/${encodeURIComponent(groupId)}`, body);
-		return { policy: parsePolicy(raw?.data?.policy), closedPublicTunnels: parseClosedPublicTunnels(raw?.data?.closed_public_tunnels) };
+	/**
+	 * Turns the setting on, or changes it. The answer names the public ports the server closed on the group's devices,
+	 * and the tunnels between devices into devices that need approval, which keep working.
+	 */
+	async savePolicy(groupId: string, body: { approver_group: string; max_minutes: number }): Promise<{ policy: AccessPolicy | null; closedPublicTunnels: ClosedPublicTunnel[]; doorsIntoDevices: DoorInto[] }> {
+		const raw = await this.call<{ data?: { policy?: unknown; closed_public_tunnels?: unknown; doors_into_devices?: unknown } }>(HttpMethod.PUT, `${this.RESOURCE}/policies/${encodeURIComponent(groupId)}`, body);
+		return {
+			policy: parsePolicy(raw?.data?.policy),
+			closedPublicTunnels: parseClosedPublicTunnels(raw?.data?.closed_public_tunnels),
+			doorsIntoDevices: parseDoorsInto(raw?.data?.doors_into_devices),
+		};
+	}
+
+	/**
+	 * The tunnels between devices into devices that need approval (administrators), or null on a server without them
+	 * or for someone else (404, 403). One try: the pages work without an answer.
+	 */
+	async doorsInto(): Promise<DoorInto[] | null> {
+		try {
+			const raw = await this.call<unknown>(HttpMethod.GET, `${this.RESOURCE}/doors`, undefined, { retry: false, timeout: 10_000 });
+			const list = isObjectWithData(raw) ? raw.data : raw;
+			return Array.isArray(list) ? parseDoorsInto(list) : null;
+		}
+		catch (e) {
+			const status = httpStatusOf(e);
+			if (status === 404 || status === 403) return null;
+			throw e;
+		}
 	}
 
 	async deletePolicy(groupId: string): Promise<void> {
