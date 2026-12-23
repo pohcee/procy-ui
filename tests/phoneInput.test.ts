@@ -23,9 +23,8 @@ function setup(languages = ['en-US']) {
 		{ send: d => sent.push(d), paste: t => pasted.push(t), sticky: () => hooks.sticky },
 		languages,
 	);
-	const fire = (type: string, props: Record<string, unknown> = {}) => {
-		host.dispatchEvent(Object.assign(new Event(type), props));
-	};
+	const fire = (type: string, props: Record<string, unknown> = {}) =>
+		host.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
 	let word = '';
 	return {
 		field, sent, pasted, hooks, fire, input,
@@ -44,6 +43,15 @@ function setup(languages = ['en-US']) {
 		insert(text: string) {
 			field.value += text;
 			fire('input', { inputType: 'insertText', data: text });
+		},
+		/** An iPhone's key: a real key press, whose text reaches the field only some time later. */
+		async press(key: string, keyCode = key.toUpperCase().charCodeAt(0)) {
+			if (!fire('keydown', { key, keyCode })) return;
+			// Now xterm.js sends it.
+			sent.push(key);
+			if (!fire('keypress', { key, keyCode })) return;
+			await later();
+			this.insert(key);
 		},
 		all: () => sent.join(''),
 	};
@@ -91,6 +99,25 @@ describe('PhoneInput', () => {
 		t.field.value = '';
 		t.compose('l');
 		assert.equal(t.all(), 'l');
+	});
+
+	it('sends space, capitals and symbols of an iPhone once, though the field changes late', async () => {
+		const t = setup();
+		for (const key of ['l', 's', ' ', '-', 'A', ' ', '€']) await t.press(key);
+		await later();
+		assert.equal(t.all(), 'ls -A €');
+	});
+
+	it('leaves shortcuts, named keys and accents after a dead key to xterm.js', () => {
+		const t = setup();
+		assert.ok(t.fire('keydown', { key: 'c', keyCode: 67, ctrlKey: true }));
+		assert.ok(t.fire('keydown', { key: 'Enter', keyCode: 13 }));
+		assert.ok(t.fire('keydown', { key: 'Dead', keyCode: 222 }));
+		assert.ok(t.fire('keydown', { key: 'Shift', keyCode: 16 }));
+		assert.ok(t.fire('keydown', { key: 'E', keyCode: 69 }));
+		assert.equal(t.all(), '');
+		assert.ok(!t.fire('keydown', { key: 'E', keyCode: 69 }));
+		assert.equal(t.all(), 'E');
 	});
 
 	it('leaves a character to xterm.js when a key press brought it', async () => {
