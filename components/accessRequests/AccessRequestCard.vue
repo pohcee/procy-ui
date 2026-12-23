@@ -25,7 +25,7 @@
 				</h3>
 				<p class="mt-0.5 text-[13px] text-app-text-3">
 					{{ request.requested_by || 'Someone' }} asked {{ formatWhen(request.created_at, now) }}
-					for {{ formatAccessDuration(request.minutes) }}
+					{{ askedFor(request) }}
 				</p>
 			</div>
 			<span :class="['inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold', toneClass]">
@@ -195,7 +195,7 @@
 			<span
 				v-if="request.state === 'approved'"
 				class="text-[13px] text-app-text-3"
-			>Open sessions end at once.</span>
+			>Open sessions end within half a minute.</span>
 		</div>
 
 		<p
@@ -211,7 +211,7 @@
 <script setup lang="ts">
 import { useIntervalFn, useNow } from '@vueuse/core';
 import {
-	durationProblem, formatCountdown, formatAccessDuration, formatWhen, joinMinutes, msLeft, requestPath, serviceLabel,
+	askedFor, durationProblem, formatCountdown, formatWhen, joinMinutes, msLeft, requestPath, serviceLabel,
 	splitMinutes, stateLabel, type AccessRequest,
 } from '~/utils/accessRequests';
 

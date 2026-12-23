@@ -83,7 +83,7 @@ const bars = computed(() => [
 ]);
 
 async function reload() {
-	if (!props.device?.id) return;
+	if (!props.device?.id || await accessBlocked(props.device.id)) return;
 	isLoading.value = true;
 	try {
 		await Promise.all([

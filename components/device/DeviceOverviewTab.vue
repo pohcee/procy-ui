@@ -339,6 +339,7 @@
 						class="max-w-full truncate rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] font-mono text-xs font-medium text-app-text-2"
 					>{{ key }}={{ value }}</span>
 					<button
+						v-if="!needsRequest"
 						type="button"
 						class="h-7 rounded-md border border-dashed border-app-border-strong px-2 text-xs text-app-text-2 hover:bg-app-hover"
 						@click="emit('edit-tags')"
@@ -578,10 +579,23 @@ const visibleSummaries = computed(() => (showAllUpdates.value ? summaries.value 
 const updatesEl = ref<HTMLElement | null>(null);
 const scrollToUpdates = () => updatesEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+/** The device needs an approved access request, and none runs: its tags can't be changed. */
+const accessRequests = useAccessRequests();
+const needsRequest = computed(() => accessRequests.blocked(props.device?.id));
+watch(needsRequest, (is, was) => {
+	if (was && !is) void loadActivity();
+});
+
 const activity = ref<AuditLog[]>([]);
 const activityLoaded = ref(false);
 async function loadActivity() {
 	if (!props.device?.id) return;
+	// The device's audit log is refused while it needs an approved access request.
+	if (await accessBlocked(props.device.id)) {
+		activity.value = [];
+		activityLoaded.value = true;
+		return;
+	}
 	try {
 		const response = await $api.auditLog.paginate(0, 5, { client_id: props.device.id });
 		activity.value = response?.data ?? [];
