@@ -1,8 +1,8 @@
 import { HttpFactory, HttpMethod } from '~/repository/factory';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	parseClosedPublicTunnels, parseDevices, parseDoorsInto, parsePolicies, parsePolicy, parseRequest, parseRequests,
-	type AccessDevice, type AccessPolicy, type AccessRequest, type ClosedPublicTunnel, type DoorInto,
+	parseClosedPublicTunnels, parseDevices, parseDoorsInto, parseHeld, parsePolicies, parsePolicy, parseRequest, parseRequests,
+	type AccessDevice, type AccessPolicy, type AccessRequest, type ClosedPublicTunnel, type DoorInto, type HeldDevice,
 } from '~/utils/accessRequests';
 
 const isObjectWithData = (v: unknown): v is { data: unknown } => !!v && typeof v === 'object' && 'data' in v;
@@ -68,6 +68,26 @@ class AccessRequestsModule extends HttpFactory {
 			if (status === 404 || status === 403) return null;
 			throw e;
 		}
+	}
+
+	/**
+	 * The devices that no longer match a group that needs approval and are still held in it (administrators), or null
+	 * on a server without them or for someone else (404, 403). One try: the pages work without an answer.
+	 */
+	async held(): Promise<HeldDevice[] | null> {
+		try {
+			return parseHeld(await this.call<unknown>(HttpMethod.GET, `${this.RESOURCE}/held`, undefined, { retry: false, timeout: 10_000 }));
+		}
+		catch (e) {
+			const status = httpStatusOf(e);
+			if (status === 404 || status === 403) return null;
+			throw e;
+		}
+	}
+
+	/** Releases a held device from a group (administrators): it then needs approval only while it matches the group. */
+	async release(groupId: string, clientId: string): Promise<void> {
+		await this.call(HttpMethod.POST, `${this.RESOURCE}/held/${encodeURIComponent(groupId)}/${encodeURIComponent(clientId)}/release`, {});
 	}
 
 	async deletePolicy(groupId: string): Promise<void> {

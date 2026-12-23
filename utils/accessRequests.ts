@@ -79,6 +79,19 @@ export interface DoorInto {
 	exit_client_id: string;
 }
 
+/**
+ * A device that no longer matches a client group that needs approval, by what it reports about itself, and still needs
+ * approval under it until an administrator releases it (the server's sweep found it).
+ */
+export interface HeldDevice {
+	group_id: string;
+	client_id: string;
+	/** '' when the device no longer exists. */
+	client_name: string;
+	since: string;
+	left_at: string;
+}
+
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
@@ -358,3 +371,28 @@ export const requestPath = (id: string) => `/access-requests/${encodeURIComponen
 /** Whether a path is an access request's page (any case, trailing slash, query or fragment). */
 export const isAccessRequestPath = (path: string): boolean =>
 	/^\/access-requests\/[^/]+\/?$/i.test(path.split(/[?#]/)[0] || '');
+
+/** A list of held devices, or null when the answer is no list (the web page of an older server). */
+export const parseHeld = (raw: unknown): HeldDevice[] | null => {
+	const list = unwrap(raw);
+	if (!Array.isArray(list)) return null;
+	return list.filter(isObject)
+		.map(h => ({ group_id: str(h.group_id), client_id: str(h.client_id), client_name: str(h.client_name), since: str(h.since), left_at: str(h.left_at) }))
+		.filter(h => h.group_id && h.client_id);
+};
+
+/** Why a held device still needs approval. */
+export const heldNote = (groupId: string): string =>
+	`This device no longer matches the client group ${groupId} by what it reports about itself, and still needs approval under it. `
+	+ 'If the change was meant, release it; if not, find out who changed the device.';
+
+/** Whether a group's only rule is the connection state, which access requests don't go by: the group is every device. */
+export const connectionStateOnly = (params: Record<string, unknown> | null | undefined): boolean => {
+	if (!params) return false;
+	const set = (v: unknown): boolean => (Array.isArray(v) ? v.length > 0 : isObject(v) ? Object.values(v).some(set) : !!v);
+	return set(params.connection_state) && Object.entries(params).every(([k, v]) => k === 'connection_state' || !set(v));
+};
+
+/** The warning of a group whose only rule is the connection state. */
+export const CONNECTION_STATE_ONLY = 'This group’s only rule is the connection state, which access requests don’t go by, so the setting covers '
+	+ 'every device of the organization. Add a rule that picks the devices.';

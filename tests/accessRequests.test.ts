@@ -4,6 +4,7 @@ import {
 	approvalRunning, clampMinutes, decidableCount, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration,
 	isAccessRequestPath, joinMinutes, msLeft, parseDevices, parsePolicies, parseRequest, partitionRequests, policyBody,
 	reasonProblem, requestBody, requestPath, requestTab, serviceLabel, serviceProblem, splitMinutes, stateLabel, doorWarning, leadsIntoGated, DOOR_INTO_GATED,
+	parseHeld, heldNote, connectionStateOnly, CONNECTION_STATE_ONLY,
 	type AccessRequest,
 } from '../utils/accessRequests.ts';
 import { signInPathFor } from '../utils/cliLogin.ts';
@@ -189,5 +190,34 @@ describe('a refused session', () => {
 		assert.match(m.title, /approved access request/);
 		const ended = endMessage({ kind: 'ended', reason: 'access_ended', code: null }, 'web-1')!;
 		assert.equal(ended.requestAccess, true);
+	});
+});
+
+describe('devices held in a group', () => {
+	it('are read with care', () => {
+		assert.deepEqual(parseHeld({ data: [{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l' }, { group_id: 'x' }, 'nope'] }), [
+			{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l' },
+		]);
+		assert.equal(parseHeld('<!DOCTYPE html>'), null, 'an older server');
+	});
+	it('say why they still need approval', () => {
+		assert.match(heldNote('site'), /no longer matches the client group site/);
+		assert.match(heldNote('site'), /still needs approval/);
+	});
+});
+
+describe('a group whose only rule is the connection state', () => {
+	it('is told apart', () => {
+		assert.equal(connectionStateOnly({ connection_state: ['connected'] }), true);
+		assert.equal(connectionStateOnly({ connection_state: ['connected'], client_id: [], tag: null, name: null }), true);
+		assert.equal(connectionStateOnly({ connection_state: ['connected'], tag: { or: ['plant'] } }), false);
+		assert.equal(connectionStateOnly({ connection_state: ['connected'], tag: ['plant'] }), false);
+		assert.equal(connectionStateOnly({ connection_state: ['connected'], hostname: ['h*'] }), false);
+		assert.equal(connectionStateOnly({ connection_state: [] }), false);
+		assert.equal(connectionStateOnly(null), false);
+		assert.equal(connectionStateOnly(undefined), false);
+	});
+	it('warns that the setting covers every device', () => {
+		assert.match(CONNECTION_STATE_ONLY, /every device/);
 	});
 });

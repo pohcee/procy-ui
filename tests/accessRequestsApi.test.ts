@@ -69,6 +69,16 @@ describe('the calls', () => {
 		assert.equal(calls[0]!.url, '/api/v1/access-requests?state=pending');
 		assert.equal(list[0]?.can_decide, true);
 	});
+	it('list held devices and release one', async () => {
+		const { api, calls } = moduleWith({ data: [{ group_id: 'g/1', client_id: 'c 1', client_name: 'n', since: 's', left_at: 'l' }] });
+		assert.deepEqual((await api.held())?.map(h => h.client_id), ['c 1']);
+		assert.equal(calls[0]!.url, '/api/v1/access-requests/held');
+		await api.release('g/1', 'c 1');
+		assert.deepEqual([calls[1]!.options.method, calls[1]!.url], ['POST', '/api/v1/access-requests/held/g%2F1/c%201/release']);
+		assert.equal(await moduleWith(failure(404)).api.held(), null, 'an older server');
+		assert.equal(await moduleWith(failure(403)).api.held(), null, 'not an administrator');
+		await assert.rejects(moduleWith(failure(503)).api.held());
+	});
 	it('count a web page instead of a list as a server without them', async () => {
 		await assert.rejects(moduleWith('<!DOCTYPE html>').api.devices(), { status: 404 });
 		await assert.rejects(moduleWith('<!DOCTYPE html>').api.list(), { status: 404 });

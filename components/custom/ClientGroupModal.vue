@@ -61,6 +61,18 @@
 			:group-names="userGroupNames"
 			:disabled="isSaving"
 		/>
+		<p
+			v-if="access.available.value && policyOn && connectionStateOnly(params)"
+			role="alert"
+			class="rounded-lg border border-app-warn/40 bg-app-warn-bg/40 p-3 text-[13px] text-app-text-2"
+		>
+			{{ CONNECTION_STATE_ONLY }}
+		</p>
+		<HeldDevices
+			v-if="isEditing && isAdmin"
+			:items="access.heldIn(id)"
+			by="device"
+		/>
 	</SettingsDialog>
 </template>
 
@@ -68,7 +80,11 @@
 import type { ClientGroup } from '~/types';
 import { clientGroupSavePayload } from '~/utils/clientGroup';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
-import { DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, durationProblem, policyBody, type ClosedPublicTunnel, type DoorInto } from '~/utils/accessRequests';
+import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
+import {
+	CONNECTION_STATE_ONLY, DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem, policyBody,
+	type ClosedPublicTunnel, type DoorInto,
+} from '~/utils/accessRequests';
 
 const emit = defineEmits<{ (e: 'saved', groupId: string, closedPublicTunnels: ClosedPublicTunnel[], doorsIntoDevices: DoorInto[]): void }>();
 
@@ -82,6 +98,9 @@ const isEditing = ref(false);
 const id = ref('');
 const description = ref('');
 const allowedUserGroupsText = ref('');
+/** The group's rules, as the server has them (only read here: for the warning of a connection-state-only group). */
+const params = ref<Record<string, unknown> | null>(null);
+const { isAdmin } = useIsAdmin();
 
 // Access requests (only on servers that have them), saved after the group itself.
 const access = useAccessRequests();
@@ -107,6 +126,7 @@ const reset = () => {
 	id.value = '';
 	description.value = '';
 	allowedUserGroupsText.value = '';
+	params.value = null;
 	loadPolicy('');
 };
 
@@ -122,7 +142,9 @@ const openForEdit = (group: ClientGroup) => {
 	id.value = group.id;
 	description.value = group.description ?? '';
 	allowedUserGroupsText.value = (group.allowed_user_groups ?? []).join(', ');
+	params.value = (group.params ?? null) as Record<string, unknown> | null;
 	loadPolicy(group.id);
+	void access.refreshHeld();
 	isOpen.value = true;
 };
 
