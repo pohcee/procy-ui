@@ -1,7 +1,8 @@
 <!--
 	The end of a signup with a provider (Google, Microsoft, …; the path keeps its first name): the server's callback
 	sends the browser here with #status=awaiting_approval|completed (and the organization's name and the email) or
-	#error=…&error_description=…; newer servers add &provider=<id>.
+	#error=…&error_description=…; newer servers add &provider=<id>, and ask for a code sent to the email address when
+	the provider didn't vouch for it (#confirm=<token>&email=…).
 -->
 <template>
 	<div class="flex w-full flex-col gap-4">
@@ -9,7 +10,15 @@
 			v-if="outcome.kind === 'awaiting_approval'"
 			compact
 		/>
+		<OidcEmailConfirm
+			v-if="outcome.kind === 'confirm'"
+			:token="outcome.token"
+			:email="outcome.email"
+			:provider-label="providerLabel"
+			restart-to="/signup"
+		/>
 		<SignupLinkResult
+			v-else
 			:state="state"
 			:title="title"
 			working-text="Finishing your signup…"
@@ -89,6 +98,7 @@
 import PreviewNotice from '~/components/PreviewNotice.vue';
 import ProviderLogo from '~/components/ProviderLogo.vue';
 import AdminConsentLink from '~/components/signup/AdminConsentLink.vue';
+import OidcEmailConfirm from '~/components/signup/OidcEmailConfirm.vue';
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { adminConsentHref, adminConsentProvider, DEFAULT_OIDC_LOGIN_URL, googleSignupErrorMessage, oidcLoginHref, parseGoogleSignupFragment, providerName, type GoogleSignupFragment } from '~/utils/oidc';

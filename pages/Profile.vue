@@ -483,6 +483,37 @@
 						:identities="myIdentities"
 						:empty-text="`None linked yet: an account is linked the first time you sign in with ${ssoAll}.`"
 					/>
+					<!-- Newer servers: connect another configured provider to this account (POST /me/oidc-connect). -->
+					<div
+						v-if="connectable.length"
+						class="flex flex-wrap gap-2"
+					>
+						<AppButton
+							v-for="p in connectable"
+							:key="p.id"
+							variant="secondary"
+							:disabled="!!connectBusy"
+							@click="startConnect(p)"
+						>
+							<ProviderLogo :type="p.type" />
+							{{ connectBusy === p.id ? 'Connecting…' : `Connect ${providerName(p)}` }}
+						</AppButton>
+					</div>
+					<div
+						v-if="connectError"
+						class="flex flex-col items-start gap-2 rounded-[10px] bg-app-danger-bg p-3 text-[13px] text-app-danger"
+						role="alert"
+					>
+						<span>{{ connectError }}</span>
+						<AppButton
+							v-if="connectReauth"
+							variant="secondary"
+							size="sm"
+							@click="signInAgain"
+						>
+							Sign out and sign in again
+						</AppButton>
+					</div>
 				</div>
 				<p
 					v-if="systemOrg"
@@ -552,13 +583,19 @@ import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
 import LinkedIdentities from '~/components/users/LinkedIdentities.vue';
+import ProviderLogo from '~/components/ProviderLogo.vue';
 import PreferencesHeading from '~/components/settings/PreferencesHeading.vue';
 import DesktopPreferences from '~/components/settings/DesktopPreferences.vue';
 import SshKeysCard from '~/components/settings/SshKeysCard.vue';
 import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
 import { useOpenSessionsIn, useSessionMethods } from '~/composables/useOwnApp';
 import { appName } from '~/utils/ownApp';
-import { authMethodLabel, isSystemOrg, OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, signInLabel, type OidcIdentity, type OwnSignInMethod } from '~/utils/oidc';
+import { apiBaseUrl } from '~/utils/apiBase';
+import { httpStatusOf } from '~/utils/apiStatus';
+import {
+	authMethodLabel, CONNECT_RETURN_TO, connectableProviders, connectStartFailure, connectStartHref, firstApiError, isSystemOrg,
+	OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, providerName, signInLabel, type OidcIdentity, type OidcProviderEntry, type OwnSignInMethod,
+} from '~/utils/oidc';
 import { keyCount, passwordChangeWarning } from '~/utils/sshKeys';
 import type { SshKey } from '~/types';
 import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
@@ -591,6 +628,45 @@ watch(mySignIn, async (value) => {
 		myIdentities.value = null;
 	}
 }, { immediate: true });
+
+// ---- Connecting another provider (POST /me/oidc-connect → the provider → /auth/oidc#connect=…) ----
+const runtimeConfig = useRuntimeConfig();
+/** False once an older server answered 404/405: it can't connect accounts. */
+const connectSupported = ref(true);
+const connectBusy = ref('');
+const connectError = ref('');
+/** The server wants a recent sign-in before connecting. */
+const connectReauth = ref(false);
+const connectable = computed(() => (connectSupported.value && myIdentities.value
+	? connectableProviders(signInProviders.providers.value, myIdentities.value)
+	: []));
+const startConnect = async (p: OidcProviderEntry) => {
+	if (connectBusy.value) return;
+	connectBusy.value = p.id;
+	connectError.value = '';
+	connectReauth.value = false;
+	try {
+		const href = connectStartHref(apiBaseUrl(runtimeConfig.public.apiUrl), await $api.profile.oidcConnect(p.id, CONNECT_RETURN_TO));
+		if (href) {
+			window.location.assign(href);
+			return;
+		}
+		connectError.value = `Connecting your ${providerName(p)} account didn’t work. Please try again later.`;
+	}
+	catch (e: unknown) {
+		const failure = connectStartFailure(httpStatusOf(e), firstApiError(e).code, providerName(p));
+		if (failure.kind === 'unsupported') connectSupported.value = false;
+		else connectError.value = failure.message;
+		connectReauth.value = failure.kind === 'reauth';
+	}
+	finally {
+		connectBusy.value = '';
+	}
+};
+const signInAgain = async () => {
+	await useTokenStore().logOut();
+	await navigateTo(`/auth?next=${encodeURIComponent(CONNECT_RETURN_TO)}`);
+};
 const systemOrg = computed(() => isSystemOrg(current.value?.id, operator.value));
 /** No password change for accounts that sign in with a provider only, and platform operators. */
 const showPasswordChange = computed(() => passwordAllowed({ signIn: mySignIn.value, systemOrg: systemOrg.value }));

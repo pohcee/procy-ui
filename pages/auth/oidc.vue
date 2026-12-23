@@ -1,11 +1,42 @@
 <!--
 	The end of a sign-in with a provider: the server's callback sends the browser here with a one-time sign-in code
 	(#code=…&return_to=…), the reason it failed (#error=…&error_description=…), or the end of a Microsoft
-	administrator's approval (#admin_consent=granted|failed); newer servers add &provider=<id>.
+	administrator's approval (#admin_consent=granted|failed); newer servers add &provider=<id>. Newer servers also
+	ask for a code sent to the email address (#confirm=<token>&email=…) and end connecting another provider to the
+	signed-in account here (#connect=<code>&return_to=…, or #error=…&connect=1): never a sign-in.
 -->
 <template>
+	<OidcEmailConfirm
+		v-if="confirm"
+		:token="confirm.token"
+		:email="confirm.email"
+		:provider-label="providerLabel"
+		restart-to="/auth"
+	/>
+	<SignupLinkResult
+		v-else-if="connecting"
+		:state="connectFailure ? 'error' : 'working'"
+		:title="`Connecting ${providerLabel} didn’t work`"
+		working-text="Connecting the account…"
+	>
+		{{ connectFailure }}
+		<template #actions>
+			<AppButton
+				v-if="connectNeedsSignIn"
+				:to="`/auth?next=${encodeURIComponent(CONNECT_RETURN_TO)}`"
+			>
+				Sign in
+			</AppButton>
+			<AppButton
+				v-else
+				:to="CONNECT_RETURN_TO"
+			>
+				Back to your profile
+			</AppButton>
+		</template>
+	</SignupLinkResult>
 	<LoginOrgPicker
-		v-if="orgChoices"
+		v-else-if="orgChoices"
 		:organizations="orgChoices"
 		:loading="loading"
 		:errors="errors"
@@ -53,9 +84,15 @@
 <script setup lang="ts">
 import LoginOrgPicker from '~/components/LoginOrgPicker.vue';
 import AdminConsentLink from '~/components/signup/AdminConsentLink.vue';
+import OidcEmailConfirm from '~/components/signup/OidcEmailConfirm.vue';
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { adminConsentHref, adminConsentProvider, lifetimeParam, OIDC_LIFETIME_KEY, oidcErrorMessage, parseOidcFragment, type OidcFragment } from '~/utils/oidc';
+import { httpStatusOf } from '~/utils/apiStatus';
+import { readAuthToken } from '~/utils/authToken';
+import {
+	adminConsentHref, adminConsentProvider, CONNECT_RETURN_TO, connectedMessage, connectFinishErrorMessage, firstApiError, lifetimeParam,
+	OIDC_LIFETIME_KEY, oidcConnectErrorMessage, oidcErrorMessage, parseConnectedIdentity, parseOidcFragment, type OidcFragment,
+} from '~/utils/oidc';
 
 definePageMeta({ layout: 'auth' });
 // The sign-in code is in the fragment (never sent to a server); still, no referrer for the pages linked from here.
@@ -66,6 +103,8 @@ const { orgChoices, loading, errors } = storeToRefs(store);
 const router = useRouter();
 const config = useRuntimeConfig();
 const signInProviders = useSignInProviders();
+const { $api } = useNuxtApp();
+const snackbar = useSnackbar();
 
 const failure = ref('');
 const fragment = ref<OidcFragment>({ kind: 'none' });
@@ -77,6 +116,11 @@ let lifetime: string | null = null;
 const providerId = computed(() => (fragment.value.kind === 'none' ? '' : fragment.value.provider));
 const providerLabel = computed(() => signInProviders.nameFor(providerId.value));
 const consent = computed(() => (fragment.value.kind === 'admin_consent' ? fragment.value : null));
+const confirm = computed(() => (fragment.value.kind === 'confirm' ? fragment.value : null));
+const connecting = computed(() => fragment.value.kind === 'connect' || fragment.value.kind === 'connect_error');
+const connectFailure = ref('');
+/** Back from connecting an account, but this browser has no session (any more). */
+const connectNeedsSignIn = ref(false);
 
 /** Microsoft asked for an administrator's approval: the link to forward, for a Microsoft provider of the list only. */
 const consentHref = computed(() => {
@@ -113,6 +157,24 @@ const exchange = async (organization?: string) => {
 
 const pickOrg = (organization: string) => exchange(organization);
 
+/** Links the provider's identity to the signed-in account (POST /me/oidc-connect/finish), then goes back. */
+const finishConnect = async (connectCode: string, to: string) => {
+	if (!readAuthToken()) {
+		connectNeedsSignIn.value = true;
+		connectFailure.value = 'Sign in, then connect the account from your profile.';
+		return;
+	}
+	try {
+		const identity = parseConnectedIdentity(await $api.profile.oidcConnectFinish(connectCode));
+		const name = identity?.providerLabel || providerLabel.value;
+		snackbar.add({ type: 'success', text: connectedMessage(name, identity?.email ?? '') });
+		await router.replace(to);
+	}
+	catch (e: unknown) {
+		connectFailure.value = connectFinishErrorMessage(httpStatusOf(e), firstApiError(e).code, providerLabel.value);
+	}
+};
+
 const backToSignIn = async () => {
 	store.cancelOrgChoice();
 	await router.replace('/auth');
@@ -133,6 +195,14 @@ onMounted(async () => {
 	}
 	// The texts name the provider: its label comes from GET /auth/provider.
 	await signInProviders.load();
+	if (f.kind === 'connect') {
+		await finishConnect(f.code, f.returnTo);
+		return;
+	}
+	if (f.kind === 'connect_error') {
+		connectFailure.value = oidcConnectErrorMessage(f.reason, f.description, providerLabel.value);
+		return;
+	}
 	if (f.kind === 'error') {
 		failure.value = oidcErrorMessage(f.reason, f.description, providerLabel.value);
 		return;

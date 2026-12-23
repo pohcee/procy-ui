@@ -60,6 +60,18 @@ class AuthModule extends HttpFactory {
 		});
 	}
 
+	/**
+	 * Confirms the email address of a sign-in or signup with a provider that didn't vouch for it (POST /oidc/confirm
+	 * { token, code }): answered with { data: { location } }. The browser-binding cookie must go along, as for
+	 * POST /oidc/token.
+	 */
+	async oidcConfirm(token: string, code: string): Promise<unknown> {
+		return this.call<unknown>('POST', '/api/v1/oidc/confirm', { token, code }, {
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+		});
+	}
+
 	async logout(token: string): Promise<void> {
 		const fetchOptions: FetchOptions<'json'> = {
 			headers: {

@@ -39,6 +39,19 @@ class ProfileModule extends HttpFactory {
 		}
 	}
 
+	/**
+	 * POST /me/oidc-connect { provider, return_to }: starts connecting another provider to this account; answered with
+	 * { data: { url } }, a path of the API to send the browser to (connectStartHref).
+	 */
+	async oidcConnect(provider: string, returnTo: string): Promise<unknown> {
+		return this.call<unknown>(HttpMethod.POST, `${this.RESOURCE}/oidc-connect`, { provider, return_to: returnTo });
+	}
+
+	/** POST /me/oidc-connect/finish { code }: links the identity the provider confirmed; answered with { data: identity }. */
+	async oidcConnectFinish(code: string): Promise<unknown> {
+		return this.call<unknown>(HttpMethod.POST, `${this.RESOURCE}/oidc-connect/finish`, { code });
+	}
+
 	/** PUT /me/sign-in { method }: how the user signs in (`oidc` needs a linked identity of a provider). */
 	async setSignIn(method: 'both' | 'password' | 'oidc'): Promise<void> {
 		await this.call(HttpMethod.PUT, `${this.RESOURCE}/sign-in`, { method });
