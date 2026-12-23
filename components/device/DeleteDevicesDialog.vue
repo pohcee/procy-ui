@@ -28,6 +28,46 @@
 					{{ d.name || d.id }}
 				</li>
 			</ul>
+			<template v-if="effects.deleted.length">
+				<p>
+					Also deletes {{ effects.deleted.length === 1 ? 'this tunnel between devices, which has' : `these ${effects.deleted.length} tunnels between devices, which have` }}
+					no other entry or exit device:
+				</p>
+				<ul
+					class="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto"
+					aria-label="Tunnels between devices to delete"
+				>
+					<li
+						v-for="d in effects.deleted"
+						:key="d.id"
+						class="rounded-md bg-app-chip px-2 py-[3px] text-xs text-app-text"
+					>
+						{{ d.name }}
+					</li>
+				</ul>
+			</template>
+			<template v-if="effects.reduced.length">
+				<p>
+					{{ effects.reduced.length === 1 ? 'This tunnel between devices keeps' : `These ${effects.reduced.length} tunnels between devices keep` }}
+					working through {{ effects.reduced.length === 1 ? 'its' : 'their' }} other devices:
+				</p>
+				<ul
+					class="flex max-h-32 flex-col gap-1 overflow-y-auto"
+					aria-label="Tunnels between devices that keep working"
+				>
+					<li
+						v-for="r in effects.reduced"
+						:key="r.door.id"
+						class="text-[13px]"
+					>
+						<span class="text-app-text">{{ r.door.name }}</span>
+						<span
+							v-if="reducedText(r)"
+							class="text-app-text-3"
+						> · {{ reducedText(r) }}</span>
+					</li>
+				</ul>
+			</template>
 			<p
 				v-if="online.length"
 				class="rounded-lg bg-app-warn-bg px-3 py-2 text-[13px] text-app-warn"
@@ -96,6 +136,7 @@ import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { credentialIdsOf, deletionSummary, splitForDeletion, type DeletionResult } from '~/utils/deviceDelete';
+import { deviceDeletionEffects, listNames, type Door, type DoorReduced } from '~/utils/doors';
 import type { Client } from '~/types';
 
 const props = defineProps<{
@@ -123,6 +164,32 @@ const credentialIds = computed(() => credentialIdsOf(deletable.value));
 const canRevoke = computed(() => credentialIds.value.length > 0
 	&& statusStore.status?.clients_auth_mode === 'Read Write');
 
+/** The tunnels between devices; null until loaded, or when the server has none or they can't be read (deleting goes on). */
+const doors = ref<Door[] | null>(null);
+let doorsLoad = 0;
+const effects = computed(() => deviceDeletionEffects(doors.value ?? [], deletable.value.map(d => d.id)));
+
+/** Which devices a tunnel loses when several are deleted, and which device becomes first. */
+function reducedText(r: DoorReduced): string {
+	const parts: string[] = [];
+	if (deletable.value.length > 1) parts.push(`without ${listNames(r.removed)}`);
+	for (const m of r.movedUp) parts.push(`${m.name} becomes the first ${m.role} device`);
+	return parts.join('; ');
+}
+
+async function loadDoors() {
+	const token = ++doorsLoad;
+	doors.value = null;
+	if (!deletable.value.length) return;
+	try {
+		const list = await $api.doors.list();
+		if (token === doorsLoad) doors.value = list;
+	}
+	catch {
+		// No tunnels between devices on this server (404), or they can't be read: the dialog says nothing about them.
+	}
+}
+
 const title = computed(() => {
 	const n = props.devices.length;
 	if (!deletable.value.length) return n === 1 ? `Can't delete ${props.devices[0]?.name || props.devices[0]?.id}` : 'Can\'t delete these devices';
@@ -133,6 +200,7 @@ const title = computed(() => {
 watch(() => props.modelValue, (open) => {
 	if (!open) return;
 	revoke.value = false;
+	loadDoors();
 	if (!statusStore.status) statusStore.loadStatus().catch(() => {});
 });
 

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	checkDoorForm, configPath, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
+	checkDoorForm, configPath, deviceDeletionEffects, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
 	devicesInForm, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
 	keyCommand, linesReady, listNames, missingKeysFor, moveDevice, needsConfigChange, needsDoorsEnabled, networkOf, osKind, parseDoor, parseDoors, parseIp,
 	removeDevice, restartCommand, setDevicesInForm, sourceProblem, splitAddress, splitSources, suggestedAddresses, withOthers, type Door, type DoorForm,
@@ -462,5 +462,50 @@ describe('the path of a group', () => {
 	it('says that an end stays on each device', () => {
 		assert.equal(doorPath(group({ listen: '127.0.0.1:104' })).before, 'Stays on each entry device');
 		assert.equal(doorPath(group()).after, 'Stays on each exit device');
+	});
+});
+
+describe('deleting devices', () => {
+	const tunnel = (id: string, entries: string[], exits: string[]): Door => parseDoor({
+		id, name: `Tunnel ${id}`, entry_client_ids: entries, exit_client_ids: exits, listen: '192.0.2.20:8080', target: '127.0.0.1:8080',
+		devices: [
+			...entries.map(c => ({ client_id: c, role: 'entry', name: `host-${c}` })),
+			...exits.map(c => ({ client_id: c, role: 'exit', name: `host-${c}` })),
+		],
+	})!;
+
+	it('deletes a tunnel whose only entry device is deleted', () => {
+		const t = tunnel('t1', ['a'], ['b']);
+		const r = deviceDeletionEffects([t], ['a']);
+		assert.deepEqual(r.deleted.map(d => d.id), ['t1']);
+		assert.deepEqual(r.reduced, []);
+		assert.deepEqual(deviceDeletionEffects([t], ['b']).deleted.map(d => d.id), ['t1'], 'or its only exit device');
+	});
+	it('removes the first entry device of two, and the second moves up', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c'], ['b'])], ['a']);
+		assert.deepEqual(r.deleted, []);
+		assert.equal(r.reduced.length, 1);
+		assert.deepEqual(r.reduced[0]!.removed, ['host-a']);
+		assert.deepEqual(r.reduced[0]!.movedUp, [{ role: 'entry', name: 'host-c' }]);
+	});
+	it('removes the second entry device of two, and nothing moves up', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c'], ['b'])], ['c']);
+		assert.deepEqual(r.deleted, []);
+		assert.deepEqual(r.reduced[0]!.removed, ['host-c']);
+		assert.deepEqual(r.reduced[0]!.movedUp, []);
+	});
+	it('deletes a tunnel when all its entry devices are deleted together', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c'], ['b', 'd'])], ['a', 'c', 'd']);
+		assert.deepEqual(r.deleted.map(d => d.id), ['t1']);
+		assert.deepEqual(r.reduced, []);
+	});
+	it('moves up the next device that stays, in each role', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c', 'e'], ['b', 'd'])], ['a', 'c', 'b']);
+		assert.deepEqual(r.reduced[0]!.removed, ['host-a', 'host-c', 'host-b']);
+		assert.deepEqual(r.reduced[0]!.movedUp, [{ role: 'entry', name: 'host-e' }, { role: 'exit', name: 'host-d' }]);
+	});
+	it('leaves alone the tunnels of other devices', () => {
+		assert.deepEqual(deviceDeletionEffects([tunnel('t1', ['a'], ['b'])], ['x']), { deleted: [], reduced: [] });
+		assert.deepEqual(deviceDeletionEffects([], ['a']), { deleted: [], reduced: [] });
 	});
 });

@@ -663,3 +663,40 @@ export const doorPath = (d: Door): { before: string; after: string; local: boole
 
 /** The first device's name, and how many more devices a tunnel between devices has in that role (failover). */
 export const withOthers = (name: string, ids: string[]): string => (ids.length > 1 ? `${name} +${ids.length - 1}` : name);
+
+// ---- Deleting devices ----
+
+/** A tunnel that keeps working without the deleted devices. */
+export interface DoorReduced {
+	door: Door;
+	/** The devices of the tunnel that are deleted, by name. */
+	removed: string[];
+	/** For each role whose first device is deleted, the device that becomes first, by name. */
+	movedUp: { role: DoorRole; name: string }[];
+}
+
+/**
+ * What the server does to the tunnels between devices when these devices are deleted together: a tunnel that would have
+ * no entry device left, or no exit device, is deleted; any other only loses them, and the next device of a role moves up
+ * when the first is deleted.
+ */
+export const deviceDeletionEffects = (doors: readonly Door[], deviceIds: readonly string[]): { deleted: Door[]; reduced: DoorReduced[] } => {
+	const gone = new Set(deviceIds);
+	const deleted: Door[] = [];
+	const reduced: DoorReduced[] = [];
+	const nameOf = (d: Door, id: string): string => d.devices.find(x => x.clientId === id)?.name || id;
+	for (const d of doors) {
+		const lists: [DoorRole, string[]][] = [['entry', d.entryIds], ['exit', d.exitIds]];
+		if (!lists.some(([, list]) => list.some(id => gone.has(id)))) continue;
+		if (lists.some(([, list]) => list.every(id => gone.has(id)))) {
+			deleted.push(d);
+			continue;
+		}
+		const removed = [...new Set([...d.entryIds, ...d.exitIds].filter(id => gone.has(id)))].map(id => nameOf(d, id));
+		const movedUp = lists
+			.filter(([, list]) => gone.has(list[0]!))
+			.map(([role, list]) => ({ role, name: nameOf(d, list.find(id => !gone.has(id))!) }));
+		reduced.push({ door: d, removed, movedUp });
+	}
+	return { deleted, reduced };
+};
