@@ -6,6 +6,9 @@
  * The shapes the server answers, read defensively, and the pure logic of the pages: durations, countdowns, labels.
  */
 
+import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
+import { apiErrorCode } from './billing.ts';
+
 export const MIN_MINUTES = 5;
 /** A week: the longest approval an administrator may allow. */
 export const MAX_POLICY_MINUTES = 10080;
@@ -13,6 +16,21 @@ export const DEFAULT_POLICY_MINUTES = 240;
 export const MAX_REASON_LENGTH = 500;
 /** The error code of a use the server refuses because no approval is running. */
 export const ACCESS_REQUEST_REQUIRED = 'access_request_required';
+/**
+ * The error code (409) of turning the setting on while it can't be enforced everywhere: a server of an earlier release
+ * runs, or the device processes may not read it yet. A 0.35 release candidate answered the public ports' code.
+ */
+export const ERR_ACCESS_NODES_UPDATING = 'ERR_CODE_NODES_UPDATING';
+export const ACCESS_NODES_UPDATING_CODES = [ERR_ACCESS_NODES_UPDATING, 'ERR_CODE_PUBLIC_PORTS_NODES_UPDATING'];
+/** Why a button that uses the device leads to the request form. */
+/** What to say when the setting couldn't be saved: the server's words when it is being updated, else its message. */
+export const policyErrorMessage = (err: unknown): string => {
+	if (ACCESS_NODES_UPDATING_CODES.includes(apiErrorCode(err))) {
+		return apiErrorTitle(err) || 'Some servers of this installation are being updated. Try again when the update is finished.';
+	}
+	return apiErrorMessage(err);
+};
+export const NEEDS_REQUEST = 'Needs an approved access request. Ask for it on this page.';
 
 export interface AccessPolicy {
 	group_id: string;
@@ -49,7 +67,10 @@ export interface AccessRequest {
 	requested_by: string;
 	service: AccessService | null;
 	reason: string;
+	/** How long it asked for; once approved, how long the approver gave. */
 	minutes: number;
+	/** How long it asked for, also after an approver gave less (minutes, from an older server). */
+	asked_minutes: number;
 	state: RequestState;
 	created_at: string;
 	decided_by: string;
@@ -191,6 +212,7 @@ export const parseRequest = (v: unknown): AccessRequest | null => {
 		service: parseService(r.service),
 		reason: str(r.reason),
 		minutes: num(r.minutes),
+		asked_minutes: num(r.asked_minutes) || num(r.minutes),
 		state,
 		created_at: str(r.created_at),
 		decided_by: str(r.decided_by),
@@ -269,6 +291,13 @@ export const serviceProblem = (host: string, port: unknown): string => {
 	const p = Number(port);
 	if (!Number.isInteger(p) || p < 1 || p > 65535) return 'A port is a number from 1 to 65535.';
 	return '';
+};
+
+/** "for 10 min", and "for 10 min, approved for 5 min" when an approver gave less than asked. */
+export const askedFor = (r: Pick<AccessRequest, 'minutes' | 'asked_minutes' | 'state'>): string => {
+	const asked = r.asked_minutes || r.minutes;
+	const line = `for ${formatAccessDuration(asked)}`;
+	return r.state === 'approved' && r.minutes && r.minutes !== asked ? `${line}, approved for ${formatAccessDuration(r.minutes)}` : line;
 };
 
 // ---- Time ----

@@ -235,10 +235,16 @@ const { deviceId, clientStore, device, metrics, disks, diskHistory } = useClient
 const { currentClientError: clientError } = storeToRefs(clientStore);
 const { toggleFavorite } = useFavoriteDevices();
 
-// A device that needs an approved access request, and none runs: the tabs that use it point to the request form.
-const USES_DEVICE = ['run', 'files', 'drives', 'tunnels'];
+// A device that needs an approved access request, and none runs: the tabs that use it (or read what the server
+// refuses then: metrics, its audit log) point to the request form, and so do the buttons that use it.
+const USES_DEVICE = ['monitoring', 'run', 'files', 'drives', 'tunnels', 'audit'];
+const NEEDS_FORM = ['tunnel', 'drives', 'command', 'tags'];
 const accessRequests = useAccessRequests();
 const accessBlocked = computed(() => accessRequests.blocked(device.value?.id));
+// Approved meanwhile: what wasn't asked for before is loaded now.
+watch(accessBlocked, (is, was) => {
+	if (was && !is) void clientStore.loadClientById(String(deviceId));
+});
 
 const queryTab = () => {
 	const tab = deviceTabOf(route.query.tab);
@@ -284,6 +290,11 @@ function onTabKeydown(event: KeyboardEvent) {
 }
 
 async function onAction(action: string) {
+	if (accessBlocked.value && NEEDS_FORM.includes(action)) {
+		// DeviceAccessPanel scrolls to the form and focuses it
+		await router.replace({ query: route.query, hash: '#access-request' });
+		return;
+	}
 	switch (action) {
 		case 'tunnel':
 			selectTab('tunnels');

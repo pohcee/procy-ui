@@ -147,3 +147,19 @@ export const useAccessRequests = createGlobalState(() => {
 		load, refresh, refreshDevices, refreshPending, refreshHeld, setPolicy, policyOf, deviceOf, blocked, heldOf, heldIn, release,
 	};
 });
+
+/**
+ * Whether this user has to ask before using the device, once what access requests know is loaded: the device page
+ * then doesn't ask for what the server would refuse (metrics, disks, its audit log). False when unknown; the server
+ * still decides.
+ */
+export const accessBlocked = async (clientId: string | null | undefined): Promise<boolean> => {
+	try {
+		const access = useAccessRequests();
+		await access.load();
+		return access.blocked(clientId);
+	}
+	catch {
+		return false;
+	}
+};

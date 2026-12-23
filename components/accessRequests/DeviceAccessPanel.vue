@@ -204,7 +204,7 @@
 					<span
 						:id="`${uid}-reason-help`"
 						class="st-help"
-					>The approvers see it in the email. No passwords or other secrets. {{ reason.length }}/{{ MAX_REASON_LENGTH }}</span>
+					>The approvers see it in Procy. No passwords or other secrets. {{ reason.length }}/{{ MAX_REASON_LENGTH }}</span>
 				</div>
 				<div class="st-field">
 					<span
@@ -310,6 +310,10 @@ watch(() => device.value?.max_minutes, (max) => {
 const busy = ref(false);
 const formError = ref('');
 const actionError = ref('');
+// A problem is shown after a try to send, until the form changes; never before.
+watch([wholeDevice, host, port, reason, minutes, () => device.value?.pending_request_id, running], () => {
+	formError.value = '';
+});
 
 const submit = async () => {
 	const d = device.value;

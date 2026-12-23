@@ -88,7 +88,7 @@ import { clientGroupSavePayload } from '~/utils/clientGroup';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem, policyBody,
+	CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem, policyBody, policyErrorMessage,
 	type ClosedPublicTunnel, type DoorInto,
 } from '~/utils/accessRequests';
 
@@ -190,7 +190,7 @@ const save = async () => {
 		close();
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `The client group was saved, but not its access request setting: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: `The client group was saved, but not its access request setting: ${policyErrorMessage(e)}` });
 		emit('saved', id.value, [], []);
 	}
 	finally {

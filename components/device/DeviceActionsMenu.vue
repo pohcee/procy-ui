@@ -119,9 +119,12 @@ const connectItemClass = 'flex h-11 w-full md:h-10 cursor-pointer items-center g
 const checkSaved = () => {
 	if (isClientOnline(props.device)) void check(props.device?.id);
 };
+// A device that needs an approved access request, and none runs: nothing to open, and its tags can't be changed.
+const accessRequests = useAccessRequests();
+const needsRequest = computed(() => accessRequests.blocked(props.device?.id));
 const connectItems = computed<{ label: string; icon: Component; to?: string; app?: SessionKind }[]>(() => {
 	const id = props.device?.id;
-	if (!id || !isClientOnline(props.device)) return [];
+	if (!id || !isClientOnline(props.device) || needsRequest.value) return [];
 	const main = mainSessionKind(props.device);
 	const ways = (kind: SessionKind) => (offersSession(main, kind, has(id, kind)) ? offered(kind) : { browser: false, app: false });
 	const ssh = ways('ssh');
@@ -154,7 +157,7 @@ const items = computed<MenuItem[]>(() => {
 		];
 	}
 	return [
-		{ id: 'tags', label: 'Edit tags & labels', icon: Tags },
+		...(needsRequest.value ? [] : [{ id: 'tags', label: 'Edit tags & labels', icon: Tags }]),
 		{ id: 'reload', label: 'Reload device data', icon: RefreshCw },
 		favItem,
 		{ id: 'copy-id', label: 'Copy client ID', icon: ClipboardCopy },
