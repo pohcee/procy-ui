@@ -160,6 +160,11 @@ describe('answers of the server', () => {
 		assert.equal(leadsIntoGated('c1', devices), true);
 		assert.equal(leadsIntoGated('c2', devices), false);
 		assert.equal(leadsIntoGated('', devices), false);
+		// failover: any exit device, the first or a further one
+		assert.equal(leadsIntoGated(['c2', 'c1'], devices), true);
+		assert.equal(leadsIntoGated(['c1', 'c2'], devices), true);
+		assert.equal(leadsIntoGated(['c2', 'c3'], devices), false);
+		assert.equal(leadsIntoGated([], devices), false);
 		assert.match(DOOR_INTO_GATED, /without an approved request/);
 	});
 	it('label services', () => {

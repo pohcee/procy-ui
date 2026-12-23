@@ -285,10 +285,10 @@ const empty = computed(() => {
 
 // Access requests: tunnels between devices into a device that needs approval keep working, without a request.
 const access = useAccessRequests();
-const gated = (door: Door) => access.enabled.value && leadsIntoGated(door.exitId, access.devices.value);
+const gated = (door: Door) => access.enabled.value && leadsIntoGated(door.exitIds, access.devices.value);
 const intoGated = computed(() => (current.value === 'device' ? [] : props.betweenPart.items)
 	.filter(gated)
-	.map(d => ({ id: d.id, name: d.name, exit_client_id: d.exitId })));
+	.map(d => ({ id: d.id, name: d.name, exit_client_id: d.exitIds.find(id => leadsIntoGated(id, access.devices.value)) ?? d.exitId })));
 
 type Row = TunnelListRow<TunnelRow>;
 const rowClass = (row: Row) => {
