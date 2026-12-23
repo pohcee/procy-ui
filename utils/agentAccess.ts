@@ -703,3 +703,51 @@ export const vscodeSnippet = (url: string): string => JSON.stringify({
 export const cursorSnippet = (url: string): string => JSON.stringify({
 	mcpServers: { procy: { url, headers: { Authorization: `Bearer ${TOKEN_PLACEHOLDER}` } } },
 }, null, 2);
+
+/** The systems (Linux, Windows, macOS) on which implementations run as root or administrator. */
+export const sudoSystems = (impls: Partial<Record<string, { is_sudo?: boolean }>> | undefined | null): string[] => {
+	const names: Record<string, string> = { linux: 'Linux', windows: 'Windows', darwin: 'macOS' };
+	return Object.entries(impls ?? {})
+		.filter(([, impl]) => impl?.is_sudo)
+		.map(([os]) => names[os] ?? os)
+		.sort();
+};
+
+/** What an approver is shown of an agent's request (GET /agent-access/requests/{id}). */
+export interface AgentRequestDetails {
+	request_id: string;
+	agent: string;
+	tool: string;
+	purpose: 'call' | 'window' | string;
+	summary: string;
+	params: Record<string, unknown>;
+	hidden: string[];
+	/** The exact body, control and formatting characters written out as <U+XXXX>; empty once forgotten. */
+	body: string;
+	body_bytes: number;
+	body_cleared: boolean;
+	content_type: string;
+}
+
+/** An agent's requester name: "agent:<name>/<id>". */
+export const isAgentRequester = (name: string | undefined | null): boolean => !!name && name.startsWith('agent:');
+
+export const parseRequestDetails = (raw: unknown): AgentRequestDetails | null => {
+	const d = unwrap(raw);
+	if (!d || typeof d !== 'object' || typeof (d as { request_id?: unknown }).request_id !== 'string') return null;
+	const r = d as Record<string, unknown>;
+	const str = (v: unknown) => (typeof v === 'string' ? v : '');
+	return {
+		request_id: str(r.request_id),
+		agent: str(r.agent),
+		tool: str(r.tool),
+		purpose: str(r.purpose),
+		summary: str(r.summary),
+		params: r.params && typeof r.params === 'object' ? r.params as Record<string, unknown> : {},
+		hidden: Array.isArray(r.hidden) ? r.hidden.filter((h): h is string => typeof h === 'string') : [],
+		body: str(r.body),
+		body_bytes: typeof r.body_bytes === 'number' ? r.body_bytes : 0,
+		body_cleared: r.body_cleared === true,
+		content_type: str(r.content_type),
+	};
+};

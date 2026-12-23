@@ -54,11 +54,16 @@
 						Try again
 					</AppButton>
 				</div>
-				<AccessRequestCard
-					v-else-if="request"
-					:request="request"
-					@changed="onChanged"
-				/>
+				<template v-else-if="request">
+					<AccessRequestCard
+						:request="request"
+						@changed="onChanged"
+					/>
+					<AgentRequestDetails
+						v-if="isAgentRequester(request.requested_by)"
+						:request-id="request.id"
+					/>
+				</template>
 			</div>
 		</AppPage>
 	</new-page-wrapper>
@@ -67,6 +72,8 @@
 <script setup lang="ts">
 import { ChevronLeft } from 'lucide-vue-next';
 import AccessRequestCard from '~/components/accessRequests/AccessRequestCard.vue';
+import AgentRequestDetails from '~/components/agentAccess/AgentRequestDetails.vue';
+import { isAgentRequester } from '~/utils/agentAccess';
 import { httpStatusOf } from '~/utils/apiStatus';
 import type { AccessRequest } from '~/utils/accessRequests';
 

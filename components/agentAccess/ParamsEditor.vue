@@ -6,8 +6,10 @@
 		</legend>
 		<p class="st-help -mt-0.5">
 			The agent fills these in. Each is a variable for the script, named <code class="font-mono">PROCY_PARAM_</code>
-			and the name in capitals. The values are visible in the device’s command history, so never use parameters for
-			secrets.
+			and the name in capitals. The values, hidden ones too, are in the device’s job history and process list, so never
+			use parameters for secrets. Quoting keeps a value from running as code, not from being read as an option
+			(<code class="font-mono">--force</code>) or a path (<code class="font-mono">..</code>, and
+			<code class="font-mono">\</code> for cmd): give each a pattern that allows only what the script expects.
 		</p>
 		<p
 			v-if="!model.length"
@@ -176,7 +178,7 @@
 						type="checkbox"
 						class="st-check"
 					>
-					Hide in the activity and audit log
+					Hide from approvers, the activity and the audit log
 				</label>
 				<div class="flex-1" />
 				<AppButton

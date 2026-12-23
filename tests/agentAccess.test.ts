@@ -5,7 +5,8 @@ import {
 	claudeCodeSnippet, cursorSnippet, DEFAULT_APPROVAL, headerNameProblem, hostProblem, isWriteMethod, newAgentForm,
 	newParam, newTool, newerVersion, paramNameProblem, paramProblems, paramVariable, parseAgent, parseAgents, parseCall,
 	parseCalls, parseEndpoint, parseSettings, parseToken, parseTool, parseTools, pathPrefixProblem, portProblem,
-	setToolKind, tokenBody, toolBody, toolNameProblem, toolProblems, vscodeSnippet, writeMethods,
+	isAgentRequester, parseRequestDetails, setToolKind, sudoSystems, tokenBody, toolBody, toolNameProblem, toolProblems,
+	vscodeSnippet, writeMethods,
 	type Tool, type ToolParam,
 } from '../utils/agentAccess.ts';
 
@@ -294,5 +295,24 @@ describe('setup snippets', () => {
 	it('for Cursor', () => {
 		const c = JSON.parse(cursorSnippet(url));
 		assert.deepEqual(c, { mcpServers: { procy: { url, headers: { Authorization: 'Bearer <token>' } } } });
+	});
+});
+
+describe('what an approver is shown', () => {
+	it('reads the details', () => {
+		const d = parseRequestDetails({ data: { request_id: 'r1', agent: 'ops', tool: 'api', purpose: 'call', summary: 's', params: { method: 'POST' }, hidden: ['token', 3], body: 'x', body_bytes: 1, body_cleared: false, content_type: 'application/json' } });
+		assert.equal(d?.agent, 'ops');
+		assert.deepEqual(d?.hidden, ['token']);
+		assert.equal(d?.body, 'x');
+		assert.equal(parseRequestDetails({ data: null }), null);
+	});
+	it('tells agents from people', () => {
+		assert.equal(isAgentRequester('agent:ops/1'), true);
+		assert.equal(isAgentRequester('vendor@example.com'), false);
+		assert.equal(isAgentRequester(undefined), false);
+	});
+	it('says where a version runs as root', () => {
+		assert.deepEqual(sudoSystems({ linux: { is_sudo: true }, windows: { is_sudo: false }, darwin: { is_sudo: true } }), ['Linux', 'macOS']);
+		assert.deepEqual(sudoSystems(undefined), []);
 	});
 });

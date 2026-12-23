@@ -219,6 +219,14 @@
 					Use version {{ entry.activeVersion }}
 				</AppButton>
 			</div>
+			<p
+				v-if="rootOn.length"
+				role="status"
+				class="rounded-[10px] border border-app-border bg-app-warn-row p-3 text-[13px] text-app-text-2"
+			>
+				Version {{ tool.script.version }} runs as root or administrator on {{ rootOn.join(', ') }}: an agent’s call can
+				do anything the script does with those rights.
+			</p>
 			<ParamsEditor v-model="tool.script.params" />
 		</section>
 
@@ -700,7 +708,7 @@ import type { EntryVersion } from '~/types';
 import type { LibraryEntry } from '~/composables/useRunLibrary';
 import {
 	approvalChoices, HTTP_METHODS, MAX_RESPONSE_BYTES, MAX_HTTP_TIMEOUT_SEC, newerVersion, newTool, pathPrefixProblem,
-	setToolKind, toolProblems, writeMethods, type Agent, type Tool, type ToolKind,
+	setToolKind, sudoSystems, toolProblems, writeMethods, type Agent, type Tool, type ToolKind,
 } from '~/utils/agentAccess';
 
 defineProps<{ agents: Agent[] }>();
@@ -760,6 +768,21 @@ const loadVersions = async (id: string) => {
 		// The pinned version stays shown on its own.
 	}
 };
+
+// Where the pinned version runs as root (is_sudo), from its content.
+const pinnedContent = ref<EntryVersion | null>(null);
+const rootOn = computed(() => sudoSystems(pinnedContent.value?.content?.implementations));
+watch(() => [tool.value.script?.entry_id, tool.value.script?.version] as const, async ([id, version]) => {
+	pinnedContent.value = null;
+	if (!id || !version) return;
+	try {
+		const got = (await $api.library.getVersion(id, version)).data ?? null;
+		if (tool.value.script?.entry_id === id && tool.value.script?.version === version) pinnedContent.value = got;
+	}
+	catch {
+		// unknown: nothing said
+	}
+}, { immediate: true });
 
 /** A newly picked entry starts at its current version. */
 const pickEntry = (id: string) => {

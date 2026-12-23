@@ -2,8 +2,8 @@ import { HttpFactory, HttpMethod } from '~/repository/factory';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
 	agentBody, callsQuery, parseAgent, parseAgents, parseCalls, parseEndpoint, parseSettings, parseToken, parseTokens,
-	parseTool, parseTools, toolBody,
-	type Agent, type AgentCall, type AgentForm, type AgentSettings, type AgentToken, type CallsFilter, type Tool,
+	parseRequestDetails, parseTool, parseTools, toolBody,
+	type Agent, type AgentRequestDetails, type AgentCall, type AgentForm, type AgentSettings, type AgentToken, type CallsFilter, type Tool,
 } from '~/utils/agentAccess';
 
 const noFeature = () => Object.assign(new Error('This server doesn’t have AI agent access'), { status: 404 });
@@ -98,6 +98,17 @@ class AgentAccessModule extends HttpFactory {
 	async definition(id: string): Promise<unknown> {
 		const raw = await this.call<{ data?: unknown }>(HttpMethod.GET, `${this.toolUrl(id)}/definition`);
 		return raw && typeof raw === 'object' && 'data' in raw ? raw.data : raw;
+	}
+
+	/** What the approver of an agent's request is shown; null for a request no agent filed, or an older server. */
+	async requestDetails(requestId: string): Promise<AgentRequestDetails | null> {
+		try {
+			return parseRequestDetails(await this.call<unknown>(HttpMethod.GET, `${this.RESOURCE}/requests/${encodeURIComponent(requestId)}`, undefined, { retry: false }));
+		}
+		catch (e) {
+			if (httpStatusOf(e) === 404) return null;
+			throw e;
+		}
 	}
 
 	async calls(filter: CallsFilter = {}): Promise<AgentCall[]> {

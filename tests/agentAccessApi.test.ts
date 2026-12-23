@@ -83,3 +83,16 @@ describe('the calls', () => {
 		await assert.rejects(moduleWith('<!DOCTYPE html>').api.calls(), { status: 404 });
 	});
 });
+
+describe('an agent request for its approver', () => {
+	it('reads what the approver is shown', async () => {
+		const { api, calls } = moduleWith({ data: { request_id: 'r/1', agent: 'ops', tool: 'api', purpose: 'call', body: '{}<U+202E>', body_bytes: 5 } });
+		const d = await api.requestDetails('r/1');
+		assert.equal(d?.body, '{}<U+202E>');
+		assert.equal(calls[0]!.url, '/api/v1/agent-access/requests/r%2F1');
+	});
+	it('is nothing for a request no agent filed, or on an older server', async () => {
+		assert.equal(await moduleWith(failure(404)).api.requestDetails('r1'), null);
+		await assert.rejects(moduleWith(failure(500)).api.requestDetails('r1'));
+	});
+});

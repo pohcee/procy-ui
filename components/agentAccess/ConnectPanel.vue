@@ -85,7 +85,12 @@
 			<ul class="list-disc space-y-1.5 pl-5 text-sm text-app-text-2">
 				<li>An agent can be tricked by what it reads: a web page, a file, a tool’s output.</li>
 				<li>Publish only what you would let it do unattended.</li>
-				<li>Approvals are the guard for risky tools: a person sees each call before it runs.</li>
+				<li>
+					Approvals are the guard for risky tools: before a call runs, a person sees the tool, the device, the arguments
+					and an HTTP request’s exact body. Sensitive values stay hidden from them, and what a script does with its
+					arguments is up to the script.
+				</li>
+				<li>Sensitive values still reach the device: they are in its job history and its process list while it runs.</li>
 				<li>Outputs are marked as untrusted data, but each client decides what to do with that.</li>
 				<li>Stopping an agent doesn’t stop a script already running on a device; it runs to its time limit.</li>
 			</ul>
