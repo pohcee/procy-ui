@@ -191,10 +191,12 @@ export const adminConsentProvider = (list: readonly OidcProviderEntry[], fragmen
  * The link a person forwards to their IT administrator: the server's admin consent route for this Microsoft
  * provider (it redirects to Microsoft). Null for any other provider.
  */
-export const adminConsentHref = (apiBase: URL | string, provider: OidcProviderEntry | null): string | null => {
+export const adminConsentHref = (apiBase: URL | string, provider: OidcProviderEntry | null, signup = false): string | null => {
 	if (!provider || provider.type !== 'microsoft' || !providerIdParam(provider.id)) return null;
 	const url = apiUrl(apiBase, ADMIN_CONSENT_PATH);
 	url.searchParams.set('provider', provider.id);
+	// from the signup page: the approval returns there, where the person continues
+	if (signup) url.searchParams.set('signup', '1');
 	return url.toString();
 };
 

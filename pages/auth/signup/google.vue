@@ -211,7 +211,7 @@ const loginHref = computed(() => oidcLoginHref(apiBaseUrl(runtimeConfig.public.a
 const consentHref = computed(() => {
 	if (outcome.value.kind !== 'error' || outcome.value.reason !== 'admin_consent_required') return null;
 	try {
-		return adminConsentHref(apiBaseUrl(runtimeConfig.public.apiUrl), adminConsentProvider(signInProviders.providers.value, fragmentProvider.value));
+		return adminConsentHref(apiBaseUrl(runtimeConfig.public.apiUrl), adminConsentProvider(signInProviders.providers.value, fragmentProvider.value), true);
 	}
 	catch {
 		return null;

@@ -105,6 +105,8 @@ describe('login and admin consent links', () => {
 	it('builds the admin consent link only for a Microsoft provider of the list', () => {
 		assert.equal(adminConsentHref('https://ui.example.com/', microsoft), 'https://ui.example.com/api/v1/oidc/admin-consent?provider=microsoft');
 		assert.equal(adminConsentHref(new URL('https://api.example.net/rport/'), microsoft), 'https://api.example.net/rport/api/v1/oidc/admin-consent?provider=microsoft');
+		assert.equal(adminConsentHref('https://ui.example.com/', microsoft, true), 'https://ui.example.com/api/v1/oidc/admin-consent?provider=microsoft&signup=1',
+			'from the signup page: the approval returns there');
 		assert.equal(adminConsentHref('https://ui.example.com/', google), null);
 		assert.equal(adminConsentHref('https://ui.example.com/', null), null);
 	});
