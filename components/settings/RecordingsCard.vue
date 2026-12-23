@@ -6,7 +6,7 @@
 	<AppCard
 		v-if="sessionRecording && (settings || error)"
 		title="Terminal recordings"
-		description="Whether the output of terminal sessions in the browser is recorded, and for how long it is kept."
+		description="Whether what appears on the screen of terminal sessions in the browser is recorded, and for how long it is kept."
 	>
 		<p
 			v-if="!settings"
@@ -20,6 +20,38 @@
 			class="flex flex-col gap-4"
 			@submit.prevent="save"
 		>
+			<p
+				v-if="!settings.serverRecords"
+				role="alert"
+				class="rounded-[10px] bg-app-danger-bg p-3 text-[13px] text-app-danger"
+			>
+				{{ SERVER_DOESNT_RECORD }}
+			</p>
+			<p
+				v-if="vaultText"
+				role="alert"
+				class="rounded-[10px] bg-app-danger-bg p-3 text-[13px] text-app-danger"
+			>
+				{{ vaultText }}
+				<NuxtLink
+					to="/vault"
+					class="font-medium underline underline-offset-2"
+				>Go to the vault</NuxtLink>
+			</p>
+			<div
+				v-if="isAdmin && unrecorded && unrecorded.count > 0 && settings.mode === 'required'"
+				role="status"
+				class="flex flex-wrap items-center gap-3 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text"
+			>
+				<span class="min-w-0 flex-1">{{ unrecordedText(unrecorded) }}</span>
+				<AppButton
+					variant="secondary"
+					:disabled="ending"
+					@click="endOpen = true"
+				>
+					End them
+				</AppButton>
+			</div>
 			<div
 				role="radiogroup"
 				:aria-labelledby="`${uid}-label`"
@@ -56,14 +88,14 @@
 			<OpField
 				label="Keep recordings for (days)"
 				:for-id="`${uid}-days`"
-				:help="`1 to ${settings.maxRetentionDays} days. Older recordings are deleted.`"
+				:help="`${minDays} to ${settings.maxRetentionDays} days. Older recordings are deleted.`"
 				:error="touched ? invalid : ''"
 			>
 				<OpInput
 					:id="`${uid}-days`"
 					v-model="days"
 					type="number"
-					min="1"
+					:min="minDays"
 					:max="settings.maxRetentionDays"
 					class="max-w-[160px]"
 					:disabled="!isAdmin || saving"
@@ -71,6 +103,14 @@
 					@blur="touched = true"
 				/>
 			</OpField>
+
+			<p
+				v-if="settings.retentionShortenedUntil"
+				class="text-[13px] text-app-text-3"
+			>
+				The retention was shortened: until {{ formatWhen(settings.retentionShortenedUntil) }}, recordings are still kept
+				for {{ settings.effectiveRetentionDays }} days.
+			</p>
 
 			<div class="flex flex-col gap-1.5">
 				<div class="flex items-baseline justify-between gap-3 text-[13px]">
@@ -94,26 +134,32 @@
 					/>
 				</div>
 				<p
-					v-if="settings.maxSessionBytes"
+					v-if="settings.maxSessionOutputBytes || settings.maxSessionBytes"
 					class="text-[13px] text-app-text-3"
 				>
-					At most {{ formatBytes(settings.maxSessionBytes) }} is stored for one session.
+					<template v-if="settings.maxSessionOutputBytes">
+						At most {{ formatBytes(settings.maxSessionOutputBytes) }} of one session’s output is recorded.
+					</template>
+					<template v-if="settings.maxSessionBytes">
+						At most {{ formatBytes(settings.maxSessionBytes) }} is stored for one session.
+					</template>
 				</p>
 			</div>
 
-			<p class="rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2">
-				Only terminal sessions in the browser are recorded. Remote desktop (RDP), VNC, drives, and connections through
-				<code class="font-mono">procy connect</code>, <code class="font-mono">ssh</code> or a tunnel are not: Procy
-				servers relay that traffic encrypted and don’t see its contents.
-				What is typed is never recorded; what appears on screen is, so a recording can show secrets that were on screen.
-			</p>
+			<div class="flex flex-col gap-1.5 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2">
+				<p>
+					Only terminal sessions in the browser are recorded. {{ RECORDED_SCREEN }} A recording can show secrets that
+					were on screen.
+				</p>
+				<p>{{ NOT_RECORDED }} End-to-end tunnels: {{ RELAYED_ENCRYPTED }}</p>
+			</div>
 
 			<p class="text-[13px] text-app-text-3">
 				<template v-if="!isAdmin">
 					Only administrators can change it.
 				</template>
 				<template v-if="settings.updatedBy && settings.updatedAt">
-					Changed by {{ settings.updatedBy }} {{ relativeTime(settings.updatedAt) }}.
+					Changed by {{ settings.updatedBy }} {{ relativeTime(settings.updatedAt) }} ({{ formatWhen(settings.updatedAt) }}).
 				</template>
 			</p>
 			<p
@@ -143,6 +189,45 @@
 				</AppButton>
 			</div>
 		</form>
+
+		<Modal
+			:model-value="confirmLines.length > 0"
+			title="Change terminal recording?"
+			ok-text="Change it"
+			cancel-text="Cancel"
+			:show-cancel="true"
+			:ok-disabled="saving"
+			@update:model-value="(open: boolean) => { if (!open) confirmLines = [] }"
+			@ok="confirmSave"
+		>
+			<ul class="flex list-disc flex-col gap-2 pl-5 text-sm text-app-text-2">
+				<li
+					v-for="l in confirmLines"
+					:key="l"
+				>
+					{{ l }}
+				</li>
+			</ul>
+		</Modal>
+
+		<Modal
+			:model-value="endOpen"
+			title="End terminal sessions that aren’t recorded?"
+			ok-text="End them"
+			cancel-text="Cancel"
+			:show-cancel="true"
+			:ok-disabled="ending"
+			@update:model-value="(open: boolean) => { endOpen = open }"
+			@ok="endUnrecorded"
+		>
+			<p class="text-sm text-app-text-2">
+				<template v-if="unrecorded">
+					{{ unrecordedText(unrecorded) }}
+				</template>
+				The people using them are told that an administrator ended them because recording is now required. They can
+				reconnect, and their new sessions are recorded.
+			</p>
+		</Modal>
 	</AppCard>
 </template>
 
@@ -151,7 +236,13 @@ import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import { relativeTime } from '~/components/device/deviceHelpers';
 import { apiErrorMessage } from '~/utils/apiError';
-import { RECORDING_MODE_TEXT, RECORDING_MODES, settingsError, type RecordingSettings, type RecordingSettingsMode } from '~/utils/recordings';
+import Modal from '~/components/Modal.vue';
+import { apiErrorCode } from '~/utils/billing';
+import {
+	CONFIRMATION_REQUIRED, formatWhen, minRetention, NOT_RECORDED, RECORDED_SCREEN, RECORDING_MODE_TEXT, RECORDING_MODES, RELAYED_ENCRYPTED,
+	SERVER_DOESNT_RECORD, settingsChange, settingsConfirmation, settingsError, unrecordedText, vaultWarning,
+	type RecordingSettings, type RecordingSettingsMode, type Unrecorded,
+} from '~/utils/recordings';
 import { formatBytes } from '~/utils/usage';
 
 const props = defineProps<{ isAdmin: boolean }>();
@@ -182,13 +273,18 @@ watch(sessionRecording, async (on) => {
 	try {
 		settings.value = await $api.recordings.settings();
 		reset();
+		if (settings.value?.mode === 'required') void loadUnrecorded();
 	}
 	catch (e) {
 		error.value = `Couldn't load the recording setting: ${apiErrorMessage(e)}`;
 	}
 }, { immediate: true });
 
-const invalid = computed(() => (settings.value ? settingsError(mode.value, days.value, settings.value.maxRetentionDays) : ''));
+const minDays = computed(() => minRetention(settings.value?.minRetentionDays ?? 0));
+const vaultText = computed(() => vaultWarning(settings.value));
+const invalid = computed(() => (settings.value
+	? settingsError(mode.value, days.value, settings.value.maxRetentionDays, settings.value.minRetentionDays)
+	: ''));
 const changed = computed(() => !!settings.value
 	&& (mode.value !== settings.value.mode || String(days.value).trim() !== String(settings.value.retentionDays)));
 const usedShare = computed(() => {
@@ -196,22 +292,82 @@ const usedShare = computed(() => {
 	return s?.maxOrganizationBytes ? Math.min(100, (s.usedBytes / s.maxOrganizationBytes) * 100) : 0;
 });
 
+// ---- open sessions that aren't recorded (administrators, while recording is required) ----
+
+const unrecorded = ref<Unrecorded | null>(null);
+const endOpen = ref(false);
+const ending = ref(false);
+
+async function loadUnrecorded() {
+	if (!props.isAdmin) return;
+	try {
+		unrecorded.value = await $api.recordings.unrecorded();
+	}
+	catch {
+		// An older server: nothing to offer.
+		unrecorded.value = null;
+	}
+}
+
+async function endUnrecorded() {
+	ending.value = true;
+	try {
+		const ended = await $api.recordings.endUnrecorded();
+		endOpen.value = false;
+		snackbar.add({ type: 'success', text: ended === 1 ? '1 session ended' : `${ended} sessions ended` });
+		await loadUnrecorded();
+	}
+	catch (e) {
+		endOpen.value = false;
+		snackbar.add({ type: 'error', text: `Couldn't end them: ${apiErrorMessage(e)}` });
+	}
+	finally {
+		ending.value = false;
+	}
+}
+
+// ---- saving ----
+
+/** What to confirm before saving; empty when nothing needs asking. */
+const confirmLines = ref<string[]>([]);
+
 const save = async () => {
 	touched.value = true;
-	if (!props.isAdmin || !changed.value || invalid.value) return;
+	if (!props.isAdmin || !changed.value || invalid.value || !settings.value) return;
+	const retention = Number(String(days.value).trim());
+	// Turning recording off or shortening the retention is asked about first; the server insists too.
+	const lines = settingsConfirmation(settingsChange(settings.value, mode.value, retention), retention);
+	if (lines.length) {
+		confirmLines.value = lines;
+		return;
+	}
+	await send(false);
+};
+
+const confirmSave = async () => {
+	await send(true);
+	confirmLines.value = [];
+};
+
+async function send(confirm: boolean) {
+	const retention = Number(String(days.value).trim());
 	saving.value = true;
 	error.value = '';
 	try {
-		const saved = await $api.recordings.saveSettings(mode.value, Number(String(days.value).trim()));
+		const saved = await $api.recordings.saveSettings(mode.value, retention, confirm);
 		if (saved) settings.value = saved;
 		reset();
 		snackbar.add({ type: 'success', text: 'Recording setting saved' });
+		if (settings.value?.mode === 'required') await loadUnrecorded();
+		else unrecorded.value = null;
 	}
 	catch (e) {
-		error.value = `Couldn't save: ${apiErrorMessage(e)}`;
+		// The server wants the confirmation this page didn't think was needed: ask with its words.
+		if (!confirm && apiErrorCode(e) === CONFIRMATION_REQUIRED) confirmLines.value = [apiErrorMessage(e)];
+		else error.value = `Couldn't save: ${apiErrorMessage(e)}`;
 	}
 	finally {
 		saving.value = false;
 	}
-};
+}
 </script>

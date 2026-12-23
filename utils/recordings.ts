@@ -1,8 +1,10 @@
 /**
  * Recordings of terminal sessions in the browser: the organization's setting (GET/PUT /recordings/settings), the list
- * (GET /recordings), one recording and its events (GET /recordings/{id}/events). Only the output and size changes of a
- * terminal are recorded, never what is typed. Parsers are tolerant: missing or mistyped fields become defaults rather
- * than errors. Pure functions with no Vue or Nuxt imports, tested in tests/recordings.test.ts.
+ * (GET /recordings), one recording, its index and its events (GET /recordings/{id}/index, /events), and the open
+ * terminal sessions that aren't recorded (GET /recordings/unrecorded). A recording holds what appeared on the screen
+ * and its size changes: keystrokes aren't recorded as such, but typed text the shell echoes is on the screen.
+ * Parsers are tolerant: missing or mistyped fields (an older server) become defaults rather than errors. Pure
+ * functions with no Vue or Nuxt imports, tested in tests/recordings.test.ts.
  */
 
 type Obj = Record<string, unknown>;
@@ -29,45 +31,103 @@ export const RECORDING_MODE_TEXT: Record<RecordingSettingsMode, { label: string;
 	required: { label: 'Required', line: 'A session that can’t be recorded doesn’t start, and one whose recording fails ends.' },
 };
 
+export const VAULT_STATES = ['unlocked', 'locked', 'not_set_up'] as const;
+export type VaultState = typeof VAULT_STATES[number];
+
 export interface RecordingSettings {
 	mode: RecordingSettingsMode;
 	retentionDays: number;
+	/** The server's shortest retention (0: none said). */
+	minRetentionDays: number;
 	maxRetentionDays: number;
+	/** How long recordings are kept now: after a shortening, the old retention until `retentionShortenedUntil`. */
+	effectiveRetentionDays: number;
+	retentionShortenedUntil: string | null;
 	maxSessionBytes: number;
+	/** The most output recorded of one session (0: not said). */
+	maxSessionOutputBytes: number;
 	maxOrganizationBytes: number;
 	usedBytes: number;
 	updatedAt: string | null;
 	updatedBy: string;
+	/** Recordings are encrypted with the vault's key; '' when the server doesn't say. */
+	vault: VaultState | '';
+	/** False on a server whose configuration turns recording off (true when not said). */
+	serverRecords: boolean;
 }
 
 export const parseRecordingSettings = (raw: unknown): RecordingSettings | null => {
 	const o = obj(unwrap(raw));
 	if (!o) return null;
 	const maxRetentionDays = positiveInt(o.max_retention_days, 3650);
+	const retentionDays = positiveInt(o.retention_days, Math.min(90, maxRetentionDays));
 	return {
 		mode: isMode(o.mode) ? o.mode : 'off',
-		retentionDays: positiveInt(o.retention_days, Math.min(90, maxRetentionDays)),
+		retentionDays,
+		minRetentionDays: positiveInt(o.min_retention_days, 0),
 		maxRetentionDays,
+		effectiveRetentionDays: positiveInt(o.effective_retention_days, retentionDays),
+		retentionShortenedUntil: strOrNull(o.retention_shortened_until),
 		maxSessionBytes: count(o.max_session_bytes),
+		maxSessionOutputBytes: count(o.max_session_output_bytes),
 		maxOrganizationBytes: count(o.max_organization_bytes),
 		usedBytes: count(o.used_bytes),
 		updatedAt: strOrNull(o.updated_at),
 		updatedBy: str(o.updated_by),
+		vault: (VAULT_STATES as readonly unknown[]).includes(o.vault) ? o.vault as VaultState : '',
+		serverRecords: o.server_records !== false,
 	};
 };
 
-/** What the terminal says before connecting, '' when the organization doesn't record. */
-export const RECORDED_NOTICE = 'This session will be recorded. Its output (what appears on screen) is stored; what you type is not.';
-export const recordingNotice = (s: RecordingSettings | null): string => (s && s.mode !== 'off' ? RECORDED_NOTICE : '');
-
-/** Why the setting can't be saved, '' when it can. */
-export const settingsError = (mode: string, retentionDays: string | number, maxRetentionDays: number): string => {
-	if (!isMode(mode)) return 'Choose a mode.';
-	const text = String(retentionDays).trim();
-	const days = /^\d+$/.test(text) ? Number(text) : NaN;
-	if (!Number.isInteger(days) || days < 1 || days > maxRetentionDays) return `Keep recordings for 1 to ${maxRetentionDays} days.`;
+/** Why recording can't work now, '' when it can (or the server doesn't say). */
+export const vaultWarning = (s: RecordingSettings | null): string => {
+	if (s?.vault === 'locked') return 'Recordings can’t be made or replayed while the vault is locked. With Required, terminals don’t start. Unlock the vault.';
+	if (s?.vault === 'not_set_up') return 'Set up the vault first: recordings are encrypted with its key. Until then nothing is recorded, and with Required terminals don’t start.';
 	return '';
 };
+
+export const SERVER_DOESNT_RECORD = 'This server doesn’t record terminal sessions; with Required, terminals are refused here.';
+
+/** What a recording holds: the screen, not commands. */
+export const RECORDED_SCREEN = 'A recording shows what appeared on the screen, not commands. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is. A program can hide its output or turn off echo.';
+/** What isn't recorded, also when recording is required. */
+export const NOT_RECORDED = 'Not recorded, also under Required: commands, scripts, library runs and schedules, the files panel, drives, remote desktop (RDP and VNC), procy connect, tunnels, and the add-my-key script.';
+/** About end-to-end tunnels. */
+export const RELAYED_ENCRYPTED = 'Procy servers relay this traffic encrypted and don’t see its contents.';
+
+/** What the terminal says before connecting, '' when the organization doesn't record. */
+export const RECORDED_NOTICE = 'This session will be recorded. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is.';
+export const recordingNotice = (s: RecordingSettings | null): string => (s && s.mode !== 'off' ? RECORDED_NOTICE : '');
+
+/** The shortest retention that can be chosen. */
+export const minRetention = (minRetentionDays: number): number => Math.max(1, Math.floor(minRetentionDays) || 0);
+
+/** Why the setting can't be saved, '' when it can. */
+export const settingsError = (mode: string, retentionDays: string | number, maxRetentionDays: number, minRetentionDays = 0): string => {
+	if (!isMode(mode)) return 'Choose a mode.';
+	const min = minRetention(minRetentionDays);
+	const text = String(retentionDays).trim();
+	const days = /^\d+$/.test(text) ? Number(text) : NaN;
+	if (!Number.isInteger(days) || days < min || days > maxRetentionDays) return `Keep recordings for ${min} to ${maxRetentionDays} days.`;
+	return '';
+};
+
+/** What a change does that is asked about first: turning recording off, keeping recordings for less time. */
+export const settingsChange = (from: Pick<RecordingSettings, 'mode' | 'retentionDays'>, mode: RecordingSettingsMode, retentionDays: number) => ({
+	turnsOff: from.mode !== 'off' && mode === 'off',
+	shortens: retentionDays < from.retentionDays,
+});
+
+/** The lines of the confirmation to ask for; none when the change needs none. */
+export const settingsConfirmation = (change: { turnsOff: boolean; shortens: boolean }, retentionDays: number): string[] => {
+	const lines: string[] = [];
+	if (change.turnsOff) lines.push('New terminal sessions won’t be recorded. Turning recording off is written to the audit log.');
+	if (change.shortens) lines.push(`Recordings older than ${retentionDays} days will be deleted, but not before 7 days have passed.`);
+	return lines;
+};
+
+/** The server asks for the change to be confirmed (409). */
+export const CONFIRMATION_REQUIRED = 'confirmation_required';
 
 // ---- recordings ----
 
@@ -107,7 +167,27 @@ export interface Recording {
 	storedBytes: number;
 	chunks: number;
 	durationMs: number;
+	/** Whether the recording's seal checks out (GET /recordings/{id}); '' in lists, while the vault is locked, and from older servers. */
+	integrity: RecordingIntegrity | '';
 }
+
+export const RECORDING_INTEGRITY = ['verified', 'changed', 'unsealed'] as const;
+export type RecordingIntegrity = typeof RECORDING_INTEGRITY[number];
+
+export const INTEGRITY_LIMIT = 'The seal shows changes made through the database. It can’t stop somebody who controls the server.';
+
+/** What the replay page says about the seal; null when the server says nothing. */
+export const integrityText = (r: Pick<Recording, 'integrity' | 'state'>): { label: string; line: string; bad: boolean } | null => {
+	if (r.integrity === 'verified') return { label: 'Sealed', line: 'The seal checks out: this is the recording as it was made.', bad: false };
+	if (r.integrity === 'changed') return { label: 'Incomplete or changed', line: 'Incomplete or changed: this recording doesn’t match what was recorded.', bad: true };
+	if (r.integrity === 'unsealed') {
+		const why = r.state === 'recording'
+			? 'the session is still being recorded.'
+			: r.state === 'interrupted' ? 'the server stopped before the end of the session.' : 'the recording was never closed.';
+		return { label: 'Not sealed', line: `Not sealed: ${why}`, bad: false };
+	}
+	return null;
+};
 
 export const parseRecording = (raw: unknown): Recording | null => {
 	const o = obj(raw);
@@ -133,6 +213,7 @@ export const parseRecording = (raw: unknown): Recording | null => {
 		storedBytes: count(o.stored_bytes),
 		chunks: count(o.chunks),
 		durationMs: count(o.duration_ms),
+		integrity: (RECORDING_INTEGRITY as readonly unknown[]).includes(o.integrity) ? o.integrity as RecordingIntegrity : '',
 	};
 };
 
@@ -188,6 +269,55 @@ export const parseEventsPage = (raw: unknown): EventsPage => {
 	const next = typeof o?.next === 'number' && Number.isFinite(o.next) ? o.next : null;
 	// Without a place to go on from, there is nothing more to ask for.
 	return { events, next, done: o?.done === true || next === null };
+};
+
+/** GET /recordings/{id}/index: the chunks and when each starts; null when the server has no index (older server). */
+export const parseRecordingIndex = (raw: unknown): { seq: number; t: number }[] | null => {
+	const o = obj(unwrap(raw));
+	if (!o || !Array.isArray(o.chunks)) return null;
+	const chunks: { seq: number; t: number }[] = [];
+	for (const c of o.chunks) {
+		const e = obj(c);
+		if (e && typeof e.seq === 'number' && Number.isFinite(e.seq) && typeof e.t === 'number' && Number.isFinite(e.t)) chunks.push({ seq: e.seq, t: Math.max(0, e.t) });
+	}
+	return chunks;
+};
+
+// ---- open sessions that aren't recorded (administrators) ----
+
+export interface UnrecordedSession { sessionId: string; clientId: string; clientName: string; username: string; startedAt: string | null }
+export interface Unrecorded {
+	count: number;
+	sessions: UnrecordedSession[];
+	/** The count covers this server of a cluster only. */
+	thisServerOnly: boolean;
+}
+
+export const parseUnrecorded = (raw: unknown): Unrecorded => {
+	const o = obj(unwrap(raw));
+	const sessions = (Array.isArray(o?.sessions) ? o.sessions : []).map(obj).filter((e): e is Obj => !!e).map(e => ({
+		sessionId: str(e.session_id),
+		clientId: str(e.client_id),
+		clientName: str(e.client_name),
+		username: str(e.username),
+		startedAt: strOrNull(e.started_at),
+	}));
+	return {
+		count: typeof o?.count === 'number' && o.count >= 0 ? Math.floor(o.count) : sessions.length,
+		sessions,
+		thisServerOnly: o?.this_server_only === true,
+	};
+};
+
+export const unrecordedText = (u: Pick<Unrecorded, 'count' | 'thisServerOnly'>): string => {
+	const n = u.count;
+	const text = `${n} terminal ${n === 1 ? 'session that isn’t recorded is' : 'sessions that aren’t recorded are'} open`;
+	return u.thisServerOnly ? `${text} on this server; other servers may have more. Ending them ends them on every server.` : `${text}.`;
+};
+
+export const parseEnded = (raw: unknown): number => {
+	const o = obj(unwrap(raw));
+	return typeof o?.ended === 'number' && o.ended >= 0 ? Math.floor(o.ended) : 0;
 };
 
 // ---- filters (URL query and API parameters) ----
@@ -263,6 +393,25 @@ export const formatRecordingDuration = (ms: number): string => {
 	return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
 
+/** The UTC offset of a moment in the browser's time zone: UTC+01:00, UTC−05:30, UTC. */
+export const utcOffset = (d: Date): string => {
+	const minutes = -d.getTimezoneOffset();
+	if (!minutes) return 'UTC';
+	const a = Math.abs(minutes);
+	return `UTC${minutes > 0 ? '+' : '−'}${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`;
+};
+
+/** A moment in the browser's time zone, with its offset from UTC; '' for none. */
+export const formatWhen = (iso: string | null | undefined, options: { seconds?: boolean } = {}): string => {
+	if (!iso) return '';
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return '';
+	const text = d.toLocaleString(undefined, {
+		year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', ...(options.seconds ? { second: '2-digit' } : {}),
+	});
+	return `${text} ${utcOffset(d)}`;
+};
+
 /** Who: the Procy user, and the account on the device. */
 export const recordingWho = (r: Recording): string => (r.login && r.username ? `${r.username} as ${r.login}` : r.username || r.login);
 
@@ -274,7 +423,7 @@ export const recordingBadge = (r: SessionRecording): { label: string; title: str
 	if (!r) return null;
 	return {
 		label: 'Recorded',
-		title: `This session’s output (what appears on screen) is recorded${r === 'required' ? ', as this organization requires' : ''}. What you type isn’t.`,
+		title: `This session is recorded${r === 'required' ? ', as this organization requires' : ''}. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is.`,
 		on: true,
 	};
 };

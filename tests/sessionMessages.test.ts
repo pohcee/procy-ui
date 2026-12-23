@@ -105,6 +105,12 @@ describe('a recorded session', () => {
 		assert.ok(m.retry);
 	});
 
+	it('says an administrator ended a session that wasn’t recorded', () => {
+		const m = endMessage({ kind: 'ended', reason: 'recording_required' as EndReason, code: null }, 'web-01')!;
+		assert.match(m.text, /administrator ended this session.*requires terminal sessions to be recorded/);
+		assert.ok(m.retry);
+	});
+
 	it('shows the server’s words when recording is unavailable', () => {
 		const m = failed('recording_unavailable', 'Recording storage is full: delete recordings or shorten the retention.');
 		assert.equal(m.text, 'Recording storage is full: delete recordings or shorten the retention.');

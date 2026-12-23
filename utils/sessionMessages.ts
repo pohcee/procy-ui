@@ -59,6 +59,7 @@ const ENDS: Record<string, (name: string) => SessionMessage> = {
 	expired: () => ({ title: 'Session ended', text: 'The server no longer has it.', retry: 'Reconnect' }),
 	lost: () => ({ title: 'Connection lost', text: 'The server couldn’t be reached for 5 minutes, so the session is closed.', retry: 'Reconnect' }),
 	recording_failed: () => ({ title: 'Session ended', text: 'The session ended because it could not be recorded, and this organization requires recording.', retry: 'Reconnect' }),
+	recording_required: () => ({ title: 'Session ended', text: 'An administrator ended this session: the organization now requires terminal sessions to be recorded, and this one wasn’t.', retry: 'Reconnect' }),
 };
 
 const DESKTOP_ENDS: typeof ENDS = {

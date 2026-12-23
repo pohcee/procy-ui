@@ -35,6 +35,8 @@ export type EndReason
 		| 'desktop_taken' | 'connection_lost'
 		// The organization requires recording, and it failed or reached its size limit.
 		| 'recording_failed'
+		// An administrator ended the organization's terminal sessions that weren't recorded (recording is now required).
+		| 'recording_required'
 		// This side: the server no longer has the session, five minutes went by without a connection, or the user stopped
 		// (while the connection was away, so the server may not know yet).
 		| 'expired' | 'lost' | 'cancelled' | 'disconnected_away';

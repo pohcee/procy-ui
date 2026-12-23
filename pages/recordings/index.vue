@@ -1,12 +1,12 @@
 <!--
 	Recordings of terminal sessions in the browser (GET /recordings, permission `recordings`): filters, the list, and
-	deletion for administrators. Only the output of terminals in the browser is recorded, never what is typed.
+	deletion for administrators. A recording is what appeared on the screen of a terminal in the browser.
 -->
 <template>
 	<new-page-wrapper>
 		<AppPage
 			title="Recordings"
-			description="Terminal sessions in the browser, as they appeared on screen. What was typed isn’t recorded."
+			description="Terminal sessions in the browser, as they appeared on screen."
 		>
 			<template
 				v-if="sessionRecording && !forbidden"
@@ -49,11 +49,13 @@
 			</AppCard>
 
 			<template v-else>
-				<p class="text-[13px] text-app-text-3">
-					Only terminal sessions in the browser are recorded, when the organization turns it on (Settings, Organization).
-					Remote desktop, VNC, drives, and connections through <code class="font-mono">procy connect</code>,
-					<code class="font-mono">ssh</code> or a tunnel are not.
-				</p>
+				<div class="flex flex-col gap-1 text-[13px] text-app-text-3">
+					<p>
+						Only terminal sessions in the browser are recorded, when the organization turns it on (Settings, Organization).
+						{{ RECORDED_SCREEN }}
+					</p>
+					<p>{{ NOT_RECORDED }}</p>
+				</div>
 
 				<!-- Filters -->
 				<form
@@ -288,8 +290,8 @@ import OpPagination from '~/components/operate/OpPagination.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	emptyRecordingFilters, formatRecordingDuration, hasRecordingFilters, parseRecordingQuery, recordingQuery, recordingWho,
-	RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingPage,
+	emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, NOT_RECORDED, parseRecordingQuery, RECORDED_SCREEN,
+	recordingQuery, recordingWho, RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingPage,
 } from '~/utils/recordings';
 import { formatBytes, formatCount } from '~/utils/usage';
 
@@ -323,7 +325,7 @@ const apply = () => go({
 });
 const clear = () => go(emptyRecordingFilters());
 
-const formatStarted = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const formatStarted = (iso: string) => formatWhen(iso);
 
 // ---- devices for the select ----
 

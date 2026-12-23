@@ -1,8 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	emptyRecordingFilters, formatRecordingDuration, parseEventsPage, parseRecording, parseRecordingPage, parseRecordingQuery,
-	parseRecordingSettings, recordingBadge, recordingNotice, recordingParams, recordingQuery, settingsError,
+	emptyRecordingFilters, formatRecordingDuration, formatWhen, integrityText, NOT_RECORDED, parseEnded, parseEventsPage, parseRecording,
+	parseRecordingIndex, parseRecordingPage, parseRecordingQuery, parseRecordingSettings, parseUnrecorded, RECORDED_SCREEN, recordingBadge,
+	recordingNotice, recordingParams, recordingQuery, settingsChange, settingsConfirmation, settingsError, unrecordedText, utcOffset, vaultWarning,
 } from '../utils/recordings.ts';
 
 const settings = (over: Record<string, unknown> = {}) => ({
@@ -23,6 +24,27 @@ describe('parseRecordingSettings', () => {
 		assert.equal(s.updatedBy, 'admin');
 	});
 
+	it('reads the retention, the vault and whether the server records', () => {
+		const s = parseRecordingSettings(settings({
+			min_retention_days: 7, effective_retention_days: 90, retention_days: 30, retention_shortened_until: '2026-12-30T10:00:00Z',
+			max_session_output_bytes: 100_000_000, vault: 'locked', server_records: false,
+		}))!;
+		assert.deepEqual(
+			[s.minRetentionDays, s.retentionDays, s.effectiveRetentionDays, s.retentionShortenedUntil, s.maxSessionOutputBytes, s.vault, s.serverRecords],
+			[7, 30, 90, '2026-12-30T10:00:00Z', 100_000_000, 'locked', false],
+		);
+		// An older server.
+		const old = parseRecordingSettings(settings())!;
+		assert.deepEqual([old.minRetentionDays, old.effectiveRetentionDays, old.retentionShortenedUntil, old.vault, old.serverRecords], [0, 90, null, '', true]);
+	});
+
+	it('warns when the vault is locked or not set up', () => {
+		assert.match(vaultWarning(parseRecordingSettings(settings({ vault: 'locked' }))), /locked.*Unlock the vault/);
+		assert.match(vaultWarning(parseRecordingSettings(settings({ vault: 'not_set_up' }))), /Set up the vault first/);
+		assert.equal(vaultWarning(parseRecordingSettings(settings({ vault: 'unlocked' }))), '');
+		assert.equal(vaultWarning(parseRecordingSettings(settings())), '');
+	});
+
 	it('reads an unknown mode as off', () => {
 		assert.equal(parseRecordingSettings(settings({ mode: 'always' }))!.mode, 'off');
 		assert.equal(parseRecordingSettings(null), null);
@@ -32,7 +54,7 @@ describe('parseRecordingSettings', () => {
 describe('recordingNotice', () => {
 	it('warns before a session only when the organization records', () => {
 		assert.match(recordingNotice(parseRecordingSettings(settings({ mode: 'on' }))), /will be recorded/);
-		assert.match(recordingNotice(parseRecordingSettings(settings({ mode: 'required' }))), /what you type is not/);
+		assert.match(recordingNotice(parseRecordingSettings(settings({ mode: 'required' }))), /including typed text the shell echoes/);
 		assert.equal(recordingNotice(parseRecordingSettings(settings({ mode: 'off' }))), '');
 		assert.equal(recordingNotice(null), '');
 	});
@@ -49,6 +71,71 @@ describe('settingsError', () => {
 		assert.match(settingsError('on', '', 30), /1 to 30/);
 		assert.match(settingsError('on', 'ten', 30), /1 to 30/);
 		assert.match(settingsError('sometimes', 10, 30), /mode/i);
+	});
+
+	it('keeps to the server’s shortest retention', () => {
+		assert.match(settingsError('on', 3, 30, 7), /7 to 30/);
+		assert.equal(settingsError('on', 7, 30, 7), '');
+	});
+});
+
+describe('confirming a change', () => {
+	it('asks before turning recording off or keeping recordings for less time', () => {
+		const from = { mode: 'required' as const, retentionDays: 90 };
+		assert.deepEqual(settingsChange(from, 'on', 90), { turnsOff: false, shortens: false });
+		assert.deepEqual(settingsConfirmation(settingsChange(from, 'on', 120), 120), []);
+		const both = settingsConfirmation(settingsChange(from, 'off', 30), 30);
+		assert.equal(both.length, 2);
+		assert.match(both[0]!, /won’t be recorded.*audit log/);
+		assert.match(both[1]!, /older than 30 days will be deleted, but not before 7 days/);
+	});
+});
+
+describe('the recording’s seal', () => {
+	it('says whether it checks out, and nothing when the server doesn’t say', () => {
+		assert.equal(parseRecording(rec({ integrity: 'verified' }))!.integrity, 'verified');
+		assert.equal(parseRecording(rec())!.integrity, '');
+		assert.equal(integrityText({ integrity: '', state: 'complete' }), null);
+		assert.equal(integrityText({ integrity: 'verified', state: 'complete' })!.bad, false);
+		const changed = integrityText({ integrity: 'changed', state: 'complete' })!;
+		assert.equal(changed.bad, true);
+		assert.match(changed.line, /doesn’t match what was recorded/);
+		assert.match(integrityText({ integrity: 'unsealed', state: 'interrupted' })!.line, /^Not sealed: the server stopped/);
+		assert.match(integrityText({ integrity: 'unsealed', state: 'recording' })!.line, /still being recorded/);
+	});
+});
+
+describe('index and unrecorded sessions', () => {
+	it('reads the index, or null from a server without one', () => {
+		assert.deepEqual(parseRecordingIndex({ data: { chunks: [{ seq: 0, t: 0 }, { seq: 1, t: 5000 }, { seq: 'x' }] } }), [{ seq: 0, t: 0 }, { seq: 1, t: 5000 }]);
+		assert.equal(parseRecordingIndex({ data: {} }), null);
+	});
+
+	it('reads open sessions that aren’t recorded', () => {
+		const u = parseUnrecorded({ data: { count: 2, sessions: [{ session_id: 's', client_id: 'c', client_name: 'web', username: 'alice', started_at: '2026-12-23T10:00:00Z' }], this_server_only: true } });
+		assert.equal(u.count, 2);
+		assert.equal(u.sessions[0]!.clientName, 'web');
+		assert.match(unrecordedText(u), /^2 terminal sessions that aren’t recorded are open on this server; other servers may have more/);
+		assert.equal(unrecordedText({ count: 1, thisServerOnly: false }), '1 terminal session that isn’t recorded is open.');
+		assert.equal(parseEnded({ data: { ended: 3 } }), 3);
+	});
+});
+
+describe('wording', () => {
+	it('says a recording is the screen, including echoed typing, and what isn’t recorded', () => {
+		assert.match(RECORDED_SCREEN, /Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is\./);
+		for (const what of ['commands', 'scripts', 'library runs and schedules', 'files panel', 'drives', 'RDP', 'VNC', 'procy connect', 'tunnels', 'add-my-key script']) {
+			assert.ok(NOT_RECORDED.includes(what), what);
+		}
+	});
+});
+
+describe('times', () => {
+	it('show their offset from UTC', () => {
+		assert.match(utcOffset(new Date()), /^UTC([+−]\d\d:\d\d)?$/);
+		assert.match(formatWhen('2026-12-23T10:00:00Z'), /2026.*UTC/);
+		assert.equal(formatWhen(null), '');
+		assert.equal(formatWhen('nonsense'), '');
 	});
 });
 
@@ -141,7 +228,7 @@ describe('recordingBadge', () => {
 		assert.equal(recordingBadge(''), null);
 		assert.equal(recordingBadge('on')!.label, 'Recorded');
 		assert.match(recordingBadge('required')!.title, /requires/);
-		assert.match(recordingBadge('on')!.title, /What you type isn’t/);
+		assert.match(recordingBadge('on')!.title, /including typed text the shell echoes/);
 		assert.deepEqual([recordingBadge('stopped')!.label, recordingBadge('stopped')!.on], ['Not recorded', false]);
 	});
 });

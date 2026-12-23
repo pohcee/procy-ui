@@ -411,7 +411,7 @@ describe('the replay terminal', () => {
 		screen.write(bytes('\x07')); // bell
 		await flushed(screen);
 		const snap = screen.snapshot()!;
-		assert.doesNotMatch(snap.data, /\x1b\]/);
+		assert.ok(!snap.data.includes('\x1b]'), 'no OSC in a snapshot');
 		screen.restore(snap);
 		await flushed(screen);
 		const handler = t.options.linkHandler;

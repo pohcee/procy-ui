@@ -7,7 +7,7 @@
 	<new-page-wrapper>
 		<AppPage
 			:title="recording ? `Recording of ${recording.clientName || recording.clientId}` : 'Recording'"
-			description="The terminal’s output as it appeared on screen. What was typed isn’t recorded."
+			:description="RECORDED_SCREEN"
 		>
 			<template #actions>
 				<AppButton
@@ -74,6 +74,18 @@
 							{{ RECORDING_STATE_TEXT[recording.state].line }}
 						</template>
 					</p>
+					<div
+						v-if="seal"
+						:role="seal.bad ? 'alert' : undefined"
+						:class="['mt-3 rounded-[10px] p-3 text-[13px]', seal.bad ? 'bg-app-danger-bg text-app-danger' : 'border border-app-border bg-app-surface-2 text-app-text-2']"
+					>
+						<p :class="seal.bad ? 'font-semibold' : 'font-medium text-app-text'">
+							{{ seal.line }}
+						</p>
+						<p :class="['mt-1', seal.bad ? '' : 'text-app-text-3']">
+							{{ INTEGRITY_LIMIT }}
+						</p>
+					</div>
 				</AppCard>
 
 				<!-- The player -->
@@ -144,18 +156,27 @@
 						</label>
 					</div>
 					<p
-						v-if="waiting || eventsError"
+						v-if="sizeNote"
+						class="border-t border-app-border px-4 py-2.5 text-[13px] text-app-text-3"
+					>
+						{{ sizeNote }}
+					</p>
+					<p
+						v-if="waiting || seeking || eventsError"
 						:role="eventsError ? 'alert' : 'status'"
 						:class="['flex items-center gap-3 border-t border-app-border px-4 py-2.5 text-[13px]', eventsError ? 'text-app-danger' : 'text-app-text-3']"
 					>
 						<template v-if="eventsError">
-							{{ eventsError }}
+							Couldn’t load the rest of the recording: {{ eventsError }}
 							<AppButton
 								variant="secondary"
-								@click="loadEvents"
+								@click="player?.retry()"
 							>
 								Try again
 							</AppButton>
+						</template>
+						<template v-else-if="seeking">
+							Going to {{ formatRecordingDuration(position) }}… ({{ Math.round(seekProgress * 100) }}%) A jump far ahead takes a moment: the screen is rebuilt from an earlier point.
 						</template>
 						<template v-else>
 							Loading more of the recording…
@@ -170,14 +191,17 @@
 <script setup lang="ts">
 import '@xterm/xterm/css/xterm.css';
 import { Terminal } from '@xterm/xterm';
+import { SerializeAddon } from '@xterm/addon-serialize';
 import { useIntervalFn, useMediaQuery } from '@vueuse/core';
 import { ArrowLeft, CircleAlert, CirclePlay, Lock, Pause, Play } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
-import { IDLE_CAP_MS, RecordingPlayer, SPEEDS } from '~/utils/recordingPlayer';
-import { formatRecordingDuration, recordingWho, RECORDING_STATE_TEXT, type Recording } from '~/utils/recordings';
-import { createReplayTerminal, type ReplayTerminal } from '~/utils/replayTerminal';
+import { fitSize, IDLE_CAP_MS, MAX_COLS, MAX_ROWS, RecordingPlayer, SPEEDS, type IndexEntry } from '~/utils/recordingPlayer';
+import {
+	formatRecordingDuration, formatWhen, integrityText, INTEGRITY_LIMIT, RECORDED_SCREEN, recordingWho, RECORDING_STATE_TEXT, type Recording,
+} from '~/utils/recordings';
+import { createReplayTerminal, ReplayScreen, type ReplayTerminal } from '~/utils/replayTerminal';
 import { terminalTheme } from '~/utils/terminalThemes';
 import { formatBytes } from '~/utils/usage';
 
@@ -200,7 +224,8 @@ const recording = ref<Recording | null>(null);
 const loadError = ref('');
 const forbidden = ref(false);
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' }) : '');
+const when = (iso: string | null) => formatWhen(iso, { seconds: true });
+const seal = computed(() => (recording.value ? integrityText(recording.value) : null));
 const details = computed(() => {
 	const r = recording.value;
 	if (!r) return [];
@@ -212,6 +237,7 @@ const details = computed(() => {
 		{ label: 'Started', value: when(r.startedAt), mono: false },
 		{ label: 'Ended', value: r.endedAt ? when(r.endedAt) : 'Still open', mono: false },
 		{ label: 'Duration', value: formatRecordingDuration(r.durationMs), mono: false },
+		{ label: 'Terminal', value: `${r.cols}×${r.rows}`, mono: false },
 		{ label: 'Size', value: `${formatBytes(r.outputBytes)} of output, ${formatBytes(r.storedBytes)} stored`, mono: false },
 		...(r.required ? [{ label: 'Recording', value: 'Required by the organization', mono: false }] : []),
 	];
@@ -226,7 +252,9 @@ watch(sessionRecording, async (on) => {
 	}
 	catch (e) {
 		forbidden.value = httpStatusOf(e) === 403;
-		loadError.value = httpStatusOf(e) === 404 ? 'It may have been deleted, or kept past its retention.' : apiErrorMessage(e);
+		loadError.value = httpStatusOf(e) === 404
+			? 'It may have been deleted or kept past its retention, or it is of a device you can’t access.'
+			: apiErrorMessage(e);
 	}
 }, { immediate: true });
 
@@ -254,59 +282,52 @@ useIntervalFn(() => {
 	if (player.value?.playing) tick.value++;
 }, 250);
 
-watch([recording, host], ([r, element]) => {
-	if (!r || !element || term) return;
+const seeking = fromPlayer(p => p?.seeking ?? false);
+const seekProgress = fromPlayer(p => p?.seekProgress ?? 1);
+const eventsError = fromPlayer(p => p?.error ?? '');
+const sizeCut = fromPlayer(p => p?.sizeCut ?? false);
+const sizeNote = computed(() => (sizeCut.value
+	? `This terminal was larger than ${MAX_COLS}×${MAX_ROWS} at times; it is shown cut to that size.`
+	: ''));
+
+/** When each chunk starts (not audited); null from a server without an index. */
+const abort = new AbortController();
+const index = ref<IndexEntry[] | null | undefined>(undefined);
+watch(recording, (r) => {
+	if (!r || index.value !== undefined) return;
+	$api.recordings.index(id, abort.signal).then((chunks) => {
+		index.value = chunks;
+	});
+}, { immediate: true });
+
+watch([recording, host, index], ([r, element, chunks]) => {
+	if (!r || !element || term || chunks === undefined || abort.signal.aborted) return;
+	// Recorded sizes go up to 2000 columns: the terminal is never made larger than the player shows.
+	const size = fitSize(r.cols, r.rows) ?? { cols: 80, rows: 24 };
 	term = createReplayTerminal(Terminal, {
-		cols: r.cols,
-		rows: r.rows,
+		cols: size.cols,
+		rows: size.rows,
 		fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 		fontSize: preferences.terminal.font_size,
 		theme: theme.value,
 	});
 	term.open(element);
 	player.value = new RecordingPlayer({
-		terminal: { write: data => term!.write(data), resize: (c, rows) => term!.resize(c, rows), reset: () => term!.reset() },
+		terminal: new ReplayScreen(term, SerializeAddon),
+		source: { events: (from, signal) => $api.recordings.events(id, from, signal) },
 		cols: r.cols,
 		rows: r.rows,
 		durationMs: r.durationMs,
+		index: chunks,
 		onChange: () => tick.value++,
+		describeError: apiErrorMessage,
 	});
 	terminalReady.value = true;
-	void loadEvents();
 }, { flush: 'post' });
 
 watch(theme, (t) => {
 	if (term) term.options.theme = t;
 });
-
-// ---- the events, page by page ----
-
-const eventsError = ref('');
-let from = 0;
-let finished = false;
-let loadingEvents = false;
-const abort = new AbortController();
-
-async function loadEvents() {
-	if (loadingEvents || finished) return;
-	loadingEvents = true;
-	eventsError.value = '';
-	try {
-		while (!finished && !abort.signal.aborted) {
-			const page = await $api.recordings.events(id, from, abort.signal);
-			if (abort.signal.aborted) return;
-			finished = page.done;
-			if (page.next !== null) from = page.next;
-			player.value?.append(page.events, page.done);
-		}
-	}
-	catch (e) {
-		if (!abort.signal.aborted) eventsError.value = `Couldn't load the rest of the recording: ${apiErrorMessage(e)}`;
-	}
-	finally {
-		loadingEvents = false;
-	}
-}
 
 function seek(e: Event) {
 	player.value?.seek(Number((e.target as HTMLInputElement).value));
