@@ -4,7 +4,7 @@ import {
 	approvalRunning, clampMinutes, decidableCount, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration,
 	isAccessRequestPath, joinMinutes, msLeft, parseDevices, parsePolicies, parseRequest, partitionRequests, policyBody,
 	reasonProblem, requestBody, requestPath, requestTab, serviceLabel, serviceProblem, splitMinutes, stateLabel, doorWarning, leadsIntoGated, DOOR_INTO_GATED,
-	parseHeld, heldNote, connectionStateOnly, CONNECTION_STATE_ONLY,
+	parseHeld, heldNote, connectionStateOnly, CONNECTION_STATE_ONLY, SHARED_CREDENTIALS,
 	type AccessRequest,
 } from '../utils/accessRequests.ts';
 import { signInPathFor } from '../utils/cliLogin.ts';
@@ -195,14 +195,22 @@ describe('a refused session', () => {
 
 describe('devices held in a group', () => {
 	it('are read with care', () => {
-		assert.deepEqual(parseHeld({ data: [{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l' }, { group_id: 'x' }, 'nope'] }), [
-			{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l' },
+		assert.deepEqual(parseHeld({ data: [{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l' },
+			{ group_id: 'site', client_id: 'c2', client_name: '', since: 's', left_at: 'l', via_auth: true }, { group_id: 'x' }, 'nope'] }), [
+			{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l', via_auth: false },
+			{ group_id: 'site', client_id: 'c2', client_name: '', since: 's', left_at: 'l', via_auth: true },
 		]);
 		assert.equal(parseHeld('<!DOCTYPE html>'), null, 'an older server');
 	});
 	it('say why they still need approval', () => {
 		assert.match(heldNote('site'), /no longer matches the client group site/);
 		assert.match(heldNote('site'), /still needs approval/);
+		assert.match(heldNote('site', true), /credential of a device held in the client group site/, 'a new client ID');
+		assert.match(heldNote('site', true), /still needs approval/);
+	});
+	it('ask for a credential per device', () => {
+		assert.match(SHARED_CREDENTIALS, /own credential/);
+		assert.match(SHARED_CREDENTIALS, /can’t be told apart/);
 	});
 });
 

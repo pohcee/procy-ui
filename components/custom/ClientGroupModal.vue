@@ -68,6 +68,12 @@
 		>
 			{{ CONNECTION_STATE_ONLY }}
 		</p>
+		<p
+			v-if="access.available.value && policyOn"
+			class="rounded-lg border border-app-border p-3 text-[13px] text-app-text-2"
+		>
+			{{ SHARED_CREDENTIALS }}
+		</p>
 		<HeldDevices
 			v-if="isEditing && isAdmin"
 			:items="access.heldIn(id)"
@@ -82,7 +88,7 @@ import { clientGroupSavePayload } from '~/utils/clientGroup';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	CONNECTION_STATE_ONLY, DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem, policyBody,
+	CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem, policyBody,
 	type ClosedPublicTunnel, type DoorInto,
 } from '~/utils/accessRequests';
 

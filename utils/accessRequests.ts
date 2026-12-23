@@ -90,6 +90,8 @@ export interface HeldDevice {
 	client_name: string;
 	since: string;
 	left_at: string;
+	/** Held because it signs in with the credential of a device held in the group (a new client ID). */
+	via_auth: boolean;
 }
 
 type Raw = Record<string, unknown>;
@@ -377,14 +379,20 @@ export const parseHeld = (raw: unknown): HeldDevice[] | null => {
 	const list = unwrap(raw);
 	if (!Array.isArray(list)) return null;
 	return list.filter(isObject)
-		.map(h => ({ group_id: str(h.group_id), client_id: str(h.client_id), client_name: str(h.client_name), since: str(h.since), left_at: str(h.left_at) }))
+		.map(h => ({ group_id: str(h.group_id), client_id: str(h.client_id), client_name: str(h.client_name), since: str(h.since), left_at: str(h.left_at), via_auth: h.via_auth === true }))
 		.filter(h => h.group_id && h.client_id);
 };
 
 /** Why a held device still needs approval. */
-export const heldNote = (groupId: string): string =>
-	`This device no longer matches the client group ${groupId} by what it reports about itself, and still needs approval under it. `
+export const heldNote = (groupId: string, viaAuth = false): string =>
+	(viaAuth
+		? `This client ID signs in with the credential of a device held in the client group ${groupId}, so it can be the same machine, and still needs approval under it. `
+		: `This device no longer matches the client group ${groupId} by what it reports about itself, and still needs approval under it. `)
 	+ 'If the change was meant, release it; if not, find out who changed the device.';
+
+/** The reminder, when approval is on, that devices sharing a credential can't be told apart. */
+export const SHARED_CREDENTIALS = 'Give each device in this group its own credential (client authentication ID). A device that starts the client '
+	+ 'under a new client ID stays held by its credential, but devices that share one can’t be told apart, so a shared credential holds none of the others.';
 
 /** Whether a group's only rule is the connection state, which access requests don't go by: the group is every device. */
 export const connectionStateOnly = (params: Record<string, unknown> | null | undefined): boolean => {

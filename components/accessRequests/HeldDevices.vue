@@ -28,7 +28,7 @@
 						· since {{ formatDate(h.left_at) }}.
 					</template>
 					<template v-else>
-						{{ heldNote(h.group_id) }}
+						{{ heldNote(h.group_id, h.via_auth) }}
 					</template>
 				</p>
 				<AppButton
