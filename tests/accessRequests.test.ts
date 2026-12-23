@@ -143,6 +143,11 @@ describe('answers of the server', () => {
 		assert.deepEqual(r.service, { host: '127.0.0.1', port: 22 });
 		assert.equal(parseRequest({ data: null }), null);
 	});
+	it('tell an agent\'s request by what the server says, not by the requester\'s name', () => {
+		assert.equal(parseRequest({ id: 'r', requested_by: 'agent:legacy', from_agent: false })!.from_agent, false, 'a person with an old agent: login');
+		assert.equal(parseRequest({ id: 'r', requested_by: 'agent:ops/1', from_agent: true })!.from_agent, true);
+		assert.equal(parseRequest({ id: 'r', requested_by: 'agent:ops/1' })!.from_agent, false, 'an older server has no agents');
+	});
 	it('count a web page instead of a list as no feature', () => {
 		assert.equal(parsePolicies('<!DOCTYPE html>'), null);
 		assert.deepEqual(parsePolicies({ data: [{ group_id: 'g', max_minutes: 60 }, { nope: 1 }] }), [{ group_id: 'g', approver_group: '', max_minutes: 60, recorded_terminal_only: false, updated_at: '', updated_by: '' }]);

@@ -99,6 +99,9 @@ export interface AccessRequest {
 	active: boolean;
 	can_decide: boolean;
 	can_end: boolean;
+	/** An AI agent's request, as the server tells (not from the name: a person's old login can start with agent:).
+	 * It is decided only on its page, with its details shown. */
+	from_agent: boolean;
 }
 
 export interface ClosedPublicTunnel {
@@ -248,6 +251,7 @@ export const parseRequest = (v: unknown): AccessRequest | null => {
 		active: r.active === true,
 		can_decide: r.can_decide === true,
 		can_end: r.can_end === true,
+		from_agent: r.from_agent === true,
 	};
 };
 
@@ -445,10 +449,12 @@ export const requestBody = (input: {
 });
 
 /** The body of an approval: narrowed to a recorded terminal only when asked (never sent wider). */
-export const approveBody = (input: { minutes?: number; comment?: string; recordedTerminal?: boolean }) => ({
+export const approveBody = (input: { minutes?: number; comment?: string; recordedTerminal?: boolean; detailsHash?: string }) => ({
 	...(input.minutes !== undefined ? { minutes: input.minutes } : {}),
 	...(input.comment ? { comment: input.comment } : {}),
 	...(input.recordedTerminal ? { kind: KIND_RECORDED_TERMINAL } : {}),
+	// an AI agent's request: the hash of the details its page showed, which approving it needs
+	...(input.detailsHash ? { details_hash: input.detailsHash } : {}),
 });
 
 /** The body that turns the setting on (or changes it) for a client group. */

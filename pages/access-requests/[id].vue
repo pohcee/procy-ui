@@ -54,11 +54,12 @@
 						Try again
 					</AppButton>
 				</div>
-				<AccessRequestCard
-					v-else-if="request"
-					:request="request"
-					@changed="onChanged"
-				/>
+				<template v-else-if="request">
+					<AccessRequestCard
+						:request="request"
+						@changed="onChanged"
+					/>
+				</template>
 			</div>
 		</AppPage>
 	</new-page-wrapper>

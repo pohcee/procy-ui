@@ -22,6 +22,7 @@ describe('approvals of a recorded terminal', () => {
 		assert.equal(requestBody({ ...base, recordedTerminal: true }).kind, 'recorded_terminal');
 		assert.deepEqual(approveBody({}), {});
 		assert.deepEqual(approveBody({ minutes: 20, comment: 'ok', recordedTerminal: true }), { minutes: 20, comment: 'ok', kind: 'recorded_terminal' });
+		assert.deepEqual(approveBody({ detailsHash: 'h1' }), { details_hash: 'h1' }, 'an AI agent\u2019s request');
 		assert.equal('recorded_terminal_only' in policyBody('', 60), false);
 		assert.equal(policyBody('', 60, false).recorded_terminal_only, false);
 		assert.equal(policyBody('', 60, true).recorded_terminal_only, true);

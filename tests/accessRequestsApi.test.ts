@@ -63,6 +63,11 @@ describe('the calls', () => {
 		]);
 		assert.deepEqual(calls[0]!.options.body, { minutes: 30 });
 	});
+	it('approve an agent\'s request with the hash of the details shown', async () => {
+		const { api, calls } = moduleWith({ data: { id: 'r1', state: 'approved' } });
+		await api.approve('r1', { details_hash: 'h1' });
+		assert.deepEqual(calls[0]!.options.body, { details_hash: 'h1' });
+	});
 	it('list by state', async () => {
 		const { api, calls } = moduleWith({ data: [{ id: 'r1', state: 'pending', can_decide: true }] });
 		const list = await api.list('pending');
