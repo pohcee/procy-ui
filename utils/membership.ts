@@ -142,6 +142,15 @@ const accessNoticeOf = (raw: unknown): AccessNotice | undefined => {
 	return { email, recipients: n };
 };
 
+/**
+ * The hint at a member's mark: administrators are said to be emailed only when the server made a notice for some
+ * (`operator_notice`): not for a new organization's first administrator, nor for members from before the notices.
+ */
+export const operatorMemberHint = (u: { operator?: boolean; added_by_operator?: boolean; operator_notice?: boolean }): string =>
+	u.operator_notice === true
+		? 'The audit log shows when and by whom. Administrators are emailed about it when the server can send email. Remove them if you did not expect it.'
+		: 'The audit log shows when and by whom, if it happened since the server tells administrators about it. Remove them if you did not expect it.';
+
 /** The member list's mark at a member of a server with operators ("" for none). */
 export const operatorMemberMark = (u: { operator?: boolean; added_by_operator?: boolean }): string => {
 	if (u.operator === true) return 'Platform operator';

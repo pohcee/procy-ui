@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	adminEmailError, currentOrg, groupOrgs, inviteEmailNote, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
-	operatorMemberMark, parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, reasonError, sendsTwoFaCodes, showAdminTwoFa, showOrgSwitcher, switchLifetime,
+	operatorMemberHint, operatorMemberMark, parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, reasonError, sendsTwoFaCodes, showAdminTwoFa, showOrgSwitcher, switchLifetime,
 } from '../utils/membership.ts';
 
 describe('parseOrgList', () => {
@@ -151,6 +151,12 @@ describe('the operator API and the organization\'s administrators', () => {
 		assert.equal(operatorMemberMark({ operator: true, added_by_operator: true }), 'Platform operator');
 		assert.equal(operatorMemberMark({ added_by_operator: true }), 'Added by a platform operator');
 		assert.equal(operatorMemberMark({}), '');
+	});
+	it('says administrators are emailed only when a notice went to some', () => {
+		assert.match(operatorMemberHint({ operator: true, operator_notice: true }), /Administrators are emailed/);
+		// a new organization's first administrator, or a member from before the notices
+		assert.doesNotMatch(operatorMemberHint({ added_by_operator: true }), /emailed/);
+		assert.match(operatorMemberHint({ operator: true }), /audit log/);
 	});
 	it('checks the reason', () => {
 		assert.equal(reasonError(''), null);

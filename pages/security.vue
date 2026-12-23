@@ -101,11 +101,12 @@
 				</li>
 				<li>
 					<strong>Operator access you can see.</strong> In their console, the people who run procy.sh see metadata about
-					your organization only. To look inside it they have to join it or add someone to it, and to take a device out of
-					it they have to move it. Each of these goes in your audit log, and your administrators get an email saying who,
-					when, with which role or to where, and, if they gave one, why. The member list marks operators and the members
-					they added. Operators can’t turn this off in Procy; whoever runs the servers and the database could still get
-					around it there.
+					your organization only. To look inside it they have to join it, add someone to it or download its export; to take
+					a device out of it, or put one in, they have to move it; and they can remove administrators. Each of these goes
+					in your audit log, and your administrators (and an administrator who was removed) get an email saying who, when,
+					with which role or which device, and, if they gave one, why. A device moved in comes from “another organization”:
+					its name isn’t given. The member list marks operators and the members they added. Operators can’t turn this off
+					in Procy; whoever runs the servers and the database could still get around it there.
 				</li>
 				<li>
 					<strong>An encrypted vault.</strong> Each organization’s vault entries are encrypted with its own key, which is

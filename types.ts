@@ -277,6 +277,8 @@ export interface User {
 	operator?: boolean;
 	/** A platform operator added the member through the operator API (servers with operators; omitted otherwise). */
 	added_by_operator?: boolean;
+	/** With `operator` or `added_by_operator`: a notice about the member went to other administrators. */
+	operator_notice?: boolean;
 }
 
 export interface UserPayload {

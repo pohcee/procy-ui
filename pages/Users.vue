@@ -134,7 +134,7 @@
 										<span
 											v-if="operatorMark(user)"
 											class="st-chip"
-											:title="OPERATOR_MEMBER_HINT"
+											:title="operatorMemberHint(user)"
 										>{{ operatorMark(user) }}</span>
 										<span
 											v-if="sharedLogins.has(user.username)"
@@ -195,7 +195,7 @@
 							<p
 								v-if="operatorMark(user)"
 								class="text-[13px] text-app-text-3"
-								:title="OPERATOR_MEMBER_HINT"
+								:title="operatorMemberHint(user)"
 							>
 								{{ operatorMark(user) }}
 							</p>
@@ -303,7 +303,7 @@ import { useClipboard } from '@vueuse/core';
 import AddUser from '@/components/users/AddUser.vue';
 import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
 import PendingInvitations from '~/components/users/PendingInvitations.vue';
-import { isSharedAccountRefusal, operatorMemberMark, type InviteOutcome } from '~/utils/membership';
+import { isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, type InviteOutcome } from '~/utils/membership';
 import { isServiceAccount, isSystemOrg, parseSignIn, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
@@ -332,7 +332,6 @@ const { data: users, refresh, pending, error } = useLazyAsyncData('users', () =>
 const { data: userGroups } = useLazyAsyncData(('user-groups'), () => $api.userGroups.all());
 
 // Members who are platform operators, or whom an operator added (servers with operators): the audit log has the entry.
-const OPERATOR_MEMBER_HINT = 'The audit log shows when and by whom. Administrators are emailed about it when the server can send email. Remove them if you did not expect it.';
 const operatorMark = operatorMemberMark;
 // Sign-in methods (Postgres servers): each user's `sign_in` and linked Google account; standalone servers omit them.
 const signInSupported = computed(() => !!users.value?.some(u => parseSignIn(u.sign_in) !== null));
