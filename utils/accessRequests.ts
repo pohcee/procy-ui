@@ -22,7 +22,7 @@ export const ACCESS_REQUEST_REQUIRED = 'access_request_required';
  */
 export const ERR_ACCESS_NODES_UPDATING = 'ERR_CODE_NODES_UPDATING';
 export const ACCESS_NODES_UPDATING_CODES = [ERR_ACCESS_NODES_UPDATING, 'ERR_CODE_PUBLIC_PORTS_NODES_UPDATING'];
-/** Why a button that uses the device leads to the request form. */
+
 /** What to say when the setting couldn't be saved: the server's words when it is being updated, else its message. */
 export const policyErrorMessage = (err: unknown): string => {
 	if (ACCESS_NODES_UPDATING_CODES.includes(apiErrorCode(err))) {
@@ -30,6 +30,8 @@ export const policyErrorMessage = (err: unknown): string => {
 	}
 	return apiErrorMessage(err);
 };
+
+/** Why a button that uses the device leads to the request form. */
 export const NEEDS_REQUEST = 'Needs an approved access request. Ask for it on this page.';
 
 export interface AccessPolicy {
