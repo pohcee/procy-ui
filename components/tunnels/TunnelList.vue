@@ -8,6 +8,13 @@
 			:parts="[devicePart, betweenPart]"
 			@retry="$emit('retry')"
 		/>
+		<p
+			v-if="intoGated.length"
+			class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
+			role="status"
+		>
+			{{ doorWarning(intoGated) }}
+		</p>
 		<section
 			aria-label="Tunnels"
 			class="@container overflow-hidden rounded-xl border border-app-border bg-app-surface"
@@ -216,6 +223,7 @@ import TunnelState from '~/components/tunnels/TunnelState.vue';
 import TunnelWho from '~/components/tunnels/TunnelWho.vue';
 import type { Tunnel } from '~/types';
 import { DOORS_DOCS_URL, type Door } from '~/utils/doors';
+import { doorWarning, leadsIntoGated } from '~/utils/accessRequests';
 import { betweenLink, filterFor, mergeTunnels, partOffered, TUNNEL_FILTERS, type TunnelFilter, type TunnelListRow, type TunnelPart } from '~/utils/tunnelList';
 
 const props = defineProps<{
@@ -275,9 +283,16 @@ const empty = computed(() => {
 	};
 });
 
+// Access requests: tunnels between devices into a device that needs approval keep working, without a request.
+const access = useAccessRequests();
+const gated = (door: Door) => access.enabled.value && leadsIntoGated(door.exitId, access.devices.value);
+const intoGated = computed(() => (current.value === 'device' ? [] : props.betweenPart.items)
+	.filter(gated)
+	.map(d => ({ id: d.id, name: d.name, exit_client_id: d.exitId })));
+
 type Row = TunnelListRow<TunnelRow>;
 const rowClass = (row: Row) => {
-	if (row.kind === 'between') return '';
+	if (row.kind === 'between') return gated(row.door) ? 'bg-app-warn-row' : '';
 	return [
 		row.tunnel.openToAll ? 'bg-app-warn-row' : '',
 		props.selected?.id === row.tunnel.id && props.selected.client_id === row.tunnel.client_id ? 'shadow-[inset_3px_0_0_rgb(var(--app-accent))]' : '',

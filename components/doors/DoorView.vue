@@ -1,6 +1,13 @@
 <template>
 	<!-- One tunnel between devices: its status, the path and what is encrypted on it, its numbers, and what both devices need. -->
 	<div class="flex flex-col gap-5">
+		<p
+			v-if="exitGated"
+			class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
+			role="status"
+		>
+			{{ DOOR_INTO_GATED }} Review it.
+		</p>
 		<AppCard>
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-wrap items-start justify-between gap-3">
@@ -162,6 +169,7 @@ import DoorDeviceSetup from '~/components/doors/DoorDeviceSetup.vue';
 import DoorPath from '~/components/doors/DoorPath.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import { DOORS_CLAIM, DOORS_DOCS_URL, doorStatus, osKind, sourceText, type Door } from '~/utils/doors';
+import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
 import type { Client } from '~/types';
 import { activityLink } from '~/utils/tunnelActivity';
 import { formatBytes, formatCount } from '~/utils/usage';
@@ -176,6 +184,9 @@ defineEmits<{ (e: 'toggle' | 'edit' | 'delete'): void }>();
 const uid = useId();
 const { tunnelActivity } = useCapabilities();
 const status = computed(() => doorStatus(props.door));
+// Access requests: the exit device needs approval, and the tunnel doesn't ask for it.
+const access = useAccessRequests();
+const exitGated = computed(() => access.enabled.value && leadsIntoGated(props.door.exitId, access.devices.value));
 
 // Open while there is something to set up. It stays open when the tunnel starts to work, so that nothing jumps.
 const setupOpen = ref(props.door.status === 'listening' ? !!props.door.statusDetail : props.door.status !== 'disabled');

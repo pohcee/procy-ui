@@ -19,21 +19,47 @@
 			role="alert"
 		>
 			<div class="min-w-0 flex-1">
-				<p class="font-medium">
-					Public ports closed on devices of {{ closedTunnels.groupId }}
-				</p>
-				<p class="mt-1">
-					These ports let anyone in their ACL in without an approved request. They are closed now, and new
-					public ports to these devices are refused. Use procy forward or the browser instead.
-				</p>
-				<ul class="mt-2 list-disc pl-5">
-					<li
-						v-for="t in closedTunnels.list"
-						:key="`${t.client_id}-${t.tunnel_id}`"
+				<template v-if="closedTunnels.list.length">
+					<p class="font-medium">
+						Public ports closed on devices of {{ closedTunnels.groupId }}
+					</p>
+					<p class="mt-1">
+						These ports let anyone in their ACL in without an approved request. They are closed now, and new
+						public ports to these devices are refused. Use procy forward or the browser instead.
+					</p>
+					<ul class="mt-2 list-disc pl-5">
+						<li
+							v-for="t in closedTunnels.list"
+							:key="`${t.client_id}-${t.tunnel_id}`"
+						>
+							{{ t.client_name || t.client_id }}: port <span class="font-mono">{{ t.port }}</span>
+						</li>
+					</ul>
+				</template>
+				<template v-if="closedTunnels.doors.length">
+					<p
+						class="font-medium"
+						:class="{ 'mt-3': closedTunnels.list.length }"
 					>
-						{{ t.client_name || t.client_id }}: port <span class="font-mono">{{ t.port }}</span>
-					</li>
-				</ul>
+						Tunnels between devices still open
+					</p>
+					<p class="mt-1">
+						{{ doorWarning(closedTunnels.doors) }}
+					</p>
+					<ul class="mt-2 list-disc pl-5">
+						<li
+							v-for="d in closedTunnels.doors"
+							:key="d.id"
+						>
+							<NuxtLink
+								:to="`/tunnels/${encodeURIComponent(d.id)}`"
+								class="underline"
+							>
+								{{ d.name || d.id }}
+							</NuxtLink>
+						</li>
+					</ul>
+				</template>
 			</div>
 			<button
 				type="button"
@@ -211,7 +237,7 @@
 import { Boxes, Pencil, Plus, Trash2, X } from 'lucide-vue-next';
 import ClientGroupModal from '~/components/custom/ClientGroupModal.vue';
 import type { ClientGroup } from '~/types';
-import type { ClosedPublicTunnel } from '~/utils/accessRequests';
+import { doorWarning, type ClosedPublicTunnel, type DoorInto } from '~/utils/accessRequests';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -226,11 +252,12 @@ const { data: response, refresh, pending } = useLazyAsyncData(`clients-group`, (
 	watch: [page],
 });
 
-// Access requests: the public ports the server closed on the group's devices, which can't check an approval.
+// Access requests: the public ports the server closed on the group's devices, which can't check an approval, and the
+// tunnels between devices into devices that need approval, which keep working.
 const access = useAccessRequests();
-const closedTunnels = ref<{ groupId: string; list: ClosedPublicTunnel[] } | null>(null);
-const onSaved = async (groupId: string, list: ClosedPublicTunnel[]) => {
-	closedTunnels.value = list.length ? { groupId, list } : null;
+const closedTunnels = ref<{ groupId: string; list: ClosedPublicTunnel[]; doors: DoorInto[] } | null>(null);
+const onSaved = async (groupId: string, list: ClosedPublicTunnel[], doors: DoorInto[] = []) => {
+	closedTunnels.value = list.length || doors.length ? { groupId, list, doors } : null;
 	await refresh();
 };
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	approvalRunning, clampMinutes, decidableCount, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration,
 	isAccessRequestPath, joinMinutes, msLeft, parseDevices, parsePolicies, parseRequest, partitionRequests, policyBody,
-	reasonProblem, requestBody, requestPath, requestTab, serviceLabel, serviceProblem, splitMinutes, stateLabel,
+	reasonProblem, requestBody, requestPath, requestTab, serviceLabel, serviceProblem, splitMinutes, stateLabel, doorWarning, leadsIntoGated, DOOR_INTO_GATED,
 	type AccessRequest,
 } from '../utils/accessRequests.ts';
 import { signInPathFor } from '../utils/cliLogin.ts';
@@ -103,6 +103,7 @@ describe('states', () => {
 		assert.equal(stateLabel(request({ state: 'approved', active: true })).label, 'Approved, running');
 		assert.equal(stateLabel(request({ state: 'approved', end_reason: 'revoked' })).label, 'Ended by an approver');
 		assert.equal(stateLabel(request({ state: 'approved', end_reason: 'ended' })).label, 'Ended early');
+		assert.equal(stateLabel(parseRequest({ id: 'r', state: 'approved', end_reason: 'removed' })!).label, 'Ended: the user or the device was removed');
 		assert.equal(stateLabel(request({ state: 'approved', end_reason: 'expired' })).label, 'Ended');
 		assert.equal(stateLabel(request({ state: 'denied' })).tone, 'danger');
 		assert.equal(stateLabel(request({ state: 'expired' })).label, 'No answer in time');
@@ -147,6 +148,18 @@ describe('answers of the server', () => {
 		assert.equal(d!.approved_until, null);
 		assert.equal(d!.scope, 'service');
 		assert.equal(d!.max_minutes, 240);
+	});
+	it('warn of tunnels between devices into devices that need approval', () => {
+		assert.equal(doorWarning([]), '');
+		assert.match(doorWarning([{ id: 'd1', name: 'RDP', exit_client_id: 'c1' }]), /RDP/);
+		assert.match(doorWarning([{ id: 'd1', name: 'RDP', exit_client_id: 'c1' }]), /without an approved request/);
+	});
+	it('tell which tunnels between devices lead into a device that needs approval', () => {
+		const devices = parseDevices({ data: [{ client_id: 'c1' }] })!;
+		assert.equal(leadsIntoGated('c1', devices), true);
+		assert.equal(leadsIntoGated('c2', devices), false);
+		assert.equal(leadsIntoGated('', devices), false);
+		assert.match(DOOR_INTO_GATED, /without an approved request/);
 	});
 	it('label services', () => {
 		assert.equal(serviceLabel(null), 'Whole device');

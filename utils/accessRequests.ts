@@ -40,7 +40,7 @@ export interface AccessDevice {
 }
 
 export type RequestState = 'pending' | 'approved' | 'denied' | 'cancelled' | 'expired';
-export type AccessEndReason = '' | 'expired' | 'revoked' | 'ended';
+export type AccessEndReason = '' | 'expired' | 'revoked' | 'ended' | 'removed';
 
 export interface AccessRequest {
 	id: string;
@@ -72,6 +72,13 @@ export interface ClosedPublicTunnel {
 	port: number;
 }
 
+/** A tunnel between devices whose exit device needs approval: it keeps working, without a request. */
+export interface DoorInto {
+	id: string;
+	name: string;
+	exit_client_id: string;
+}
+
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
@@ -81,7 +88,7 @@ const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v ? v
 const unwrap = (raw: unknown): unknown => (isObject(raw) && 'data' in raw ? raw.data : raw);
 
 const REQUEST_STATES: RequestState[] = ['pending', 'approved', 'denied', 'cancelled', 'expired'];
-const ACCESS_END_REASONS: AccessEndReason[] = ['', 'expired', 'revoked', 'ended'];
+const ACCESS_END_REASONS: AccessEndReason[] = ['', 'expired', 'revoked', 'ended', 'removed'];
 
 export const parseService = (v: unknown): AccessService | null => {
 	if (!isObject(v)) return null;
@@ -111,6 +118,27 @@ export const parsePolicies = (raw: unknown): AccessPolicy[] | null => {
 export const parseClosedPublicTunnels = (v: unknown): ClosedPublicTunnel[] => (Array.isArray(v) ? v : [])
 	.filter(isObject)
 	.map(t => ({ client_id: str(t.client_id), client_name: str(t.client_name), tunnel_id: str(t.tunnel_id), port: num(t.port) }));
+
+export const parseDoorsInto = (v: unknown): DoorInto[] => (Array.isArray(v) ? v : [])
+	.filter(isObject)
+	.map(d => ({ id: str(d.id), name: str(d.name), exit_client_id: str(d.exit_client_id) }))
+	.filter(d => d.id);
+
+/** The plain warning about tunnels between devices into devices that need approval; '' for none. */
+export const doorWarning = (doors: DoorInto[]): string => {
+	if (!doors.length) return '';
+	const names = doors.map(d => d.name || d.id).join(', ');
+	return `Tunnels between devices keep working on devices that need approval: whoever reaches the entry of ${names} `
+		+ 'reaches the service behind the device without an approved request. Review them.';
+};
+
+/** The warning on a tunnel between devices whose exit device needs approval. */
+export const DOOR_INTO_GATED = 'Its exit device needs an approved access request, but this tunnel keeps working: whoever reaches its entry '
+	+ 'reaches the service behind the device without an approved request.';
+
+/** Whether a tunnel between devices with this exit device leads into a device that needs approval (devices: the list of them). */
+export const leadsIntoGated = (exitId: string, devices: Pick<AccessDevice, 'client_id'>[]): boolean =>
+	!!exitId && devices.some(d => d.client_id === exitId);
 
 export const parseDevice = (v: unknown): AccessDevice | null => {
 	if (!isObject(v) || !str(v.client_id)) return null;
@@ -278,6 +306,7 @@ export const stateLabel = (r: Pick<AccessRequest, 'state' | 'active' | 'end_reas
 			if (r.active) return { label: 'Approved, running', tone: 'active' };
 			if (r.end_reason === 'revoked') return { label: 'Ended by an approver', tone: 'muted' };
 			if (r.end_reason === 'ended') return { label: 'Ended early', tone: 'muted' };
+			if (r.end_reason === 'removed') return { label: 'Ended: the user or the device was removed', tone: 'muted' };
 			return { label: 'Ended', tone: 'muted' };
 	}
 };
