@@ -2,35 +2,74 @@
 	The end of a sign-in with a provider: the server's callback sends the browser here with a one-time sign-in code
 	(#code=…&return_to=…), the reason it failed (#error=…&error_description=…), or the end of a Microsoft
 	administrator's approval (#admin_consent=granted|failed); newer servers add &provider=<id>. Newer servers also
-	ask for a code sent to the email address (#confirm=<token>&email=…, or &needs_email=1 for an address typed here) and end connecting another provider to the
-	signed-in account here (#connect=<code>&return_to=…, or #error=…&connect=1): never a sign-in.
+	ask for a code sent to the email address (#confirm=<token>: the page asks the server who is signing in) and end
+	connecting another provider to the signed-in account here (#connect=<code>&return_to=…, or #error=…&connect=1):
+	never a sign-in. A connection is never finished from the fragment: the page shows the account the server says it
+	would add (POST /me/oidc-connect/pending) and only the "Connect" click finishes it.
 -->
 <template>
 	<OidcEmailConfirm
 		v-if="confirm"
 		:token="confirm.token"
-		:email="confirm.email"
-		:needs-email="confirm.needsEmail"
-		:provider-label="providerLabel"
 		restart-to="/auth"
 	/>
+	<div
+		v-else-if="connecting && pendingAccount && !connectFailure"
+		class="flex w-full flex-col gap-6 rounded-2xl border border-app-border bg-app-surface p-6 shadow-xs sm:p-8"
+	>
+		<div>
+			<span
+				class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-app-blue-bg text-app-blue"
+				aria-hidden="true"
+			>
+				<Link2 class="h-6 w-6" />
+			</span>
+			<h1 class="text-2xl font-bold tracking-tight text-app-text">
+				Connect this account?
+			</h1>
+			<p
+				class="mt-1.5 text-sm text-app-text-2"
+				data-testid="oidc-connect-question"
+			>
+				{{ connectQuestion(pendingAccount, connectUsername) }}
+			</p>
+			<p class="mt-1.5 text-sm text-app-text-3">
+				Once connected, that account can sign in as you. Connect it only if it is yours.
+			</p>
+		</div>
+		<div class="flex flex-col gap-3">
+			<AppButton
+				:disabled="connectBusy"
+				@click="confirmConnect"
+			>
+				{{ connectBusy ? 'Connecting…' : 'Connect' }}
+			</AppButton>
+			<AppButton
+				variant="ghost"
+				:disabled="connectBusy"
+				@click="cancelConnect"
+			>
+				Cancel
+			</AppButton>
+		</div>
+	</div>
 	<SignupLinkResult
 		v-else-if="connecting"
 		:state="connectFailure ? 'error' : 'working'"
 		:title="`Connecting ${providerLabel} didn’t work`"
-		working-text="Connecting the account…"
+		working-text="Checking the account…"
 	>
 		{{ connectFailure }}
 		<template #actions>
 			<AppButton
 				v-if="connectNeedsSignIn"
-				:to="`/auth?next=${encodeURIComponent(CONNECT_RETURN_TO)}`"
+				@click="signInAgain"
 			>
-				Sign in
+				Sign in again
 			</AppButton>
 			<AppButton
-				v-else
-				:to="CONNECT_RETURN_TO"
+				:variant="connectNeedsSignIn ? 'ghost' : 'primary'"
+				:to="connectReturnTo"
 			>
 				Back to your profile
 			</AppButton>
@@ -83,17 +122,18 @@
 </template>
 
 <script setup lang="ts">
+import { Link2 } from 'lucide-vue-next';
 import LoginOrgPicker from '~/components/LoginOrgPicker.vue';
 import AdminConsentLink from '~/components/signup/AdminConsentLink.vue';
 import OidcEmailConfirm from '~/components/signup/OidcEmailConfirm.vue';
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { httpStatusOf } from '~/utils/apiStatus';
 import { readAuthToken } from '~/utils/authToken';
 import {
-	adminConsentHref, adminConsentProvider, CONNECT_RETURN_TO, connectedMessage, connectFinishErrorMessage, firstApiError, lifetimeParam,
-	OIDC_LIFETIME_KEY, oidcConnectErrorMessage, oidcErrorMessage, parseConnectedIdentity, parseOidcFragment, type OidcFragment,
+	adminConsentHref, adminConsentProvider, CONNECT_RETURN_TO, connectedMessage, lifetimeParam, OIDC_LIFETIME_KEY, oidcConnectErrorMessage,
+	oidcErrorMessage, parseOidcFragment, type OidcFragment,
 } from '~/utils/oidc';
+import { connectQuestion, finishConnect, loadPendingConnect, type ConnectFailure, type ProviderAccount } from '~/utils/oidcAccount';
 
 definePageMeta({ layout: 'auth' });
 // The sign-in code is in the fragment (never sent to a server); still, no referrer for the pages linked from here.
@@ -113,15 +153,24 @@ let code = '';
 let returnTo = '/dashboard';
 let lifetime: string | null = null;
 
-/** The fragment's provider (only looked up in GET /auth/provider), else the first one, else "single sign-on". */
-const providerId = computed(() => (fragment.value.kind === 'none' ? '' : fragment.value.provider));
+/**
+ * The fragment's provider (only looked up in GET /auth/provider, for the texts of errors), else the first one, else
+ * "single sign-on". A confirmation's provider comes from the server only.
+ */
+const providerId = computed(() => (fragment.value.kind === 'none' || fragment.value.kind === 'confirm' ? '' : fragment.value.provider));
 const providerLabel = computed(() => signInProviders.nameFor(providerId.value));
 const consent = computed(() => (fragment.value.kind === 'admin_consent' ? fragment.value : null));
 const confirm = computed(() => (fragment.value.kind === 'confirm' ? fragment.value : null));
 const connecting = computed(() => fragment.value.kind === 'connect' || fragment.value.kind === 'connect_error');
 const connectFailure = ref('');
-/** Back from connecting an account, but this browser has no session (any more). */
+/** Only signing in again helps: no session here (any more), or not a recent sign-in on this website. */
 const connectNeedsSignIn = ref(false);
+/** The account the server says the connection would add: shown for the person to agree to, or not. */
+const pendingAccount = ref<ProviderAccount | null>(null);
+const connectUsername = ref('');
+const connectBusy = ref(false);
+const connectReturnTo = ref(CONNECT_RETURN_TO);
+let connectCode = '';
 
 /** Microsoft asked for an administrator's approval: the link to forward, for a Microsoft provider of the list only. */
 const consentHref = computed(() => {
@@ -158,22 +207,51 @@ const exchange = async (organization?: string) => {
 
 const pickOrg = (organization: string) => exchange(organization);
 
-/** Links the provider's identity to the signed-in account (POST /me/oidc-connect/finish), then goes back. */
-const finishConnect = async (connectCode: string, to: string) => {
+const connectRefused = (failure: ConnectFailure) => {
+	connectFailure.value = failure.message;
+	connectNeedsSignIn.value = failure.signIn;
+};
+
+/** Asks the server which account the connection would add (POST /me/oidc-connect/pending). Connects nothing. */
+const reviewConnect = async () => {
 	if (!readAuthToken()) {
-		connectNeedsSignIn.value = true;
-		connectFailure.value = 'Sign in, then connect the account from your profile.';
+		connectRefused({ message: 'Sign in, then connect the account from your profile.', signIn: true });
 		return;
 	}
+	const profile = useProfile();
+	const [result] = await Promise.all([loadPendingConnect($api.profile, connectCode, providerLabel.value), profile.ensureProfile()]);
+	if (result.kind === 'failed') {
+		connectRefused(result.failure);
+		return;
+	}
+	connectUsername.value = profile.profile?.username ?? '';
+	pendingAccount.value = result.account;
+};
+
+/** The person clicked "Connect": links the identity to the signed-in account (POST /me/oidc-connect/finish). */
+const confirmConnect = async () => {
+	if (connectBusy.value || !pendingAccount.value) return;
+	connectBusy.value = true;
 	try {
-		const identity = parseConnectedIdentity(await $api.profile.oidcConnectFinish(connectCode));
-		const name = identity?.providerLabel || providerLabel.value;
-		snackbar.add({ type: 'success', text: connectedMessage(name, identity?.email ?? '') });
-		await router.replace(to);
+		const result = await finishConnect($api.profile, connectCode, pendingAccount.value.providerLabel);
+		if (result.kind === 'failed') {
+			connectRefused(result.failure);
+			return;
+		}
+		const name = result.identity?.providerLabel || pendingAccount.value.providerLabel;
+		snackbar.add({ type: 'success', text: connectedMessage(name, result.identity?.email ?? '') });
+		await router.replace(connectReturnTo.value);
 	}
-	catch (e: unknown) {
-		connectFailure.value = connectFinishErrorMessage(httpStatusOf(e), firstApiError(e).code, providerLabel.value);
+	finally {
+		connectBusy.value = false;
 	}
+};
+
+const cancelConnect = () => router.replace(connectReturnTo.value);
+
+const signInAgain = async () => {
+	await store.logOut();
+	await navigateTo(`/auth?next=${encodeURIComponent(connectReturnTo.value)}`);
 };
 
 const backToSignIn = async () => {
@@ -197,7 +275,9 @@ onMounted(async () => {
 	// The texts name the provider: its label comes from GET /auth/provider.
 	await signInProviders.load();
 	if (f.kind === 'connect') {
-		await finishConnect(f.code, f.returnTo);
+		connectCode = f.code;
+		connectReturnTo.value = f.returnTo;
+		await reviewConnect();
 		return;
 	}
 	if (f.kind === 'connect_error') {

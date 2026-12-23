@@ -2,9 +2,9 @@
 	The end of a signup with a provider (Google, Microsoft, …; the path keeps its first name): the server's callback
 	sends the browser here with #status=awaiting_approval|completed (and the organization's name and the email) or
 	#error=…&error_description=…; newer servers add &provider=<id> (and &organization_name= to errors, to fill the form
-	again), ask for a code sent to the email address when the provider didn't vouch for it (#confirm=<token>&email=…,
-	or &needs_email=1 when the person types it here), and end a Microsoft administrator's approval started from the
-	signup here (#admin_consent=granted|failed).
+	again), ask for a code sent to the email address when the provider didn't vouch for it (#confirm=<token>: the page
+	asks the server who is signing up, never the fragment), and end a Microsoft administrator's approval started from
+	the signup here (#admin_consent=granted|failed).
 -->
 <template>
 	<div class="flex w-full flex-col gap-4">
@@ -15,9 +15,6 @@
 		<OidcEmailConfirm
 			v-if="outcome.kind === 'confirm'"
 			:token="outcome.token"
-			:email="outcome.email"
-			:needs-email="outcome.needsEmail"
-			:provider-label="providerLabel"
 			:restart-to="signupPath"
 		/>
 		<SignupLinkResult
@@ -188,8 +185,14 @@ const state = computed(() => {
 	}
 });
 
-/** The provider the fragment names (looked up in GET /auth/provider), else the first one; null while unknown. */
-const fragmentProvider = computed(() => (outcome.value.kind === 'pending' || outcome.value.kind === 'none' ? '' : outcome.value.provider));
+/**
+ * The provider the fragment names (looked up in GET /auth/provider), else the first one; null while unknown. A
+ * confirmation's provider comes from the server only.
+ */
+const fragmentProvider = computed(() => {
+	const o = outcome.value;
+	return o.kind === 'pending' || o.kind === 'none' || o.kind === 'confirm' ? '' : o.provider;
+});
 const provider = computed(() => signInProviders.byId(fragmentProvider.value));
 /** Older servers, or the list not loaded: "Google", as before. */
 const providerLabel = computed(() => (provider.value ? providerName(provider.value) : 'Google'));

@@ -41,15 +41,26 @@ class ProfileModule extends HttpFactory {
 
 	/**
 	 * POST /me/oidc-connect { provider, return_to }: starts connecting another provider to this account; answered with
-	 * { data: { url } }, a path of the API to send the browser to (connectStartHref).
+	 * { data: { url } }, a path of the API to send the browser to (connectStartHref) in this tab. Its answer sets a
+	 * browser-binding cookie, which …/pending and …/finish need: all three send cookies (`credentials: 'include'`), also
+	 * when the API is on another origin. 403 `reauth_required`: the session isn't a recent sign-in on the website.
 	 */
 	async oidcConnect(provider: string, returnTo: string): Promise<unknown> {
-		return this.call<unknown>(HttpMethod.POST, `${this.RESOURCE}/oidc-connect`, { provider, return_to: returnTo });
+		return this.call<unknown>(HttpMethod.POST, `${this.RESOURCE}/oidc-connect`, { provider, return_to: returnTo }, { credentials: 'include' });
+	}
+
+	/**
+	 * POST /me/oidc-connect/pending { code }: which provider account the connection would add, answered with { data: {
+	 * provider, provider_label, provider_type, account, display_name, email, tenant } }. Connects nothing: only
+	 * …/finish does, after the person agreed.
+	 */
+	async oidcConnectPending(code: string): Promise<unknown> {
+		return this.call<unknown>(HttpMethod.POST, `${this.RESOURCE}/oidc-connect/pending`, { code }, { credentials: 'include' });
 	}
 
 	/** POST /me/oidc-connect/finish { code }: links the identity the provider confirmed; answered with { data: identity }. */
 	async oidcConnectFinish(code: string): Promise<unknown> {
-		return this.call<unknown>(HttpMethod.POST, `${this.RESOURCE}/oidc-connect/finish`, { code });
+		return this.call<unknown>(HttpMethod.POST, `${this.RESOURCE}/oidc-connect/finish`, { code }, { credentials: 'include' });
 	}
 
 	/** PUT /me/sign-in { method }: how the user signs in (`oidc` needs a linked identity of a provider). */

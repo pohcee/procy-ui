@@ -1,10 +1,12 @@
 <template>
 	<!--
-		A provider didn't vouch for the email address of a sign-in or signup: the server sent a code to it. When the
-		provider sent no address at all (`needsEmail`), the person types their work address first (POST
-		/oidc/confirm/email), which is only where the code goes: it is confirmed by the code alone. The code and the
-		fragment's token go to POST /oidc/confirm (with the browser-binding cookie), whose answer is the next page of
-		the callback (a sign-in code, a signup status or an error) on this site.
+		A provider didn't vouch for the email address of a sign-in or signup: the server sends a code to it. The fragment
+		that brought the browser here can be crafted by anyone, so only its token is used: the provider account that
+		asks, the address and whether one must be typed first come from POST /oidc/confirm/info, and the page says
+		plainly that the code lets that account sign in as the owner of the address. A typed address (POST
+		/oidc/confirm/email) is only where the code goes: it is confirmed by the code alone. The code and the token go
+		to POST /oidc/confirm (with the browser-binding cookie), whose answer is the next page of the callback (a
+		sign-in code, a signup status or an error) on this site. The provider's values are shown as text only.
 	-->
 	<form
 		class="flex w-full flex-col gap-6 rounded-2xl border border-app-border bg-app-surface p-6 shadow-xs sm:p-8"
@@ -21,12 +23,31 @@
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
 				Confirm your email address
 			</h1>
-			<p class="mt-1.5 text-sm text-app-text-3">
-				{{ prompt }}
+			<p
+				v-if="!info && !restart"
+				class="mt-1.5 flex items-center gap-2 text-sm text-app-text-3"
+			>
+				<LoaderCircle
+					class="h-4 w-4 animate-spin"
+					aria-hidden="true"
+				/>
+				Checking this sign-in…
 			</p>
 		</div>
 		<div
-			v-if="!restart && step === 'email'"
+			v-if="info && !restart"
+			class="flex items-start gap-2.5 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-sm text-app-text"
+			role="note"
+			data-testid="oidc-confirm-statement"
+		>
+			<ShieldAlert
+				class="mt-px h-[18px] w-[18px] shrink-0 text-app-text-3"
+				aria-hidden="true"
+			/>
+			<span>{{ statement }}</span>
+		</div>
+		<div
+			v-if="info && !restart && step === 'email'"
 			class="flex flex-col gap-1.5"
 		>
 			<label
@@ -48,7 +69,7 @@
 			>
 		</div>
 		<div
-			v-else-if="!restart"
+			v-else-if="info && !restart"
 			class="flex flex-col gap-1.5"
 		>
 			<label
@@ -89,7 +110,7 @@
 			Start again
 		</AppButton>
 		<button
-			v-else
+			v-else-if="info"
 			type="submit"
 			:disabled="sending || !(step === 'email' ? typedEmailReady(typed) : confirmCodeReady(code))"
 			class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-app-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-app-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-60"
@@ -110,52 +131,59 @@
 </template>
 
 <script setup lang="ts">
-import { CircleAlert, LoaderCircle, MailCheck } from 'lucide-vue-next';
+import { CircleAlert, LoaderCircle, MailCheck, ShieldAlert } from 'lucide-vue-next';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	confirmCodeReady, confirmEmailFailure, confirmEmailSent, confirmFailure, confirmLocation, confirmPrompt, firstApiError, needsEmailPrompt,
-	normalizeConfirmCode, typedConfirmPrompt, typedEmailReady, type ConfirmFailure,
+	confirmCodeReady, confirmEmailFailure, confirmFailure, confirmLocation, firstApiError, normalizeConfirmCode, typedEmailReady, type ConfirmFailure,
 } from '~/utils/oidc';
+import { confirmStatement, confirmStep, loadConfirmInfo, type ConfirmInfo } from '~/utils/oidcAccount';
 
 const props = defineProps<{
-	/** The fragment's confirmation token: only ever sent in the request body. */
+	/** The fragment's confirmation token: only ever sent in request bodies. */
 	token: string;
-	email: string;
-	providerLabel: string;
-	/** The provider sent no address: ask for one first. */
-	needsEmail?: boolean;
 	/** The sign-in or signup page, for "Start again". */
 	restartTo: string;
 }>();
 
 const { $api } = useNuxtApp();
-const step = ref<'email' | 'code'>(props.needsEmail ? 'email' : 'code');
+/** The server's answer about the token: null until it came. */
+const info = ref<ConfirmInfo | null>(null);
+const step = computed(() => (info.value ? confirmStep(info.value) : 'code'));
+const statement = computed(() => (info.value ? confirmStatement(info.value) : ''));
 const typed = ref('');
-/** The typed address the code was sent to (never shown as confirmed). */
-const sentTo = ref('');
 const code = ref('');
 const sending = ref(false);
 const refusal = ref('');
-/** The code expired or too many were tried: only starting again helps. */
+/** The sign-in expired, or too many codes were tried: only starting again helps. */
 const restart = ref(false);
-
-const prompt = computed(() => {
-	if (step.value === 'email') return needsEmailPrompt(props.providerLabel);
-	return props.needsEmail ? typedConfirmPrompt(sentTo.value) : confirmPrompt(props.email, props.providerLabel);
-});
 
 const refused = (failure: ConfirmFailure) => {
 	refusal.value = failure.message;
 	restart.value = failure.kind === 'restart';
 };
 
+/** Asks the server who the token's sign-in is; the page shows nothing else about it. */
+const loadInfo = async (): Promise<boolean> => {
+	const result = await loadConfirmInfo($api.auth, props.token);
+	if (result.kind === 'failed') {
+		info.value = null;
+		refused(result.failure);
+		return false;
+	}
+	info.value = result.info;
+	return true;
+};
+
+onMounted(loadInfo);
+
 const sendEmail = async () => {
 	if (sending.value || restart.value || !typedEmailReady(typed.value)) return;
 	sending.value = true;
 	refusal.value = '';
 	try {
-		sentTo.value = confirmEmailSent(await $api.auth.oidcConfirmEmail(props.token, typed.value.trim()), typed.value);
-		step.value = 'code';
+		await $api.auth.oidcConfirmEmail(props.token, typed.value.trim());
+		// The address the code went to, from the server.
+		if (await loadInfo() && step.value === 'email') refusal.value = 'The code couldn’t be sent. Please try again later.';
 	}
 	catch (e: unknown) {
 		const { code: errorCode, title } = firstApiError(e);
@@ -167,7 +195,7 @@ const sendEmail = async () => {
 };
 
 const submit = async () => {
-	if (sending.value || restart.value || !confirmCodeReady(code.value)) return;
+	if (sending.value || restart.value || !info.value || step.value !== 'code' || !confirmCodeReady(code.value)) return;
 	sending.value = true;
 	refusal.value = '';
 	try {

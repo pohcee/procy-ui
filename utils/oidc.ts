@@ -203,38 +203,31 @@ export const adminConsentHref = (apiBase: URL | string, provider: OidcProviderEn
 // ---- The callback's fragment (/auth/oidc#…) ----
 
 /**
- * The provider didn't vouch for the email address: the server sent a code to it (`#confirm=<token>&email=…`), or
- * the provider sent no address and the person types one first (`#confirm=<token>&needs_email=1`). The token goes
- * only into POST /oidc/confirm/email and /oidc/confirm. `organizationName`: a signup's organization ('' else).
+ * The provider didn't vouch for the email address (`#confirm=<token>`): the server sends a code to it, or the person
+ * types an address first. Only the token is read: anyone can craft this fragment, so the provider, the account and
+ * the address the page shows (and whether it asks for an address) come from POST /oidc/confirm/info. The token goes
+ * only into the bodies of POST /oidc/confirm/info, /oidc/confirm/email and /oidc/confirm. `organizationName`: what
+ * a signup's form is filled with again on "Start again" ('' else), never shown as confirmed.
  */
 export interface OidcConfirmFragment {
 	kind: 'confirm';
 	token: string;
-	email: string;
-	provider: string;
-	returnTo: string;
-	needsEmail: boolean;
 	organizationName: string;
 }
 
-const confirmFragment = (params: URLSearchParams, provider: string): OidcConfirmFragment | null => {
+const confirmFragment = (params: URLSearchParams): OidcConfirmFragment | null => {
 	const token = params.get('confirm')?.trim();
 	if (!token) return null;
-	return {
-		kind: 'confirm',
-		token,
-		email: (params.get('email') ?? '').trim(),
-		provider,
-		returnTo: safeReturnTo(params.get('return_to')),
-		needsEmail: params.get('needs_email')?.trim() === '1',
-		organizationName: signupOrgParam(params.get('organization_name')),
-	};
+	return { kind: 'confirm', token, organizationName: signupOrgParam(params.get('organization_name')) };
 };
 
 /** Where a connection started from the profile goes back to by default. */
 export const CONNECT_RETURN_TO = '/profile';
 
-/** `provider`: the provider's id ('' from an older server, or when malformed); only for looking it up in the list. */
+/**
+ * `provider`: the provider's id ('' from an older server, or when malformed); only for looking it up in the list. A
+ * confirmation has none: its provider comes from the server.
+ */
 export type OidcFragment
 	= | { kind: 'code'; code: string; returnTo: string; provider: string }
 		| { kind: 'error'; reason: string; description: string; provider: string }
@@ -248,8 +241,8 @@ export type OidcFragment
 
 /**
  * Reads `#code=…&return_to=…`, `#error=…&error_description=…` (`&connect=1` for a connection),
- * `#admin_consent=granted|failed`, `#confirm=<token>&email=…` or `#connect=<code>&return_to=…`, each with
- * `&provider=<id>` from newer servers (the leading "#" optional).
+ * `#admin_consent=granted|failed`, `#confirm=<token>` or `#connect=<code>&return_to=…`, each with `&provider=<id>`
+ * from newer servers (the leading "#" optional). A connection is only shown for review: nothing here finishes it.
  */
 export const parseOidcFragment = (hash: string): OidcFragment => {
 	const params = new URLSearchParams((hash ?? '').replace(/^#/, ''));
@@ -261,7 +254,7 @@ export const parseOidcFragment = (hash: string): OidcFragment => {
 	}
 	const code = params.get('code')?.trim();
 	if (code) return { kind: 'code', code, returnTo: safeReturnTo(params.get('return_to')), provider };
-	const confirm = confirmFragment(params, provider);
+	const confirm = confirmFragment(params);
 	if (confirm) return confirm;
 	const connect = params.get('connect')?.trim();
 	if (connect) {
@@ -372,7 +365,7 @@ export type GoogleSignupFragment
 
 /**
  * Reads the fragment the server's callback sends a Google signup to: `status=awaiting_approval&organization_name=&email=`,
- * `status=completed&organization=&organization_name=&email=`, `confirm=<token>&email=` or `error=…&error_description=…`
+ * `status=completed&organization=&organization_name=&email=`, `confirm=<token>` or `error=…&error_description=…`
  * (the "#" optional).
  */
 export const parseGoogleSignupFragment = (hash: string): GoogleSignupFragment => {
@@ -382,7 +375,7 @@ export const parseGoogleSignupFragment = (hash: string): GoogleSignupFragment =>
 	const error = get('error');
 	const organizationName = signupOrgParam(get('organization_name'));
 	if (error) return { kind: 'error', reason: error, description: get('error_description'), provider, organizationName };
-	const confirm = confirmFragment(params, provider);
+	const confirm = confirmFragment(params);
 	if (confirm) return confirm;
 	if (params.has('admin_consent')) return { kind: 'admin_consent', granted: get('admin_consent') === 'granted', provider, organizationName };
 	const status = get('status');
@@ -420,26 +413,10 @@ export const googleSignupErrorMessage = (reason: string, description = '', provi
 
 // ---- Confirming the email address with a code (POST /oidc/confirm) ----
 
-/** "Okta didn’t confirm this address for us. We sent a code to a@b.c. Enter it to confirm the address." */
-export const confirmPrompt = (email: string, providerLabel: string): string =>
-	`${providerLabel} didn’t confirm this address for us. We sent a code to ${email || 'your email address'}. Enter it to confirm the address.`;
-
-/** The provider sent no address: the person types their work address first. */
-export const needsEmailPrompt = (providerLabel: string): string =>
-	`${providerLabel} didn’t send an email address for this account. Enter your work address and we’ll send you a code to confirm it.`;
-
-/** The code step for a typed address: it isn't confirmed until the code is accepted. */
-export const typedConfirmPrompt = (email: string): string =>
-	`The code was sent to ${email || 'the address you entered'}. Enter it to confirm the address.`;
+// The texts of the code page name the account that asks: utils/oidcAccount.ts.
 
 /** Whether a typed address looks like one (the server checks it). */
 export const typedEmailReady = (v: string): boolean => !validateSignup({ email: v ?? '', organization: 'x' }).email;
-
-/** POST /oidc/confirm/email → { data: { email } }: the address the code went to, else the typed one. */
-export const confirmEmailSent = (raw: unknown, typed: string): string => {
-	const data = obj(obj(raw)?.data) ?? obj(raw);
-	return str(data?.email).trim() || typed.trim();
-};
 
 /** The code as typed, without spaces or dashes. */
 export const normalizeConfirmCode = (v: string): string => (v ?? '').replace(/[\s-]/g, '');
@@ -506,12 +483,16 @@ export const connectStartHref = (apiBase: URL | string, raw: unknown): string | 
 	return path ? apiUrl(apiBase, path).toString() : null;
 };
 
+/** POST /me/oidc-connect, …/pending or …/finish refused for a session that isn't a recent sign-in on this website. */
+export const REAUTH_CONNECT_MESSAGE = 'For your security, sign in again on this website, then connect the account from your profile.';
+
 export type ConnectStartFailure = { kind: 'unsupported' } | { kind: 'reauth'; message: string } | { kind: 'failed'; message: string };
 
 /** A refused POST /me/oidc-connect; 404/405 without an error code: an older server, which can't connect. */
 export const connectStartFailure = (status: number | undefined, code: string, providerLabel: string): ConnectStartFailure => {
 	if ((status === 404 || status === 405) && !code) return { kind: 'unsupported' };
-	if (status === 403 && code === 'reauth_required') return { kind: 'reauth', message: 'For your security, sign in again, then connect the account.' };
+	// Also for a session of `procy login` or from before an upgrade: only a recent sign-in on the website connects.
+	if (status === 403 && code === 'reauth_required') return { kind: 'reauth', message: REAUTH_CONNECT_MESSAGE };
 	if (status === 409 && code === 'already_linked') return { kind: 'failed', message: `Your account already has a ${providerLabel} account connected.` };
 	if (status === 404) return { kind: 'failed', message: `${providerLabel} isn’t offered here any more. Reload the page.` };
 	return { kind: 'failed', message: `Connecting your ${providerLabel} account didn’t work. Please try again later.` };

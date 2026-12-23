@@ -73,6 +73,19 @@ class AuthModule extends HttpFactory {
 	}
 
 	/**
+	 * Who a confirmation token's sign-in is (POST /oidc/confirm/info { token }): answered with { data: { provider,
+	 * provider_label, provider_type, account, display_name, tenant, email, needs_email, expires_at } }, or 410
+	 * `confirmation_expired`. The code page shows only this, never the fragment's text. The browser-binding cookie
+	 * must go along, as for POST /oidc/confirm.
+	 */
+	async oidcConfirmInfo(token: string): Promise<unknown> {
+		return this.call<unknown>('POST', '/api/v1/oidc/confirm/info', { token }, {
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+		});
+	}
+
+	/**
 	 * The provider sent no email address: sends a code to the address the person typed (POST /oidc/confirm/email
 	 * { token, email }), answered with { data: { email } }. The address is confirmed only by the code.
 	 */

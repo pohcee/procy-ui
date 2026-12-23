@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	confirmEmailFailure, confirmEmailSent, needsEmailPrompt, typedEmailReady, typedConfirmPrompt,
-	confirmCodeReady, confirmFailure, confirmLocation, confirmPrompt, connectableProviders, connectedMessage, connectFinishErrorMessage,
+	confirmEmailFailure, typedEmailReady,
+	confirmCodeReady, confirmFailure, confirmLocation, connectableProviders, connectedMessage, connectFinishErrorMessage,
 	connectStartFailure, connectStartHref, firstApiError, googleSignupErrorMessage, normalizeConfirmCode, oidcConnectErrorMessage,
 	oidcErrorMessage, parseConnectedIdentity, parseGoogleSignupFragment, parseOidcFragment, sameOriginUrl, type OidcIdentity,
 	type OidcProviderEntry,
@@ -16,16 +16,13 @@ const okta: OidcProviderEntry = { id: 'okta', type: 'generic', buttonLabel: 'Sig
 const NEW_REASONS = ['email_confirmation_unavailable', 'confirmation_limited', 'confirmation_failed', 'other_provider', 'reauth_required', 'connect_mismatch'];
 
 describe('email confirmation fragment', () => {
-	it('reads #confirm on the sign-in page', () => {
-		assert.deepEqual(parseOidcFragment('#confirm=tok123&email=a%40b.c&provider=okta&return_to=%2Ftunnels'), {
-			kind: 'confirm', token: 'tok123', email: 'a@b.c', provider: 'okta', returnTo: '/tunnels', needsEmail: false, organizationName: '',
-		});
-		assert.deepEqual(parseOidcFragment('confirm=tok&email=a%40b.c'), { kind: 'confirm', token: 'tok', email: 'a@b.c', provider: '', returnTo: '/dashboard', needsEmail: false, organizationName: '' });
+	// Only the token is read: the provider, the address and needs_email come from POST /oidc/confirm/info.
+	it('reads #confirm on the sign-in page, the token only', () => {
+		assert.deepEqual(parseOidcFragment('#confirm=tok123&email=a%40b.c&provider=okta&return_to=%2Ftunnels'), { kind: 'confirm', token: 'tok123', organizationName: '' });
+		assert.deepEqual(parseOidcFragment('confirm=tok&email=a%40b.c'), { kind: 'confirm', token: 'tok', organizationName: '' });
 	});
 	it('reads #confirm on the signup page', () => {
-		assert.deepEqual(parseGoogleSignupFragment('#confirm=tok123&email=a%40b.c&provider=okta'), {
-			kind: 'confirm', token: 'tok123', email: 'a@b.c', provider: 'okta', returnTo: '/dashboard', needsEmail: false, organizationName: '',
-		});
+		assert.deepEqual(parseGoogleSignupFragment('#confirm=tok123&email=a%40b.c&provider=okta'), { kind: 'confirm', token: 'tok123', organizationName: '' });
 	});
 	it('an error wins over a token', () => {
 		assert.equal(parseOidcFragment('#error=x&confirm=tok').kind, 'error');
@@ -34,10 +31,6 @@ describe('email confirmation fragment', () => {
 	it('an empty token is no confirmation', () => {
 		assert.equal(parseOidcFragment('#confirm=&email=a%40b.c').kind, 'none');
 		assert.equal(parseGoogleSignupFragment('#confirm=%20&email=a%40b.c').kind, 'none');
-	});
-	it('names the address and the provider', () => {
-		assert.equal(confirmPrompt('a@b.c', 'Okta'), 'Okta didn’t confirm this address for us. We sent a code to a@b.c. Enter it to confirm the address.');
-		assert.equal(confirmPrompt('', 'Okta'), 'Okta didn’t confirm this address for us. We sent a code to your email address. Enter it to confirm the address.');
 	});
 	it('takes digits only', () => {
 		assert.equal(normalizeConfirmCode(' 123 456 '), '123456');
@@ -167,7 +160,8 @@ describe('starting a connection from the profile', () => {
 		assert.deepEqual(connectStartFailure(404, '', 'Okta'), { kind: 'unsupported' });
 		assert.deepEqual(connectStartFailure(405, '', 'Okta'), { kind: 'unsupported' });
 		assert.equal(connectStartFailure(404, 'unknown_provider', 'Okta').kind, 'failed');
-		assert.deepEqual(connectStartFailure(403, 'reauth_required', 'Okta'), { kind: 'reauth', message: 'For your security, sign in again, then connect the account.' });
+		assert.equal(connectStartFailure(403, 'reauth_required', 'Okta').kind, 'reauth');
+		assert.match((connectStartFailure(403, 'reauth_required', 'Okta') as { message: string }).message, /sign in again on this website/);
 		assert.match((connectStartFailure(409, 'already_linked', 'Okta') as { message: string }).message, /already/);
 		assert.match((connectStartFailure(500, '', 'Okta') as { message: string }).message, /Okta/);
 	});
@@ -193,30 +187,14 @@ describe('finishing a connection', () => {
 });
 
 describe('a typed address (needs_email)', () => {
-	it('reads #confirm=…&needs_email=1 on both pages', () => {
-		assert.deepEqual(parseOidcFragment('#confirm=tok&needs_email=1&provider=okta'), {
-			kind: 'confirm', token: 'tok', email: '', provider: 'okta', returnTo: '/dashboard', needsEmail: true, organizationName: '',
-		});
-		assert.deepEqual(parseGoogleSignupFragment('#confirm=tok&needs_email=1&provider=microsoft&organization_name=Acme%20Co'), {
-			kind: 'confirm', token: 'tok', email: '', provider: 'microsoft', returnTo: '/dashboard', needsEmail: true, organizationName: 'Acme Co',
-		});
-		assert.equal((parseOidcFragment('#confirm=tok&needs_email=0') as { needsEmail: boolean }).needsEmail, false);
-	});
-	it('asks for the work address, naming the provider', () => {
-		assert.equal(needsEmailPrompt('Microsoft'), 'Microsoft didn’t send an email address for this account. Enter your work address and we’ll send you a code to confirm it.');
-	});
-	it('only says the code was sent, never that the address is confirmed', () => {
-		assert.equal(typedConfirmPrompt('a@b.c'), 'The code was sent to a@b.c. Enter it to confirm the address.');
-		assert.doesNotMatch(typedConfirmPrompt('a@b.c'), /confirmed/);
+	it('never takes needs_email from the fragment', () => {
+		assert.deepEqual(parseOidcFragment('#confirm=tok&needs_email=1&provider=okta'), { kind: 'confirm', token: 'tok', organizationName: '' });
+		assert.deepEqual(parseGoogleSignupFragment('#confirm=tok&needs_email=1&provider=microsoft&organization_name=Acme%20Co'), { kind: 'confirm', token: 'tok', organizationName: 'Acme Co' });
 	});
 	it('checks the typed address before sending', () => {
 		assert.equal(typedEmailReady(' ann@acme.test '), true);
 		assert.equal(typedEmailReady('ann'), false);
 		assert.equal(typedEmailReady(''), false);
-	});
-	it('reads the address the code went to, else the typed one', () => {
-		assert.equal(confirmEmailSent({ data: { email: 'ann@acme.test' } }, 'Ann@Acme.test'), 'ann@acme.test');
-		assert.equal(confirmEmailSent({ data: {} }, ' Ann@Acme.test '), 'Ann@Acme.test');
 	});
 	it('reads why POST /oidc/confirm/email refused', () => {
 		assert.deepEqual(confirmEmailFailure(400, 'invalid_email', 'Use your work address.'), { kind: 'retry', message: 'That address can’t be used. Use your work address.' });
