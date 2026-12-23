@@ -111,7 +111,10 @@ export interface ClosedPublicTunnel {
 	port: number;
 }
 
-/** A tunnel between devices whose exit device needs approval: it keeps working, without a request. */
+/**
+ * A tunnel between devices with an exit device that needs approval, the first or (failover) a further one: it keeps
+ * working, without a request. exit_client_id is the first such exit.
+ */
 export interface DoorInto {
 	id: string;
 	name: string;
@@ -193,9 +196,14 @@ export const doorWarning = (doors: DoorInto[]): string => {
 export const DOOR_INTO_GATED = 'Its exit device needs an approved access request, but this tunnel keeps working: whoever reaches its entry '
 	+ 'reaches the service behind the device without an approved request.';
 
-/** Whether a tunnel between devices with this exit device leads into a device that needs approval (devices: the list of them). */
-export const leadsIntoGated = (exitId: string, devices: Pick<AccessDevice, 'client_id'>[]): boolean =>
-	!!exitId && devices.some(d => d.client_id === exitId);
+/**
+ * Whether a tunnel between devices with these exit devices (one, or all of them in order with failover) leads into a
+ * device that needs approval (devices: the list of them). Any exit counts, the first or a further one.
+ */
+export const leadsIntoGated = (exitIds: string | string[], devices: Pick<AccessDevice, 'client_id'>[]): boolean => {
+	const ids = (Array.isArray(exitIds) ? exitIds : [exitIds]).filter(Boolean);
+	return devices.some(d => ids.includes(d.client_id));
+};
 
 export const parseDevice = (v: unknown): AccessDevice | null => {
 	if (!isObject(v) || !str(v.client_id)) return null;

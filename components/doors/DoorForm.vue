@@ -55,23 +55,30 @@
 				<legend class="px-1 text-sm font-semibold text-app-text">
 					Entry: where machines connect
 				</legend>
-				<OpField
-					label="Entry device"
-					:for-id="`${uid}-entryId`"
-					help="A device on the same network as the machines."
-					:error="errors.entryId"
+				<DoorDevicesField
+					role="entry"
+					:ids="entryIds"
+					:devices="devices"
+					:loading="devicesLoading"
+					:other="exitIds"
+					:first-id="`${uid}-entryId`"
+					:help="entryIds.length > 1 ? 'Devices on the same network as the machines. Each one listens on the address below.' : 'A device on the same network as the machines.'"
+					:first-error="errors.entryId"
+					:list-error="errors.moreEntryIds"
+					@update:ids="setDevicesInForm(form, 'entry', $event)"
+				/>
+				<p
+					v-if="entryIds.length > 1"
+					class="rounded-[10px] bg-app-surface-2 p-3 text-[13px] text-app-text-2"
 				>
-					<DevicePicker
-						:id="`${uid}-entryId`"
-						v-model="form.entryId"
-						:devices="devices"
-						:loading="devicesLoading"
-						:not="form.exitId"
-						not-label="exit device"
-						:invalid="!!errors.entryId"
-						v-bind="described('entryId', true)"
-					/>
-				</OpField>
+					{{ DOORS_SHARED_ADDRESS_NOTE }}
+					<a
+						:href="DOORS_FAILOVER_DOCS_URL"
+						target="_blank"
+						rel="noopener"
+						class="font-medium text-app-link underline underline-offset-2"
+					>How failover works<span class="sr-only"> (opens in a new tab)</span></a>
+				</p>
 				<div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
 					<OpField
 						label="Address"
@@ -168,23 +175,18 @@
 				<legend class="px-1 text-sm font-semibold text-app-text">
 					Exit: where the tunnel leads
 				</legend>
-				<OpField
-					label="Exit device"
-					:for-id="`${uid}-exitId`"
-					help="A device that can reach the service. Best is the machine that runs the service."
-					:error="errors.exitId"
-				>
-					<DevicePicker
-						:id="`${uid}-exitId`"
-						v-model="form.exitId"
-						:devices="devices"
-						:loading="devicesLoading"
-						:not="form.entryId"
-						not-label="entry device"
-						:invalid="!!errors.exitId"
-						v-bind="described('exitId', true)"
-					/>
-				</OpField>
+				<DoorDevicesField
+					role="exit"
+					:ids="exitIds"
+					:devices="devices"
+					:loading="devicesLoading"
+					:other="entryIds"
+					:first-id="`${uid}-exitId`"
+					:help="exitIds.length > 1 ? 'Devices that can reach the service. New connections go to the first one that works.' : 'A device that can reach the service. Best is the machine that runs the service.'"
+					:first-error="errors.exitId"
+					:list-error="errors.moreExitIds"
+					@update:ids="setDevicesInForm(form, 'exit', $event)"
+				/>
 				<p
 					v-if="exitGated"
 					class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-3 text-sm text-app-warn"
@@ -229,12 +231,18 @@
 				</div>
 			</fieldset>
 
+			<p
+				v-if="group"
+				class="text-[13px] text-app-text-2"
+			>
+				{{ DOORS_FAILOVER_NOTE }}
+			</p>
 			<p class="text-[13px] text-app-text-3">
 				<template v-if="door">
-					Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of both devices: change them there too.
+					Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of {{ group ? 'every device' : 'both devices' }}: change them there too.
 				</template>
 				<template v-else>
-					After this, you add a few lines to the config of both devices. The next page shows them.
+					After this, you add a few lines to the config of {{ group ? 'every device' : 'both devices' }}. The next page shows them.
 				</template>
 			</p>
 			<p
@@ -279,7 +287,7 @@
 </template>
 
 <script setup lang="ts">
-import DevicePicker from '~/components/doors/DevicePicker.vue';
+import DoorDevicesField from '~/components/doors/DoorDevicesField.vue';
 import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
@@ -287,8 +295,8 @@ import OpSegmented from '~/components/operate/OpSegmented.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import type { Client } from '~/types';
 import {
-	checkDoorForm, doorErrorOf, emptyDoorForm, formOfDoor, inputOfForm, isLoopback, networkOf, osKind, splitAddress, suggestedAddresses,
-	type Door, type DoorForm, type DoorFormErrors,
+	checkDoorForm, devicesInForm, doorErrorOf, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE, emptyDoorForm, formOfDoor,
+	inputOfForm, isGroup, isLoopback, networkOf, osKind, setDevicesInForm, splitAddress, suggestedAddresses, type Door, type DoorForm, type DoorFormErrors,
 } from '~/utils/doors';
 
 /** `entryId`: the entry device that a new tunnel starts with, or ''. `fixed`: the device whose page this is; it can be either end. */
@@ -339,19 +347,27 @@ watch(form, () => {
 	error.value = '';
 });
 
-// Access requests: the exit device needs approval, and the tunnel wouldn't ask for it.
+const entryIds = computed(() => devicesInForm(form, 'entry'));
+const exitIds = computed(() => devicesInForm(form, 'exit'));
+const group = computed(() => isGroup({ entryIds: entryIds.value, exitIds: exitIds.value }));
+
+// Access requests: an exit device, the first or a further one, needs approval, and the tunnel wouldn't ask for it.
 const access = useAccessRequests();
-const exitGated = computed(() => access.enabled.value && leadsIntoGated(form.exitId, access.devices.value));
+const exitGated = computed(() => access.enabled.value && leadsIntoGated(exitIds.value, access.devices.value));
 
 const ROLES = [{ value: 'entry' as const, label: 'Entry device' }, { value: 'exit' as const, label: 'Exit device' }];
-/** Which end the device of this page is; '' once another device was chosen for both. */
+/** Which end the device of this page is; '' once another device was chosen for all. */
 const role = computed<'entry' | 'exit' | ''>({
-	get: () => (form.entryId === props.fixed?.id ? 'entry' : form.exitId === props.fixed?.id ? 'exit' : ''),
+	get: () => (props.fixed && entryIds.value.includes(props.fixed.id) ? 'entry' : props.fixed && exitIds.value.includes(props.fixed.id) ? 'exit' : ''),
 	set: (value) => {
 		if (!value || !props.fixed || value === role.value) return;
-		const other = value === 'entry' ? form.entryId : form.exitId;
-		form.entryId = value === 'entry' ? props.fixed.id : other;
-		form.exitId = value === 'exit' ? props.fixed.id : other;
+		// The device becomes the first of its new role; the first of that role takes its place in the other.
+		const id = props.fixed.id;
+		const from = value === 'entry' ? 'exit' : 'entry';
+		const to = devicesInForm(form, value);
+		const back = devicesInForm(form, from).map(x => (x === id ? to[0] ?? '' : x));
+		setDevicesInForm(form, from, back.length ? back : ['']);
+		setDevicesInForm(form, value, [id, ...to.slice(1)]);
 	},
 });
 
@@ -361,6 +377,7 @@ const listenHelp = computed(() => {
 	const host = form.listenHost.trim();
 	if (host === '0.0.0.0' || host === '::') return 'Listens on every address of the device, also public ones.';
 	if (isLoopback(host)) return 'Only programs on the entry device can connect here.';
+	if (entryIds.value.length > 1) return 'The shared address that your site moves to a working entry device.';
 	const port = Number(form.listenPort);
 	if (port > 0 && port < 1024 && osKind(entryDevice.value) === 'linux') return 'On Linux, a port below 1024 needs an extra setting. The docs show it.';
 	return 'An address of the entry device.';
@@ -388,9 +405,13 @@ const close = () => {
 
 const focusFirstError = async () => {
 	await nextTick();
-	const order: (keyof DoorForm)[] = ['name', 'entryId', 'listenHost', 'listenPort', 'sources', 'exitId', 'targetHost', 'targetPort'];
+	const order: (keyof DoorForm)[] = ['name', 'entryId', 'moreEntryIds', 'listenHost', 'listenPort', 'sources', 'exitId', 'moreExitIds', 'targetHost', 'targetPort'];
 	const first = order.find(f => errors.value[f]);
-	if (first) document.getElementById(`${uid}-${first}`)?.focus();
+	// a problem of a list: its first row without a device, else its second row
+	const row = (list: string[]) => `-${Math.max(list.findIndex((x, i) => i > 0 && !x), 1) + 1}`;
+	if (first === 'moreEntryIds') document.getElementById(`${uid}-entryId${row(entryIds.value)}`)?.focus();
+	else if (first === 'moreExitIds') document.getElementById(`${uid}-exitId${row(exitIds.value)}`)?.focus();
+	else if (first) document.getElementById(`${uid}-${first}`)?.focus();
 	else fields.value?.scrollIntoView({ block: 'start' });
 };
 
