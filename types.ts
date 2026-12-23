@@ -275,6 +275,8 @@ export interface User {
 	oidc_linked?: boolean;
 	/** The member is a platform operator of the server (servers with operators; omitted otherwise). */
 	operator?: boolean;
+	/** A platform operator added the member through the operator API (servers with operators; omitted otherwise). */
+	added_by_operator?: boolean;
 }
 
 export interface UserPayload {

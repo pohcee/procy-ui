@@ -79,7 +79,7 @@
 				label="Reason"
 				for-id="org-admin-reason"
 				hint="(optional)"
-				help="Why access is needed, e.g. a ticket. When a platform operator joins, the organization's administrators are emailed, with this reason."
+				help="Why access is needed, e.g. a ticket. The organization's administrators are emailed about this addition, with this reason."
 				:error="touched ? reasonInvalid : null"
 			>
 				<OpInput

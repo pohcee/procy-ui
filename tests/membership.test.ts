@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	adminEmailError, currentOrg, groupOrgs, inviteEmailNote, inviteLoginError, inviteOutcome, isMemberNow, isSharedAccountRefusal, loginNeedsOrgChoice, MAX_TOKEN_LIFETIME,
-	parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, reasonError, sendsTwoFaCodes, showAdminTwoFa, showOrgSwitcher, switchLifetime,
+	operatorMemberMark, parseMembers, parseMyInvitations, parseOrgList, parsePendingInvitations, reasonError, sendsTwoFaCodes, showAdminTwoFa, showOrgSwitcher, switchLifetime,
 } from '../utils/membership.ts';
 
 describe('parseOrgList', () => {
@@ -121,25 +121,36 @@ describe('invitation emails', () => {
 	});
 });
 
-describe('an operator joining an organization', () => {
+describe('the operator API and the organization\'s administrators', () => {
 	it('keeps what the server says about the administrators\' email', () => {
 		const o = inviteOutcome({ data: { organization: 'acme', username: 'op@x.test', joined: true,
 			access_notice: { email: 'queued', recipients: 2, message: 'emailed' } } });
 		assert.deepEqual(o, { kind: 'joined', username: 'op@x.test', organization: 'acme', accessNotice: { email: 'queued', recipients: 2 } });
-		const notice = (body: unknown) => {
-			const out = inviteOutcome(body);
-			return out.kind === 'joined' ? out.accessNotice : undefined;
-		};
-		assert.equal(notice({ joined: true, access_notice: { email: 'weird' } })?.email, 'unknown');
-		assert.equal(notice({ joined: true, access_notice: 'x' }), undefined);
+		assert.equal(inviteOutcome({ joined: true, access_notice: { email: 'weird' } }).accessNotice?.email, 'unknown');
+		assert.equal(inviteOutcome({ joined: true, access_notice: 'x' }).accessNotice, undefined);
+		const pending = inviteOutcome({ username: 'bob@x.test', organization: 'acme', access_notice: { email: 'queued', recipients: 1 } });
+		assert.equal(pending.kind, 'pending');
+		assert.deepEqual(pending.accessNotice, { email: 'queued', recipients: 1 });
 	});
-	it('says whether the administrators were emailed', () => {
+	it('says whether the administrators are emailed', () => {
 		const joined = { kind: 'joined' as const, username: 'op@x.test', organization: 'a' };
-		assert.match(inviteEmailNote({ ...joined, accessNotice: { email: 'queued', recipients: 2 } }), /2 other administrators are emailed/);
+		assert.equal(inviteEmailNote(joined), '');
+		assert.match(inviteEmailNote({ ...joined, accessNotice: { email: 'queued', recipients: 2 } }), /2 other administrators are emailed that you joined/);
 		assert.match(inviteEmailNote({ ...joined, accessNotice: { email: 'queued', recipients: 1 } }), /1 other administrator is emailed/);
 		assert.match(inviteEmailNote({ ...joined, accessNotice: { email: 'no_mail', recipients: 1 } }), /can't send email/);
 		assert.match(inviteEmailNote({ ...joined, accessNotice: { email: 'no_recipients', recipients: 0 } }), /no other administrator/);
 		assert.match(inviteEmailNote({ ...joined, accessNotice: { email: 'unknown', recipients: 0 } }), /audit log/);
+		const invited = inviteEmailNote({ kind: 'pending', username: 'bob@x.test', organization: 'a', notified: true,
+			accessNotice: { email: 'queued', recipients: 1 } });
+		assert.match(invited, /We emailed bob@x.test a link/);
+		assert.match(invited, /1 other administrator is emailed that you invited bob@x.test/);
+		assert.match(inviteEmailNote({ kind: 'new-account', username: 'n@x.test', organization: 'a', password: 'p',
+			accessNotice: { email: 'queued', recipients: 3 } }), /emailed that you added n@x.test/);
+	});
+	it('marks operators and whom they added', () => {
+		assert.equal(operatorMemberMark({ operator: true, added_by_operator: true }), 'Platform operator');
+		assert.equal(operatorMemberMark({ added_by_operator: true }), 'Added by a platform operator');
+		assert.equal(operatorMemberMark({}), '');
 	});
 	it('checks the reason', () => {
 		assert.equal(reasonError(''), null);
