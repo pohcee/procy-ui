@@ -149,7 +149,9 @@ describe('the operator API and the organization\'s administrators', () => {
 	});
 	it('marks operators and whom they added', () => {
 		assert.equal(operatorMemberMark({ operator: true, added_by_operator: true }), 'Platform operator');
-		assert.equal(operatorMemberMark({ added_by_operator: true }), 'Added by a platform operator');
+		assert.equal(operatorMemberMark({ added_by_operator: true }), 'Added by an operator');
+		// short enough for a chip in the member table (180px) and a phone's list, not cut off
+		assert.ok(operatorMemberMark({ added_by_operator: true }).length <= 20);
 		assert.equal(operatorMemberMark({}), '');
 	});
 	it('says administrators are emailed only when a notice went to some', () => {
