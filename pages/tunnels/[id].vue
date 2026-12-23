@@ -100,6 +100,7 @@
 					:edited="edited"
 					:entry="deviceOf(door.entryId)"
 					:exit="deviceOf(door.exitId)"
+					:devices="devices"
 					@toggle="toggle"
 					@edit="openForm"
 					@delete="deleteOpen = true"
@@ -153,7 +154,7 @@
 					<span class="font-semibold text-app-text [overflow-wrap:anywhere]">{{ door?.name }}</span> stops working and its open connections end. This can’t be undone.
 				</p>
 				<p>
-					The lines in the config of {{ door?.entryName }} and {{ door?.exitName }} stay. They do nothing without the tunnel, but remove them there too.
+					The lines in the config of {{ door ? listNames(door.devices.map(x => x.name)) : '' }} stay. They do nothing without the tunnel, but remove them there too.
 				</p>
 			</div>
 		</Modal>
@@ -169,7 +170,7 @@ import DoorView from '~/components/doors/DoorView.vue';
 import Modal from '~/components/Modal.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { httpStatusOf } from '~/utils/apiStatus';
-import { doorErrorOf, DOORS_ON_SERVER, inputOfDoor, needsConfigChange, type Door } from '~/utils/doors';
+import { doorErrorOf, DOORS_ON_SERVER, inputOfDoor, listNames, needsConfigChange, type Door } from '~/utils/doors';
 import { BETWEEN_LIST, TUNNELS_LIST } from '~/utils/tunnelList';
 
 definePageMeta({
@@ -286,12 +287,14 @@ const toggle = () => {
 	if (door.value?.enabled && door.value.openConnections) turnOffOpen.value = true;
 	else if (door.value) void setEnabled(!door.value.enabled);
 };
+const { doorMembers } = useCapabilities();
 const setEnabled = async (enabled: boolean) => {
 	if (busy.value) return;
 	busy.value = true;
 	try {
 		// The whole tunnel is sent, so as it is now: somebody else may have changed it.
-		take(await $api.doors.update(id, inputOfDoor(await $api.doors.get(id), enabled)));
+		// with all its devices where the server has several (door_members): none is lost
+		take(await $api.doors.update(id, inputOfDoor(await $api.doors.get(id), enabled, doorMembers.value)));
 		snackbar.add({ type: 'success', text: enabled ? 'Tunnel turned on' : 'Tunnel turned off' });
 	}
 	catch (e) {

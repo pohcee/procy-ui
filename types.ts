@@ -218,6 +218,12 @@ export interface ServerCapabilities {
 	access_requests?: boolean;
 	/** The identities pinned to an account can be listed (GET /me/oidc-identities). Reported only when true. */
 	oidc_identities?: boolean;
+	/** Access requests may be for a recorded terminal only, and client groups may require it. Reported only when true. */
+	recorded_terminal_access?: boolean;
+	/** AI agents can be given tools (GET /agent-access/settings, the MCP endpoint /mcp). Reported only when true. */
+	agent_access?: boolean;
+	/** A tunnel between devices takes several entry and exit devices (entry_client_ids, exit_client_ids). Reported only when true. */
+	door_members?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

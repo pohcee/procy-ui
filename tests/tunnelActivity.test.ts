@@ -274,6 +274,7 @@ describe('connections through a tunnel between devices', () => {
 		assert.equal(reasonLabel('source not allowed (on the entry client)', 'door'), 'Not in the tunnel’s allowed sources');
 		assert.equal(reasonLabel('the door changed', 'door'), 'The tunnel was changed while this connection was being set up');
 		assert.match(reasonLabel('unreachable', 'door'), /couldn’t reach the target/);
+		assert.match(reasonLabel('exit_unknown', 'door'), /^The entry device asked for an exit device that this tunnel doesn’t have/);
 		assert.equal(reasonLabel('unreachable'), 'unreachable');
 		assert.equal(reasonLabel('something new', 'door'), 'something new');
 	});

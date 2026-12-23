@@ -143,9 +143,14 @@ describe('answers of the server', () => {
 		assert.deepEqual(r.service, { host: '127.0.0.1', port: 22 });
 		assert.equal(parseRequest({ data: null }), null);
 	});
+	it('tell an agent\'s request by what the server says, not by the requester\'s name', () => {
+		assert.equal(parseRequest({ id: 'r', requested_by: 'agent:legacy', from_agent: false })!.from_agent, false, 'a person with an old agent: login');
+		assert.equal(parseRequest({ id: 'r', requested_by: 'agent:ops/1', from_agent: true })!.from_agent, true);
+		assert.equal(parseRequest({ id: 'r', requested_by: 'agent:ops/1' })!.from_agent, false, 'an older server has no agents');
+	});
 	it('count a web page instead of a list as no feature', () => {
 		assert.equal(parsePolicies('<!DOCTYPE html>'), null);
-		assert.deepEqual(parsePolicies({ data: [{ group_id: 'g', max_minutes: 60 }, { nope: 1 }] }), [{ group_id: 'g', approver_group: '', max_minutes: 60, updated_at: '', updated_by: '' }]);
+		assert.deepEqual(parsePolicies({ data: [{ group_id: 'g', max_minutes: 60 }, { nope: 1 }] }), [{ group_id: 'g', approver_group: '', max_minutes: 60, recorded_terminal_only: false, updated_at: '', updated_by: '' }]);
 		const [d] = parseDevices({ data: [{ client_id: 'c', approved_until: '', scope: 'service', service: { host: 'h', port: 1 } }] })!;
 		assert.equal(d!.approved_until, null);
 		assert.equal(d!.scope, 'service');
@@ -161,6 +166,11 @@ describe('answers of the server', () => {
 		assert.equal(leadsIntoGated('c1', devices), true);
 		assert.equal(leadsIntoGated('c2', devices), false);
 		assert.equal(leadsIntoGated('', devices), false);
+		// failover: any exit device, the first or a further one
+		assert.equal(leadsIntoGated(['c2', 'c1'], devices), true);
+		assert.equal(leadsIntoGated(['c1', 'c2'], devices), true);
+		assert.equal(leadsIntoGated(['c2', 'c3'], devices), false);
+		assert.equal(leadsIntoGated([], devices), false);
 		assert.match(DOOR_INTO_GATED, /without an approved request/);
 	});
 	it('label services', () => {

@@ -34,11 +34,21 @@ export const policyErrorMessage = (err: unknown): string => {
 /** Why a button that uses the device leads to the request form. */
 export const NEEDS_REQUEST = 'Needs an approved access request. Ask for it on this page.';
 
+/**
+ * What an approval allows: the device (or one service on it), or a recorded terminal in the browser only. A kind this
+ * page doesn't know is shown as the narrowest (the server grants nothing for it).
+ */
+export type AccessKind = 'device' | 'recorded_terminal';
+export const KIND_DEVICE: AccessKind = 'device';
+export const KIND_RECORDED_TERMINAL: AccessKind = 'recorded_terminal';
+
 export interface AccessPolicy {
 	group_id: string;
 	/** '' = administrators only. */
 	approver_group: string;
 	max_minutes: number;
+	/** Approvals of the group's devices allow a recorded terminal in the browser only. */
+	recorded_terminal_only: boolean;
 	updated_at: string;
 	updated_by: string;
 }
@@ -53,10 +63,12 @@ export interface AccessDevice {
 	client_name: string;
 	max_minutes: number;
 	approved_until: string | null;
-	scope: 'device' | 'service' | null;
+	scope: 'device' | 'service' | 'recorded_terminal' | null;
 	service: AccessService | null;
 	request_id: string | null;
 	pending_request_id: string | null;
+	/** A group of the device requires recorded terminals only. */
+	recorded_terminal_only: boolean;
 }
 
 export type RequestState = 'pending' | 'approved' | 'denied' | 'cancelled' | 'expired';
@@ -68,6 +80,7 @@ export interface AccessRequest {
 	client_name: string;
 	requested_by: string;
 	service: AccessService | null;
+	kind: AccessKind;
 	reason: string;
 	/** How long it asked for; once approved, how long the approver gave. */
 	minutes: number;
@@ -86,6 +99,9 @@ export interface AccessRequest {
 	active: boolean;
 	can_decide: boolean;
 	can_end: boolean;
+	/** An AI agent's request, as the server tells (not from the name: a person's old login can start with agent:).
+	 * It is decided only on its page, with its details shown. */
+	from_agent: boolean;
 }
 
 export interface ClosedPublicTunnel {
@@ -95,7 +111,10 @@ export interface ClosedPublicTunnel {
 	port: number;
 }
 
-/** A tunnel between devices whose exit device needs approval: it keeps working, without a request. */
+/**
+ * A tunnel between devices with an exit device that needs approval, the first or (failover) a further one: it keeps
+ * working, without a request. exit_client_id is the first such exit.
+ */
 export interface DoorInto {
 	id: string;
 	name: string;
@@ -143,6 +162,7 @@ export const parsePolicy = (v: unknown): AccessPolicy | null => {
 		group_id: str(v.group_id),
 		approver_group: str(v.approver_group),
 		max_minutes: num(v.max_minutes) || DEFAULT_POLICY_MINUTES,
+		recorded_terminal_only: v.recorded_terminal_only === true,
 		updated_at: str(v.updated_at),
 		updated_by: str(v.updated_by),
 	};
@@ -176,13 +196,18 @@ export const doorWarning = (doors: DoorInto[]): string => {
 export const DOOR_INTO_GATED = 'Its exit device needs an approved access request, but this tunnel keeps working: whoever reaches its entry '
 	+ 'reaches the service behind the device without an approved request.';
 
-/** Whether a tunnel between devices with this exit device leads into a device that needs approval (devices: the list of them). */
-export const leadsIntoGated = (exitId: string, devices: Pick<AccessDevice, 'client_id'>[]): boolean =>
-	!!exitId && devices.some(d => d.client_id === exitId);
+/**
+ * Whether a tunnel between devices with these exit devices (one, or all of them in order with failover) leads into a
+ * device that needs approval (devices: the list of them). Any exit counts, the first or a further one.
+ */
+export const leadsIntoGated = (exitIds: string | string[], devices: Pick<AccessDevice, 'client_id'>[]): boolean => {
+	const ids = (Array.isArray(exitIds) ? exitIds : [exitIds]).filter(Boolean);
+	return devices.some(d => ids.includes(d.client_id));
+};
 
 export const parseDevice = (v: unknown): AccessDevice | null => {
 	if (!isObject(v) || !str(v.client_id)) return null;
-	const scope = v.scope === 'device' || v.scope === 'service' ? v.scope : null;
+	const scope = v.scope === 'device' || v.scope === 'service' || v.scope === 'recorded_terminal' ? v.scope : null;
 	return {
 		client_id: str(v.client_id),
 		client_name: str(v.client_name),
@@ -192,6 +217,7 @@ export const parseDevice = (v: unknown): AccessDevice | null => {
 		service: parseService(v.service),
 		request_id: strOrNull(v.request_id),
 		pending_request_id: strOrNull(v.pending_request_id),
+		recorded_terminal_only: v.recorded_terminal_only === true,
 	};
 };
 
@@ -200,6 +226,10 @@ export const parseDevices = (raw: unknown): AccessDevice[] | null => {
 	if (!Array.isArray(list)) return null;
 	return list.map(parseDevice).filter((d): d is AccessDevice => !!d);
 };
+
+/** A request's kind: missing (an older server) is the device; anything unknown, the narrowest. */
+export const parseKind = (v: unknown): AccessKind =>
+	(v === undefined || v === null || v === '' || v === KIND_DEVICE ? KIND_DEVICE : KIND_RECORDED_TERMINAL);
 
 export const parseRequest = (v: unknown): AccessRequest | null => {
 	const r = unwrap(v);
@@ -212,6 +242,7 @@ export const parseRequest = (v: unknown): AccessRequest | null => {
 		client_name: str(r.client_name),
 		requested_by: str(r.requested_by),
 		service: parseService(r.service),
+		kind: parseKind(r.kind),
 		reason: str(r.reason),
 		minutes: num(r.minutes),
 		asked_minutes: num(r.asked_minutes) || num(r.minutes),
@@ -228,6 +259,7 @@ export const parseRequest = (v: unknown): AccessRequest | null => {
 		active: r.active === true,
 		can_decide: r.can_decide === true,
 		can_end: r.can_end === true,
+		from_agent: r.from_agent === true,
 	};
 };
 
@@ -341,6 +373,33 @@ export const formatWhen = (iso: string | null | undefined, now = Date.now()): st
 export const serviceLabel = (service: AccessService | null): string =>
 	(service ? `${service.host.includes(':') ? `[${service.host}]` : service.host}:${service.port}` : 'Whole device');
 
+/** What a request is for, in a few words: "Whole device", "127.0.0.1:3389", "Recorded terminal only (whole device)". */
+export const scopeLabel = (r: Pick<AccessRequest, 'service' | 'kind'>): string =>
+	(r.kind === KIND_RECORDED_TERMINAL
+		? `Recorded terminal only${r.service ? ` (${serviceLabel(r.service)})` : ''}`
+		: serviceLabel(r.service));
+
+/** What a running approval of the device allows: "Whole device", "Only 127.0.0.1:3389", "Recorded terminal only". */
+export const deviceScopeLabel = (d: Pick<AccessDevice, 'scope' | 'service'>): string => {
+	if (d.scope === 'recorded_terminal') return `Recorded terminal only${d.service ? ` (${serviceLabel(d.service)})` : ''}`;
+	if (d.scope === 'service') return `Only ${serviceLabel(d.service)}`;
+	return 'Whole device';
+};
+
+/** What an approval of a recorded terminal allows, and what it doesn't, for the person asking and the approver. */
+export const RECORDED_TERMINAL_ALLOWS = 'Only a terminal in the browser, always recorded. No files, commands, scripts, '
+	+ 'schedules, uploads, tunnels, procy connect, drives or remote desktop. A password saved for the device can sign the '
+	+ 'terminal in, but can’t be seen or saved.';
+
+/** On the device page, when a group of the device requires recorded terminals and the approval runs as one. */
+export const NARROWED_BY_GROUP = 'This device’s group now allows a recorded terminal only, so your approval covers only that.';
+
+/**
+ * What the recording does and doesn't show, said plainly: it limits the ways in through Procy, no more.
+ */
+export const RECORDED_TERMINAL_LIMITS = 'The recording shows the screen, not everything done: someone with a shell can '
+	+ 'start other programs or open their own way in from the device. This limits the ways in through Procy, no more.';
+
 export type StateTone = 'pending' | 'active' | 'ok' | 'muted' | 'danger';
 
 /** A short label and a tone for a request's state. */
@@ -387,17 +446,31 @@ export const requestBody = (input: {
 	port: unknown;
 	reason: string;
 	minutes: number;
+	/** Only a recorded terminal; left out otherwise, as older servers know no kind. */
+	recordedTerminal?: boolean;
 }) => ({
 	client_id: input.clientId,
 	service: input.wholeDevice ? null : { host: input.host.trim(), port: Number(input.port) },
 	reason: input.reason.trim(),
 	minutes: input.minutes,
+	...(input.recordedTerminal ? { kind: KIND_RECORDED_TERMINAL } : {}),
+});
+
+/** The body of an approval: narrowed to a recorded terminal only when asked (never sent wider). */
+export const approveBody = (input: { minutes?: number; comment?: string; recordedTerminal?: boolean; detailsHash?: string }) => ({
+	...(input.minutes !== undefined ? { minutes: input.minutes } : {}),
+	...(input.comment ? { comment: input.comment } : {}),
+	...(input.recordedTerminal ? { kind: KIND_RECORDED_TERMINAL } : {}),
+	// an AI agent's request: the hash of the details its page showed, which approving it needs
+	...(input.detailsHash ? { details_hash: input.detailsHash } : {}),
 });
 
 /** The body that turns the setting on (or changes it) for a client group. */
-export const policyBody = (approverGroup: string, maxMinutes: number) => ({
+export const policyBody = (approverGroup: string, maxMinutes: number, recordedTerminalOnly?: boolean) => ({
 	approver_group: approverGroup.trim(),
 	max_minutes: Math.min(Math.max(Math.round(maxMinutes) || DEFAULT_POLICY_MINUTES, MIN_MINUTES), MAX_POLICY_MINUTES),
+	// left out where the server can't take it, so that an older server never sees it
+	...(recordedTerminalOnly !== undefined ? { recorded_terminal_only: recordedTerminalOnly } : {}),
 });
 
 /** The address of a request's page, which the emails link to. */

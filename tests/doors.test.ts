@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	checkDoorForm, configPath, DOORS_CLAIM, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor,
-	inputOfDoor, inputOfForm, isLoopback, joinAddress, keyCommand, linesReady, needsConfigChange, needsDoorsEnabled, networkOf, osKind, parseDoor, parseDoors, parseIp,
-	restartCommand, sourceProblem, splitAddress, splitSources, suggestedAddresses, type Door, type DoorForm,
+	checkDoorForm, configPath, DELETION_UNSEEN_NOTE, deviceDeletionEffects, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
+	devicesInForm, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
+	keyCommand, linesReady, listNames, missingKeysFor, moveDevice, needsConfigChange, needsDoorsEnabled, networkOf, osKind, parseDoor, parseDoors, parseIp,
+	removeDevice, restartCommand, setDevicesInForm, sourceProblem, splitAddress, splitSources, suggestedAddresses, withOthers, type Door, type DoorForm,
 } from '../utils/doors.ts';
 
 const raw = (over: Record<string, unknown> = {}) => ({
@@ -20,7 +21,7 @@ const raw = (over: Record<string, unknown> = {}) => ({
 const door = (over: Record<string, unknown> = {}): Door => parseDoor(raw(over))!;
 const form = (over: Partial<DoorForm> = {}): DoorForm => ({
 	name: 'Warehouse to ERP', entryId: 'c1', listenHost: '192.0.2.20', listenPort: '11112', sources: '192.0.2.31', exitId: 'c2',
-	targetHost: '127.0.0.1', targetPort: '11112', enabled: true, ...over,
+	targetHost: '127.0.0.1', targetPort: '11112', enabled: true, moreEntryIds: [], moreExitIds: [], ...over,
 });
 const apiError = (code: string, title: string, status = 400) => ({ response: { status }, data: { errors: [{ code, title }] } });
 
@@ -95,6 +96,16 @@ describe('status', () => {
 	});
 });
 
+describe('the devices in the list', () => {
+	it('names the first device and counts the others', () => {
+		assert.equal(withOthers('app-gw-1', ['c1']), 'app-gw-1');
+		assert.equal(withOthers('app-gw-1', []), 'app-gw-1');
+		assert.equal(withOthers('app-gw-1', ['c1', 'c3', 'c4']), 'app-gw-1 +2');
+		const d = door({ exit_name: 'db-gateway', exit_client_ids: ['c2', 'c5'] });
+		assert.equal(withOthers(d.exitName, d.exitIds), 'db-gateway +1');
+	});
+});
+
 describe('addresses', () => {
 	it('splits and joins host and port, IPv6 in brackets', () => {
 		assert.deepEqual(splitAddress('192.0.2.20:11112'), { host: '192.0.2.20', port: '11112' });
@@ -145,8 +156,9 @@ describe('allowed sources', () => {
 describe('the form', () => {
 	it('accepts a door as in the spec', () => {
 		assert.deepEqual(checkDoorForm(form()), {});
-		assert.deepEqual(inputOfForm(form({ name: ' Warehouse to ERP ', listenHost: '::1', sources: '::1' })), {
-			name: 'Warehouse to ERP', entry_client_id: 'c1', listen: '[::1]:11112', sources: ['::1'], exit_client_id: 'c2', target: '127.0.0.1:11112', enabled: true,
+		assert.deepEqual(inputOfForm(form({ name: ' Warehouse to ERP ', listenHost: '::1', sources: '::1' }), true), {
+			name: 'Warehouse to ERP', entry_client_id: 'c1', entry_client_ids: ['c1'], listen: '[::1]:11112', sources: ['::1'], exit_client_id: 'c2', exit_client_ids: ['c2'],
+			target: '127.0.0.1:11112', enabled: true,
 		});
 	});
 	it('asks for everything that is missing', () => {
@@ -173,7 +185,7 @@ describe('the form', () => {
 	});
 	it('reads a door back for editing', () => {
 		assert.deepEqual(formOfDoor(door()), form({ sources: '192.0.2.31\n192.0.2.32' }));
-		assert.deepEqual(inputOfDoor(door(), false), { ...inputOfForm(formOfDoor(door())), sources: ['192.0.2.31/32', '192.0.2.32/32'], enabled: false });
+		assert.deepEqual(inputOfDoor(door(), false, true), { ...inputOfForm(formOfDoor(door()), true), sources: ['192.0.2.31/32', '192.0.2.32/32'], enabled: false });
 	});
 	it('knows which edits need the configs changed too', () => {
 		assert.equal(needsConfigChange(door(), door({ name: 'Other', enabled: false })), false);
@@ -266,5 +278,253 @@ describe('the path', () => {
 	});
 	it('claims exactly one thing', () => {
 		assert.equal(DOORS_CLAIM, 'Procy servers relay this traffic encrypted and don\'t see its contents.');
+	});
+});
+
+// ---- Several entry or exit devices (failover, #41) ----
+
+const device = (client_id: string, role: 'entry' | 'exit', over: Record<string, unknown> = {}) => ({
+	client_id, role, name: `${client_id}-gw`, fingerprint: `SHA256:${client_id}`, status: role === 'entry' ? 'listening' : 'ready', detail: '',
+	config: role === 'entry' ? '[[doors.entry]]\n  exit_key = \'SHA256:x1\'\n' : '[[doors.exit]]\n  entry_keys = [\'SHA256:e1\']\n', open: 0, ...over,
+});
+const group = (over: Record<string, unknown> = {}, devices: unknown[] = [device('e1', 'entry', { open: 2 }), device('e2', 'entry'), device('x1', 'exit'), device('x2', 'exit')]): Door => door({
+	entry_client_id: 'e1', entry_client_ids: ['e1', 'e2'], exit_client_id: 'x1', exit_client_ids: ['x1', 'x2'],
+	entry_name: 'e1-gw', exit_name: 'x1-gw', devices, ...over,
+});
+
+describe('a tunnel with several devices', () => {
+	it('reads the lists and the state of each device', () => {
+		const d = group();
+		assert.deepEqual(d.entryIds, ['e1', 'e2']);
+		assert.deepEqual(d.exitIds, ['x1', 'x2']);
+		assert.equal(isGroup(d), true);
+		assert.deepEqual(d.devices.map(x => `${x.role}:${x.clientId}:${x.status}`), ['entry:e1:listening', 'entry:e2:listening', 'exit:x1:ready', 'exit:x2:ready']);
+		assert.equal(d.devices[0]!.open, 2);
+		assert.equal(d.devices[0]!.name, 'e1-gw');
+	});
+	it('makes one entry and one exit out of an answer without the lists, as an older server sends', () => {
+		const d = door();
+		assert.deepEqual(d.entryIds, ['c1']);
+		assert.deepEqual(d.exitIds, ['c2']);
+		assert.equal(isGroup(d), false);
+		assert.deepEqual(d.devices.map(x => [x.role, x.clientId, x.name, x.config === (x.role === 'entry' ? d.entryConfig : d.exitConfig)]), [
+			['entry', 'c1', 'warehouse-gateway', true], ['exit', 'c2', 'erp-gateway', true],
+		]);
+	});
+	it('keeps the order of the lists, names a device by its ID, and skips what isn’t a device', () => {
+		const d = group({}, [device('e1', 'entry', { name: '' }), { client_id: 'z', role: 'middle' }, { role: 'exit' }, device('x1', 'exit', { status: 'new' })]);
+		assert.deepEqual(d.devices.map(x => x.clientId), ['e1', 'x1']);
+		assert.equal(d.devices[0]!.name, 'e1');
+		assert.equal(d.devices[1]!.status, '');
+	});
+	it('takes the first of the list when the single field is missing', () => {
+		const d = door({ entry_client_id: '', entry_client_ids: ['e1', 'e2'] });
+		assert.equal(d.entryId, 'e1');
+	});
+	it('is degraded, a warning and not an error, when some devices don’t work', () => {
+		const s = doorStatus(group({ status: 'degraded', status_detail: 'it works through 1 of 2 entry and 2 of 2 exit devices; the entry device e2-gw isn\'t connected' }));
+		assert.equal(s.label, 'Degraded');
+		assert.equal(s.tone, 'warn');
+		assert.match(s.detail, /^It works through 1 of 2 entry/);
+		assert.notEqual(s.todo, '');
+	});
+	it('names the device that has the problem, also when it isn’t the first', () => {
+		const d = group({ status: 'entry_offline', status_detail: 'the entry device e2-gw isn\'t connected' });
+		assert.equal(doorStatus(d).label, 'e2-gw is offline');
+		assert.equal(doorStatus(group({ status: 'exit_offline', status_detail: 'the exit device x2-gw isn\'t connected' })).label, 'x2-gw is offline');
+	});
+	it('says what each device needs', () => {
+		const d = group();
+		assert.equal(deviceStatus(d, d.devices[0]!).label, 'Listening');
+		const ready = deviceStatus(d, d.devices[2]!);
+		assert.equal(ready.label, 'Ready');
+		assert.equal(ready.tone, 'ok');
+		assert.equal(ready.todo, '');
+		const offline = deviceStatus(d, { ...d.devices[3]!, status: 'exit_offline', statusDetail: 'the exit device x2-gw isn\'t connected' });
+		assert.equal(offline.label, 'x2-gw is offline');
+		assert.match(offline.todo, /x2-gw/);
+		const key = deviceStatus(d, { ...d.devices[1]!, status: 'entry_not_configured', statusDetail: 'exit_keys: the config of the entry device e2-gw lacks the key of the exit device x2-gw, SHA256:x2' });
+		assert.equal(key.label, 'Different in e2-gw’s config');
+		assert.match(key.todo, /Print the key on x2-gw itself/);
+		assert.match(deviceStatus(d, { ...d.devices[2]!, status: 'exit_not_configured', statusDetail: 'entry_keys for target t on the exit device x1-gw lack the key of the entry device e2-gw, SHA256:e2' }).todo, /Print the key on e2-gw itself/);
+	});
+	it('asks to update an entry device that uses only the first exit device', () => {
+		const d = group();
+		const s = deviceStatus(d, { ...d.devices[1]!, status: 'entry_needs_update', statusDetail: 'the entry device e2-gw uses only the first exit device: its rport can\'t switch to another one yet; update it' });
+		assert.equal(s.label, 'e2-gw uses only the first exit device');
+		assert.equal(s.tone, 'warn');
+		assert.match(s.todo, /^Update the Procy client on e2-gw/);
+	});
+	it('never says door in what it writes', () => {
+		const d = group();
+		const texts = [...['listening', 'ready', 'entry_offline', 'exit_offline', 'entry_needs_update', 'exit_needs_update', 'entry_no_key', 'exit_no_key', 'entry_not_configured', 'exit_not_configured', 'address_in_use', 'error', 'x']
+			.flatMap(status => d.devices.map(x => deviceStatus(d, { ...x, status: status as never }))), doorStatus(group({ status: 'degraded' }))]
+			.flatMap(s => [s.label, s.todo]);
+		for (const text of [...texts, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE]) assert.doesNotMatch(text, /\bdoors?\b/i);
+	});
+	it('says plainly what failover does, and no more', () => {
+		assert.equal(DOORS_FAILOVER_NOTE, 'New connections continue through the devices that work; connections open through a device that fails end, and the application connects again.');
+		assert.match(DOORS_SHARED_ADDRESS_NOTE, /move the shared address to a working entry device/);
+		assert.match(DOORS_SHARED_ADDRESS_NOTE, /keepalived/);
+		assert.match(DOORS_FAILOVER_DOCS_URL, /\/docs\/remote-access\/tunnels-between-devices\/#failover-several-entry-or-exit-devices$/);
+	});
+	it('offers lines for pasting only when the device has the keys of all the others', () => {
+		const d = group();
+		assert.equal(deviceLinesReady(d, d.devices[0]!), true);
+		const noKey = group({}, [device('e1', 'entry'), device('e2', 'entry'), device('x1', 'exit'), device('x2', 'exit', { fingerprint: '' })]);
+		assert.equal(deviceLinesReady(noKey, noKey.devices[0]!), false);
+		assert.equal(deviceLinesReady(noKey, noKey.devices[3]!), true);
+		assert.deepEqual(missingKeysFor(noKey, noKey.devices[0]!), ['x2-gw']);
+		assert.deepEqual(missingKeysFor(noKey, noKey.devices[3]!), []);
+		assert.equal(linesReady(noKey, 'entry'), false);
+	});
+	it('lists names in words', () => {
+		assert.equal(listNames(['a']), 'a');
+		assert.equal(listNames(['a', 'b']), 'a and b');
+		assert.equal(listNames(['a', 'b', 'c']), 'a, b and c');
+	});
+	it('reads a group back for editing, and sends the whole lists', () => {
+		const f = formOfDoor(group());
+		assert.equal(f.entryId, 'e1');
+		assert.deepEqual(f.moreEntryIds, ['e2']);
+		assert.deepEqual(f.moreExitIds, ['x2']);
+		const input = inputOfForm(f, true);
+		assert.equal(input.entry_client_id, 'e1');
+		assert.deepEqual(input.entry_client_ids, ['e1', 'e2']);
+		assert.deepEqual(input.exit_client_ids, ['x1', 'x2']);
+		const toggled = inputOfDoor(group(), false, true);
+		assert.deepEqual([toggled.entry_client_ids, toggled.exit_client_ids, toggled.enabled], [['e1', 'e2'], ['x1', 'x2'], false]);
+	});
+	it('sends a server without several devices (no door_members) the form it knows: the first of each, no lists', () => {
+		const input = inputOfForm(form(), false);
+		assert.deepEqual(input, {
+			name: 'Warehouse to ERP', entry_client_id: 'c1', listen: '192.0.2.20:11112', sources: ['192.0.2.31'], exit_client_id: 'c2',
+			target: '127.0.0.1:11112', enabled: true,
+		});
+		assert.equal('entry_client_ids' in input, false);
+		assert.equal('exit_client_ids' in inputOfDoor(door(), false, false), false);
+		assert.equal(inputOfDoor(door(), false, false).enabled, false);
+	});
+	it('refuses several devices of a role for a server without them', () => {
+		const f = formOfDoor(group());
+		assert.match(checkDoorForm(f, false).moreEntryIds!, /one entry device/);
+		assert.match(checkDoorForm(f, false).moreExitIds!, /one exit device/);
+		assert.equal(checkDoorForm(f, true).moreEntryIds, undefined);
+	});
+	it('knows that another exit device needs the configs changed', () => {
+		assert.equal(needsConfigChange(group(), group({ exit_client_ids: ['x1', 'x2', 'x3'] })), true);
+		assert.equal(needsConfigChange(group(), group({ exit_client_ids: ['x1'] })), true);
+		assert.equal(needsConfigChange(group(), group({ entry_client_ids: ['e1', 'e2'] })), false);
+	});
+	it('reports the server’s refusals of a list at its first device', () => {
+		assert.deepEqual(doorErrorOf(apiError('invalid_door', 'exit_client_ids: the device x2 is listed twice')), { field: 'exitId', text: 'The device x2 is listed twice' });
+		assert.equal(doorErrorOf(apiError('invalid_door', 'entry_client_ids: no device e9 in this organization')).field, 'entryId');
+	});
+});
+
+describe('the form with several devices', () => {
+	it('accepts entries and exits in order', () => {
+		assert.deepEqual(checkDoorForm(form({ moreEntryIds: ['c3'], moreExitIds: ['c4', 'c5'] })), {});
+	});
+	it('asks for a device in each row', () => {
+		assert.match(checkDoorForm(form({ moreExitIds: [''] })).moreExitIds!, /each row/);
+		assert.match(checkDoorForm(form({ moreEntryIds: ['c3', ''] })).moreEntryIds!, /each row/);
+	});
+	it('refuses a device twice in a list', () => {
+		assert.match(checkDoorForm(form({ moreExitIds: ['c2'] })).moreExitIds!, /only once/);
+		assert.match(checkDoorForm(form({ moreEntryIds: ['c3', 'c3'] })).moreEntryIds!, /only once/);
+	});
+	it('refuses a device in both roles', () => {
+		assert.match(checkDoorForm(form({ moreEntryIds: ['c3'], exitId: 'c3' })).exitId!, /another device/);
+		assert.match(checkDoorForm(form({ moreEntryIds: ['c3'], moreExitIds: ['c3'] })).moreExitIds!, /both an entry and an exit device/);
+		assert.match(checkDoorForm(form({ moreExitIds: ['c1'] })).moreExitIds!, /both an entry and an exit device/);
+	});
+	it('takes at most 8 of each', () => {
+		assert.equal(DOOR_MAX_DEVICES, 8);
+		const ids = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}${i}`);
+		assert.equal(checkDoorForm(form({ moreExitIds: ids('x', 7) })).moreExitIds, undefined);
+		assert.match(checkDoorForm(form({ moreExitIds: ids('x', 8) })).moreExitIds!, /at most 8 exit devices/);
+		assert.match(checkDoorForm(form({ moreEntryIds: ids('e', 8) })).moreEntryIds!, /at most 8 entry devices/);
+	});
+	it('needs at least one of each', () => {
+		const errors = checkDoorForm(form({ entryId: '', exitId: '' }));
+		assert.ok(errors.entryId);
+		assert.ok(errors.exitId);
+	});
+	it('adds, moves and removes devices, the first one included', () => {
+		const f = form({ moreExitIds: ['c4'] });
+		assert.deepEqual(devicesInForm(f, 'exit'), ['c2', 'c4']);
+		setDevicesInForm(f, 'exit', [...devicesInForm(f, 'exit'), '']);
+		assert.deepEqual(f.moreExitIds, ['c4', '']);
+		setDevicesInForm(f, 'exit', moveDevice(devicesInForm(f, 'exit'), 1, -1));
+		assert.equal(f.exitId, 'c4');
+		assert.deepEqual(f.moreExitIds, ['c2', '']);
+		assert.deepEqual(moveDevice(['a', 'b'], 0, -1), ['a', 'b']);
+		assert.deepEqual(moveDevice(['a', 'b'], 1, 1), ['a', 'b']);
+		setDevicesInForm(f, 'exit', removeDevice(devicesInForm(f, 'exit'), 0));
+		assert.equal(f.exitId, 'c2');
+		assert.deepEqual(f.moreExitIds, ['']);
+		setDevicesInForm(f, 'exit', removeDevice(devicesInForm(f, 'exit'), 1));
+		assert.deepEqual([f.exitId, f.moreExitIds], ['c2', []]);
+		assert.deepEqual(removeDevice(['a'], 0), [''], 'the last row stays, empty');
+	});
+	it('sends the lists for one device too', () => {
+		const input = inputOfForm(form(), true);
+		assert.deepEqual([input.entry_client_ids, input.exit_client_ids], [['c1'], ['c2']]);
+	});
+});
+
+describe('the path of a group', () => {
+	it('says that an end stays on each device', () => {
+		assert.equal(doorPath(group({ listen: '127.0.0.1:104' })).before, 'Stays on each entry device');
+		assert.equal(doorPath(group()).after, 'Stays on each exit device');
+	});
+});
+
+describe('deleting devices', () => {
+	const tunnel = (id: string, entries: string[], exits: string[]): Door => parseDoor({
+		id, name: `Tunnel ${id}`, entry_client_ids: entries, exit_client_ids: exits, listen: '192.0.2.20:8080', target: '127.0.0.1:8080',
+		devices: [
+			...entries.map(c => ({ client_id: c, role: 'entry', name: `host-${c}` })),
+			...exits.map(c => ({ client_id: c, role: 'exit', name: `host-${c}` })),
+		],
+	})!;
+
+	it('says that tunnels the user can\'t see aren\'t listed', () => {
+		assert.equal(DELETION_UNSEEN_NOTE, 'Tunnels between devices you can’t see aren’t listed.');
+	});
+	it('deletes a tunnel whose only entry device is deleted', () => {
+		const t = tunnel('t1', ['a'], ['b']);
+		const r = deviceDeletionEffects([t], ['a']);
+		assert.deepEqual(r.deleted.map(d => d.id), ['t1']);
+		assert.deepEqual(r.reduced, []);
+		assert.deepEqual(deviceDeletionEffects([t], ['b']).deleted.map(d => d.id), ['t1'], 'or its only exit device');
+	});
+	it('removes the first entry device of two, and the second moves up', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c'], ['b'])], ['a']);
+		assert.deepEqual(r.deleted, []);
+		assert.equal(r.reduced.length, 1);
+		assert.deepEqual(r.reduced[0]!.removed, ['host-a']);
+		assert.deepEqual(r.reduced[0]!.movedUp, [{ role: 'entry', name: 'host-c' }]);
+	});
+	it('removes the second entry device of two, and nothing moves up', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c'], ['b'])], ['c']);
+		assert.deepEqual(r.deleted, []);
+		assert.deepEqual(r.reduced[0]!.removed, ['host-c']);
+		assert.deepEqual(r.reduced[0]!.movedUp, []);
+	});
+	it('deletes a tunnel when all its entry devices are deleted together', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c'], ['b', 'd'])], ['a', 'c', 'd']);
+		assert.deepEqual(r.deleted.map(d => d.id), ['t1']);
+		assert.deepEqual(r.reduced, []);
+	});
+	it('moves up the next device that stays, in each role', () => {
+		const r = deviceDeletionEffects([tunnel('t1', ['a', 'c', 'e'], ['b', 'd'])], ['a', 'c', 'b']);
+		assert.deepEqual(r.reduced[0]!.removed, ['host-a', 'host-c', 'host-b']);
+		assert.deepEqual(r.reduced[0]!.movedUp, [{ role: 'entry', name: 'host-e' }, { role: 'exit', name: 'host-d' }]);
+	});
+	it('leaves alone the tunnels of other devices', () => {
+		assert.deepEqual(deviceDeletionEffects([tunnel('t1', ['a'], ['b'])], ['x']), { deleted: [], reduced: [] });
+		assert.deepEqual(deviceDeletionEffects([], ['a']), { deleted: [], reduced: [] });
 	});
 });

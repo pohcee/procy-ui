@@ -367,9 +367,11 @@ export interface RecordingFilters {
 	since: string;
 	until: string;
 	page: number;
+	/** The approval of a recorded terminal the sessions ran under ('' for any): `approval` in the address. */
+	accessRequestId: string;
 }
 
-export const emptyRecordingFilters = (): RecordingFilters => ({ clientId: '', username: '', since: '', until: '', page: 0 });
+export const emptyRecordingFilters = (): RecordingFilters => ({ clientId: '', username: '', since: '', until: '', page: 0, accessRequestId: '' });
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v: unknown): string => {
@@ -389,6 +391,7 @@ export const parseRecordingQuery = (q: Record<string, unknown>): RecordingFilter
 		since: day(q.since),
 		until: day(q.until),
 		page: Number.isInteger(page) && page > 0 ? page : 0,
+		accessRequestId: one(q.approval),
 	};
 };
 
@@ -399,10 +402,15 @@ export const recordingQuery = (f: RecordingFilters): Record<string, string> => {
 	if (f.since) q.since = f.since;
 	if (f.until) q.until = f.until;
 	if (f.page) q.page = String(f.page);
+	if (f.accessRequestId) q.approval = f.accessRequestId;
 	return q;
 };
 
-export const hasRecordingFilters = (f: RecordingFilters): boolean => !!(f.clientId || f.username || f.since || f.until);
+export const hasRecordingFilters = (f: RecordingFilters): boolean => !!(f.clientId || f.username || f.since || f.until || f.accessRequestId);
+
+/** The recordings page of the sessions of an approval of a recorded terminal. */
+export const approvalRecordingsPath = (accessRequestId: string): string =>
+	`/recordings?${new URLSearchParams({ approval: accessRequestId })}`;
 
 /** The start of a local day; `next` for the start of the day after. */
 const startOfDay = (d: string, next = false): string => {
@@ -417,6 +425,7 @@ export const recordingParams = (f: RecordingFilters, limit: number): Record<stri
 	if (f.since) p.since = startOfDay(f.since);
 	// Up to the end of that day.
 	if (f.until) p.until = startOfDay(f.until, true);
+	if (f.accessRequestId) p.access_request_id = f.accessRequestId;
 	return p;
 };
 

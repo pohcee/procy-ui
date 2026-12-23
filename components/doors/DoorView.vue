@@ -1,5 +1,8 @@
 <template>
-	<!-- One tunnel between devices: its status, the path and what is encrypted on it, its numbers, and what both devices need. -->
+	<!--
+		One tunnel between devices: its status, and that of each device when it has several entry or exit devices, the path
+		and what is encrypted on it, its numbers, and what each device needs.
+	-->
 	<div class="flex flex-col gap-5">
 		<p
 			v-if="exitGated"
@@ -64,6 +67,70 @@
 					</p>
 				</div>
 
+				<section
+					v-if="group"
+					:aria-labelledby="`${uid}-devices`"
+					class="flex flex-col gap-2"
+				>
+					<h3
+						:id="`${uid}-devices`"
+						class="text-sm font-semibold text-app-text"
+					>
+						Devices
+					</h3>
+					<ul class="flex flex-col divide-y divide-app-border-subtle rounded-xl border border-app-border">
+						<li
+							v-for="x in door.devices"
+							:key="`${x.role}-${x.clientId}`"
+							class="flex flex-col gap-2 p-3 text-[13px] sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+						>
+							<div class="flex min-w-0 flex-col gap-0.5">
+								<p class="font-mono font-semibold text-app-text [overflow-wrap:anywhere]">
+									{{ x.name }}
+								</p>
+								<p class="text-xs text-app-text-3">
+									{{ roleLabel(x) }}<template v-if="x.role === 'entry'">
+										· {{ formatCount(x.open) }} open {{ x.open === 1 ? 'connection' : 'connections' }}
+									</template>
+								</p>
+								<p
+									v-if="deviceStatus(door, x).detail"
+									class="text-app-text-2 [overflow-wrap:anywhere]"
+								>
+									{{ deviceStatus(door, x).detail }}
+								</p>
+								<p
+									v-if="deviceStatus(door, x).todo"
+									class="text-app-text-2 [overflow-wrap:anywhere]"
+								>
+									{{ deviceStatus(door, x).todo }}
+								</p>
+							</div>
+							<div class="shrink-0">
+								<DoorStatusPill
+									:door="door"
+									:device="x"
+								/>
+							</div>
+						</li>
+					</ul>
+					<p class="text-[13px] text-app-text-2">
+						{{ DOORS_FAILOVER_NOTE }}
+					</p>
+					<p
+						v-if="door.entryIds.length > 1"
+						class="text-[13px] text-app-text-2"
+					>
+						{{ DOORS_SHARED_ADDRESS_NOTE }}
+						<a
+							:href="DOORS_FAILOVER_DOCS_URL"
+							target="_blank"
+							rel="noopener"
+							class="font-medium text-app-link underline underline-offset-2"
+						>How failover works<span class="sr-only"> (opens in a new tab)</span></a>
+					</p>
+				</section>
+
 				<DoorPath :door="door" />
 
 				<p class="text-[13px] text-app-text-2">
@@ -82,7 +149,7 @@
 					</dt>
 					<dd class="min-w-0 text-app-text">
 						<span class="break-words font-mono">{{ door.sources.map(sourceText).join(', ') || '—' }}</span>
-						<span class="mt-0.5 block text-app-text-3">If {{ door.entryName }}’s own config has a list too, a machine must be in both.</span>
+						<span class="mt-0.5 block text-app-text-3">{{ door.entryIds.length > 1 ? 'If the config of an entry device has a list too' : `If ${door.entryName}’s own config has a list too` }}, a machine must be in both.</span>
 					</dd>
 					<dt class="text-app-text-3">
 						Open now
@@ -98,7 +165,7 @@
 						{{ formatCount(door.today.denied) }} denied, {{ formatCount(door.today.failed) }} failed, {{ formatBytes(door.today.bytes) }}
 						<NuxtLink
 							v-if="tunnelActivity"
-							:to="activityLink(door.entryId, door.id)"
+							:to="activityLink(door.entryIds.length > 1 ? '' : door.entryId, door.id)"
 							class="ml-1 inline-block font-medium text-app-link underline underline-offset-2"
 						>
 							Show activity
@@ -117,7 +184,7 @@
 					class="flex w-full items-center justify-between gap-3 rounded text-left text-[15px] font-semibold text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent"
 					@click="setupOpen = !setupOpen"
 				>
-					Set up both devices
+					{{ group ? `Set up all ${door.devices.length} devices` : 'Set up both devices' }}
 					<ChevronDown
 						:class="['h-4 w-4 shrink-0 text-app-text-3 transition-transform', setupOpen ? 'rotate-180' : '']"
 						aria-hidden="true"
@@ -134,28 +201,25 @@
 					role="status"
 					class="rounded-[10px] bg-app-warn-bg p-3 text-[13px] text-app-warn"
 				>
-					You changed this tunnel. Replace its old lines in the config of both devices with the lines below, and restart both Procy clients.
+					You changed this tunnel. Replace its old lines in the config of {{ group ? 'every device' : 'both devices' }} with the lines below, and restart {{ group ? 'their' : 'both' }} Procy clients.
 				</p>
 				<p class="text-[13px] text-app-text-2">
-					Procy can’t change these files. The tunnel works only when both devices have it in their own config, each with the key of the
-					other device. If the file can’t be read after your change, the Procy client doesn’t start, so make sure you can reach the device without Procy. <template v-if="door.status !== 'listening'">
+					Procy can’t change these files. <template v-if="group">
+						A device takes part only when it has the tunnel in its own config, with the keys of the devices at the other end.
+					</template><template v-else>
+						The tunnel works only when both devices have it in their own config, each with the key of the other device.
+					</template> If the file can’t be read after your change, the Procy client doesn’t start, so make sure you can reach the device without Procy. <template v-if="door.status !== 'listening'">
 						The status above updates by itself.
 					</template>
 				</p>
 				<div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
 					<DoorDeviceSetup
-						:key="`entry-${door.entryId}`"
-						role="entry"
+						v-for="x in door.devices"
+						:key="`${x.role}-${x.clientId}`"
+						:device="x"
 						:door="door"
-						:os="osKind(entry)"
-						:version="entry?.version ?? ''"
-					/>
-					<DoorDeviceSetup
-						:key="`exit-${door.exitId}`"
-						role="exit"
-						:door="door"
-						:os="osKind(exit)"
-						:version="exit?.version ?? ''"
+						:os="osKind(clientOf(x.clientId))"
+						:version="clientOf(x.clientId)?.version ?? ''"
 					/>
 				</div>
 			</div>
@@ -168,28 +232,41 @@ import { ChevronDown } from 'lucide-vue-next';
 import DoorDeviceSetup from '~/components/doors/DoorDeviceSetup.vue';
 import DoorPath from '~/components/doors/DoorPath.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
-import { DOORS_CLAIM, DOORS_DOCS_URL, doorStatus, osKind, sourceText, type Door } from '~/utils/doors';
+import {
+	deviceStatus, DOORS_CLAIM, DOORS_DOCS_URL, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE, doorStatus, isGroup, osKind,
+	sourceText, type Door, type DoorDevice,
+} from '~/utils/doors';
 import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
 import type { Client } from '~/types';
 import { activityLink } from '~/utils/tunnelActivity';
 import { formatBytes, formatCount } from '~/utils/usage';
 
 /**
- * `edited`: something that is also in the devices' configs was just changed here. `entry`, `exit`: the two devices, as far
- * as they are known.
+ * `edited`: something that is also in the devices' configs was just changed here. `entry`, `exit`: the first two devices,
+ * as far as they are known. `devices`: the devices of the organization, for a tunnel with more.
  */
-const props = defineProps<{ door: Door; canChange: boolean; busy: boolean; edited: boolean; entry?: Client; exit?: Client }>();
+const props = defineProps<{ door: Door; canChange: boolean; busy: boolean; edited: boolean; entry?: Client; exit?: Client; devices?: Client[] }>();
 defineEmits<{ (e: 'toggle' | 'edit' | 'delete'): void }>();
 
 const uid = useId();
 const { tunnelActivity } = useCapabilities();
 const status = computed(() => doorStatus(props.door));
-// Access requests: the exit device needs approval, and the tunnel doesn't ask for it.
+const group = computed(() => isGroup(props.door));
+
+const clientOf = (id: string): Client | undefined =>
+	props.devices?.find(d => d.id === id) ?? (id === props.entry?.id ? props.entry : id === props.exit?.id ? props.exit : undefined);
+
+const roleLabel = (x: DoorDevice): string => {
+	const n = props.door.devices.filter(d => d.role === x.role).indexOf(x) + 1;
+	return x.role === 'entry' ? `Entry device ${n}` : `Exit device ${n}${n === 1 ? ', tried first' : ''}`;
+};
+
+// Access requests: an exit device, the first or a further one, needs approval, and the tunnel doesn't ask for it.
 const access = useAccessRequests();
-const exitGated = computed(() => access.enabled.value && leadsIntoGated(props.door.exitId, access.devices.value));
+const exitGated = computed(() => access.enabled.value && leadsIntoGated(props.door.exitIds, access.devices.value));
 
 // Open while there is something to set up. It stays open when the tunnel starts to work, so that nothing jumps.
-const setupOpen = ref(props.door.status === 'listening' ? !!props.door.statusDetail : props.door.status !== 'disabled');
+const setupOpen = ref(props.door.status === 'listening' ? !!props.door.statusDetail || props.door.devices.some(x => !!x.statusDetail) : props.door.status !== 'disabled');
 watch(() => props.edited, (edited) => {
 	if (edited) setupOpen.value = true;
 }, { immediate: true });

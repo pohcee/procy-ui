@@ -18,7 +18,7 @@ export const LEGAL = {
 	/** Vulnerability reports only. */
 	securityContact: 'security@procy.sh',
 	/** Shown at the top of each legal page. ISO date. */
-	lastUpdated: '2026-12-13',
+	lastUpdated: '2026-12-23',
 	/** The hosted service the pages are about. */
 	site: 'procy.sh',
 } as const;

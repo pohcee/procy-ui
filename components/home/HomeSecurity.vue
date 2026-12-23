@@ -118,7 +118,7 @@ const points = [
 	{
 		icon: ScrollText,
 		title: 'Audit log and tunnel activity',
-		text: 'See what was done in your organization, and who opened each connection, from where, and whether it was encrypted to the device. Contents are never read or kept.',
+		text: 'See what was done in your organization, and who opened each connection, from where, and whether it was encrypted to the device. Tunnel activity never holds what passed through.',
 	},
 	{
 		icon: UserCheck,

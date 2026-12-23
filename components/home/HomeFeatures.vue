@@ -11,7 +11,7 @@
 			<li
 				v-for="f in features"
 				:key="f.title"
-				class="flex flex-col bg-app-surface p-6 sm:p-7 sm:last:col-span-2 lg:last:col-span-1"
+				class="flex flex-col bg-app-surface p-6 sm:p-7"
 			>
 				<span
 					class="flex h-9 w-9 items-center justify-center rounded-[10px] bg-app-blue-bg text-app-blue"
@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { Activity, Building2, Cable, CalendarClock, KeyRound, PackageCheck, SquareTerminal, Upload, Github, Braces } from 'lucide-vue-next';
+import { Activity, Bot, Building2, Cable, CalendarClock, KeyRound, PackageCheck, SquareTerminal, Upload, UserCheck, Video, Github, Braces } from 'lucide-vue-next';
 import HomeSection from '~/components/home/HomeSection.vue';
 
 const features = [
@@ -82,8 +82,26 @@ const features = [
 	{
 		icon: Cable,
 		title: 'Tunnels',
-		text: 'Reach SSH, remote desktop or a device’s web page through your sign-in, without a public port. Tunnels between devices link two sites, such as warehouse terminals and their ERP server.',
+		text: 'Reach SSH, remote desktop or a device’s web page through your sign-in, without a public port. Tunnels between devices link two sites, such as warehouse terminals and their ERP server, and can fail over to a second device.',
 		doc: '/docs/remote-access/connecting-with-procy/',
+	},
+	{
+		icon: UserCheck,
+		title: 'Access on request',
+		text: 'Decide which devices need approval. People ask with a reason, someone you name allows it for a set time, and access ends by itself.',
+		doc: '/docs/remote-access/access-requests/',
+	},
+	{
+		icon: Video,
+		title: 'Terminal recordings',
+		text: 'Record the terminals your team opens in the browser and replay them later. Off until you turn it on, and you can require it.',
+		doc: '/docs/remote-access/session-recording/',
+	},
+	{
+		icon: Bot,
+		title: 'AI agents within limits',
+		text: 'Let an AI agent use only the scripts and web requests you publish to it, on the devices you pick. Risky calls can wait for a person’s approval, and one switch stops every agent.',
+		doc: '/docs/automation/agent-access/',
 	},
 	{
 		icon: Activity,

@@ -113,7 +113,8 @@ const label = computed(() => (session.value?.kind === 'rdp' ? 'Remote desktop' :
 const deviceName = computed(() => props.device.name || props.device.id);
 /** The device needs an approved access request, and none runs: the button leads to the form on the device page. */
 const accessRequests = useAccessRequests();
-const needsRequest = computed(() => accessRequests.blocked(props.device.id));
+const needsRequest = computed(() => accessRequests.blocked(props.device.id,
+	session.value?.kind === 'ssh' && session.value?.method === 'browser'));
 
 const mainProps = computed(() => {
 	const { kind, method } = session.value!;

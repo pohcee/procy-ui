@@ -48,9 +48,16 @@ export const useCapabilities = () => {
 	const drives = computed(() => statusStore.isEnabled('drives'));
 	/** Terminal sessions in the browser can be recorded (opt-in: only an explicit `session_recording: true` counts). */
 	const sessionRecording = computed(() => statusStore.isEnabled('session_recording'));
+	/** Approvals of a recorded terminal only (opt-in: only an explicit `recorded_terminal_access: true` counts). */
+	const recordedTerminalAccess = computed(() => statusStore.isEnabled('recorded_terminal_access'));
+	/** AI agents can be given tools (opt-in: only an explicit `agent_access: true` counts). */
+	const agentAccess = computed(() => statusStore.isEnabled('agent_access'));
+	/** Several entry and exit devices per tunnel (opt-in: only an explicit `door_members: true` counts; an older server refuses the lists). */
+	const doorMembers = computed(() => statusStore.isEnabled('door_members'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
-		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording,
+		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
+		agentAccess, doorMembers,
 	};
 };

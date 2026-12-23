@@ -1,5 +1,5 @@
 <template>
-	<!-- The status of a tunnel between devices. Icon and words, never colour alone. -->
+	<!-- The status of a tunnel between devices, or of one of its `device`s. Icon and words, never colour alone. -->
 	<span
 		:class="[
 			'inline-flex max-w-full items-start gap-1.5 rounded-md px-2 py-[3px] text-xs font-semibold',
@@ -19,12 +19,12 @@
 
 <script setup lang="ts">
 import { CircleAlert, CircleCheck, CircleDashed, PowerOff, TriangleAlert } from 'lucide-vue-next';
-import { doorStatus, type Door } from '~/utils/doors';
+import { deviceStatus, doorStatus, type Door, type DoorDevice } from '~/utils/doors';
 
-const props = defineProps<{ door: Door }>();
-const status = computed(() => doorStatus(props.door));
+const props = defineProps<{ door: Door; device?: DoorDevice }>();
+const status = computed(() => (props.device ? deviceStatus(props.door, props.device) : doorStatus(props.door)));
 const icon = computed(() => {
-	if (props.door.status === 'disabled') return PowerOff;
+	if (!props.device && props.door.status === 'disabled') return PowerOff;
 	return { ok: CircleCheck, neutral: CircleDashed, warn: TriangleAlert, danger: CircleAlert }[status.value.tone];
 });
 </script>
