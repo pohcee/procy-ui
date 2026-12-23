@@ -123,6 +123,34 @@ export const parseMembers = (raw: unknown): OrgMember[] => listOf(raw).flatMap((
 	return [{ username, groups: strList(o.groups), organizations: n, ...(signIn ? { sign_in: signIn } : {}) }];
 }).sort((a, b) => a.username.localeCompare(b.username));
 
+/**
+ * Whether the organization's other administrators are emailed that a platform operator joined (the server's
+ * `access_notice`): `queued` (to `recipients` of them), `no_mail` (the server can't send email), `no_recipients`
+ * (no other administrator with an email address) or `unknown`. The audit log records the join either way.
+ */
+export interface AccessNotice {
+	email: 'queued' | 'no_mail' | 'no_recipients' | 'unknown';
+	recipients: number;
+}
+
+const accessNoticeOf = (raw: unknown): AccessNotice | undefined => {
+	const o = obj(raw);
+	if (!o) return undefined;
+	const e = str(o.email);
+	const email = e === 'queued' || e === 'no_mail' || e === 'no_recipients' ? e : 'unknown';
+	const n = typeof o.recipients === 'number' && Number.isFinite(o.recipients) && o.recipients > 0 ? Math.floor(o.recipients) : 0;
+	return { email, recipients: n };
+};
+
+/** The most characters of an operator's reason (the server's operatoraccess.MaxReason). */
+export const MAX_REASON = 500;
+
+/** An operator's reason for adding someone: optional, one line of at most MAX_REASON characters. Null when acceptable. */
+export const reasonError = (reason: string): string | null => {
+	if ([...reason.trim()].length > MAX_REASON) return `At most ${MAX_REASON} characters.`;
+	return null;
+};
+
 /** What inviting a login did (POST /organization/members → OrganizationInvited; operators: POST …/admins). */
 export type InviteOutcome = (
 	/** A new account, a member at once, with a generated password shown only this once. */
@@ -130,7 +158,7 @@ export type InviteOutcome = (
 	/** A new account without a password, a member at once: it signs in with Google as its email address. */
 	| { kind: 'google'; username: string; organization: string }
 	/** An existing account that is a member at once (an operator adding itself). */
-	| { kind: 'joined'; username: string; organization: string }
+	| { kind: 'joined'; username: string; organization: string; accessNotice?: AccessNotice }
 	/** An existing account: a member once its owner accepts. */
 	| { kind: 'pending'; username: string; organization: string }
 ) & {
@@ -146,13 +174,25 @@ export const inviteOutcome = (raw: unknown, fallbackUsername = ''): InviteOutcom
 	const mailed = o.notified === true ? { notified: true } : {};
 	if (o.new_account === true && password) return { kind: 'new-account', username, organization, password, ...mailed };
 	if (o.new_account === true && o.no_password === true) return { kind: 'google', username, organization, ...mailed };
-	if (o.joined === true) return { kind: 'joined', username, organization };
+	if (o.joined === true) {
+		const accessNotice = accessNoticeOf(o.access_notice);
+		return { kind: 'joined', username, organization, ...(accessNotice ? { accessNotice } : {}) };
+	}
 	return { kind: 'pending', username, organization, ...mailed };
 };
 
 /** What the dialog says about the email after adding or inviting someone ("" when there is nothing to say). */
 export const inviteEmailNote = (o: InviteOutcome): string => {
-	if (o.kind === 'joined') return '';
+	if (o.kind === 'joined') {
+		const n = o.accessNotice;
+		if (!n) return '';
+		switch (n.email) {
+			case 'queued': return `The organization's ${n.recipients} other administrator${n.recipients === 1 ? ' is' : 's are'} emailed that you joined.`;
+			case 'no_mail': return 'This server can\'t send email, so its administrators weren\'t emailed. The organization\'s audit log and member list show that you joined.';
+			case 'no_recipients': return 'The organization has no other administrator with an email address, so nobody was emailed. Its audit log and member list show that you joined.';
+			default: return 'The organization\'s audit log and member list show that you joined.';
+		}
+	}
 	if (!o.notified) return 'No email was sent: let them know yourself.';
 	if (o.kind === 'pending') return `We emailed ${o.username} a link to accept the invitation.`;
 	if (o.kind === 'new-account') return `We emailed ${o.username} how to sign in. The email doesn't hold the password: give it to them yourself.`;

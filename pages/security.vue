@@ -100,6 +100,12 @@
 					inside an organization follows user groups, permissions and per-device access.
 				</li>
 				<li>
+					<strong>Operator access you can see.</strong> The people who run procy.sh see metadata about your organization
+					only. To look inside it they have to join it, and then every administrator gets an email saying who joined,
+					when, with which role and, if they gave one, why. The audit log and the member list show it too, and operators can’t turn
+					this off.
+				</li>
+				<li>
 					<strong>An encrypted vault.</strong> Each organization’s vault entries are encrypted with its own key, which is
 					destroyed when the organization is deleted.
 				</li>

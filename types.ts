@@ -273,6 +273,8 @@ export interface User {
 	sign_in?: 'both' | 'password' | 'oidc' | 'service';
 	/** A Google account is linked (pinned) to this login (Postgres servers). */
 	oidc_linked?: boolean;
+	/** The member is a platform operator of the server (servers with operators; omitted otherwise). */
+	operator?: boolean;
 }
 
 export interface UserPayload {
