@@ -12,10 +12,10 @@ const apiError = (code: string, title = '', extra: Record<string, unknown> = {})
 
 const IMPACT = {
 	mode: 'list',
-	tunnels: [{ client_id: 'c1', client_name: 'pacs-gateway', tunnel_id: '3', port: 20123, protocol: 'tcp', acl: '', owner: 'jason', why: 'no_list', open_connections: 2 }],
-	stored: [{ client_id: 'c1', client_name: 'pacs-gateway', id: 's1', name: 'PACS', acl: '', why: 'no_list' }],
+	tunnels: [{ client_id: 'c1', client_name: 'erp-gateway', tunnel_id: '3', port: 20123, protocol: 'tcp', acl: '', owner: 'jason', why: 'no_list', open_connections: 2 }],
+	stored: [{ client_id: 'c1', client_name: 'erp-gateway', id: 's1', name: 'ERP', acl: '', why: 'no_list' }],
 	devices: [{ client_id: 'c2', client_name: 'web-01', port: 20200, protocol: 'udp', why: 'no_list', last_opened_at: '2026-12-19T10:00:00Z' }],
-	openers: [{ username: 'backup-bot', client_id: 'c1', client_name: 'pacs-gateway', port: 20123, protocol: 'tcp', opened_by: 'api', why: 'too_wide', times: 41, last_opened_at: '2026-12-19T10:00:00Z' }],
+	openers: [{ username: 'backup-bot', client_id: 'c1', client_name: 'erp-gateway', port: 20123, protocol: 'tcp', opened_by: 'api', why: 'too_wide', times: 41, last_opened_at: '2026-12-19T10:00:00Z' }],
 	etag: 'abc',
 };
 
@@ -63,11 +63,11 @@ describe('what lowering it does', () => {
 	it('lists the four groups', () => {
 		const groups = impactGroups(parseImpact({ data: IMPACT }));
 		assert.deepEqual(groups.map(g => g.id), ['tunnels', 'stored', 'devices', 'openers']);
-		assert.equal(groups[0]!.rows[0]!.main, 'pacs-gateway, port 20123');
+		assert.equal(groups[0]!.rows[0]!.main, 'erp-gateway, port 20123');
 		assert.equal(groups[0]!.rows[0]!.detail, 'opened by jason · 2 open connections will end · No IP list');
-		assert.equal(groups[1]!.rows[0]!.main, 'pacs-gateway: PACS');
+		assert.equal(groups[1]!.rows[0]!.main, 'erp-gateway: ERP');
 		assert.equal(groups[2]!.rows[0]!.main, 'web-01, port 20200/udp');
-		assert.equal(groups[3]!.rows[0]!.main, 'backup-bot: pacs-gateway, port 20123');
+		assert.equal(groups[3]!.rows[0]!.main, 'backup-bot: erp-gateway, port 20123');
 		assert.equal(groups[3]!.rows[0]!.detail, '41 times · with api · IP list too wide');
 	});
 
