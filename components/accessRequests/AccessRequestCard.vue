@@ -2,6 +2,8 @@
 	One access request: who asks for what and why, its state, and what this user may do with it. Approvers approve
 	(possibly for less time) or deny a pending request, never their own (the server sends can_decide). The requester
 	cancels it, and the requester or an approver ends a running approval. Nothing happens without a click.
+	An AI agent's request is decided only on its page, below what the agent asks to run (AgentRequestDetails): the list
+	offers Review, and Approve stays off until the details are shown, whose hash it sends.
 -->
 <template>
 	<article
@@ -94,9 +96,26 @@
 			</template>
 		</dl>
 
+		<AgentRequestDetails
+			v-if="isAgent && !link"
+			:key="request.state"
+			class="mt-4"
+			:request-id="request.id"
+			@loaded="onDetails"
+		/>
+		<div
+			v-if="isAgent && link && request.state === 'pending' && request.can_decide"
+			class="mt-4 flex flex-wrap items-center gap-3 border-t border-app-border pt-4"
+		>
+			<AppButton :to="requestPath(request.id)">
+				Review
+			</AppButton>
+			<span class="text-[13px] text-app-text-3">An AI agent’s request is decided on its page, after reading what it would run.</span>
+		</div>
+
 		<!-- Approvers decide a pending request. -->
 		<form
-			v-if="request.state === 'pending' && request.can_decide"
+			v-else-if="request.state === 'pending' && request.can_decide"
 			class="mt-4 flex flex-col gap-3 border-t border-app-border pt-4"
 			novalidate
 			@submit.prevent="decide('approve')"
@@ -156,10 +175,17 @@
 			<p class="text-[13px] text-app-text-3">
 				{{ durationError || `As long as asked, or less. It starts now, and open sessions end when it ends.` }}
 			</p>
+			<p
+				v-if="agentBlock"
+				class="rounded-[10px] bg-app-warn-bg px-3 py-2 text-[13px] text-app-warn"
+				role="alert"
+			>
+				{{ agentBlock }}
+			</p>
 			<div class="flex flex-wrap gap-2">
 				<AppButton
 					type="submit"
-					:disabled="!!busy || !!durationError"
+					:disabled="!!busy || !!durationError || !!agentBlock"
 				>
 					{{ busy === 'approve' ? 'Approving…' : 'Approve' }}
 				</AppButton>
@@ -210,6 +236,8 @@
 
 <script setup lang="ts">
 import { useIntervalFn, useNow } from '@vueuse/core';
+import AgentRequestDetails from '~/components/agentAccess/AgentRequestDetails.vue';
+import { agentApproveBlock, isAgentRequester, type AgentRequestDetails as Details } from '~/utils/agentAccess';
 import {
 	durationProblem, formatCountdown, formatAccessDuration, formatWhen, joinMinutes, msLeft, requestPath, serviceLabel,
 	splitMinutes, stateLabel, type AccessRequest,
@@ -243,6 +271,20 @@ const comment = ref('');
 const durationError = computed(() => durationProblem(minutes.value, props.request.minutes));
 const canEndNow = computed(() => props.request.can_end && (props.request.state === 'pending' || (props.request.state === 'approved' && props.request.active)));
 
+// an agent's request: what its page showed, which approving needs
+const isAgent = computed(() => isAgentRequester(props.request.requested_by));
+const details = ref<Details | null>(null);
+const detailsError = ref('loading');
+const onDetails = (d: Details | null, err: string) => {
+	details.value = d;
+	detailsError.value = d || err ? err : 'loading';
+};
+const agentBlock = computed(() => {
+	if (!isAgent.value) return '';
+	if (detailsError.value === 'loading') return 'Approve is off until the details below have loaded.';
+	return agentApproveBlock(details.value, detailsError.value);
+});
+
 const busy = ref<'approve' | 'deny' | 'end' | null>(null);
 const error = ref('');
 
@@ -267,10 +309,11 @@ const decide = (what: 'approve' | 'deny') => {
 	const id = props.request.id;
 	const note = comment.value.trim();
 	if (what === 'approve') {
-		if (durationError.value) return;
+		if (durationError.value || agentBlock.value) return;
 		return run('approve', () => $api.accessRequests.approve(id, {
 			...(minutes.value !== props.request.minutes ? { minutes: minutes.value } : {}),
 			...(note ? { comment: note } : {}),
+			...(isAgent.value && details.value ? { details_hash: details.value.details_hash } : {}),
 		}), 'Approved');
 	}
 	return run('deny', () => $api.accessRequests.deny(id, note ? { comment: note } : {}), 'Denied');

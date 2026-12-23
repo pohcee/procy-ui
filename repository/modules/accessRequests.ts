@@ -95,7 +95,8 @@ class AccessRequestsModule extends HttpFactory {
 		return this.request(await this.call<unknown>(HttpMethod.POST, this.RESOURCE, body));
 	}
 
-	async approve(id: string, body: { minutes?: number; comment?: string } = {}): Promise<AccessRequest | null> {
+	/** details_hash: for an agent's request, the hash of the details the page showed (the server needs it). */
+	async approve(id: string, body: { minutes?: number; comment?: string; details_hash?: string } = {}): Promise<AccessRequest | null> {
 		return parseRequest(await this.call<unknown>(HttpMethod.POST, `${this.one(id)}/approve`, body));
 	}
 

@@ -714,19 +714,31 @@ export const sudoSystems = (impls: Partial<Record<string, { is_sudo?: boolean }>
 };
 
 /** What an approver is shown of an agent's request (GET /agent-access/requests/{id}). */
+/** One argument of an agent's call as the approver is shown it: whole, or (hidden) only by its length. */
+export interface AgentRequestArg {
+	name: string;
+	/** The value, control and formatting characters written out as <U+XXXX> (a literal "<U+" as <U+003C>U+). */
+	value: string;
+	hidden: boolean;
+	characters: number;
+}
+
 export interface AgentRequestDetails {
 	request_id: string;
 	agent: string;
 	tool: string;
 	purpose: 'call' | 'window' | string;
 	summary: string;
-	params: Record<string, unknown>;
+	args: AgentRequestArg[];
 	hidden: string[];
 	/** The exact body, control and formatting characters written out as <U+XXXX>; empty once forgotten. */
 	body: string;
 	body_bytes: number;
-	body_cleared: boolean;
 	content_type: string;
+	/** The details were forgotten (the request was decided or ended): it can't be approved. */
+	cleared: boolean;
+	/** What approving needs: the server refuses an approval without the hash of the details shown. */
+	details_hash: string;
 }
 
 /** An agent's requester name: "agent:<name>/<id>". */
@@ -737,17 +749,57 @@ export const parseRequestDetails = (raw: unknown): AgentRequestDetails | null =>
 	if (!d || typeof d !== 'object' || typeof (d as { request_id?: unknown }).request_id !== 'string') return null;
 	const r = d as Record<string, unknown>;
 	const str = (v: unknown) => (typeof v === 'string' ? v : '');
+	const args: AgentRequestArg[] = [];
+	for (const a of Array.isArray(r.args) ? r.args : []) {
+		if (!a || typeof a !== 'object' || typeof (a as { name?: unknown }).name !== 'string') continue;
+		const x = a as Record<string, unknown>;
+		args.push({ name: str(x.name), value: str(x.value), hidden: x.hidden === true, characters: typeof x.characters === 'number' ? x.characters : 0 });
+	}
 	return {
 		request_id: str(r.request_id),
 		agent: str(r.agent),
 		tool: str(r.tool),
 		purpose: str(r.purpose),
 		summary: str(r.summary),
-		params: r.params && typeof r.params === 'object' ? r.params as Record<string, unknown> : {},
+		args,
 		hidden: Array.isArray(r.hidden) ? r.hidden.filter((h): h is string => typeof h === 'string') : [],
 		body: str(r.body),
 		body_bytes: typeof r.body_bytes === 'number' ? r.body_bytes : 0,
-		body_cleared: r.body_cleared === true,
 		content_type: str(r.content_type),
+		cleared: r.cleared === true,
+		details_hash: str(r.details_hash),
 	};
+};
+
+/** A piece of text as an approver is shown it: characters outside ASCII are marked (with their code point), so that a
+ * look-alike letter (a Cyrillic а for a Latin a) shows. */
+export interface MarkedText {
+	text: string;
+	mark: boolean;
+	code?: string;
+}
+
+export const markNonAscii = (s: string): MarkedText[] => {
+	const out: MarkedText[] = [];
+	let plain = '';
+	for (const ch of s) {
+		const cp = ch.codePointAt(0) ?? 0;
+		if (cp <= 0x7e) {
+			plain += ch;
+			continue;
+		}
+		if (plain) out.push({ text: plain, mark: false });
+		plain = '';
+		out.push({ text: ch, mark: true, code: `U+${cp.toString(16).toUpperCase().padStart(4, '0')}` });
+	}
+	if (plain) out.push({ text: plain, mark: false });
+	return out;
+};
+
+/** Why an agent's request can't be approved on its page yet ('' when it can): its details must be shown first. */
+export const agentApproveBlock = (d: AgentRequestDetails | null, loadError: string): string => {
+	if (loadError || !d) return 'Approve is off: Procy couldn’t show the details of what the agent asks to run, and an agent’s request is approved only with them. Reload the page.';
+	if (d.cleared) return 'Procy no longer keeps the details of this request, so it can’t be approved.';
+	if (!d.details_hash) return 'Approve is off: the server didn’t send what approving needs with the details. Reload the page.';
+	return '';
 };

@@ -5,7 +5,7 @@ import {
 	claudeCodeSnippet, cursorSnippet, DEFAULT_APPROVAL, headerNameProblem, hostProblem, isWriteMethod, newAgentForm,
 	newParam, newTool, newerVersion, paramNameProblem, paramProblems, paramVariable, parseAgent, parseAgents, parseCall,
 	parseCalls, parseEndpoint, parseSettings, parseToken, parseTool, parseTools, pathPrefixProblem, portProblem,
-	isAgentRequester, parseRequestDetails, setToolKind, sudoSystems, tokenBody, toolBody, toolNameProblem, toolProblems,
+	agentApproveBlock, isAgentRequester, markNonAscii, parseRequestDetails, setToolKind, sudoSystems, tokenBody, toolBody, toolNameProblem, toolProblems,
 	vscodeSnippet, writeMethods,
 	type Tool, type ToolParam,
 } from '../utils/agentAccess.ts';
@@ -299,12 +299,30 @@ describe('setup snippets', () => {
 });
 
 describe('what an approver is shown', () => {
-	it('reads the details', () => {
-		const d = parseRequestDetails({ data: { request_id: 'r1', agent: 'ops', tool: 'api', purpose: 'call', summary: 's', params: { method: 'POST' }, hidden: ['token', 3], body: 'x', body_bytes: 1, body_cleared: false, content_type: 'application/json' } });
+	it('reads the details: every argument, whole, hidden ones by their length, and the hash approving needs', () => {
+		const d = parseRequestDetails({ data: { request_id: 'r1', agent: 'ops', tool: 'api', purpose: 'call', summary: 's',
+			args: [{ name: 'path', value: '/api/x', characters: 6 }, { name: 'token', value: '', hidden: true, characters: 9 }, { nope: 1 }],
+			hidden: ['token', 3], body: 'x', body_bytes: 1, cleared: false, content_type: 'application/json', details_hash: 'h1' } });
 		assert.equal(d?.agent, 'ops');
 		assert.deepEqual(d?.hidden, ['token']);
 		assert.equal(d?.body, 'x');
+		assert.deepEqual(d?.args, [{ name: 'path', value: '/api/x', hidden: false, characters: 6 }, { name: 'token', value: '', hidden: true, characters: 9 }]);
+		assert.equal(d?.details_hash, 'h1');
+		assert.equal(d?.cleared, false);
 		assert.equal(parseRequestDetails({ data: null }), null);
+	});
+	it('marks the characters outside ASCII, so that look-alikes show', () => {
+		assert.deepEqual(markNonAscii('ab'), [{ text: 'ab', mark: false }]);
+		assert.deepEqual(markNonAscii('pаypal é'), [{ text: 'p', mark: false }, { text: 'а', mark: true, code: 'U+0430' }, { text: 'ypal ', mark: false }, { text: 'é', mark: true, code: 'U+00E9' }]);
+		assert.deepEqual(markNonAscii(''), []);
+	});
+	it('approves only with the details shown', () => {
+		const d = parseRequestDetails({ data: { request_id: 'r1', purpose: 'call', details_hash: 'h1' } });
+		assert.equal(agentApproveBlock(d, ''), '');
+		assert.match(agentApproveBlock(null, ''), /details/);
+		assert.match(agentApproveBlock(null, 'boom'), /details/);
+		assert.match(agentApproveBlock({ ...d!, cleared: true }, ''), /no longer/);
+		assert.match(agentApproveBlock({ ...d!, details_hash: '' }, ''), /details/);
 	});
 	it('tells agents from people', () => {
 		assert.equal(isAgentRequester('agent:ops/1'), true);
