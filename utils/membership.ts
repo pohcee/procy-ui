@@ -154,7 +154,7 @@ export const operatorMemberHint = (u: { operator?: boolean; added_by_operator?: 
 /** The member list's mark at a member of a server with operators ("" for none). */
 export const operatorMemberMark = (u: { operator?: boolean; added_by_operator?: boolean }): string => {
 	if (u.operator === true) return 'Platform operator';
-	if (u.added_by_operator === true) return 'Added by a platform operator';
+	if (u.added_by_operator === true) return 'Added by an operator';
 	return '';
 };
 
