@@ -214,6 +214,10 @@ export interface ServerCapabilities {
 	drives?: boolean;
 	/** Terminal sessions in the browser can be recorded (GET /recordings). Reported only when true. */
 	session_recording?: boolean;
+	/** Devices whose connections need an administrator's approval (GET /access-requests/policies). Reported only when true. */
+	access_requests?: boolean;
+	/** The identities pinned to an account can be listed (GET /me/oidc-identities). Reported only when true. */
+	oidc_identities?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

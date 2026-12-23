@@ -7,12 +7,13 @@ const POLL_MS = 60_000;
 
 /**
  * Access requests, shared by the navigation, the device page, the connect buttons and the client group editor.
- * `available` is false on a server without the feature (404) and for platform operators: then nothing is shown and
+ * `available` is false on a server without the feature (its status doesn't report `access_requests`) and for platform operators: then nothing is shown and
  * nothing is refused here. `enabled` means some client group of the organization uses it.
  */
 export const useAccessRequests = createGlobalState(() => {
 	const { $api } = useNuxtApp();
 	const tokenStore = useTokenStore();
+	const statusStore = useStatusStore();
 	const { operator } = useCapabilities();
 	const { isAdmin } = useIsAdmin();
 	const visibility = useDocumentVisibility();
@@ -74,7 +75,9 @@ export const useAccessRequests = createGlobalState(() => {
 		if (!readAuthToken()) return Promise.resolve();
 		asked ??= (async () => {
 			try {
-				const list = operator.value ? null : await $api.accessRequests.policies();
+				// The status says whether the server has the feature: no request (and no 404) on one without it.
+				await statusStore.ensureStatus();
+				const list = operator.value || !statusStore.isEnabled('access_requests') ? null : await $api.accessRequests.policies();
 				available.value = list !== null;
 				policies.value = list ?? [];
 			}

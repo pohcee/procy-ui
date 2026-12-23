@@ -366,6 +366,7 @@ watch([users, severalProviders], async ([list, several]) => {
 			linkedNames.value = { ...linkedNames.value, [u.username]: linkedProviderIdsLabel(signInProviders.providers.value, u.oidc_providers) };
 			continue;
 		}
+		if (!statusStore.isEnabled('oidc_identities')) return; // an older server: no list for anyone, and no 404s
 		try {
 			const ids = await $api.users.oidcIdentities(u.username);
 			if (ids === null) return; // an older server: no list for anyone
