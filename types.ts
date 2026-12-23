@@ -220,6 +220,8 @@ export interface ServerCapabilities {
 	oidc_identities?: boolean;
 	/** Access requests may be for a recorded terminal only, and client groups may require it. Reported only when true. */
 	recorded_terminal_access?: boolean;
+	/** AI agents can be given tools (GET /agent-access/settings, the MCP endpoint /mcp). Reported only when true. */
+	agent_access?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
