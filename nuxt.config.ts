@@ -99,6 +99,8 @@ export default defineNuxtConfig({
 				'/usage', '/invitations', '/billing', '/organization',
 				// One access request (/access-requests/<id>, the emails link to it) is served through the fallback.
 				'/access-requests',
+				// AI agents (administrators); its tabs are in the query.
+				'/agent-access',
 				// The operator console. Its organization pages (/operator/organizations/<id>) are not prerendered:
 				// rportd serves them through its index.html fallback (vueHistoryPaths).
 				'/operator', '/operator/organizations', '/operator/invitations', '/operator/signups', '/operator/deletions',

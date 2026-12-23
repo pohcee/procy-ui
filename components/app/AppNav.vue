@@ -119,7 +119,7 @@ const allSections: NavSection[] = [
 				label: 'Settings',
 				to: '/profile',
 				icon: Settings,
-				match: ['/users', '/user-groups', '/client-access', '/client-groups', '/vault', '/api-tokens', '/info', '/organization'],
+				match: ['/users', '/user-groups', '/client-access', '/client-groups', '/vault', '/api-tokens', '/info', '/organization', '/agent-access'],
 			},
 		],
 	},

@@ -35,6 +35,8 @@ const oidcEnabled = computed(() => statusStore.status?.oidc_enabled === true);
 // Every member sees the organization's public ports setting, on servers that have it.
 const publicPorts = usePublicPorts();
 void publicPorts.load();
+// AI agents: administrators, on servers that have it.
+const agentAccess = useAgentAccess();
 
 // Platform operators (the system organization): only what the server allows there (/me, /users, /user-groups,
 // API tokens, /status); device access, client groups and the vault aren't theirs.
@@ -55,6 +57,7 @@ const orgItems = computed(() => [
 	{ to: '/vault', label: 'Vault' },
 	{ to: '/api-tokens', label: 'API tokens' },
 	{ to: '/info', label: 'Server info' },
+	...(agentAccess.available.value ? [{ to: '/agent-access', label: 'AI agents' }] : []),
 	// Export and deletion of the organization (servers with signup), and its Google sign-in requirement (servers with
 	// [oidc]): administrators. Its public ports setting: every member.
 	...(!operator.value && (((signup.value || oidcEnabled.value) && isAdmin.value) || publicPorts.setting.value)
