@@ -271,7 +271,10 @@ import PreviewNotice from '~/components/PreviewNotice.vue';
 import SignupCaptcha from '~/components/signup/SignupCaptcha.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { googleSignupHref, joinOr, providerName } from '~/utils/oidc';
-import { signupErrorMessage, signupProviders, validateSignup, type SignupConfig, type SignupForm, type SignupProvider } from '~/utils/signup';
+import {
+	readSavedOrganization, saveOrganization, signupErrorMessage, signupOrgParam, signupProviders, validateSignup, type SignupConfig, type SignupForm,
+	type SignupProvider,
+} from '~/utils/signup';
 
 definePageMeta({ layout: 'auth' });
 useHead({ title: 'Sign up' });
@@ -292,6 +295,28 @@ onMounted(async () => {
 });
 
 const form = reactive<SignupForm>({ email: '', organization: '' });
+
+// The organization name survives a signup with a provider that comes back here (a refused signup sends it as
+// ?organization=) and a later visit (after an administrator's approval): kept in this browser until the signup is
+// through.
+const route = useRoute();
+const orgStorage = (): Storage | null => {
+	try {
+		return window.localStorage;
+	}
+	catch {
+		return null;
+	}
+};
+onMounted(() => {
+	form.organization = signupOrgParam(route.query.organization) || readSavedOrganization(orgStorage()) || form.organization;
+	if (route.query.organization !== undefined) {
+		// Not in the address bar any more (a reload keeps it from storage).
+		const { organization: _drop, ...query } = route.query;
+		void navigateTo({ path: route.path, query, hash: route.hash }, { replace: true });
+	}
+});
+watch(() => form.organization, value => saveOrganization(orgStorage(), value));
 const touched = ref(new Set<keyof SignupForm>());
 const submitted = ref(false);
 const errors = computed(() => validateSignup(form));

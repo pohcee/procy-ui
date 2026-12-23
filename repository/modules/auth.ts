@@ -72,6 +72,17 @@ class AuthModule extends HttpFactory {
 		});
 	}
 
+	/**
+	 * The provider sent no email address: sends a code to the address the person typed (POST /oidc/confirm/email
+	 * { token, email }), answered with { data: { email } }. The address is confirmed only by the code.
+	 */
+	async oidcConfirmEmail(token: string, email: string): Promise<unknown> {
+		return this.call<unknown>('POST', '/api/v1/oidc/confirm/email', { token, email }, {
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+		});
+	}
+
 	async logout(token: string): Promise<void> {
 		const fetchOptions: FetchOptions<'json'> = {
 			headers: {

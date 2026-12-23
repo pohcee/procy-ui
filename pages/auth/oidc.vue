@@ -2,7 +2,7 @@
 	The end of a sign-in with a provider: the server's callback sends the browser here with a one-time sign-in code
 	(#code=…&return_to=…), the reason it failed (#error=…&error_description=…), or the end of a Microsoft
 	administrator's approval (#admin_consent=granted|failed); newer servers add &provider=<id>. Newer servers also
-	ask for a code sent to the email address (#confirm=<token>&email=…) and end connecting another provider to the
+	ask for a code sent to the email address (#confirm=<token>&email=…, or &needs_email=1 for an address typed here) and end connecting another provider to the
 	signed-in account here (#connect=<code>&return_to=…, or #error=…&connect=1): never a sign-in.
 -->
 <template>
@@ -10,6 +10,7 @@
 		v-if="confirm"
 		:token="confirm.token"
 		:email="confirm.email"
+		:needs-email="confirm.needsEmail"
 		:provider-label="providerLabel"
 		restart-to="/auth"
 	/>
