@@ -1,6 +1,7 @@
 <!--
-	Devices that no longer match a client group that needs approval, by what they report about themselves, and still
-	need approval under it until an administrator releases them. In the client group editor (by device) and on the
+	Devices that no longer match a client group that needs approval, by what they report about themselves, or that are
+	held through the credential of a device in it, and still need approval under it until an administrator releases
+	them (those of one credential together, in the group editor). In the client group editor (by device) and on the
 	device page (by group); administrators only.
 -->
 <template>
@@ -42,6 +43,25 @@
 				</AppButton>
 			</li>
 		</ul>
+		<div
+			v-for="c in credentials"
+			:key="`${c.group_id}/${c.client_auth_id}`"
+			class="flex flex-wrap items-center justify-between gap-3"
+		>
+			<p class="min-w-0 text-[13px] text-app-text-3">
+				{{ c.items.length }} devices held through the credential
+				<span class="font-medium text-app-text-2">{{ c.client_auth_id }}</span>.
+			</p>
+			<AppButton
+				variant="secondary"
+				size="sm"
+				:disabled="busy !== ''"
+				:aria-label="`Release the ${c.items.length} devices held through ${c.client_auth_id} from ${c.group_id}`"
+				@click="releaseAll(c)"
+			>
+				{{ busy === `credential:${c.group_id}/${c.client_auth_id}` ? 'Releasing…' : 'Release all' }}
+			</AppButton>
+		</div>
 		<p
 			v-if="error"
 			role="alert"
@@ -54,9 +74,12 @@
 
 <script setup lang="ts">
 import { ShieldAlert } from 'lucide-vue-next';
-import { heldNote, type HeldDevice } from '~/utils/accessRequests';
+import { heldByCredential, heldNote, type HeldCredential, type HeldDevice } from '~/utils/accessRequests';
 
-defineProps<{ items: HeldDevice[]; by: 'device' | 'group' }>();
+const props = defineProps<{ items: HeldDevice[]; by: 'device' | 'group' }>();
+
+// in the group editor, the devices held through one credential, to release together
+const credentials = computed(() => (props.by === 'device' ? heldByCredential(props.items) : []));
 
 const access = useAccessRequests();
 const busy = ref('');
@@ -72,6 +95,22 @@ const release = async (h: HeldDevice) => {
 	error.value = '';
 	try {
 		await access.release(h.group_id, h.client_id);
+	}
+	catch (e) {
+		error.value = apiErrorMessage(e);
+	}
+	finally {
+		busy.value = '';
+	}
+};
+
+const releaseAll = async (c: HeldCredential) => {
+	busy.value = `credential:${c.group_id}/${c.client_auth_id}`;
+	error.value = '';
+	try {
+		for (const h of c.items) {
+			await access.release(h.group_id, h.client_id);
+		}
 	}
 	catch (e) {
 		error.value = apiErrorMessage(e);

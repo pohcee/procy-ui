@@ -92,6 +92,8 @@ export interface HeldDevice {
 	left_at: string;
 	/** Held because it signs in with the credential of a device held in the group (a new client ID). */
 	via_auth: boolean;
+	/** The credential it was held with ('' from an older server). */
+	client_auth_id: string;
 }
 
 type Raw = Record<string, unknown>;
@@ -379,7 +381,7 @@ export const parseHeld = (raw: unknown): HeldDevice[] | null => {
 	const list = unwrap(raw);
 	if (!Array.isArray(list)) return null;
 	return list.filter(isObject)
-		.map(h => ({ group_id: str(h.group_id), client_id: str(h.client_id), client_name: str(h.client_name), since: str(h.since), left_at: str(h.left_at), via_auth: h.via_auth === true }))
+		.map(h => ({ group_id: str(h.group_id), client_id: str(h.client_id), client_name: str(h.client_name), since: str(h.since), left_at: str(h.left_at), via_auth: h.via_auth === true, client_auth_id: str(h.client_auth_id) }))
 		.filter(h => h.group_id && h.client_id);
 };
 
@@ -390,9 +392,31 @@ export const heldNote = (groupId: string, viaAuth = false): string =>
 		: `This device no longer matches the client group ${groupId} by what it reports about itself, and still needs approval under it. `)
 	+ 'If the change was meant, release it; if not, find out who changed the device.';
 
-/** The reminder, when approval is on, that devices sharing a credential can't be told apart. */
-export const SHARED_CREDENTIALS = 'Give each device in this group its own credential (client authentication ID). A device that starts the client '
-	+ 'under a new client ID stays held by its credential, but devices that share one can’t be told apart, so a shared credential holds none of the others.';
+/** The reminder, when approval is on, of what a credential holds. */
+export const SHARED_CREDENTIALS = 'Give each device in this group its own credential (client authentication ID). '
+	+ 'A device added later with the credential of a device in this group is held until an administrator releases it. '
+	+ 'A credential that other devices already used when the device joined holds nobody.';
+
+/** Devices held through one credential in one group, two or more of them: released together. */
+export interface HeldCredential {
+	group_id: string;
+	client_auth_id: string;
+	items: HeldDevice[];
+}
+
+/** The devices of items held through a credential, by group and credential, where two or more share one. */
+export const heldByCredential = (items: HeldDevice[]): HeldCredential[] => {
+	const by = new Map<string, HeldCredential>();
+	for (const h of items) {
+		if (!h.via_auth || !h.client_auth_id) continue;
+		const k = `${h.group_id}\u0000${h.client_auth_id}`;
+		const g = by.get(k) ?? { group_id: h.group_id, client_auth_id: h.client_auth_id, items: [] };
+		g.items.push(h);
+		by.set(k, g);
+	}
+	return [...by.values()].filter(g => g.items.length > 1)
+		.sort((a, b) => a.group_id.localeCompare(b.group_id) || a.client_auth_id.localeCompare(b.client_auth_id));
+};
 
 /** Whether a group's only rule is the connection state, which access requests don't go by: the group is every device. */
 export const connectionStateOnly = (params: Record<string, unknown> | null | undefined): boolean => {

@@ -4,7 +4,7 @@ import {
 	approvalRunning, clampMinutes, decidableCount, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration,
 	isAccessRequestPath, joinMinutes, msLeft, parseDevices, parsePolicies, parseRequest, partitionRequests, policyBody,
 	reasonProblem, requestBody, requestPath, requestTab, serviceLabel, serviceProblem, splitMinutes, stateLabel, doorWarning, leadsIntoGated, DOOR_INTO_GATED,
-	parseHeld, heldNote, connectionStateOnly, CONNECTION_STATE_ONLY, SHARED_CREDENTIALS,
+	parseHeld, heldNote, connectionStateOnly, CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, heldByCredential,
 	type AccessRequest,
 } from '../utils/accessRequests.ts';
 import { signInPathFor } from '../utils/cliLogin.ts';
@@ -196,9 +196,9 @@ describe('a refused session', () => {
 describe('devices held in a group', () => {
 	it('are read with care', () => {
 		assert.deepEqual(parseHeld({ data: [{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l' },
-			{ group_id: 'site', client_id: 'c2', client_name: '', since: 's', left_at: 'l', via_auth: true }, { group_id: 'x' }, 'nope'] }), [
-			{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l', via_auth: false },
-			{ group_id: 'site', client_id: 'c2', client_name: '', since: 's', left_at: 'l', via_auth: true },
+			{ group_id: 'site', client_id: 'c2', client_name: '', since: 's', left_at: 'l', via_auth: true, client_auth_id: 'box' }, { group_id: 'x' }, 'nope'] }), [
+			{ group_id: 'site', client_id: 'c1', client_name: 'Printer', since: 's', left_at: 'l', via_auth: false, client_auth_id: '' },
+			{ group_id: 'site', client_id: 'c2', client_name: '', since: 's', left_at: 'l', via_auth: true, client_auth_id: 'box' },
 		]);
 		assert.equal(parseHeld('<!DOCTYPE html>'), null, 'an older server');
 	});
@@ -210,7 +210,17 @@ describe('devices held in a group', () => {
 	});
 	it('ask for a credential per device', () => {
 		assert.match(SHARED_CREDENTIALS, /own credential/);
-		assert.match(SHARED_CREDENTIALS, /can’t be told apart/);
+		assert.match(SHARED_CREDENTIALS, /A device added later with the credential of a device in this group is held until an administrator releases it\./);
+		assert.match(SHARED_CREDENTIALS, /A credential that other devices already used when the device joined holds nobody\./);
+	});
+	it('are released together by credential', () => {
+		const held = (client_id: string, client_auth_id: string, via_auth = true, group_id = 'site') =>
+			({ group_id, client_id, client_name: '', since: 's', left_at: 'l', via_auth, client_auth_id });
+		const groups = heldByCredential([held('a', 'box'), held('b', 'box'), held('c', 'other'), held('d', 'box', false),
+			held('e', 'box', true, 'lab'), held('f', 'box', true, 'lab')]);
+		assert.deepEqual(groups.map(g => [g.group_id, g.client_auth_id, g.items.map(h => h.client_id)]),
+			[['lab', 'box', ['e', 'f']], ['site', 'box', ['a', 'b']]], 'two or more through one credential, by group');
+		assert.deepEqual(heldByCredential([held('a', 'box')]), [], 'one alone: its own Release');
 	});
 });
 
