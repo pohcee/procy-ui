@@ -60,9 +60,7 @@
 					{{ request.state === 'denied' ? 'Denied by' : 'Approved by' }}
 				</dt>
 				<dd class="text-app-text">
-					{{ request.decided_by }}<template v-if="request.decided_at">
-						, {{ formatWhen(request.decided_at, now) }}
-					</template>
+					{{ request.decided_by }}{{ request.decided_at ? `, ${formatWhen(request.decided_at, now)}` : '' }}
 				</dd>
 			</template>
 			<template v-if="request.comment">
