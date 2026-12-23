@@ -60,6 +60,9 @@
 						v-if="device.scope === 'recorded_terminal'"
 						class="mt-1 text-[13px] text-app-text-3"
 					>
+						<template v-if="device.recorded_terminal_only">
+							{{ NARROWED_BY_GROUP }}
+						</template>
 						{{ RECORDED_TERMINAL_ALLOWS }}
 					</p>
 				</div>
@@ -307,7 +310,7 @@ import { useIntervalFn, useNow } from '@vueuse/core';
 import { Clock, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	MAX_REASON_LENGTH, RECORDED_TERMINAL_ALLOWS, defaultRequestMinutes, deviceScopeLabel, durationProblem, formatCountdown,
+	MAX_REASON_LENGTH, NARROWED_BY_GROUP, RECORDED_TERMINAL_ALLOWS, defaultRequestMinutes, deviceScopeLabel, durationProblem, formatCountdown,
 	formatAccessDuration, formatWhen, joinMinutes, msLeft, reasonProblem, requestBody, requestPath, serviceProblem, splitMinutes,
 } from '~/utils/accessRequests';
 

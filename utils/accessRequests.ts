@@ -345,7 +345,11 @@ export const deviceScopeLabel = (d: Pick<AccessDevice, 'scope' | 'service'>): st
 
 /** What an approval of a recorded terminal allows, and what it doesn't, for the person asking and the approver. */
 export const RECORDED_TERMINAL_ALLOWS = 'Only a terminal in the browser, always recorded. No files, commands, scripts, '
-	+ 'schedules, uploads, tunnels, procy connect, drives, remote desktop or saved passwords.';
+	+ 'schedules, uploads, tunnels, procy connect, drives or remote desktop. A password saved for the device can sign the '
+	+ 'terminal in, but can’t be seen or saved.';
+
+/** On the device page, when a group of the device requires recorded terminals and the approval runs as one. */
+export const NARROWED_BY_GROUP = 'This device’s group now allows a recorded terminal only, so your approval covers only that.';
 
 /**
  * What the recording does and doesn't show, said plainly: it limits the ways in through Procy, no more.

@@ -33,6 +33,8 @@ describe('approvals of a recorded terminal', () => {
 		assert.equal(deviceScopeLabel({ scope: 'recorded_terminal', service: null }), 'Recorded terminal only');
 		assert.equal(deviceScopeLabel({ scope: 'service', service: { host: 'h', port: 1 } }), 'Only h:1');
 		assert.match(RECORDED_TERMINAL_ALLOWS, /always recorded/);
+		assert.match(RECORDED_TERMINAL_ALLOWS, /can sign the terminal in, but can’t be seen or saved/);
+		assert.doesNotMatch(RECORDED_TERMINAL_ALLOWS, /or saved passwords/);
 		assert.match(RECORDED_TERMINAL_LIMITS, /no more/);
 	});
 	it('are read from the policies and the devices', () => {
