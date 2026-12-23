@@ -47,7 +47,7 @@ class AuthModule extends HttpFactory {
 	}
 
 	/**
-	 * Exchanges the one-time sign-in code of a Google sign-in (POST /oidc/token): answered like POST /login. A user
+	 * Exchanges the one-time sign-in code of a sign-in with a provider (POST /oidc/token): answered like POST /login. A user
 	 * of several organizations sends the same code again with the one picked.
 	 */
 	async oidcToken(code: string, organization?: string, lifetime?: string | null): Promise<unknown> {
@@ -55,6 +55,42 @@ class AuthModule extends HttpFactory {
 		// credentials: the browser-binding cookie of the sign-in (set by the API on /api/v1/oidc) must go along,
 		// also when the API is on another origin
 		return this.call<unknown>('POST', `/api/v1/oidc/token${query}`, organization ? { code, organization } : { code }, {
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+		});
+	}
+
+	/**
+	 * Confirms the email address of a sign-in or signup with a provider that didn't vouch for it (POST /oidc/confirm
+	 * { token, code }): answered with { data: { location } }. The browser-binding cookie must go along, as for
+	 * POST /oidc/token.
+	 */
+	async oidcConfirm(token: string, code: string): Promise<unknown> {
+		return this.call<unknown>('POST', '/api/v1/oidc/confirm', { token, code }, {
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+		});
+	}
+
+	/**
+	 * Who a confirmation token's sign-in is (POST /oidc/confirm/info { token }): answered with { data: { provider,
+	 * provider_label, provider_type, account, display_name, tenant, email, needs_email, expires_at } }, or 410
+	 * `confirmation_expired`. The code page shows only this, never the fragment's text. The browser-binding cookie
+	 * must go along, as for POST /oidc/confirm.
+	 */
+	async oidcConfirmInfo(token: string): Promise<unknown> {
+		return this.call<unknown>('POST', '/api/v1/oidc/confirm/info', { token }, {
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+		});
+	}
+
+	/**
+	 * The provider sent no email address: sends a code to the address the person typed (POST /oidc/confirm/email
+	 * { token, email }), answered with { data: { email } }. The address is confirmed only by the code.
+	 */
+	async oidcConfirmEmail(token: string, email: string): Promise<unknown> {
+		return this.call<unknown>('POST', '/api/v1/oidc/confirm/email', { token, email }, {
 			headers: { 'Content-Type': 'application/json' },
 			credentials: 'include',
 		});

@@ -15,13 +15,28 @@ export interface SignupConfig {
 	requireApproval: boolean;
 	passwordMinLength: number;
 	trialDays: number;
-	/** "Continue with Google" ([oidc] on the server): a full-page navigation to googleSignupUrl?organization=. */
+	/** "Continue with Google" ([oidc] on the server; the first provider): a full-page navigation to googleSignupUrl?organization=. */
 	googleSignup: boolean;
 	/** A path on the API server. */
 	googleSignupUrl: string;
 	googleButtonLabel: string;
-	/** The email form ("Work email", a mailed link, a password). Off with `[signup] oidc_only`: Google only. */
+	/**
+	 * One "Continue with …" button per provider (`oidc_signup_providers` of newer servers); [] from older servers,
+	 * which describe one provider in the google_signup fields (see signupProviders).
+	 */
+	oidcSignupProviders: SignupProvider[];
+	/** The email form ("Work email", a mailed link, a password). Off with `[signup] oidc_only`: providers only. */
 	emailSignup: boolean;
+}
+
+/** A provider to sign up with: a full-page navigation to signupUrl&organization=. */
+export interface SignupProvider {
+	/** '' for the one provider of an older server. */
+	id: string;
+	type: 'google' | 'microsoft' | 'generic';
+	buttonLabel: string;
+	/** A path on the API server (`/api/v1/oidc/signup?provider=<id>`). */
+	signupUrl: string;
 }
 
 export const DEFAULT_GOOGLE_SIGNUP_URL = '/api/v1/oidc/signup';
@@ -51,10 +66,49 @@ export const parseSignupConfig = (raw: unknown): SignupConfig | null => {
 		googleSignup: o.google_signup === true,
 		googleSignupUrl: apiPath(o.google_signup_url, DEFAULT_GOOGLE_SIGNUP_URL),
 		googleButtonLabel: (typeof o.google_button_label === 'string' && o.google_button_label.trim()) || DEFAULT_GOOGLE_BUTTON_LABEL,
+		oidcSignupProviders: parseSignupProviders(o.oidc_signup_providers),
 		// Older servers don't say: they offer it.
 		emailSignup: o.email_signup !== false,
 	};
 };
+
+const SIGNUP_LABELS: Record<SignupProvider['type'], string> = {
+	google: DEFAULT_GOOGLE_BUTTON_LABEL,
+	microsoft: 'Continue with Microsoft',
+	generic: 'Continue with single sign-on',
+};
+
+const parseSignupProviders = (v: unknown): SignupProvider[] => {
+	const out: SignupProvider[] = [];
+	for (const item of Array.isArray(v) ? v : []) {
+		if (!item || typeof item !== 'object') continue;
+		const p = item as Record<string, unknown>;
+		const id = typeof p.id === 'string' && /^[a-z0-9-]{1,32}$/.test(p.id) ? p.id : '';
+		if (!id || out.some(x => x.id === id)) continue;
+		const type = p.type === 'google' || p.type === 'microsoft' ? p.type : 'generic';
+		out.push({
+			id,
+			type,
+			buttonLabel: (typeof p.button_label === 'string' && p.button_label.trim()) || SIGNUP_LABELS[type],
+			signupUrl: apiPath(p.signup_url, `${DEFAULT_GOOGLE_SIGNUP_URL}?provider=${id}`),
+		});
+	}
+	return out;
+};
+
+/**
+ * The providers to offer on the signup page, one button each: the list of a newer server, else (older servers)
+ * the one Google button of the google_signup fields, else none.
+ */
+export const signupProviders = (c: SignupConfig | null | undefined): SignupProvider[] => {
+	if (!c) return [];
+	if (c.oidcSignupProviders.length > 0) return c.oidcSignupProviders;
+	return c.googleSignup ? [{ id: '', type: 'google', buttonLabel: c.googleButtonLabel, signupUrl: c.googleSignupUrl }] : [];
+};
+
+/** The signup provider a fragment names; the only one when it names none (older servers); else null. */
+export const signupProviderFor = (list: readonly SignupProvider[], id: string): SignupProvider | null =>
+	(id ? list.find(p => p.id === id) : list.length === 1 ? list[0] : undefined) ?? null;
 
 /** Only a path of the API server: never navigate to another host named by a response. */
 const apiPath = (v: unknown, fallback: string): string => {
@@ -191,7 +245,7 @@ export const checkoutPlanFromQuery = (value: unknown): string | null => {
 
 /**
  * Routes reachable without signing in: the home page (exactly "/"), sign-in and signup (/auth/confirm-email asks to
- * sign in itself, then comes back; /auth/oidc finishes a Google sign-in, /auth/signup/google a Google signup), and
+ * sign in itself, then comes back; /auth/oidc finishes a sign-in with a provider, /auth/signup/google a signup with one), and
  * the legal pages (terms, privacy, security).
  */
 const PUBLIC_PATHS: readonly string[] = ['/', '/auth', '/auth/oidc', '/auth/signup/google', '/signup', '/signup/verify', '/auth/signup/verify', '/auth/signup/cancel-deletion', '/auth/confirm-email', ...LEGAL_PATHS];
@@ -205,6 +259,50 @@ export const safeNext = (value: unknown): string | null => {
 	if (typeof v !== 'string' || !v.startsWith('/') || v.startsWith('//') || /[\\\s]/.test(v) || v.length > 2048) return null;
 	if (/^\/auth\/?(\?|#|$)/i.test(v)) return null;
 	return v;
+};
+
+// ---- The organization name across a signup with a provider ----
+
+/** localStorage: the organization name typed on /signup, kept until the signup completes (also across an admin's approval). */
+export const SIGNUP_ORG_KEY = 'procy.signup.organization';
+
+/** An organization name of a fragment, query or storage: trimmed, at most 200 characters, else ''. */
+export const signupOrgParam = (value: unknown): string => {
+	const v = Array.isArray(value) ? value[0] : value;
+	const s = typeof v === 'string' ? v.trim() : '';
+	return s.length <= 200 ? s : '';
+};
+
+type OrgStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export const readSavedOrganization = (storage: OrgStorage | null | undefined): string => {
+	try {
+		return signupOrgParam(storage?.getItem(SIGNUP_ORG_KEY));
+	}
+	catch {
+		return '';
+	}
+};
+
+/** Keeps the name; an empty one forgets it. Blocked storage is ignored. */
+export const saveOrganization = (storage: OrgStorage | null | undefined, value: string): void => {
+	try {
+		const v = signupOrgParam(value);
+		if (v) storage?.setItem(SIGNUP_ORG_KEY, v);
+		else storage?.removeItem(SIGNUP_ORG_KEY);
+	}
+	catch {
+		// Private mode or blocked storage: nothing kept.
+	}
+};
+
+export const clearSavedOrganization = (storage: OrgStorage | null | undefined): void => {
+	try {
+		storage?.removeItem(SIGNUP_ORG_KEY);
+	}
+	catch {
+		// ignore
+	}
 };
 
 // ---- Email confirmation (signed-in accounts) ----
@@ -300,7 +398,8 @@ export interface SignupRow {
 	decidedBy: string;
 	reason: string;
 	organizationId: string;
-	method: 'email' | 'google';
+	/** How it was signed up: the email form, or a provider (`oidc`: a generic one). */
+	method: 'email' | 'google' | 'microsoft' | 'oidc';
 	/** Whether the email domain has MX records; null: not looked up (or an older server). */
 	mxFound: boolean | null;
 	/** A large free-mail provider (domain checks are skipped for those). */
@@ -322,7 +421,7 @@ export const parseSignups = (raw: unknown): SignupRow[] => listOf(raw).flatMap((
 		id, email: str(o.email), domain: str(o.domain), remoteIp: str(o.remote_ip), organizationName: str(o.organization_name),
 		status: str(o.status), createdAt: str(o.created_at), expiresAt: str(o.expires_at), verifiedAt: str(o.verified_at),
 		decidedAt: str(o.decided_at), decidedBy: str(o.decided_by), reason: str(o.reason), organizationId: str(o.organization_id),
-		method: o.method === 'google' ? 'google' : 'email',
+		method: o.method === 'google' || o.method === 'microsoft' || o.method === 'oidc' ? o.method : 'email',
 		mxFound: typeof o.mx_found === 'boolean' ? o.mx_found : null,
 		freeMail: o.free_mail === true,
 		domainCustomers: count(o.domain_customers),
@@ -343,6 +442,12 @@ export const formatWaiting = (verifiedAt: string, now: Date = new Date()): strin
 	return `waiting ${Math.floor(h / 24)} d`;
 };
 
+const SIGNUP_VIA: Record<Exclude<SignupRow['method'], 'email'>, string> = {
+	google: 'via Google',
+	microsoft: 'via Microsoft',
+	oidc: 'via single sign-on',
+};
+
 export interface SignupFact {
 	text: string;
 	tone: 'ok' | 'warn' | 'danger' | 'info' | 'neutral';
@@ -358,7 +463,7 @@ export const signupFacts = (r: SignupRow, now: Date = new Date()): SignupFact[] 
 	if (r.mxFound === true) out.push({ text: 'MX ✓', tone: 'ok', title: 'The domain has mail servers' });
 	else if (r.mxFound === false) out.push({ text: 'MX ✗', tone: 'danger', title: 'The domain has no mail servers' });
 	else out.push({ text: 'MX ?', tone: 'neutral', title: 'Mail servers not looked up' });
-	if (r.method === 'google') out.push({ text: 'via Google', tone: 'info' });
+	if (r.method !== 'email') out.push({ text: SIGNUP_VIA[r.method], tone: 'info' });
 	if (r.status === 'awaiting_approval') {
 		const w = formatWaiting(r.verifiedAt, now);
 		if (w) out.push({ text: w, tone: 'warn' });

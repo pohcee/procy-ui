@@ -127,7 +127,7 @@ export const parseMembers = (raw: unknown): OrgMember[] => listOf(raw).flatMap((
 export type InviteOutcome = (
 	/** A new account, a member at once, with a generated password shown only this once. */
 	| { kind: 'new-account'; username: string; organization: string; password: string }
-	/** A new account without a password, a member at once: it signs in with Google as its email address. */
+	/** A new account without a password, a member at once: it signs in with a provider as its email address. */
 	| { kind: 'google'; username: string; organization: string }
 	/** An existing account that is a member at once (an operator adding itself). */
 	| { kind: 'joined'; username: string; organization: string }
@@ -162,7 +162,7 @@ export const inviteEmailNote = (o: InviteOutcome): string => {
 /** Whether an outcome made the login a member right away (it counts in the organization's members). */
 export const isMemberNow = (o: InviteOutcome): boolean => o.kind !== 'pending';
 
-/** An administrator to add: an email address, since Google sign-in finds the account by it. Null when acceptable. */
+/** An administrator to add: an email address, since sign-in with a provider finds the account by it. Null when acceptable. */
 export const adminEmailError = (login: string): string | null => {
 	const v = login.trim();
 	if (!v) return 'Enter their email address.';
@@ -189,7 +189,7 @@ export const sendsTwoFaCodes = (s: TwoFaStatus | null | undefined): boolean | nu
 
 /**
  * Whether the "Add an administrator" dialog offers a 2FA delivery address. It only applies to a new account
- * with a password when the server sends codes, so not in an organization that requires Google sign-in (its
+ * with a password when the server sends codes, so not in an organization that requires sign-in with a provider (its
  * new accounts get no password) nor when the server sends none. Unknown (`twoFaOn` null) still offers it.
  */
 export const showAdminTwoFa = ({ requireOidc, twoFaOn }: { requireOidc?: boolean; twoFaOn: boolean | null }): boolean =>

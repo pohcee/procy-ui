@@ -168,7 +168,7 @@ export interface ServerStatus {
 	users_auth_source: string;
 	version: string;
 	capabilities?: Partial<ServerCapabilities>;
-	/** Sign in with Google ([oidc]) is enabled on the server. */
+	/** Sign in with a provider ([oidc]) is enabled on the server. */
 	oidc_enabled?: boolean;
 }
 /**
@@ -243,7 +243,9 @@ export interface Profile {
 	sign_in?: 'both' | 'password' | 'oidc' | 'service';
 	/** How the current session signed in. */
 	auth_method?: 'password' | 'oidc';
-	/** A Google account is linked (pinned) to this login. */
+	/** The id of the provider the current session signed in with (auth_method oidc; newer servers). */
+	auth_provider?: string;
+	/** An identity of a sign-in provider (Google, Microsoft, …) is linked (pinned) to this login. */
 	oidc_linked?: boolean;
 }
 export interface UserListResponse {
@@ -275,14 +277,16 @@ export interface User {
 	effective_extended_permissions: EffectiveExtendedPermissions;
 	/** How the user may sign in to this organization (Postgres servers; omitted standalone). */
 	sign_in?: 'both' | 'password' | 'oidc' | 'service';
-	/** A Google account is linked (pinned) to this login (Postgres servers). */
+	/** An identity of a sign-in provider is linked (pinned) to this login (Postgres servers). */
 	oidc_linked?: boolean;
+	/** The ids of the providers linked to this login (newer servers with several providers). */
+	oidc_providers?: string[];
 }
 
 export interface UserPayload {
 	username: string;
 	groups: string[];
-	/** Optional where the user signs in with Google only. */
+	/** Optional where the user signs in with a provider only. */
 	password?: string;
 	sign_in?: 'both' | 'password' | 'oidc' | 'service';
 }
@@ -878,8 +882,16 @@ export interface AuthProviderInfo {
 	settings_uri: string;
 	device_settings_uri?: string;
 	max_token_lifetime: number;
-	/** Sign in with Google, when the server has [oidc] enabled. */
-	oidc?: { enabled: boolean; button_label?: string; login_url?: string };
+	/**
+	 * Sign in with a provider, when the server has [oidc] enabled: the first (default) provider, and on newer servers
+	 * the list of all.
+	 */
+	oidc?: {
+		enabled: boolean;
+		button_label?: string;
+		login_url?: string;
+		providers?: { id: string; type: string; button_label?: string; login_url?: string }[];
+	};
 	/** Analytics of the public pages, when the server has [api] gtm_container_id (utils/analytics.ts). */
 	analytics?: { gtm_container_id: string };
 }

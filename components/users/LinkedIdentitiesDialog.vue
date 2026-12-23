@@ -1,0 +1,149 @@
+<template>
+	<!--
+		An administrator's view of a user's linked sign-in identities, each unlinked on its own
+		(DELETE /users/{id}/oidc-identity?provider=). Older servers have no list: open() unlinks at once, as before.
+	-->
+	<Modal
+		v-model="isOpen"
+		:title="`Sign-in accounts of ${username}`"
+		ok-text="Done"
+		@ok="isOpen = false"
+	>
+		<div class="flex flex-col gap-3">
+			<p class="text-sm text-app-text-2">
+				Unlink an account when it no longer belongs to this person, for example after their organization moved to
+				another directory. Their next sign-in with that provider links an account again.
+			</p>
+			<p
+				v-if="loading"
+				class="text-sm text-app-text-3"
+				role="status"
+			>
+				Loading…
+			</p>
+			<p
+				v-else-if="error"
+				role="alert"
+				class="rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
+			>
+				{{ error }}
+			</p>
+			<LinkedIdentities
+				v-else
+				:identities="identities"
+				:busy="busy"
+				can-unlink
+				@unlink="unlink"
+			/>
+			<!-- An identity of a provider no longer configured can only go with all the others. -->
+			<div
+				v-if="!loading && identities.some(i => !i.provider)"
+				class="flex flex-col gap-2 text-[13px] text-app-text-3"
+			>
+				<p>An account of a provider this server no longer offers can only be unlinked together with all the others.</p>
+				<div>
+					<AppButton
+						variant="secondary"
+						:disabled="busy !== ''"
+						@click="unlinkEverything"
+					>
+						Unlink all sign-in accounts
+					</AppButton>
+				</div>
+			</div>
+		</div>
+	</Modal>
+</template>
+
+<script setup lang="ts">
+import Modal from '~/components/Modal.vue';
+import LinkedIdentities from '~/components/users/LinkedIdentities.vue';
+import type { OidcIdentity } from '~/utils/oidc';
+
+const emit = defineEmits<{ (e: 'changed'): void }>();
+
+const { $api } = useNuxtApp();
+const snackbar = useSnackbar();
+const { ssoName } = useSignInProviders();
+
+const isOpen = ref(false);
+const username = ref('');
+const identities = ref<OidcIdentity[]>([]);
+const loading = ref(false);
+const error = ref('');
+const busy = ref('');
+
+/** The server before per-provider identities: unlink all at once, as before. */
+const unlinkAll = async (user: string) => {
+	const name = ssoName.value;
+	try {
+		await $api.users.unlinkOidc(user);
+		snackbar.add({ type: 'success', text: `Unlinked the ${name} account of ${user}. Their next ${name} sign-in links one again.` });
+		emit('changed');
+	}
+	catch (e) {
+		const message = apiErrorTitle(e);
+		snackbar.add({ type: 'error', text: `Couldn't unlink the ${name} account${message ? `: ${message}` : ''}` });
+	}
+};
+
+const open = async (user: string) => {
+	username.value = user;
+	identities.value = [];
+	error.value = '';
+	loading.value = true;
+	let list: OidcIdentity[] | null;
+	try {
+		list = await $api.users.oidcIdentities(user);
+	}
+	catch (e) {
+		list = [];
+		error.value = `Couldn't load the sign-in accounts: ${apiErrorMessage(e)}`;
+	}
+	finally {
+		loading.value = false;
+	}
+	if (list === null) {
+		await unlinkAll(user);
+		return;
+	}
+	identities.value = list;
+	isOpen.value = true;
+};
+
+const unlink = async (identity: OidcIdentity) => {
+	busy.value = identity.provider;
+	try {
+		await $api.users.unlinkOidc(username.value, identity.provider);
+		identities.value = identities.value.filter(i => i.provider !== identity.provider);
+		snackbar.add({ type: 'success', text: `Unlinked the ${identity.providerLabel} account of ${username.value}. Their next ${identity.providerLabel} sign-in links one again.` });
+		emit('changed');
+	}
+	catch (e) {
+		const message = apiErrorTitle(e);
+		snackbar.add({ type: 'error', text: `Couldn't unlink the ${identity.providerLabel} account${message ? `: ${message}` : ''}` });
+	}
+	finally {
+		busy.value = '';
+	}
+};
+
+const unlinkEverything = async () => {
+	busy.value = '*';
+	try {
+		await $api.users.unlinkOidc(username.value);
+		identities.value = [];
+		snackbar.add({ type: 'success', text: `Unlinked every sign-in account of ${username.value}.` });
+		emit('changed');
+	}
+	catch (e) {
+		const message = apiErrorTitle(e);
+		snackbar.add({ type: 'error', text: `Couldn't unlink the sign-in accounts${message ? `: ${message}` : ''}` });
+	}
+	finally {
+		busy.value = '';
+	}
+};
+
+defineExpose({ open });
+</script>

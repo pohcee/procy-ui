@@ -38,7 +38,7 @@
 				class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 				role="note"
 			>
-				A service account never signs in: no password, no Google. Its groups decide what it may do. After you create
+				A service account never signs in: no password, no single sign-on. Its groups decide what it may do. After you create
 				it, you create its API tokens here; jobs send one as <code class="font-mono">name:token</code>.
 			</p>
 			<div class="st-field">
@@ -89,7 +89,7 @@
 				class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 				role="note"
 			>
-				Platform operators sign in with Google only: they have no password.
+				Platform operators sign in with {{ sso }} only: they have no password.
 			</p>
 			<p
 				v-if="shared"
@@ -170,7 +170,7 @@ import type { PropType } from 'vue';
 import Modal from '~/components/Modal.vue';
 import { randomPassword } from '@/lib/utils';
 import type { User, UserGroup } from '~/types';
-import { parseSignIn, passwordAllowed, serviceAccountNameError, signInLabel, SIGN_IN_METHODS, type SignInMethod } from '~/utils/oidc';
+import { parseSignIn, passwordAllowed, serviceAccountNameError, signInLabel, SIGN_IN_METHODS, ssoSignInPhrase, type SignInMethod } from '~/utils/oidc';
 
 const uid = useId();
 const isOpen = ref(false);
@@ -183,17 +183,17 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
-	/** The operators' organization: Google only, never a password. */
+	/** The operators' organization: a provider only, never a password. */
 	systemOrg: {
 		type: Boolean,
 		default: false,
 	},
-	/** The organization requires Google sign-in: new users get no password. */
+	/** The organization requires sign-in with a provider: new users get no password. */
 	orgRequiresOidc: {
 		type: Boolean,
 		default: false,
 	},
-	/** Google sign-in is enabled on the server (else "Google only" would lock the user out). */
+	/** Sign-in with a provider is enabled on the server (else "… only" would lock the user out). */
 	oidcEnabled: {
 		type: Boolean,
 		default: true,
@@ -218,12 +218,15 @@ const user = ref({
 	signIn: 'both' as SignInMethod,
 });
 
+// The providers' names: "Google" when only Google is configured (older servers too), else "single sign-on".
+const signInProviders = useSignInProviders();
+const sso = computed(() => signInProviders.ssoName.value);
 /** Creating a service account (openForService): a name and groups only. */
 const creatingService = computed(() => action.value === 'create' && user.value.signIn === 'service');
 const nameError = computed(() => serviceAccountNameError(user.value.username));
 const signInOptions = computed(() => SIGN_IN_METHODS.map(value => ({
 	value,
-	label: signInLabel(value),
+	label: signInLabel(value, sso.value),
 	disabled: (value === 'oidc' && !props.oidcEnabled) || (value === 'password' && props.orgRequiresOidc)
 		|| (value === 'service' && shared.value),
 })));
@@ -231,11 +234,14 @@ const signInHelp = computed(() => {
 	if (user.value.signIn === 'service') {
 		return 'Never signs in: its sessions end and its password stops working. Its existing API tokens keep working; administrators manage them.';
 	}
-	if (props.orgRequiresOidc) return 'This organization requires Google sign-in.';
-	if (user.value.signIn === 'oidc') return 'Signs in with the Google account of this email address; no password.';
-	return 'Google sign-in uses the Google account of the username’s email address.';
+	// Never which provider: one organization can have Google and Microsoft members alike.
+	const names = signInProviders.ssoNames.value;
+	const phrase = ssoSignInPhrase(names);
+	if (props.orgRequiresOidc) return `This organization requires ${phrase}.`;
+	if (user.value.signIn === 'oidc') return `Signs in with the ${names} account of this email address; no password.`;
+	return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)} uses the ${names} account of the username’s email address.`;
 });
-/** Password fields: not for shared accounts, Google-only users, operators, or new users where Google is required. */
+/** Password fields: not for shared accounts, provider-only users, operators, or new users where a provider is required. */
 const showPassword = computed(() => !shared.value && passwordAllowed({
 	signIn: props.signInSupported ? user.value.signIn : null,
 	systemOrg: props.systemOrg,
