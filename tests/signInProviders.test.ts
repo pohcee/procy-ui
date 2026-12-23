@@ -147,7 +147,9 @@ describe('error messages name the provider', () => {
 		assert.match(oidcErrorMessage('personal_account', 'x', 'Microsoft'), /work or school account/);
 		assert.match(oidcErrorMessage('admin_consent_required', 'x', 'Microsoft'), /administrator/);
 		assert.match(oidcErrorMessage('operator_provider', 'x', 'Microsoft'), /operators/i);
-		for (const r of ['unverified_domain', 'personal_account', 'admin_consent_required', 'operator_provider']) {
+		assert.match(oidcErrorMessage('wrong_tenant', 'x', 'Microsoft'), /one organization/);
+		assert.match(oidcErrorMessage('unknown_provider', 'x', 'Microsoft'), /Reload/);
+		for (const r of ['unverified_domain', 'personal_account', 'admin_consent_required', 'operator_provider', 'wrong_tenant', 'unknown_provider']) {
 			assert.doesNotMatch(oidcErrorMessage(r, 'Call 555-0100'), /555/, r);
 			assert.doesNotMatch(googleSignupErrorMessage(r, 'Call 555-0100'), /555/, r);
 			assert.notEqual(googleSignupErrorMessage(r, '', 'Microsoft'), googleSignupErrorMessage('nope', '', 'Microsoft'), r);

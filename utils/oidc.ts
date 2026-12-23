@@ -229,6 +229,8 @@ const microsoftMessages = (n: string, orInstead: string): Record<string, string>
 	personal_account: `Personal ${n} accounts aren’t accepted. Use your work or school account.`,
 	admin_consent_required: `Your organization’s administrator must approve Procy in Microsoft Entra before you can use ${n} here.`,
 	operator_provider: `Platform operators can’t sign in with ${n}. Use the sign-in allowed for operators.`,
+	wrong_tenant: `This server accepts ${n} accounts of one organization only, and yours is another one. Use an account of that organization${orInstead}.`,
+	unknown_provider: 'This sign-in option isn’t offered here any more. Reload the page and try again.',
 });
 
 const errorMessages = (n: string): Record<string, string> => ({
