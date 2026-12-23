@@ -1,6 +1,6 @@
 import { createGlobalState, useDocumentVisibility, useIntervalFn } from '@vueuse/core';
 import { readAuthToken } from '~/utils/authToken';
-import { approvalRunning, decidableCount, type AccessDevice, type AccessPolicy } from '~/utils/accessRequests';
+import { approvalRunning, decidableCount, type AccessDevice, type AccessPolicy, type HeldDevice } from '~/utils/accessRequests';
 
 /** How often the navigation's badge asks for pending requests. */
 const POLL_MS = 60_000;
@@ -22,6 +22,8 @@ export const useAccessRequests = createGlobalState(() => {
 	const loaded = ref(false);
 	const devices = ref<AccessDevice[]>([]);
 	const pendingToDecide = ref(0);
+	/** For administrators: devices that no longer match a group that needs approval and are still held in it. */
+	const held = ref<HeldDevice[]>([]);
 	/** Moves on now and then, so that a blocked device shows as such once its approval ran out. */
 	const now = ref(Date.now());
 
@@ -39,6 +41,19 @@ export const useAccessRequests = createGlobalState(() => {
 			// Unknown: nothing is refused here; the server still decides.
 		}
 		now.value = Date.now();
+	};
+
+	const refreshHeld = async () => {
+		if (!enabled.value || !isAdmin.value) {
+			held.value = [];
+			return;
+		}
+		try {
+			held.value = (await $api.accessRequests.held()) ?? [];
+		}
+		catch {
+			// Keep the last list.
+		}
 	};
 
 	const refreshPending = async () => {
@@ -70,7 +85,7 @@ export const useAccessRequests = createGlobalState(() => {
 			finally {
 				loaded.value = true;
 			}
-			await Promise.all([refreshDevices(), refreshPending()]);
+			await Promise.all([refreshDevices(), refreshPending(), refreshHeld()]);
 		})();
 		return asked;
 	};
@@ -83,10 +98,18 @@ export const useAccessRequests = createGlobalState(() => {
 	const setPolicy = (groupId: string, policy: AccessPolicy | null) => {
 		const others = policies.value.filter(p => p.group_id !== groupId);
 		policies.value = policy ? [...others, policy] : others;
-		void Promise.all([refreshDevices(), refreshPending()]);
+		void Promise.all([refreshDevices(), refreshPending(), refreshHeld()]);
 	};
 	const policyOf = (groupId: string) => policies.value.find(p => p.group_id === groupId) ?? null;
 
+	const heldOf = (clientId: string | null | undefined) => (clientId ? held.value.filter(h => h.client_id === clientId) : []);
+	const heldIn = (groupId: string | null | undefined) => (groupId ? held.value.filter(h => h.group_id === groupId) : []);
+	/** Releases a held device (administrators); the server refuses one that still matches the group. */
+	const release = async (groupId: string, clientId: string) => {
+		await $api.accessRequests.release(groupId, clientId);
+		held.value = held.value.filter(h => h.group_id !== groupId || h.client_id !== clientId);
+		void refreshDevices();
+	};
 	const deviceOf = (clientId: string | null | undefined) => (clientId ? devices.value.find(d => d.client_id === clientId) ?? null : null);
 	/** Whether this user has to ask before using the device: it needs approval, none runs, and they aren't an administrator. */
 	const blocked = (clientId: string | null | undefined): boolean => {
@@ -100,6 +123,11 @@ export const useAccessRequests = createGlobalState(() => {
 		if (visibility.value === 'visible' && enabled.value) void refreshPending();
 	}, POLL_MS);
 
+	// Whether the user is an administrator may be known only after the first load.
+	watch(isAdmin, (admin) => {
+		if (admin && loaded.value) void refreshHeld();
+	});
+
 	// Another user, or another organization, sees other requests.
 	watch(() => tokenStore.authenticated, (signedIn) => {
 		asked = null;
@@ -108,13 +136,14 @@ export const useAccessRequests = createGlobalState(() => {
 		policies.value = [];
 		devices.value = [];
 		pendingToDecide.value = 0;
+		held.value = [];
 		if (signedIn) void load();
 	});
 
 	void load();
 
 	return {
-		available, enabled, loaded, policies, devices, pendingToDecide,
-		load, refresh, refreshDevices, refreshPending, setPolicy, policyOf, deviceOf, blocked,
+		available, enabled, loaded, policies, devices, pendingToDecide, held,
+		load, refresh, refreshDevices, refreshPending, refreshHeld, setPolicy, policyOf, deviceOf, blocked, heldOf, heldIn, release,
 	};
 });

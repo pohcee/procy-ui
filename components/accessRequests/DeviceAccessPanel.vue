@@ -30,6 +30,11 @@
 					class="text-app-link hover:underline"
 				>Access requests</NuxtLink> page.
 			</p>
+			<HeldDevices
+				class="mt-3"
+				:items="access.heldOf(clientId)"
+				by="group"
+			/>
 		</template>
 
 		<!-- A running approval. -->
@@ -266,6 +271,7 @@
 <script setup lang="ts">
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { Clock, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
+import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
 	MAX_REASON_LENGTH, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration, formatWhen, joinMinutes,
 	msLeft, reasonProblem, requestBody, requestPath, serviceLabel, serviceProblem, splitMinutes,

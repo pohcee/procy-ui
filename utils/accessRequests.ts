@@ -82,6 +82,23 @@ export interface DoorInto {
 	exit_client_id: string;
 }
 
+/**
+ * A device that no longer matches a client group that needs approval, by what it reports about itself, and still needs
+ * approval under it until an administrator releases it (the server's sweep found it).
+ */
+export interface HeldDevice {
+	group_id: string;
+	client_id: string;
+	/** '' when the device no longer exists. */
+	client_name: string;
+	since: string;
+	left_at: string;
+	/** Held because it signs in with the credential of a device held in the group (a new client ID). */
+	via_auth: boolean;
+	/** The credential it was held with ('' from an older server). */
+	client_auth_id: string;
+}
+
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
@@ -362,3 +379,56 @@ export const requestPath = (id: string) => `/access-requests/${encodeURIComponen
 /** Whether a path is an access request's page (any case, trailing slash, query or fragment). */
 export const isAccessRequestPath = (path: string): boolean =>
 	/^\/access-requests\/[^/]+\/?$/i.test(path.split(/[?#]/)[0] || '');
+
+/** A list of held devices, or null when the answer is no list (the web page of an older server). */
+export const parseHeld = (raw: unknown): HeldDevice[] | null => {
+	const list = unwrap(raw);
+	if (!Array.isArray(list)) return null;
+	return list.filter(isObject)
+		.map(h => ({ group_id: str(h.group_id), client_id: str(h.client_id), client_name: str(h.client_name), since: str(h.since), left_at: str(h.left_at), via_auth: h.via_auth === true, client_auth_id: str(h.client_auth_id) }))
+		.filter(h => h.group_id && h.client_id);
+};
+
+/** Why a held device still needs approval. */
+export const heldNote = (groupId: string, viaAuth = false): string =>
+	(viaAuth
+		? `This client ID signs in with the credential of a device held in the client group ${groupId}, so it can be the same machine, and still needs approval under it. `
+		: `This device no longer matches the client group ${groupId} by what it reports about itself, and still needs approval under it. `)
+	+ 'If the change was meant, release it; if not, find out who changed the device.';
+
+/** The reminder, when approval is on, of what a credential holds. */
+export const SHARED_CREDENTIALS = 'Give each device in this group its own credential (client authentication ID). '
+	+ 'A device added later with the credential of a device in this group is held until an administrator releases it. '
+	+ 'A credential that other devices already used when the device joined holds nobody.';
+
+/** Devices held through one credential in one group, two or more of them: released together. */
+export interface HeldCredential {
+	group_id: string;
+	client_auth_id: string;
+	items: HeldDevice[];
+}
+
+/** The devices of items held through a credential, by group and credential, where two or more share one. */
+export const heldByCredential = (items: HeldDevice[]): HeldCredential[] => {
+	const by = new Map<string, HeldCredential>();
+	for (const h of items) {
+		if (!h.via_auth || !h.client_auth_id) continue;
+		const k = `${h.group_id}\u0000${h.client_auth_id}`;
+		const g = by.get(k) ?? { group_id: h.group_id, client_auth_id: h.client_auth_id, items: [] };
+		g.items.push(h);
+		by.set(k, g);
+	}
+	return [...by.values()].filter(g => g.items.length > 1)
+		.sort((a, b) => a.group_id.localeCompare(b.group_id) || a.client_auth_id.localeCompare(b.client_auth_id));
+};
+
+/** Whether a group's only rule is the connection state, which access requests don't go by: the group is every device. */
+export const connectionStateOnly = (params: Record<string, unknown> | null | undefined): boolean => {
+	if (!params) return false;
+	const set = (v: unknown): boolean => (Array.isArray(v) ? v.length > 0 : isObject(v) ? Object.values(v).some(set) : !!v);
+	return set(params.connection_state) && Object.entries(params).every(([k, v]) => k === 'connection_state' || !set(v));
+};
+
+/** The warning of a group whose only rule is the connection state. */
+export const CONNECTION_STATE_ONLY = 'This group’s only rule is the connection state, which access requests don’t go by, so the setting covers '
+	+ 'every device of the organization. Add a rule that picks the devices.';
