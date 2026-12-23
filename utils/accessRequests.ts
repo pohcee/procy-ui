@@ -63,6 +63,9 @@ export interface AccessRequest {
 	active: boolean;
 	can_decide: boolean;
 	can_end: boolean;
+	/** An AI agent's request, as the server tells (not from the name: a person's old login can start with agent:).
+	 * It is decided only on its page, with its details shown. */
+	from_agent: boolean;
 }
 
 export interface ClosedPublicTunnel {
@@ -187,6 +190,7 @@ export const parseRequest = (v: unknown): AccessRequest | null => {
 		active: r.active === true,
 		can_decide: r.can_decide === true,
 		can_end: r.can_end === true,
+		from_agent: r.from_agent === true,
 	};
 };
 

@@ -5,7 +5,7 @@ import {
 	claudeCodeSnippet, cursorSnippet, DEFAULT_APPROVAL, headerNameProblem, hostProblem, isWriteMethod, newAgentForm,
 	newParam, newTool, newerVersion, paramNameProblem, paramProblems, paramVariable, parseAgent, parseAgents, parseCall,
 	parseCalls, parseEndpoint, parseSettings, parseToken, parseTool, parseTools, pathPrefixProblem, portProblem,
-	agentApproveBlock, isAgentRequester, markNonAscii, parseRequestDetails, setToolKind, sudoSystems, tokenBody, toolBody, toolNameProblem, toolProblems,
+	agentApproveBlock, markNonAscii, parseRequestDetails, setToolKind, sudoSystems, tokenBody, toolBody, toolNameProblem, toolProblems,
 	vscodeSnippet, writeMethods,
 	type Tool, type ToolParam,
 } from '../utils/agentAccess.ts';
@@ -323,11 +323,6 @@ describe('what an approver is shown', () => {
 		assert.match(agentApproveBlock(null, 'boom'), /details/);
 		assert.match(agentApproveBlock({ ...d!, cleared: true }, ''), /no longer/);
 		assert.match(agentApproveBlock({ ...d!, details_hash: '' }, ''), /details/);
-	});
-	it('tells agents from people', () => {
-		assert.equal(isAgentRequester('agent:ops/1'), true);
-		assert.equal(isAgentRequester('vendor@example.com'), false);
-		assert.equal(isAgentRequester(undefined), false);
 	});
 	it('says where a version runs as root', () => {
 		assert.deepEqual(sudoSystems({ linux: { is_sudo: true }, windows: { is_sudo: false }, darwin: { is_sudo: true } }), ['Linux', 'macOS']);

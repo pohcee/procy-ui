@@ -237,7 +237,7 @@
 <script setup lang="ts">
 import { useIntervalFn, useNow } from '@vueuse/core';
 import AgentRequestDetails from '~/components/agentAccess/AgentRequestDetails.vue';
-import { agentApproveBlock, isAgentRequester, type AgentRequestDetails as Details } from '~/utils/agentAccess';
+import { agentApproveBlock, type AgentRequestDetails as Details } from '~/utils/agentAccess';
 import {
 	durationProblem, formatCountdown, formatAccessDuration, formatWhen, joinMinutes, msLeft, requestPath, serviceLabel,
 	splitMinutes, stateLabel, type AccessRequest,
@@ -272,7 +272,7 @@ const durationError = computed(() => durationProblem(minutes.value, props.reques
 const canEndNow = computed(() => props.request.can_end && (props.request.state === 'pending' || (props.request.state === 'approved' && props.request.active)));
 
 // an agent's request: what its page showed, which approving needs
-const isAgent = computed(() => isAgentRequester(props.request.requested_by));
+const isAgent = computed(() => props.request.from_agent);
 const details = ref<Details | null>(null);
 const detailsError = ref('loading');
 const onDetails = (d: Details | null, err: string) => {

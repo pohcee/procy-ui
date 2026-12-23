@@ -741,9 +741,6 @@ export interface AgentRequestDetails {
 	details_hash: string;
 }
 
-/** An agent's requester name: "agent:<name>/<id>". */
-export const isAgentRequester = (name: string | undefined | null): boolean => !!name && name.startsWith('agent:');
-
 export const parseRequestDetails = (raw: unknown): AgentRequestDetails | null => {
 	const d = unwrap(raw);
 	if (!d || typeof d !== 'object' || typeof (d as { request_id?: unknown }).request_id !== 'string') return null;
