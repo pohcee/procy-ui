@@ -1,8 +1,11 @@
 /**
- * Sign in with Google (OpenID Connect, see the server's docs/…/oidc.md): the provider info of GET /auth/provider,
+ * Sign in with Google, Microsoft or another OpenID Connect provider (OpenID Connect, see the server's docs/…/oidc.md): the provider info of GET /auth/provider,
  * the browser navigation to the server's login URL, the fragment the server's callback sends to /auth/oidc, the
  * exchange of its one-time sign-in code (POST /oidc/token, answered like POST /login) and the per-user and
- * per-organization sign-in policy. Pure functions, tested in tests/oidc.test.ts.
+ * per-organization sign-in policy. Pure functions, tested in tests/oidc.test.ts and tests/signInProviders.test.ts.
+ *
+ * Servers before the list of providers describe one provider (`oidc.button_label`, `oidc.login_url`) and say
+ * "Google" everywhere: the UI then shows that one button and the same texts as before.
  */
 import { loginNeedsOrgChoice, type OrgRef } from './membership.ts';
 import { safeNext } from './signup.ts';
@@ -33,6 +36,114 @@ export const parseOidcProvider = (raw: unknown): OidcProvider | null => {
 	return { buttonLabel: label || DEFAULT_OIDC_BUTTON_LABEL, loginUrl };
 };
 
+export type OidcProviderType = 'google' | 'microsoft' | 'generic';
+
+/** One sign-in provider of GET /auth/provider → oidc.providers. */
+export interface OidcProviderEntry {
+	/** The provider's id (`[a-z0-9-]{1,32}`); '' for the one provider of an older server. */
+	id: string;
+	type: OidcProviderType;
+	buttonLabel: string;
+	/** A path on the API server (`/api/v1/oidc/login?provider=<id>`). */
+	loginUrl: string;
+}
+
+/** Used when no provider is known (the list didn't load). */
+export const SSO_FALLBACK_NAME = 'single sign-on';
+
+const PROVIDER_ID = /^[a-z0-9-]{1,32}$/;
+
+/** A provider id as the server writes it, else ''. Never trusted beyond looking a provider up in the list. */
+export const providerIdParam = (v: unknown): string => {
+	const s = str(v).trim();
+	return PROVIDER_ID.test(s) ? s : '';
+};
+
+/** Only a path of the API server: never navigate to another host named by a response. */
+const apiPathOr = (v: unknown, fallback: string): string => {
+	const u = str(v).trim();
+	return u.startsWith('/') && !u.startsWith('//') && !u.includes('\\') ? u : fallback;
+};
+
+const DEFAULT_BUTTON_LABELS: Record<OidcProviderType, string> = {
+	google: 'Sign in with Google',
+	microsoft: 'Sign in with Microsoft',
+	generic: `Sign in with ${SSO_FALLBACK_NAME}`,
+};
+
+const providerType = (v: unknown): OidcProviderType => (v === 'google' || v === 'microsoft' ? v : 'generic');
+
+/**
+ * The sign-in providers of GET /auth/provider, in the server's order (the first is the default one). An older
+ * server sends no `providers`: its one provider becomes a single entry with id '' and type google, which shows
+ * exactly the button and texts of before. Empty when sign-in with a provider is off.
+ */
+export const parseOidcProviders = (raw: unknown): OidcProviderEntry[] => {
+	const root = obj(raw);
+	const o = obj(obj(root?.data)?.oidc) ?? obj(root?.oidc);
+	if (!o || o.enabled !== true) return [];
+	const list = Array.isArray(o.providers) ? o.providers : [];
+	const out: OidcProviderEntry[] = [];
+	for (const item of list) {
+		const p = obj(item);
+		const id = providerIdParam(p?.id);
+		if (!p || !id || out.some(x => x.id === id)) continue;
+		const type = providerType(p.type);
+		out.push({
+			id,
+			type,
+			buttonLabel: str(p.button_label).trim() || DEFAULT_BUTTON_LABELS[type],
+			loginUrl: apiPathOr(p.login_url, `${DEFAULT_OIDC_LOGIN_URL}?provider=${id}`),
+		});
+	}
+	if (out.length > 0) return out;
+	const legacy = parseOidcProvider(raw);
+	return legacy ? [{ id: '', type: 'google', buttonLabel: legacy.buttonLabel, loginUrl: legacy.loginUrl }] : [];
+};
+
+/** A short label: "Sign in with Okta" → "Okta". */
+export const shortProviderLabel = (label: string): string =>
+	label.trim().replace(/^(sign in|sign up|log in|login|continue)\s+with\s+/i, '').trim();
+
+/** The provider's name in texts: "Google", "Microsoft", or a generic provider's label ("Okta"). */
+export const providerName = (p: OidcProviderEntry | null | undefined): string => {
+	if (!p) return SSO_FALLBACK_NAME;
+	if (p.type === 'google') return 'Google';
+	if (p.type === 'microsoft') return 'Microsoft';
+	return shortProviderLabel(p.buttonLabel) || SSO_FALLBACK_NAME;
+};
+
+/** The provider with this id, else the first one (the server's default), else null. */
+export const providerById = (list: readonly OidcProviderEntry[], id: string | null | undefined): OidcProviderEntry | null =>
+	(id ? list.find(p => p.id === id) : undefined) ?? list[0] ?? null;
+
+/** The name of the provider with this id (else the first one's, else "single sign-on"). */
+export const providerNameFor = (list: readonly OidcProviderEntry[], id: string | null | undefined): string =>
+	providerName(providerById(list, id));
+
+/** "A", "A or B", "A, B or C". */
+export const joinOr = (names: readonly string[]): string => {
+	if (names.length <= 1) return names[0] ?? '';
+	return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+};
+
+const uniqueNames = (list: readonly OidcProviderEntry[]): string[] => [...new Set(list.map(providerName))];
+
+/** Every provider's name joined with "or" ("Google or Microsoft"), else "single sign-on". */
+export const ssoNames = (list: readonly OidcProviderEntry[]): string => joinOr(uniqueNames(list)) || SSO_FALLBACK_NAME;
+
+/** The one provider's name when only one is configured, else "single sign-on" (for sign-in method labels). */
+export const ssoName = (list: readonly OidcProviderEntry[]): string => {
+	const names = uniqueNames(list);
+	return names.length === 1 ? names[0]! : SSO_FALLBACK_NAME;
+};
+
+/** The sign-in form's note when a password sign-in was refused because the account signs in with a provider. */
+export const oidcRequiredMessage = (list: readonly OidcProviderEntry[]): string =>
+	list.length > 1
+		? `This account signs in with ${ssoNames(list)}. Use one of the buttons above.`
+		: `This account signs in with ${ssoNames(list)}. Use the button above.`;
+
 /** Where the app goes after signing in when nothing else is asked for. */
 export const DEFAULT_RETURN_TO = '/dashboard';
 
@@ -47,57 +158,105 @@ export const safeReturnTo = (value: unknown): string => {
 };
 
 /**
- * The full-page URL that starts a Google sign-in: the API base (`apiBaseUrl()`, joined like the API client's
+ * The full-page URL that starts a sign-in: the API base (`apiBaseUrl()`, joined like the API client's
  * baseURL, so a base with a path such as /rport/ keeps it) + the provider's login URL + `?return_to=`.
  */
 export const oidcLoginHref = (apiBase: URL | string, loginUrl: string, returnTo: unknown): string => {
-	const base = new URL(String(apiBase));
-	const path = `${base.pathname.replace(/\/+$/, '')}${loginUrl.startsWith('/') ? '' : '/'}${loginUrl}`;
-	const url = new URL(path, base.origin);
+	const url = apiUrl(apiBase, loginUrl);
 	url.searchParams.set('return_to', safeReturnTo(returnTo));
+	return url.toString();
+};
+
+/** The API base joined with a path of the API server (which may carry a query, such as `?provider=`). */
+const apiUrl = (apiBase: URL | string, path: string): URL => {
+	const base = new URL(String(apiBase));
+	return new URL(`${base.pathname.replace(/\/+$/, '')}${path.startsWith('/') ? '' : '/'}${path}`, base.origin);
+};
+
+// ---- Microsoft: an administrator must approve Procy in the organization's tenant ----
+
+export const ADMIN_CONSENT_PATH = '/api/v1/oidc/admin-consent';
+
+/**
+ * The Microsoft provider an approval link is for: the one the fragment names, or the only Microsoft provider
+ * when the fragment names none. Only providers of GET /auth/provider, never anything else from the fragment.
+ */
+export const adminConsentProvider = (list: readonly OidcProviderEntry[], fragmentProvider: string): OidcProviderEntry | null => {
+	const microsoft = list.filter(p => p.type === 'microsoft' && p.id);
+	if (fragmentProvider) return microsoft.find(p => p.id === fragmentProvider) ?? null;
+	return microsoft.length === 1 ? microsoft[0]! : null;
+};
+
+/**
+ * The link a person forwards to their IT administrator: the server's admin consent route for this Microsoft
+ * provider (it redirects to Microsoft). Null for any other provider.
+ */
+export const adminConsentHref = (apiBase: URL | string, provider: OidcProviderEntry | null): string | null => {
+	if (!provider || provider.type !== 'microsoft' || !providerIdParam(provider.id)) return null;
+	const url = apiUrl(apiBase, ADMIN_CONSENT_PATH);
+	url.searchParams.set('provider', provider.id);
 	return url.toString();
 };
 
 // ---- The callback's fragment (/auth/oidc#…) ----
 
+/** `provider`: the provider's id ('' from an older server, or when malformed); only for looking it up in the list. */
 export type OidcFragment
-	= | { kind: 'code'; code: string; returnTo: string }
-		| { kind: 'error'; reason: string; description: string }
+	= | { kind: 'code'; code: string; returnTo: string; provider: string }
+		| { kind: 'error'; reason: string; description: string; provider: string }
+		| { kind: 'admin_consent'; granted: boolean; provider: string }
 		| { kind: 'none' };
 
-/** Reads `#code=…&return_to=…` or `#error=…&error_description=…` (the leading "#" optional). */
+/**
+ * Reads `#code=…&return_to=…`, `#error=…&error_description=…` or `#admin_consent=granted|failed`, each with
+ * `&provider=<id>` from newer servers (the leading "#" optional).
+ */
 export const parseOidcFragment = (hash: string): OidcFragment => {
 	const params = new URLSearchParams((hash ?? '').replace(/^#/, ''));
+	const provider = providerIdParam(params.get('provider'));
 	const error = params.get('error')?.trim();
-	if (error) return { kind: 'error', reason: error, description: (params.get('error_description') ?? '').trim() };
+	if (error) return { kind: 'error', reason: error, description: (params.get('error_description') ?? '').trim(), provider };
 	const code = params.get('code')?.trim();
-	if (code) return { kind: 'code', code, returnTo: safeReturnTo(params.get('return_to')) };
+	if (code) return { kind: 'code', code, returnTo: safeReturnTo(params.get('return_to')), provider };
+	const consent = params.get('admin_consent');
+	if (consent !== null) return { kind: 'admin_consent', granted: consent.trim() === 'granted', provider };
 	return { kind: 'none' };
 };
 
-const ERROR_MESSAGES: Record<string, string> = {
-	access_denied: 'The Google sign-in was canceled.',
+/** Messages of the reasons only Microsoft sends, shared by sign-in and signup. `n` is the provider's name. */
+const microsoftMessages = (n: string, orInstead: string): Record<string, string> => ({
+	unverified_domain: `${n} didn’t confirm that your organization verified the domain of your email address, so it can’t be used here. Ask your IT administrator to verify the domain in Microsoft Entra or to give your account a verified email address${orInstead}.`,
+	personal_account: `Personal ${n} accounts aren’t accepted. Use your work or school account.`,
+	admin_consent_required: `Your organization’s administrator must approve Procy in Microsoft Entra before you can use ${n} here.`,
+	operator_provider: `Platform operators can’t sign in with ${n}. Use the sign-in allowed for operators.`,
+});
+
+const errorMessages = (n: string): Record<string, string> => ({
+	access_denied: `Signing in with ${n} was canceled.`,
 	invalid_state: 'This sign-in attempt expired or was started in another browser. Please try again.',
-	email_unverified: 'Your Google account’s email address is not verified. Verify it with Google, then try again.',
-	domain_not_allowed: 'Accounts of this email domain can’t sign in to this server with Google.',
-	unknown_account: 'There is no account for this Google email address. Ask an administrator to add you, or sign in with your password.',
-	account_mismatch: 'This account is linked to a different Google account. Sign in with that one, or ask an administrator to unlink it.',
-	oidc_not_allowed: 'Google sign-in isn’t allowed for this account. Sign in with your password.',
-	ambiguous_account: 'Several accounts match this Google email address. Ask an administrator.',
+	email_unverified: `The email address of your ${n} account is not verified. Verify it with ${n}, then try again.`,
+	domain_not_allowed: `Accounts of this email domain can’t sign in to this server with ${n}.`,
+	unknown_account: `There is no account for the email address of your ${n} account. Ask an administrator to add you, or sign in with your password.`,
+	account_mismatch: `This account is linked to a different ${n} account. Sign in with that one, or ask an administrator to unlink it.`,
+	oidc_not_allowed: `Signing in with ${n} isn’t allowed for this account. Sign in with your password.`,
+	ambiguous_account: `Several accounts match the email address of your ${n} account. Ask an administrator.`,
+	// Only Google sends this one.
 	unmanaged_email: 'Google doesn’t manage the email address of this Google account, so it can’t be linked. Use a Gmail or Google Workspace account, or sign in with your password.',
-	server_error: 'The server couldn’t complete the Google sign-in. Please try again later.',
-};
+	server_error: `The server couldn’t complete signing in with ${n}. Please try again later.`,
+	...microsoftMessages(n, ', or sign in with your password'),
+});
 
 /**
- * A readable message for the `error` reason of the callback, else a generic one. The free-text description of the
- * fragment is never shown: anyone can craft a link to this page with any text in it.
+ * A readable message for the `error` reason of the callback, else a generic one; `providerLabel` is the name of
+ * the provider (providerNameFor). The free-text description of the fragment is never shown: anyone can craft a
+ * link to this page with any text in it.
  */
-export const oidcErrorMessage = (reason: string, _description = ''): string =>
-	ERROR_MESSAGES[reason] || 'The Google sign-in failed. Please try again.';
+export const oidcErrorMessage = (reason: string, _description = '', providerLabel = SSO_FALLBACK_NAME): string =>
+	errorMessages(providerLabel)[reason] || `Signing in with ${providerLabel} failed. Please try again.`;
 
 // ---- Signing up with Google (GET /oidc/signup?organization=, ending at /auth/signup/google#…) ----
 
-/** The full-page URL that starts a Google signup: the API base + the signup URL + `?organization=`. */
+/** The full-page URL that starts a signup with a provider: the API base + the signup URL + `?organization=`. */
 export const googleSignupHref = (apiBase: URL | string, signupUrl: string, organization: string): string => {
 	const base = new URL(String(apiBase));
 	const path = `${base.pathname.replace(/\/+$/, '')}${signupUrl.startsWith('/') ? '' : '/'}${signupUrl}`;
@@ -106,10 +265,11 @@ export const googleSignupHref = (apiBase: URL | string, signupUrl: string, organ
 	return url.toString();
 };
 
+/** `provider`: the provider's id ('' from an older server); only for looking it up in the list. */
 export type GoogleSignupFragment
-	= | { kind: 'awaiting_approval'; organizationName: string; email: string }
-		| { kind: 'completed'; organization: string; organizationName: string; email: string }
-		| { kind: 'error'; reason: string; description: string }
+	= | { kind: 'awaiting_approval'; organizationName: string; email: string; provider: string }
+		| { kind: 'completed'; organization: string; organizationName: string; email: string; provider: string }
+		| { kind: 'error'; reason: string; description: string; provider: string }
 		| { kind: 'none' };
 
 /**
@@ -119,32 +279,38 @@ export type GoogleSignupFragment
 export const parseGoogleSignupFragment = (hash: string): GoogleSignupFragment => {
 	const params = new URLSearchParams((hash ?? '').replace(/^#/, ''));
 	const get = (k: string) => (params.get(k) ?? '').trim();
+	const provider = providerIdParam(get('provider'));
 	const error = get('error');
-	if (error) return { kind: 'error', reason: error, description: get('error_description') };
+	if (error) return { kind: 'error', reason: error, description: get('error_description'), provider };
 	const status = get('status');
-	if (status === 'awaiting_approval') return { kind: 'awaiting_approval', organizationName: get('organization_name'), email: get('email') };
+	if (status === 'awaiting_approval') return { kind: 'awaiting_approval', organizationName: get('organization_name'), email: get('email'), provider };
 	if (status === 'completed') {
-		return { kind: 'completed', organization: get('organization'), organizationName: get('organization_name') || get('organization'), email: get('email') };
+		return { kind: 'completed', organization: get('organization'), organizationName: get('organization_name') || get('organization'), email: get('email'), provider };
 	}
 	return { kind: 'none' };
 };
 
-const SIGNUP_ERROR_MESSAGES: Record<string, string> = {
-	access_denied: 'The Google sign-in was canceled, so nothing was created. You can try again or sign up with your email address.',
+const signupErrorMessages = (n: string): Record<string, string> => ({
+	access_denied: `Signing in with ${n} was canceled, so nothing was created. You can try again or sign up with your email address.`,
 	invalid_state: 'This signup attempt expired or was started in another browser. Please start again.',
-	email_unverified: 'Your Google account’s email address is not verified. Verify it with Google, or sign up with your email address.',
-	domain_not_allowed: 'Accounts of this email domain can’t sign up here with Google. Sign up with your email address instead.',
+	email_unverified: `The email address of your ${n} account is not verified. Verify it with ${n}, or sign up with your email address.`,
+	domain_not_allowed: `Accounts of this email domain can’t sign up here with ${n}. Sign up with your email address instead.`,
+	// Only Google sends this one.
 	unmanaged_email: 'Google doesn’t manage the email address of this Google account. Use a Gmail or Google Workspace account, or sign up with your email address.',
 	account_exists: 'This address has an account already. Sign in instead.',
 	rate_limited: 'Too many signups from here today. Try again tomorrow.',
 	invalid: 'The organization name wasn’t accepted. Choose another name and try again.',
 	domain_refused: 'Signups from this email domain aren’t accepted. Use another address, or write to support.',
 	server_error: 'The server couldn’t finish the signup. Please try again later.',
-};
+	...microsoftMessages(n, ', or sign up with your email address'),
+});
 
-/** A readable message for the reason of a failed Google signup (the free-text description is never shown). */
-export const googleSignupErrorMessage = (reason: string, _description = ''): string =>
-	SIGNUP_ERROR_MESSAGES[reason] || 'The Google signup didn’t work. Please try again, or sign up with your email address.';
+/**
+ * A readable message for the reason of a failed signup with a provider (`providerLabel`: its name; the free-text
+ * description is never shown).
+ */
+export const googleSignupErrorMessage = (reason: string, _description = '', providerLabel = 'Google'): string =>
+	signupErrorMessages(providerLabel)[reason] || `The signup with ${providerLabel} didn’t work. Please try again, or sign up with your email address.`;
 
 // ---- Exchanging the sign-in code (POST /oidc/token) ----
 
@@ -171,18 +337,18 @@ export const oidcTokenOutcome = (raw: unknown, organizationSent = false): OidcTo
 
 /** The message for a refused POST /oidc/token: 401 is an expired or used code, 403 the server's reason. */
 export const oidcTokenErrorMessage = (status: number | undefined, serverMessage: string): string => {
-	if (status === 401) return 'The sign-in link expired. Please sign in with Google again.';
-	if (status === 403) return serverMessage || 'Google sign-in isn’t allowed for this account here.';
+	if (status === 401) return 'The sign-in link expired. Please sign in again.';
+	if (status === 403) return serverMessage || 'This way of signing in isn’t allowed for this account here.';
 	return serverMessage || 'An error occurred. Please try again later.';
 };
 
-/** POST /login (or /verify-2fa) refused a password sign-in: this account signs in with Google. */
+/** POST /login (or /verify-2fa) refused a password sign-in: this account signs in with a provider. */
 export const isOidcRequiredError = (status: number | undefined, code: unknown): boolean =>
 	status === 403 && code === 'oidc_required';
 
-export const OIDC_REQUIRED_MESSAGE = 'This account signs in with Google.';
+export const OIDC_REQUIRED_MESSAGE = `This account signs in with ${SSO_FALLBACK_NAME}.`;
 
-/** The "remember me" choice survives the round trip to Google in the tab's session storage. */
+/** The "remember me" choice survives the round trip to the provider in the tab's session storage. */
 export const OIDC_LIFETIME_KEY = 'orp2_oidc_lifetime';
 
 /** A session lifetime in seconds (a positive integer as text), else null. */
@@ -202,23 +368,27 @@ export const OWN_SIGN_IN_METHODS: OwnSignInMethod[] = ['both', 'password', 'oidc
 export const parseSignIn = (v: unknown): SignInMethod | null =>
 	(SIGN_IN_METHODS as unknown[]).includes(v) ? v as SignInMethod : null;
 
-const SIGN_IN_LABELS: Record<SignInMethod, string> = {
-	both: 'Password and Google',
-	password: 'Password only',
-	oidc: 'Google only',
-	service: 'Service account (API tokens)',
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * A sign-in method's label; `sso` names the providers (ssoName: "Google" when only Google is configured, else
+ * "single sign-on").
+ */
+export const signInLabel = (method: unknown, sso = 'Google'): string => {
+	switch (parseSignIn(method)) {
+		case 'both': return `Password and ${sso}`;
+		case 'password': return 'Password only';
+		case 'oidc': return `${capitalize(sso)} only`;
+		case 'service': return 'Service account (API tokens)';
+		default: return '';
+	}
 };
 
-export const signInLabel = (method: unknown): string => {
-	const m = parseSignIn(method);
-	return m ? SIGN_IN_LABELS[m] : '';
-};
+/** How the current session signed in (GET /me → auth_method); `providerLabel`: the name of its provider. */
+export const authMethodLabel = (method: unknown, providerLabel = 'Google'): string =>
+	method === 'oidc' ? providerLabel : method === 'password' ? 'Password' : '';
 
-/** How the current session signed in (GET /me → auth_method). */
-export const authMethodLabel = (method: unknown): string =>
-	method === 'oidc' ? 'Google' : method === 'password' ? 'Password' : '';
-
-/** The platform operators' organization: its members sign in with Google only. */
+/** The platform operators' organization: its members sign in with a provider only. */
 export const SYSTEM_ORG = '_system';
 
 export const isSystemOrg = (orgId: string | null | undefined, operator = false): boolean => operator || orgId === SYSTEM_ORG;
@@ -239,14 +409,58 @@ export const serviceAccountNameError = (name: string): string | null => {
 	return null;
 };
 
-/** GET /organization/sign-in → { require_oidc, oidc_enabled } ({ data: … } or bare), or null. */
+/** GET /organization/sign-in → { require_oidc, oidc_enabled, providers } ({ data: … } or bare), or null. */
 export interface OrgSignIn {
 	requireOidc: boolean;
 	oidcEnabled: boolean;
+	/** The configured providers' labels ("Google", "Microsoft"); [] from older servers. */
+	providers: string[];
 }
 
 export const parseOrgSignIn = (raw: unknown): OrgSignIn | null => {
 	const o = obj(obj(raw)?.data) ?? obj(raw);
 	if (!o || typeof o.require_oidc !== 'boolean') return null;
-	return { requireOidc: o.require_oidc, oidcEnabled: o.oidc_enabled === true };
+	const providers = Array.isArray(o.providers) ? o.providers.map(str).map(shortProviderLabel).filter(Boolean) : [];
+	return { requireOidc: o.require_oidc, oidcEnabled: o.oidc_enabled === true, providers };
+};
+
+/**
+ * The names an organization's "require sign-in with a provider" setting is about: the labels of GET
+ * /organization/sign-in, else (older servers) those of the sign-in providers ("Google").
+ */
+export const requiredProviderNames = (orgLabels: readonly string[], list: readonly OidcProviderEntry[]): string =>
+	joinOr([...new Set(orgLabels.map(shortProviderLabel).filter(Boolean))]) || ssoNames(list);
+
+/** "Require Google or Microsoft sign-in" (or "Require single sign-on" when nothing is known). */
+export const requireOidcTitle = (orgLabels: readonly string[], list: readonly OidcProviderEntry[]): string => {
+	const names = requiredProviderNames(orgLabels, list);
+	return names === SSO_FALLBACK_NAME ? `Require ${SSO_FALLBACK_NAME}` : `Require ${names} sign-in`;
+};
+
+// ---- Linked sign-in identities (GET /users/{id}/oidc-identities, GET /me/oidc-identities) ----
+
+export interface OidcIdentity {
+	/** The provider's id. */
+	provider: string;
+	providerLabel: string;
+	email: string;
+	linkedAt: string;
+	lastLoginAt: string;
+}
+
+export const parseOidcIdentities = (raw: unknown): OidcIdentity[] => {
+	const r = obj(raw);
+	const list = Array.isArray(raw) ? raw : Array.isArray(r?.data) ? r.data as unknown[] : [];
+	return list.flatMap((item) => {
+		const o = obj(item);
+		const provider = str(o?.provider).trim();
+		if (!o || !provider) return [];
+		return [{
+			provider,
+			providerLabel: shortProviderLabel(str(o.provider_label)) || provider,
+			email: str(o.email),
+			linkedAt: str(o.linked_at),
+			lastLoginAt: str(o.last_login_at),
+		}];
+	});
 };
