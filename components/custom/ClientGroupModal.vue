@@ -58,6 +58,8 @@
 			v-model:on="policyOn"
 			v-model:approver-group="approverGroup"
 			v-model:max-minutes="maxMinutes"
+			v-model:recorded-only="recordedOnly"
+			:recorded-available="recordedTerminalAccess"
 			:group-names="userGroupNames"
 			:disabled="isSaving"
 		/>
@@ -113,6 +115,8 @@ const access = useAccessRequests();
 const policyOn = ref(false);
 const approverGroup = ref('');
 const maxMinutes = ref(DEFAULT_POLICY_MINUTES);
+const recordedOnly = ref(false);
+const { recordedTerminalAccess } = useCapabilities();
 const userGroupNames = ref<string[]>([]);
 const policyProblem = computed(() => (policyOn.value ? durationProblem(maxMinutes.value, MAX_POLICY_MINUTES) : ''));
 
@@ -121,6 +125,7 @@ const loadPolicy = (groupId: string) => {
 	policyOn.value = !!policy;
 	approverGroup.value = policy?.approver_group ?? '';
 	maxMinutes.value = policy?.max_minutes ?? DEFAULT_POLICY_MINUTES;
+	recordedOnly.value = policy?.recorded_terminal_only ?? false;
 	if (access.available.value && !userGroupNames.value.length) {
 		$api.userGroups.all().then((groups) => {
 			userGroupNames.value = groups.map(g => g.name).filter(n => n && n !== 'Administrators');
@@ -214,10 +219,15 @@ const savePolicy = async (groupId: string): Promise<PolicySaved> => {
 		}
 		return none;
 	}
-	const body = policyBody(approverGroup.value, maxMinutes.value);
-	if (had && had.approver_group === body.approver_group && had.max_minutes === body.max_minutes) return none;
+	// only to a server that takes it: an older one would ignore it, and the person would think it saved
+	const body = policyBody(approverGroup.value, maxMinutes.value, recordedTerminalAccess.value ? recordedOnly.value : undefined);
+	const sameRecorded = (body.recorded_terminal_only ?? false) === (had?.recorded_terminal_only ?? false);
+	if (had && had.approver_group === body.approver_group && had.max_minutes === body.max_minutes && sameRecorded) return none;
 	const { policy, closedPublicTunnels, doorsIntoDevices } = await $api.accessRequests.savePolicy(groupId, body);
-	access.setPolicy(groupId, policy ?? { group_id: groupId, ...body, updated_at: '', updated_by: '' });
+	access.setPolicy(groupId, policy ?? {
+		group_id: groupId, approver_group: body.approver_group, max_minutes: body.max_minutes,
+		recorded_terminal_only: body.recorded_terminal_only ?? false, updated_at: '', updated_by: '',
+	});
 	return { closedPublicTunnels, doorsIntoDevices };
 };
 

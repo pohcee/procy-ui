@@ -96,6 +96,10 @@ export const endMessage = (state: SessionState, deviceName: string, kind: Sessio
 			...(wayIn ? { command: wayIn } : {}),
 		};
 	}
+	if (state.kind === 'error' && state.code === 'access_request_required' && /recorded terminal/i.test(state.message)) {
+		// An approval of a recorded terminal only: the server says what it doesn't allow.
+		return { title: 'Your approval is for a recorded terminal only', text: state.message, retry: '', requestAccess: true };
+	}
 	if (state.kind === 'error') {
 		const known = errors[state.code];
 		// An unknown code comes from a newer server: its own words are better than a guess.

@@ -53,8 +53,14 @@
 					</h2>
 					<p class="mt-1 text-[13px] text-app-text-3">
 						<span class="font-mono text-app-text-2">{{ formatCountdown(left) }}</span> left ·
-						{{ device.scope === 'service' ? `Only ${serviceLabel(device.service)}` : 'Whole device' }}.
+						{{ runningScope }}.
 						Open sessions end when the approval ends.
+					</p>
+					<p
+						v-if="device.scope === 'recorded_terminal'"
+						class="mt-1 text-[13px] text-app-text-3"
+					>
+						{{ RECORDED_TERMINAL_ALLOWS }}
 					</p>
 				</div>
 				<AppButton
@@ -152,6 +158,34 @@
 						>
 						<span class="text-sm text-app-text">One service on it</span>
 					</label>
+				</div>
+				<div
+					v-if="recordedTerminalAccess"
+					class="flex items-start gap-3"
+				>
+					<input
+						:id="`${uid}-recorded`"
+						v-model="recordedTerminal"
+						type="checkbox"
+						class="mt-1 h-4 w-4 accent-app-accent"
+						:disabled="device.recorded_terminal_only"
+						:aria-describedby="`${uid}-recorded-help`"
+					>
+					<div class="min-w-0">
+						<label
+							:for="`${uid}-recorded`"
+							class="text-sm text-app-text"
+						>Recorded terminal only</label>
+						<p
+							:id="`${uid}-recorded-help`"
+							class="mt-0.5 text-[13px] text-app-text-3"
+						>
+							<template v-if="device.recorded_terminal_only">
+								This device allows only this.
+							</template>
+							{{ RECORDED_TERMINAL_ALLOWS }}
+						</p>
+					</div>
 				</div>
 				<div
 					v-if="!wholeDevice"
@@ -273,8 +307,8 @@ import { useIntervalFn, useNow } from '@vueuse/core';
 import { Clock, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	MAX_REASON_LENGTH, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration, formatWhen, joinMinutes,
-	msLeft, reasonProblem, requestBody, requestPath, serviceLabel, serviceProblem, splitMinutes,
+	MAX_REASON_LENGTH, RECORDED_TERMINAL_ALLOWS, defaultRequestMinutes, deviceScopeLabel, durationProblem, formatCountdown,
+	formatAccessDuration, formatWhen, joinMinutes, msLeft, reasonProblem, requestBody, requestPath, serviceProblem, splitMinutes,
 } from '~/utils/accessRequests';
 
 const props = defineProps<{ clientId: string }>();
@@ -285,6 +319,7 @@ const snackbar = useSnackbar();
 const { $api } = useNuxtApp();
 const access = useAccessRequests();
 const { isAdmin } = useIsAdmin();
+const { recordedTerminalAccess } = useCapabilities();
 
 const device = computed(() => access.deviceOf(props.clientId));
 const nowRef = useNow({ scheduler: cb => useIntervalFn(cb, 1000) });
@@ -297,7 +332,14 @@ watch(running, (is, was) => {
 	if (was && !is) void access.refreshDevices();
 });
 
+const runningScope = computed(() => (device.value ? deviceScopeLabel(device.value) : ''));
+
 const wholeDevice = ref(true);
+/** Only a recorded terminal in the browser (on a server that has them); a device that requires it is always so. */
+const recordedTerminal = ref(false);
+watch(() => device.value?.recorded_terminal_only, (only) => {
+	if (only) recordedTerminal.value = true;
+}, { immediate: true });
 const host = ref('127.0.0.1');
 const port = ref<number | string>('');
 const reason = ref('');
@@ -322,6 +364,7 @@ const submit = async () => {
 	try {
 		await $api.accessRequests.create(requestBody({
 			clientId: d.client_id, wholeDevice: wholeDevice.value, host: host.value, port: port.value, reason: reason.value, minutes: minutes.value,
+			recordedTerminal: recordedTerminalAccess.value && (recordedTerminal.value || d.recorded_terminal_only),
 		}));
 		snackbar.add({ type: 'success', text: 'Request sent to the approvers' });
 		reason.value = '';

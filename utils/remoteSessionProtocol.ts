@@ -118,6 +118,11 @@ export interface ReadyInfo {
 	inputLost: boolean;
 	/** The server records this session's output ('on': when it can, 'required': or no session). */
 	recording: RecordingMode;
+	/**
+	 * The terminal runs on an approval of a recorded terminal only: always recorded, no files, no adding of keys, and it
+	 * ends with the approval.
+	 */
+	recordedOnly: boolean;
 }
 
 export interface SocketLike {
@@ -730,6 +735,7 @@ export class RemoteSession {
 			resumed, replay, gap, replaced, inputLost,
 			truncated: resumed && m.truncated === true,
 			recording: m.recording === 'on' || m.recording === 'required' ? m.recording : '',
+			recordedOnly: m.recorded_only === true,
 		});
 		this.resize();
 		this.sendHeld();

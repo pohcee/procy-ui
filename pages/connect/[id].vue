@@ -21,7 +21,7 @@
 			:username="info?.username ?? ''"
 			:credential-label="info?.credentialLabel ?? ''"
 			:key-name="info?.keyName ?? ''"
-			:can-add-key="sshKeys && state.kind === 'ready' && !info?.keyId"
+			:can-add-key="sshKeys && state.kind === 'ready' && !info?.keyId && !info?.recordedOnly"
 			:state="state"
 			:phone="phone"
 			:can-fullscreen="canFullscreen"
@@ -451,6 +451,7 @@ const { session, state } = useRemoteSession({
 		else if (ready.gap) say('Some output from while you were away is missing.');
 		else if (ready.inputLost) say('The connection dropped while you were typing. Check whether your last input arrived.');
 		else if (ready.notice) say(ready.notice, 12_000);
+		else if (ready.recordedOnly && !ready.resumed) say('Your approval is for this recorded terminal only: it has no files panel, and it ends when the approval ends.', 12_000);
 		focusTerminal();
 	},
 	onKeyAdded: (_ok, message) => say(message, 12_000),

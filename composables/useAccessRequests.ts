@@ -111,11 +111,14 @@ export const useAccessRequests = createGlobalState(() => {
 		void refreshDevices();
 	};
 	const deviceOf = (clientId: string | null | undefined) => (clientId ? devices.value.find(d => d.client_id === clientId) ?? null : null);
-	/** Whether this user has to ask before using the device: it needs approval, none runs, and they aren't an administrator. */
-	const blocked = (clientId: string | null | undefined): boolean => {
+	/**
+	 * Whether this user has to ask before using the device: it needs approval, none runs (or only one of a recorded
+	 * terminal, and this isn't the terminal in the browser), and they aren't an administrator.
+	 */
+	const blocked = (clientId: string | null | undefined, browserTerminal = false): boolean => {
 		if (isAdmin.value) return false;
 		const d = deviceOf(clientId);
-		return !!d && !approvalRunning(d, now.value);
+		return !!d && (!approvalRunning(d, now.value) || (d.scope === 'recorded_terminal' && !browserTerminal));
 	};
 
 	useIntervalFn(() => {

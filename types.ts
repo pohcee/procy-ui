@@ -214,6 +214,8 @@ export interface ServerCapabilities {
 	drives?: boolean;
 	/** Terminal sessions in the browser can be recorded (GET /recordings). Reported only when true. */
 	session_recording?: boolean;
+	/** Access requests may be for a recorded terminal only, and client groups may require it. Reported only when true. */
+	recorded_terminal_access?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

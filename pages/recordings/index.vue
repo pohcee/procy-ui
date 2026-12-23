@@ -55,6 +55,14 @@
 						{{ RECORDED_SCREEN }}
 					</p>
 					<p>{{ NOT_RECORDED }}</p>
+					<p v-if="filters.accessRequestId">
+						Sessions of the
+						<NuxtLink
+							:to="requestPath(filters.accessRequestId)"
+							class="text-app-link hover:underline"
+						>approved access request</NuxtLink>
+						for a recorded terminal.
+					</p>
 				</div>
 
 				<!-- Filters -->
@@ -293,6 +301,7 @@ import {
 	emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, NOT_RECORDED, parseRecordingQuery, RECORDED_SCREEN,
 	recordingQuery, recordingWho, RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingPage,
 } from '~/utils/recordings';
+import { requestPath } from '~/utils/accessRequests';
 import { formatBytes, formatCount } from '~/utils/usage';
 
 useHead({ title: 'Recordings' });
@@ -322,6 +331,7 @@ const apply = () => go({
 	since: draft.since,
 	until: draft.until,
 	page: 0,
+	accessRequestId: filters.value.accessRequestId,
 });
 const clear = () => go(emptyRecordingFilters());
 
