@@ -9,7 +9,7 @@
 		:class="variant === 'header' ? 'inline-flex' : 'contents'"
 	>
 		<component
-			:is="!usable ? 'span' : session.method === 'browser' ? NuxtLinkComp : 'button'"
+			:is="!usable ? 'span' : session.method === 'browser' || needsRequest ? NuxtLinkComp : 'button'"
 			v-bind="mainProps"
 			:class="[
 				linkClass,
@@ -18,7 +18,7 @@
 			]"
 		>
 			<component
-				:is="session.kind === 'rdp' ? Monitor : SquareTerminal"
+				:is="needsRequest && usable ? Lock : session.kind === 'rdp' ? Monitor : SquareTerminal"
 				:class="variant === 'phone' ? 'h-[18px] w-[18px]' : 'h-4 w-4'"
 				aria-hidden="true"
 			/>
@@ -34,7 +34,7 @@
 				<button
 					type="button"
 					aria-label="More ways to connect"
-					:disabled="!usable"
+					:disabled="!usable || needsRequest"
 					class="inline-flex h-11 w-9 items-center justify-center rounded-r-[10px] border-l border-white/25 bg-app-accent text-white transition-colors hover:bg-app-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-50"
 					@pointerenter="checkSaved"
 					@focus="checkSaved"
@@ -82,10 +82,11 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronDown, Monitor, SquareTerminal } from 'lucide-vue-next';
+import { ChevronDown, Lock, Monitor, SquareTerminal } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import { useOwnApp, useSavedSessions, useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
+import { NEEDS_REQUEST } from '~/utils/accessRequests';
 import { connectPath, mainSessionKind, otherConnection } from '~/utils/connectSession';
 import { appName } from '~/utils/ownApp';
 import { refusesServer, refusesServerText } from '~/utils/publicPorts';
@@ -110,6 +111,9 @@ const usable = computed(() => online.value && !refused.value);
 const session = computed(() => mainSession(props.device));
 const label = computed(() => (session.value?.kind === 'rdp' ? 'Remote desktop' : 'Terminal'));
 const deviceName = computed(() => props.device.name || props.device.id);
+/** The device needs an approved access request, and none runs: the button leads to the form on the device page. */
+const accessRequests = useAccessRequests();
+const needsRequest = computed(() => accessRequests.blocked(props.device.id));
 
 const mainProps = computed(() => {
 	const { kind, method } = session.value!;
@@ -129,6 +133,13 @@ const mainProps = computed(() => {
 			'aria-disabled': 'true',
 			'aria-label': row ? `${label.value}: ${refused.value}` : undefined,
 			'title': refused.value,
+		};
+	}
+	if (needsRequest.value) {
+		return {
+			'to': `/dashboard/${encodeURIComponent(props.device.id)}#access-request`,
+			'aria-label': row ? `${label.value}: ${deviceName.value} needs an approved access request` : undefined,
+			'title': row ? 'Needs an approved access request. Ask on the device page.' : NEEDS_REQUEST,
 		};
 	}
 	const name = row

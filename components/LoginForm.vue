@@ -23,7 +23,7 @@
 				<select
 					id="rememberMe"
 					v-model="user.remember_me"
-					:aria-describedby="oidc ? 'rememberMeHint' : undefined"
+					:aria-describedby="buttons.length > 0 ? 'rememberMeHint' : undefined"
 					:class="[inputClass, 'cursor-pointer appearance-none pr-10']"
 				>
 					<option
@@ -40,50 +40,34 @@
 				/>
 			</div>
 			<p
-				v-if="oidc"
+				v-if="buttons.length > 0"
 				id="rememberMeHint"
 				class="text-xs text-app-text-3"
 			>
-				Applies to “{{ oidc.buttonLabel }}” and to signing in with your username and password.
+				Applies to “{{ buttons.length === 1 ? buttons[0]!.provider.buttonLabel : `Sign in with ${ssoNames(buttons.map(b => b.provider))}` }}” and to signing in with your username and password.
 			</p>
 		</div>
 
-		<!-- Sign in with Google ([oidc] enabled): a full-page navigation to the server, which sends the browser to Google. -->
+		<!--
+			Sign in with a provider ([oidc] enabled), one button each: a full-page navigation to the server, which sends
+			the browser to the provider. An older server has one (Google), shown as before.
+		-->
 		<div
-			v-if="oidc"
+			v-if="buttons.length > 0"
 			class="flex flex-col gap-3"
 		>
 			<a
-				:href="oidcHref"
+				v-for="b in buttons"
+				:key="b.provider.id || 'default'"
+				:href="b.href"
 				:class="[
 					'inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border bg-app-surface px-4 text-sm font-semibold text-app-text transition-colors hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
 					oidcRequired ? 'border-app-accent ring-2 ring-app-accent/40' : 'border-app-border-strong',
 				]"
 				@click="rememberLifetime"
 			>
-				<svg
-					class="h-[18px] w-[18px] shrink-0"
-					viewBox="0 0 48 48"
-					aria-hidden="true"
-				>
-					<path
-						fill="#EA4335"
-						d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-					/>
-					<path
-						fill="#4285F4"
-						d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-					/>
-					<path
-						fill="#FBBC05"
-						d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-					/>
-					<path
-						fill="#34A853"
-						d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-					/>
-				</svg>
-				{{ oidc.buttonLabel }}
+				<ProviderLogo :type="b.provider.type" />
+				{{ b.provider.buttonLabel }}
 			</a>
 			<div
 				v-if="oidcRequired"
@@ -94,7 +78,7 @@
 					class="mt-px h-[18px] w-[18px] shrink-0 text-app-blue"
 					aria-hidden="true"
 				/>
-				<span>This account signs in with Google. Use the button above.</span>
+				<span>{{ oidcRequiredMessage(buttons.map(b => b.provider)) }}</span>
 			</div>
 			<div
 				class="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.06em] text-app-text-4"
@@ -142,7 +126,7 @@
 		</div>
 
 		<div
-			v-if="errors.length > 0 && !(oidc && oidcRequired)"
+			v-if="errors.length > 0 && !(buttons.length > 0 && oidcRequired)"
 			class="flex items-start gap-2.5 rounded-[10px] border border-app-border bg-app-danger-bg p-3 text-sm text-app-danger"
 			role="alert"
 		>
@@ -186,16 +170,18 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
 import { ChevronDown, CircleAlert, Info, LoaderCircle } from 'lucide-vue-next';
+import ProviderLogo from '~/components/ProviderLogo.vue';
 import type { ILoginInput } from '~/types';
-import { OIDC_LIFETIME_KEY, type OidcProvider } from '~/utils/oidc';
+import { OIDC_LIFETIME_KEY, oidcRequiredMessage, ssoNames, type OidcProviderEntry } from '~/utils/oidc';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	initialUsername?: string;
-	/** Sign in with Google, when the server offers it. */
-	oidc?: OidcProvider | null;
-	/** Where the Google button navigates (the server's login URL with `return_to`). */
-	oidcHref?: string;
-}>();
+	/**
+	 * The sign-in providers the server offers, each with where its button navigates (the server's login URL with
+	 * `return_to`). Empty: username and password only.
+	 */
+	buttons?: { provider: OidcProviderEntry; href: string }[];
+}>(), { initialUsername: undefined, buttons: () => [] });
 
 const store = useTokenStore();
 const { $api } = useNuxtApp();
@@ -227,7 +213,7 @@ onMounted(async () => {
 	}
 });
 
-// The "remember me" choice applies to a Google sign-in too: kept in this tab for /auth/oidc.
+// The "remember me" choice applies to signing in with a provider too: kept in this tab for /auth/oidc.
 const rememberLifetime = () => {
 	try {
 		sessionStorage.setItem(OIDC_LIFETIME_KEY, user.value.remember_me);

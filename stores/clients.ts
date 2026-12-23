@@ -87,6 +87,8 @@ export const useClientStore = defineStore('clients', {
 				this.$state.currentClientError = status === 404 ? 'not-found' : 'error';
 				return;
 			}
+			// A device that needs an approved access request, and none runs: the server would refuse these.
+			if (await accessBlocked(clientId) || this.$state.wantedClientId !== clientId) return;
 			await this.loadMetrics(clientId);
 			await this.loadMountpoints(clientId);
 		},

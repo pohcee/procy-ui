@@ -220,6 +220,17 @@ describe('opening a session', () => {
 		assert.equal(t.sockets.length, 1);
 	});
 
+	it('passes on a refusal with a code of its own (a device that needs an approved access request)', async () => {
+		const t = setup({ onUnreachable: async () => ({ code: 'access_request_required' as const, message: 'Needs approval.' }) });
+		await t.session.start({ clientId: 'dev' });
+		t.last().drop();
+		await Promise.resolve();
+		await Promise.resolve();
+		assert.deepEqual(t.state(), { kind: 'error', code: 'access_request_required', message: 'Needs approval.' });
+		t.clock.advance(60_000);
+		assert.equal(t.sockets.length, 1);
+	});
+
 	it('ignores a refusal that arrives after another start', async () => {
 		let answer = (_: string) => {};
 		const t = setup({ onUnreachable: () => new Promise((resolve) => {
@@ -1029,5 +1040,54 @@ describe('a remote desktop', () => {
 		t.last().output(new Uint8Array(OUTPUT_HIGH_BYTES + 1));
 		assert.equal(t.state().kind, 'ready');
 		assert.ok(!t.last().closed);
+	});
+});
+
+describe('a recorded session', () => {
+	it('says whether the session is recorded', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.ready({ recording: 'required' });
+		assert.equal(t.infos[0]!.recording, 'required');
+	});
+
+	it('reads a missing or unknown recording field as not recorded', async () => {
+		const t = setup();
+		await t.live();
+		assert.equal(t.infos[0]!.recording, '');
+		const u = setup();
+		await u.session.start({ clientId: 'dev' });
+		u.last().open();
+		u.ready({ recording: 'sometimes' });
+		assert.equal(u.infos[0]!.recording, '');
+	});
+
+	it('passes on that recording stopped, and the session goes on', async () => {
+		const stopped: string[] = [];
+		const t = setup({ onRecording: (state, message) => stopped.push(`${state}: ${message}`) });
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.ready({ recording: 'on' });
+		t.last().message({ type: 'recording', state: 'stopped', message: 'Recording stopped: the size limit was reached.' });
+		assert.deepEqual(stopped, ['stopped: Recording stopped: the size limit was reached.']);
+		assert.equal(t.state().kind, 'ready');
+		t.last().message({ type: 'recording', state: 'paused-ish' });
+		assert.equal(stopped.length, 1);
+	});
+
+	it('ends with recording_failed', async () => {
+		const t = setup();
+		await t.live();
+		t.last().message({ type: 'exit', reason: 'recording_failed' });
+		assert.deepEqual(t.state(), { kind: 'ended', reason: 'recording_failed', code: null });
+	});
+
+	it('fails with recording_unavailable and the server’s message', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.last().message({ type: 'error', code: 'recording_unavailable', message: 'Recording storage is full.' });
+		assert.deepEqual(t.state(), { kind: 'error', code: 'recording_unavailable', message: 'Recording storage is full.' });
 	});
 });

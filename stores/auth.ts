@@ -25,7 +25,7 @@ export const useTokenStore = defineStore('token', {
 		orgChoices: null as OrgRef[] | null,
 		/** Set when the server refused the sign-in because the password has expired: a new one is needed. */
 		passwordExpired: false,
-		/** Set when the server refused a password sign-in because the account signs in with Google. */
+		/** Set when the server refused a password sign-in because the account signs in with a provider. */
 		oidcRequired: false,
 	}),
 	actions: {
@@ -115,7 +115,7 @@ export const useTokenStore = defineStore('token', {
 			this.loading = false;
 		},
 
-		/** The password sign-in was refused: this account signs in with Google (the form highlights its button). */
+		/** The password sign-in was refused: this account signs in with a provider (the form highlights its buttons). */
 		refuseForOidc() {
 			this.oidcRequired = true;
 			this.orgChoices = null;
@@ -124,7 +124,7 @@ export const useTokenStore = defineStore('token', {
 		},
 
 		/**
-		 * Finishes a Google sign-in: exchanges the one-time code of the callback (POST /oidc/token). A user of
+		 * Finishes a sign-in with a provider: exchanges the one-time code of the callback (POST /oidc/token). A user of
 		 * several organizations gets `orgChoices` and calls this again with the one picked. Returns whether a session
 		 * was started.
 		 */

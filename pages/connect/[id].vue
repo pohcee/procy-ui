@@ -32,6 +32,7 @@
 			:files-busy="uploading"
 			:key-bar="keyBar"
 			:new-href="newHref"
+			:recording="barRecording"
 			@back="goBack"
 			@files="filesOpen ? closeFiles() : openFiles()"
 			@search="openSearch"
@@ -114,6 +115,17 @@
 					>
 						Try now
 					</button>
+				</div>
+				<!-- Before the session: the organization records terminals. -->
+				<div
+					v-if="recordedNotice"
+					class="pointer-events-auto flex max-w-[560px] items-start gap-2.5 rounded-xl border border-app-border bg-app-surface px-3.5 py-2.5 text-[13px] text-app-text shadow-lg"
+				>
+					<span
+						class="mt-1 h-2 w-2 flex-none rounded-full bg-app-danger"
+						aria-hidden="true"
+					/>
+					<span class="min-w-0">{{ recordedNotice }}</span>
 				</div>
 				<div
 					v-if="notice"
@@ -375,6 +387,7 @@ import { keyPassphrases } from '~/utils/keyPassphrases';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { joinPath, showName } from '~/utils/sessionFiles';
 import { endMessage, sessionTitle, signInText } from '~/utils/sessionMessages';
+import { RECORDING_STOPPED, recordingNotice, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
 import { needsPasteWarning, type KeyName, type Modifiers } from '~/utils/terminalKeys';
 import { isActive, uploadSummary } from '~/utils/uploadQueue';
 
@@ -415,6 +428,8 @@ if (!desktop) $api.clients.show(deviceId).then((r) => {
 
 const info = ref<ReadyInfo | null>(null);
 const hasOutput = ref(false);
+/** Whether the server records this session ('stopped': it did, then stopped). */
+const recording = ref<SessionRecording>('');
 /** Counts questions, so that the same one asked again starts with empty fields. */
 const question = ref(0);
 const { session, state } = useRemoteSession({
@@ -427,6 +442,8 @@ const { session, state } = useRemoteSession({
 	},
 	onReady(ready) {
 		info.value = ready;
+		// A resumed session says it again; once stopped, it stays stopped.
+		if (!(recording.value === 'stopped' && ready.resumed)) recording.value = ready.recording;
 		if (!ready.resumed) keyPassphrases.worked(ready.keyId);
 		if (ready.gap) view.value?.cut();
 		if (ready.truncated) setTimeout(() => session.redraw(), 400);
@@ -437,7 +454,14 @@ const { session, state } = useRemoteSession({
 		focusTerminal();
 	},
 	onKeyAdded: (_ok, message) => say(message, 12_000),
+	onRecording(_state, message) {
+		recording.value = 'stopped';
+		// The server's message says why.
+		say(message || RECORDING_STOPPED, 12_000);
+	},
 });
+/** Not "Recorded" once the session ended because its recording failed. */
+const barRecording = computed(() => shownRecording(recording.value, state.value));
 const live = computed(() => state.value.kind === 'ready' || state.value.kind === 'reconnecting');
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
 // A device that refuses the server: procy ssh, or procy rdp for a Windows device (never SSH there).
@@ -446,7 +470,7 @@ const wayIn = computed(() => (device.value
 	: null));
 const end = computed(() => endMessage(state.value, deviceName.value, 'ssh', wayIn.value));
 
-const { browserTerminal, sessionFiles, sshKeys } = useCapabilities();
+const { browserTerminal, sessionFiles, sshKeys, sessionRecording } = useCapabilities();
 const { mayConnect, phone } = useConnect();
 const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
@@ -460,13 +484,36 @@ watch(unavailable, (reason) => {
 	if (reason && state.value.kind !== 'idle') session.disconnect();
 });
 
+// ---- Recording (GET /recordings/settings, any member; servers with session_recording) ----
+
+const recordingSettings = ref<RecordingSettings | null>(null);
+const recordingLoaded = (async () => {
+	if (desktop) return;
+	await statusStore.ensureStatus();
+	if (!sessionRecording.value) return;
+	try {
+		recordingSettings.value = await $api.recordings.settings();
+	}
+	catch {
+		// Unknown: the session itself says whether it is recorded.
+	}
+})();
+/** Until the session is up; then the bar shows whether it is recorded. */
+const recordedNotice = computed(() => {
+	if (unavailable.value || choosing.value || end.value || live.value) return '';
+	return recordingNotice(recordingSettings.value);
+});
+
 /** Opens a session. `resume`: the page was loaded, so this tab may have had one. */
 async function connect(resume = false, signIn: Pick<OpenRequest, 'username' | 'password'> = { username: session.username }) {
 	await nextTick();
 	await view.value?.ready;
+	// The notice that the session is recorded comes before it, as far as the setting arrives in time.
+	await Promise.race([recordingLoaded, new Promise(done => setTimeout(done, 3000))]);
 	if (!view.value || unavailable.value) return;
 	if (hasOutput.value) view.value.divide('New session');
 	info.value = null;
+	recording.value = '';
 	programTitle.value = '';
 	const { credentialId, keyId, host, port } = target.value;
 	await session.start({ clientId: deviceId, credentialId, keyId, host, port, ...signIn }, resume);

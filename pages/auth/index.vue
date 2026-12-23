@@ -18,8 +18,7 @@
 	<LoginForm
 		v-else-if="!showTwoFa"
 		:initial-username="initialUsername"
-		:oidc="oidc"
-		:oidc-href="oidcHref"
+		:buttons="oidcButtons"
 		@login="handleLogin"
 	/>
 	<TwoFa
@@ -39,7 +38,7 @@ import LoginNewPassword from '~/components/LoginNewPassword.vue';
 import type { ILoginInput } from '~/types';
 import { checkoutPlanFromQuery, safeNext } from '~/utils/signup';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { oidcLoginHref, parseOidcProvider, type OidcProvider } from '~/utils/oidc';
+import { oidcLoginHref } from '~/utils/oidc';
 
 const store = useTokenStore();
 const { authenticated, showTwoFa, orgChoices, passwordExpired, loading, errors } = storeToRefs(store);
@@ -59,27 +58,24 @@ definePageMeta({
 	layout: 'auth',
 });
 
-// Sign in with Google, when the server has [oidc] enabled (GET /auth/provider → oidc). After Google the server
-// sends the browser to /auth/oidc, which goes on to `return_to`: the page that asked for the sign-in, else home.
+// Sign in with a provider, when the server has [oidc] enabled (GET /auth/provider → oidc.providers). After the
+// provider the server sends the browser to /auth/oidc, which goes on to `return_to`: the page that asked for the
+// sign-in, else home.
 const config = useRuntimeConfig();
-const oidc = ref<OidcProvider | null>(null);
-const oidcHref = computed(() => {
-	if (!oidc.value) return '';
+const { providers, load: loadProviders } = useSignInProviders();
+const oidcButtons = computed(() => {
 	try {
-		return oidcLoginHref(apiBaseUrl(config.public.apiUrl), oidc.value.loginUrl, safeNext(route.query.next) ?? '/dashboard');
+		const base = apiBaseUrl(config.public.apiUrl);
+		const next = safeNext(route.query.next) ?? '/dashboard';
+		return providers.value.map(provider => ({ provider, href: oidcLoginHref(base, provider.loginUrl, next) }));
 	}
 	catch {
-		return '';
+		return [];
 	}
 });
 onMounted(async () => {
 	store.oidcRequired = false;
-	try {
-		oidc.value = parseOidcProvider(await $api.auth.provider());
-	}
-	catch {
-		oidc.value = null;
-	}
+	await loadProviders();
 });
 useHead({
 	title: 'Login',

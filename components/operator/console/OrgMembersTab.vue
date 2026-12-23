@@ -35,7 +35,7 @@
 						<thead>
 							<tr class="bg-app-surface-2">
 								<th
-									v-for="h in ['Login', 'Groups', 'Sign-in', '2FA', 'Google linked', 'Last sign-in', 'Organizations']"
+									v-for="h in ['Login', 'Groups', 'Sign-in', '2FA', linkedHeading, 'Last sign-in', 'Organizations']"
 									:key="h"
 									scope="col"
 									class="whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4"
@@ -67,7 +67,7 @@
 									</div>
 								</td>
 								<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-[13px] text-app-text-2">
-									{{ signInMethodLabel(m, org.require_oidc === true) || '—' }}
+									{{ signInMethodLabel(m, org.require_oidc === true, sso) || '—' }}
 								</td>
 								<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-[13px]">
 									<YesNo :value="m.twoFa" />
@@ -112,7 +112,7 @@
 							>{{ g }}</span>
 						</div>
 						<p class="mt-1.5 text-xs text-app-text-3">
-							{{ [signInMethodLabel(m, org.require_oidc === true), m.twoFa === true ? '2FA on' : m.twoFa === false ? 'no 2FA' : '', m.oidcLinked ? 'Google linked' : ''].filter(Boolean).join(' · ') }}
+							{{ [signInMethodLabel(m, org.require_oidc === true, sso), m.twoFa === true ? '2FA on' : m.twoFa === false ? 'no 2FA' : '', m.oidcLinked ? linkedHeading : ''].filter(Boolean).join(' · ') }}
 						</p>
 						<p class="mt-0.5 text-xs text-app-text-3">
 							Last sign-in: {{ m.lastLoginAt ? timeAgo(m.lastLoginAt) : 'not recorded' }}{{ m.organizations > 1 ? ` · ${m.organizations} organizations` : '' }}
@@ -151,6 +151,11 @@ import { dateTime, signInMethodLabel, timeAgo, type ConsoleInvitation, type Cons
 import { formatCount } from '~/utils/usage';
 
 const props = defineProps<{ org: Organization; refreshKey?: number }>();
+// One organization can have members of different providers: "Google linked" only when Google is the only one
+// configured (older servers too), else "Sign-in linked"; the method labels say "single sign-on" then.
+const signInProviders = useSignInProviders();
+const sso = computed(() => signInProviders.ssoName.value);
+const linkedHeading = computed(() => (signInProviders.providers.value.length === 1 ? `${sso.value} linked` : 'Sign-in linked'));
 const emit = defineEmits<{ (e: 'admin'): void }>();
 const { $api } = useNuxtApp();
 

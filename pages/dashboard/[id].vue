@@ -68,14 +68,24 @@
 			v-if="!clientError"
 			class="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7"
 		>
+			<DeviceAccessPanel
+				v-if="device?.id"
+				:client-id="device.id"
+			/>
 			<div
 				:id="`device-panel-${selectedTab}`"
 				role="tabpanel"
 				:aria-labelledby="`device-tab-${selectedTab}`"
 				class="min-w-0 text-sm"
 			>
+				<p
+					v-if="accessBlocked && USES_DEVICE.includes(selectedTab)"
+					class="rounded-xl border border-app-border bg-app-surface px-5 py-8 text-center text-app-text-3"
+				>
+					Ask for access above to use this. You can use the device once a request is approved.
+				</p>
 				<DeviceOverviewTab
-					v-if="selectedTab === 'overview'"
+					v-else-if="selectedTab === 'overview'"
 					:device="device"
 					:metrics="metrics"
 					:disks="disks"
@@ -174,6 +184,7 @@
 <script lang="ts" setup>
 import { useClipboard } from '@vueuse/core';
 import DrivesTab from '~/components/drives/DrivesTab.vue';
+import DeviceAccessPanel from '~/components/accessRequests/DeviceAccessPanel.vue';
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceHeader from '~/components/device/DeviceHeader.vue';
 import DeviceOverviewTab from '~/components/device/DeviceOverviewTab.vue';
@@ -224,6 +235,17 @@ const { deviceId, clientStore, device, metrics, disks, diskHistory } = useClient
 const { currentClientError: clientError } = storeToRefs(clientStore);
 const { toggleFavorite } = useFavoriteDevices();
 
+// A device that needs an approved access request, and none runs: the tabs that use it (or read what the server
+// refuses then: metrics, its audit log) point to the request form, and so do the buttons that use it.
+const USES_DEVICE = ['monitoring', 'run', 'files', 'drives', 'tunnels', 'audit'];
+const NEEDS_FORM = ['tunnel', 'drives', 'command', 'tags'];
+const accessRequests = useAccessRequests();
+const accessBlocked = computed(() => accessRequests.blocked(device.value?.id));
+// Approved meanwhile: what wasn't asked for before is loaded now.
+watch(accessBlocked, (is, was) => {
+	if (was && !is) void clientStore.loadClientById(String(deviceId));
+});
+
 const queryTab = () => {
 	const tab = deviceTabOf(route.query.tab);
 	return tabIds.value.includes(tab) ? tab : 'overview';
@@ -268,6 +290,11 @@ function onTabKeydown(event: KeyboardEvent) {
 }
 
 async function onAction(action: string) {
+	if (accessBlocked.value && NEEDS_FORM.includes(action)) {
+		// DeviceAccessPanel scrolls to the form and focuses it
+		await router.replace({ query: route.query, hash: '#access-request' });
+		return;
+	}
 	switch (action) {
 		case 'tunnel':
 			selectTab('tunnels');

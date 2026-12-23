@@ -97,3 +97,24 @@ describe('a device that refuses the server', () => {
 		assert.doesNotMatch(`${m?.text} ${m?.command}`, /ssh/i);
 	});
 });
+
+describe('a recorded session', () => {
+	it('says the session ended because it couldn’t be recorded', () => {
+		const m = endMessage({ kind: 'ended', reason: 'recording_failed' as EndReason, code: null }, 'web-01')!;
+		assert.equal(m.text, 'The session ended because it could not be recorded, and this organization requires recording.');
+		assert.ok(m.retry);
+	});
+
+	it('says an administrator ended a session that wasn’t recorded', () => {
+		const m = endMessage({ kind: 'ended', reason: 'recording_required' as EndReason, code: null }, 'web-01')!;
+		assert.match(m.text, /administrator ended this session.*requires terminal sessions to be recorded/);
+		assert.ok(m.retry);
+	});
+
+	it('shows the server’s words when recording is unavailable', () => {
+		const m = failed('recording_unavailable', 'Recording storage is full: delete recordings or shorten the retention.');
+		assert.equal(m.text, 'Recording storage is full: delete recordings or shorten the retention.');
+		assert.match(m.title, /record/i);
+		assert.ok(failed('recording_unavailable').text);
+	});
+});

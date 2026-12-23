@@ -459,24 +459,68 @@
 							This session
 						</dt>
 						<dd class="mt-1 text-app-text">
-							Signed in with {{ sessionMethod === 'Google' ? 'Google' : 'a password' }}
+							Signed in with {{ profile.auth_method === 'oidc' ? sessionMethod : 'a password' }}
 						</dd>
 					</div>
-					<div v-if="mySignIn">
+					<div v-if="mySignIn && myIdentities === null">
 						<dt class="st-label">
-							Google account
+							{{ capitalize(sso) }} account
 						</dt>
 						<dd class="mt-1 text-app-text">
-							{{ profile.oidc_linked ? 'Linked' : 'Not linked yet: it is linked the first time you sign in with Google.' }}
+							{{ profile.oidc_linked ? 'Linked' : `Not linked yet: it is linked the first time you sign in with ${ssoAll}.` }}
 						</dd>
 					</div>
 				</dl>
+				<!-- Newer servers: each linked sign-in account, one per provider. -->
+				<div
+					v-if="mySignIn && myIdentities !== null"
+					class="flex flex-col gap-2"
+				>
+					<p class="st-label">
+						Sign-in accounts
+					</p>
+					<LinkedIdentities
+						:identities="myIdentities"
+						:empty-text="`None linked yet: an account is linked the first time you sign in with ${ssoAll}.`"
+					/>
+					<!-- Newer servers: connect another configured provider to this account (POST /me/oidc-connect). -->
+					<div
+						v-if="connectable.length"
+						class="flex flex-wrap gap-2"
+					>
+						<AppButton
+							v-for="p in connectable"
+							:key="p.id"
+							variant="secondary"
+							:disabled="!!connectBusy"
+							@click="startConnect(p)"
+						>
+							<ProviderLogo :type="p.type" />
+							{{ connectBusy === p.id ? 'Connecting…' : `Connect ${providerName(p)}` }}
+						</AppButton>
+					</div>
+					<div
+						v-if="connectError"
+						class="flex flex-col items-start gap-2 rounded-[10px] bg-app-danger-bg p-3 text-[13px] text-app-danger"
+						role="alert"
+					>
+						<span>{{ connectError }}</span>
+						<AppButton
+							v-if="connectReauth"
+							variant="secondary"
+							size="sm"
+							@click="signInAgain"
+						>
+							Sign out and sign in again
+						</AppButton>
+					</div>
+				</div>
 				<p
 					v-if="systemOrg"
 					class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 					role="note"
 				>
-					Platform operators sign in with Google only.
+					Platform operators sign in with {{ sso }} only.
 				</p>
 				<form
 					v-else-if="mySignIn"
@@ -506,7 +550,7 @@
 							v-if="!profile.oidc_linked"
 							class="st-help"
 						>
-							“Google only” is available once your Google account is linked.
+							“{{ signInLabel('oidc', sso) }}” is available once {{ severalProviders ? 'one of your sign-in accounts' : `your ${sso} account` }} is linked.
 						</p>
 					</fieldset>
 					<p
@@ -538,13 +582,20 @@ import { storeToRefs } from 'pinia';
 import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
+import LinkedIdentities from '~/components/users/LinkedIdentities.vue';
+import ProviderLogo from '~/components/ProviderLogo.vue';
 import PreferencesHeading from '~/components/settings/PreferencesHeading.vue';
 import DesktopPreferences from '~/components/settings/DesktopPreferences.vue';
 import SshKeysCard from '~/components/settings/SshKeysCard.vue';
 import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
 import { useOpenSessionsIn, useSessionMethods } from '~/composables/useOwnApp';
 import { appName } from '~/utils/ownApp';
-import { authMethodLabel, isSystemOrg, OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, signInLabel, type OwnSignInMethod } from '~/utils/oidc';
+import { apiBaseUrl } from '~/utils/apiBase';
+import { httpStatusOf } from '~/utils/apiStatus';
+import {
+	authMethodLabel, CONNECT_RETURN_TO, connectableProviders, connectStartFailure, connectStartHref, firstApiError, isSystemOrg,
+	OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, providerName, signInLabel, type OidcIdentity, type OidcProviderEntry, type OwnSignInMethod,
+} from '~/utils/oidc';
 import { keyCount, passwordChangeWarning } from '~/utils/sshKeys';
 import type { SshKey } from '~/types';
 import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
@@ -559,9 +610,69 @@ const { current, orgs } = useMembership();
 
 // ---- Sign-in method (GET /me → sign_in, auth_method, oidc_linked; PUT /me/sign-in) ----
 const mySignIn = computed(() => parseSignIn(profile.value?.sign_in));
-const sessionMethod = computed(() => authMethodLabel(profile.value?.auth_method));
+// The providers' names: "Google" when only Google is configured (older servers too), else "single sign-on".
+const signInProviders = useSignInProviders();
+const sso = computed(() => signInProviders.ssoName.value);
+const ssoAll = computed(() => signInProviders.ssoNames.value);
+const severalProviders = computed(() => signInProviders.providers.value.length > 1);
+const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+const sessionMethod = computed(() => authMethodLabel(profile.value?.auth_method, signInProviders.nameFor(profile.value?.auth_provider)));
+const statusStore = useStatusStore();
+/** GET /me/oidc-identities; null on older servers (only oidc_linked) and until loaded. */
+const myIdentities = ref<OidcIdentity[] | null>(null);
+watch(mySignIn, async (value) => {
+	if (!value || value === 'service') return;
+	// The status says whether the server lists identities: no request (and no 404) on an older one.
+	await statusStore.ensureStatus();
+	if (!statusStore.isEnabled('oidc_identities')) return;
+	try {
+		myIdentities.value = await $api.profile.oidcIdentities();
+	}
+	catch {
+		myIdentities.value = null;
+	}
+}, { immediate: true });
+
+// ---- Connecting another provider (POST /me/oidc-connect → the provider → /auth/oidc#connect=…) ----
+const runtimeConfig = useRuntimeConfig();
+/** False once an older server answered 404/405: it can't connect accounts. */
+const connectSupported = ref(true);
+const connectBusy = ref('');
+const connectError = ref('');
+/** The server wants a recent sign-in before connecting. */
+const connectReauth = ref(false);
+const connectable = computed(() => (connectSupported.value && myIdentities.value
+	? connectableProviders(signInProviders.providers.value, myIdentities.value)
+	: []));
+const startConnect = async (p: OidcProviderEntry) => {
+	if (connectBusy.value) return;
+	connectBusy.value = p.id;
+	connectError.value = '';
+	connectReauth.value = false;
+	try {
+		const href = connectStartHref(apiBaseUrl(runtimeConfig.public.apiUrl), await $api.profile.oidcConnect(p.id, CONNECT_RETURN_TO));
+		if (href) {
+			window.location.assign(href);
+			return;
+		}
+		connectError.value = `Connecting your ${providerName(p)} account didn’t work. Please try again later.`;
+	}
+	catch (e: unknown) {
+		const failure = connectStartFailure(httpStatusOf(e), firstApiError(e).code, providerName(p));
+		if (failure.kind === 'unsupported') connectSupported.value = false;
+		else connectError.value = failure.message;
+		connectReauth.value = failure.kind === 'reauth';
+	}
+	finally {
+		connectBusy.value = '';
+	}
+};
+const signInAgain = async () => {
+	await useTokenStore().logOut();
+	await navigateTo(`/auth?next=${encodeURIComponent(CONNECT_RETURN_TO)}`);
+};
 const systemOrg = computed(() => isSystemOrg(current.value?.id, operator.value));
-/** No password change for Google-only accounts and platform operators. */
+/** No password change for accounts that sign in with a provider only, and platform operators. */
 const showPasswordChange = computed(() => passwordAllowed({ signIn: mySignIn.value, systemOrg: systemOrg.value }));
 const signInChoice = ref<OwnSignInMethod>('both');
 watch(mySignIn, (value) => {
@@ -569,7 +680,7 @@ watch(mySignIn, (value) => {
 }, { immediate: true });
 const signInOptions = computed(() => OWN_SIGN_IN_METHODS.map(value => ({
 	value,
-	label: signInLabel(value),
+	label: signInLabel(value, sso.value),
 	disabled: value === 'oidc' && !profile.value?.oidc_linked,
 })));
 const savingSignIn = ref(false);
@@ -579,7 +690,7 @@ const saveSignIn = async () => {
 	signInError.value = '';
 	try {
 		await $api.profile.setSignIn(signInChoice.value);
-		snackbar.add({ type: 'success', text: `Sign-in method saved: ${signInLabel(signInChoice.value)}` });
+		snackbar.add({ type: 'success', text: `Sign-in method saved: ${signInLabel(signInChoice.value, sso.value)}` });
 		await store.fetchProfile();
 	}
 	catch (e) {

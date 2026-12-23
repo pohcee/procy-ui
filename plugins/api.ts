@@ -32,6 +32,8 @@ import DrivesModule from '~/repository/modules/drives';
 import SshKeysModule from '~/repository/modules/sshKeys';
 import PreferencesModule from '~/repository/modules/preferences';
 import SessionFilesModule from '~/repository/modules/sessionFiles';
+import RecordingsModule from '~/repository/modules/recordings';
+import AccessRequestsModule from '~/repository/modules/accessRequests';
 import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
@@ -66,6 +68,8 @@ interface IApiInstance {
 	preferences: PreferencesModule;
 	sessionFiles: SessionFilesModule;
 	sshKeys: SshKeysModule;
+	recordings: RecordingsModule;
+	accessRequests: AccessRequestsModule;
 }
 
 /**
@@ -148,6 +152,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 		preferences: new PreferencesModule(apiFetcher),
 		sessionFiles: new SessionFilesModule(apiFetcher),
 		sshKeys: new SshKeysModule(apiFetcher),
+		recordings: new RecordingsModule(apiFetcher),
+		accessRequests: new AccessRequestsModule(apiFetcher),
 	};
 
 	return {

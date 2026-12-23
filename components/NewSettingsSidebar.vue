@@ -55,7 +55,7 @@ const orgItems = computed(() => [
 	{ to: '/vault', label: 'Vault' },
 	{ to: '/api-tokens', label: 'API tokens' },
 	{ to: '/info', label: 'Server info' },
-	// Export and deletion of the organization (servers with signup), and its Google sign-in requirement (servers with
+	// Export and deletion of the organization (servers with signup), and its single sign-on requirement (servers with
 	// [oidc]): administrators. Its public ports setting: every member.
 	...(!operator.value && (((signup.value || oidcEnabled.value) && isAdmin.value) || publicPorts.setting.value)
 		? [{ to: '/organization', label: 'Organization' }]

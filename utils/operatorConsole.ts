@@ -662,20 +662,22 @@ export const parseConsoleMembers = (raw: unknown): ConsoleMember[] => listOf(raw
 }).sort((a, b) => a.username.localeCompare(b.username));
 
 /**
- * How a member can sign in: "Password", "Google" or "Password or Google". The member's setting (`sign_in`)
- * limits it first, the organization's Google requirement next; within "both", what the account actually has
- * (a password, a linked Google account) decides when the server says. '' when nothing is known.
+ * How a member can sign in: "Password", "Google" or "Password or Google" (`sso`: the providers' name, ssoName of
+ * the sign-in providers; "Google" for callers that don't say). The member's setting (`sign_in`) limits it first,
+ * the organization's requirement next; within "both", what the account actually has (a password, a linked
+ * identity) decides when the server says. '' when nothing is known.
  */
-export const signInMethodLabel = (m: Pick<ConsoleMember, 'signIn' | 'hasPassword' | 'oidcLinked'>, orgRequiresOidc = false): string => {
-	if (orgRequiresOidc || m.signIn === 'oidc') return 'Google';
+export const signInMethodLabel = (m: Pick<ConsoleMember, 'signIn' | 'hasPassword' | 'oidcLinked'>, orgRequiresOidc = false, sso = 'Google'): string => {
+	const only = sso.charAt(0).toUpperCase() + sso.slice(1);
+	if (orgRequiresOidc || m.signIn === 'oidc') return only;
 	if (m.signIn === 'password') return 'Password';
 	if (m.signIn !== 'both' && m.hasPassword === null && m.oidcLinked === null) return '';
 	const password = m.hasPassword !== false;
-	const google = m.oidcLinked === true || (m.signIn === 'both' && m.oidcLinked === null);
-	if (password && google) return 'Password or Google';
-	if (google) return 'Google';
+	const linked = m.oidcLinked === true || (m.signIn === 'both' && m.oidcLinked === null);
+	if (password && linked) return `Password or ${sso}`;
+	if (linked) return only;
 	if (password) return 'Password';
-	return 'Password or Google';
+	return `Password or ${sso}`;
 };
 
 // ---- invitations ----

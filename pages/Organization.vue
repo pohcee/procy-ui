@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
 		heading="Organization"
-		description="Public ports, how members sign in, take your organization's configuration with you, or delete the organization."
+		:description="description"
 	>
 		<AppCard
 			v-if="!available && !signIn && !publicPorts.setting.value"
@@ -21,7 +21,13 @@
 			:is-admin="isAdmin"
 		/>
 
-		<!-- Sign-in: whether members must sign in with Google (servers with organizations; 404 standalone). -->
+		<!-- Terminal recordings: every member sees the setting, administrators change it (capability session_recording). -->
+		<RecordingsCard
+			v-if="!operator"
+			:is-admin="isAdmin"
+		/>
+
+		<!-- Sign-in: whether members must sign in with a provider (servers with organizations; 404 standalone). -->
 		<AppCard
 			v-if="signIn"
 			title="Sign-in"
@@ -34,20 +40,20 @@
 							id="org-require-oidc-label"
 							class="text-sm font-medium text-app-text"
 						>
-							Require Google sign-in
+							{{ requireTitle }}
 						</p>
 						<p
 							id="org-require-oidc-help"
 							class="mt-0.5 text-[13px] text-app-text-3"
 						>
 							<template v-if="!signIn.oidcEnabled && !signIn.requireOidc">
-								Google sign-in isn’t enabled on this server, so it can’t be required.
+								{{ capitalize(ssoSignIn) }} isn’t enabled on this server, so it can’t be required.
 							</template>
 							<template v-else-if="signIn.requireOidc">
-								Members sign in with their Google account only; passwords don’t work here.
+								Members sign in with their {{ ssoAccount }} account only; passwords don’t work here.
 							</template>
 							<template v-else>
-								Members can sign in with a password or with Google, as each member’s sign-in setting allows.
+								Members can sign in with a password or with {{ ssoAccount }}, as each member’s sign-in setting allows.
 							</template>
 						</p>
 					</div>
@@ -81,15 +87,15 @@
 		</AppCard>
 		<Modal
 			v-model="confirmRequireOidc"
-			title="Require Google sign-in?"
-			ok-text="Require Google sign-in"
+			:title="`${requireTitle}?`"
+			:ok-text="requireTitle"
 			cancel-text="Cancel"
 			:show-cancel="true"
 			@ok="saveRequireOidc(true)"
 		>
 			<p class="text-sm text-app-text-2">
 				Members with only a password will no longer be able to sign in. Their password sessions end, and they must
-				sign in with the Google account of their email address. API tokens keep working.
+				sign in with the {{ ssoAccount }} account of their email address. API tokens keep working.
 			</p>
 		</Modal>
 
@@ -239,10 +245,12 @@ import OpInput from '~/components/operate/OpInput.vue';
 import { formatDay } from '~/utils/billing';
 import { downloadJson } from '~/utils/download';
 import { exportFileName, type OrgDeletion } from '~/utils/signup';
-import type { OrgSignIn } from '~/utils/oidc';
+import { requiredProviderNames, requireOidcTitle, SSO_FALLBACK_NAME, type OrgSignIn } from '~/utils/oidc';
 import Modal from '~/components/Modal.vue';
 import PublicPortsCard from '~/components/settings/PublicPortsCard.vue';
+import RecordingsCard from '~/components/settings/RecordingsCard.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
+import { organizationDescription } from '~/utils/organizationPage';
 
 useHead({ title: 'Organization' });
 
@@ -250,7 +258,8 @@ const { $api } = useNuxtApp();
 const router = useRouter();
 const statusStore = useStatusStore();
 const tokenStore = useTokenStore();
-const { signup, operator } = useCapabilities();
+const { signup, operator, sessionRecording } = useCapabilities();
+const description = computed(() => organizationDescription({ recordings: sessionRecording.value }));
 const { isAdmin, profileReady } = useIsAdmin();
 const { current } = useMembership();
 const publicPorts = usePublicPorts();
@@ -267,6 +276,12 @@ const signInLoading = ref(false);
 const signInError = ref('');
 const savingSignIn = ref(false);
 const confirmRequireOidc = ref(false);
+// The providers' names ("Google or Microsoft"): from the setting, else (older servers) the sign-in providers.
+const signInProviders = useSignInProviders();
+const requireTitle = computed(() => requireOidcTitle(signIn.value?.providers ?? [], signInProviders.providers.value));
+const ssoAccount = computed(() => requiredProviderNames(signIn.value?.providers ?? [], signInProviders.providers.value));
+const ssoSignIn = computed(() => (ssoAccount.value === SSO_FALLBACK_NAME ? SSO_FALLBACK_NAME : `${ssoAccount.value} sign-in`));
+const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 let signInRequested = false;
 watch([isAdmin, operator], async ([admin, op]) => {
 	if (!admin || op || signInRequested) return;
@@ -288,7 +303,9 @@ const saveRequireOidc = async (value: boolean) => {
 	savingSignIn.value = true;
 	signInError.value = '';
 	try {
-		signIn.value = await $api.account.setOrgSignIn(value);
+		const updated = await $api.account.setOrgSignIn(value);
+		// The answer may leave the providers out: keep those already known.
+		signIn.value = updated && !updated.providers.length ? { ...updated, providers: signIn.value?.providers ?? [] } : updated;
 	}
 	catch (e) {
 		signInError.value = `Couldn't change the sign-in setting: ${apiErrorMessage(e)}`;

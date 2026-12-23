@@ -21,14 +21,14 @@ const names = (rows: TunnelListRow[]) => rows.map(r => (r.kind === 'device' ? `$
 
 describe('the merged list', () => {
 	const tunnels = [tunnel('web-10', 20002), tunnel('web-2', 20010, '2'), tunnel('web-2', 20001, '1')];
-	const doors = [door('d1', 'CT to PACS', 'web-2'), door('d2', 'Lab results', 'alpha')];
+	const doors = [door('d1', 'Warehouse to ERP', 'web-2'), door('d2', 'Label printer', 'alpha')];
 
 	it('puts both kinds together, by the device they lead to', () => {
-		assert.deepEqual(names(mergeTunnels(tunnels, doors)), ['Lab results', 'web-2:20001', 'web-2:20010', 'CT to PACS', 'web-10:20002']);
+		assert.deepEqual(names(mergeTunnels(tunnels, doors)), ['Label printer', 'web-2:20001', 'web-2:20010', 'Warehouse to ERP', 'web-10:20002']);
 	});
 	it('shows one kind with a filter', () => {
 		assert.deepEqual(mergeTunnels(tunnels, doors, 'device').map(r => r.kind), ['device', 'device', 'device']);
-		assert.deepEqual(names(mergeTunnels(tunnels, doors, 'between')), ['Lab results', 'CT to PACS']);
+		assert.deepEqual(names(mergeTunnels(tunnels, doors, 'between')), ['Label printer', 'Warehouse to ERP']);
 	});
 	it('keeps tunnels apart that have the same number on two devices', () => {
 		const keys = mergeTunnels([tunnel('a', 1), tunnel('b', 2)], []).map(r => r.key);

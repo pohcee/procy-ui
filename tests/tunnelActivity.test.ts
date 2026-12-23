@@ -257,12 +257,12 @@ describe('reasons', () => {
 
 describe('connections through a tunnel between devices', () => {
 	const door = (over: Record<string, unknown> = {}) => parseConnection(row({
-		protocol: 'door', scheme: '', client_name: 'ct-gateway', tunnel_id: 'd1', local_port: 0, remote: '127.0.0.1:11112 via pacs-gateway',
+		protocol: 'door', scheme: '', client_name: 'warehouse-gateway', tunnel_id: 'd1', local_port: 0, remote: '127.0.0.1:11112 via erp-gateway',
 		source_ip: '192.0.2.31', encryption: 'device', source_familiar: false, ...over,
 	}))!;
 	it('say what they are, the target, and from where to where they are encrypted', () => {
 		assert.equal(protocolLabel('door', ''), 'Between devices');
-		assert.deepEqual(doorOf(door()), { target: '127.0.0.1:11112', exit: 'pacs-gateway', encrypted: 'Encrypted from ct-gateway to pacs-gateway' });
+		assert.deepEqual(doorOf(door()), { target: '127.0.0.1:11112', exit: 'erp-gateway', encrypted: 'Encrypted from warehouse-gateway to erp-gateway' });
 		assert.equal(doorOf(door({ remote: '127.0.0.1:104 via site via north' }))?.exit, 'site via north');
 		assert.equal(doorOf(parseConnection(row())!), null);
 	});

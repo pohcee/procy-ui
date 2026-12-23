@@ -2,7 +2,8 @@ import { defineStore } from 'pinia';
 import type { ServerCapabilities, ServerStatus } from '~/types';
 
 type OptInCapability = 'operator' | 'usage' | 'organizations' | 'signup' | 'billing' | 'tunnel_activity'
-	| 'credentials' | 'browser_terminal' | 'session_files' | 'ssh_keys' | 'remote_desktop' | 'drives';
+	| 'credentials' | 'browser_terminal' | 'session_files' | 'ssh_keys' | 'remote_desktop' | 'drives'
+	| 'session_recording' | 'access_requests' | 'oidc_identities';
 
 // One shared request when several components ask for the status at once.
 let pendingLoad: Promise<void> | null = null;
@@ -18,7 +19,8 @@ export const useStatusStore = defineStore('status', {
 			state.status?.capabilities?.[name] !== false,
 		/**
 		 * Whether an opt-in feature is on (`operator`, `usage`, `organizations`, `signup`, `billing`, `tunnel_activity`,
-		 * `credentials`, `browser_terminal`, `session_files`, `ssh_keys`, `remote_desktop`, `drives`): only an explicit true counts,
+		 * `credentials`, `browser_terminal`, `session_files`, `ssh_keys`, `remote_desktop`, `drives`, `session_recording`,
+		 * `access_requests`, `oidc_identities`): only an explicit true counts,
 		 * so servers that don't report it (standalone, older) show nothing new.
 		 */
 		isEnabled: state => (name: OptInCapability): boolean =>

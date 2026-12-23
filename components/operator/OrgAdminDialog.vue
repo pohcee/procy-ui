@@ -31,11 +31,11 @@
 			/>
 			<span v-if="outcome.kind === 'joined'">
 				You are now an administrator of <span class="font-semibold">{{ orgName }}</span>. Open it below, or later from
-				the organization menu at the bottom left. When you sign in with Google you choose which organization to open.
+				the organization menu at the bottom left. When you sign in, you choose which organization to open.
 			</span>
 			<span v-else-if="outcome.kind === 'google'">
 				<span class="font-semibold">{{ outcome.username }}</span> is an administrator of
-				<span class="font-semibold">{{ orgName }}</span> and can sign in with Google now. There is no password.
+				<span class="font-semibold">{{ orgName }}</span> and can sign in with {{ ssoNames }} now. There is no password.
 			</span>
 			<span v-else>
 				<span class="font-semibold">{{ outcome.username }}</span> already has an account. They become an administrator
@@ -52,7 +52,7 @@
 			<OpField
 				label="Email address"
 				for-id="org-admin-email"
-				:help="org?.require_oidc === true ? 'Their Google account\'s address: this organization requires Google sign-in.' : 'Their Google account\'s address, or any email address for password sign-in.'"
+				:help="org?.require_oidc === true ? `The address of their ${ssoNames} account: this organization requires ${ssoSignInPhrase(ssoNames)}.` : `The address of their ${ssoNames} account, or any email address for password sign-in.`"
 				:error="touched ? emailError : null"
 			>
 				<OpInput
@@ -75,6 +75,20 @@
 			>
 				Add myself ({{ me }})
 			</button>
+			<OpField
+				label="Reason"
+				for-id="org-admin-reason"
+				hint="(optional)"
+				help="Why access is needed, e.g. a ticket. The organization's administrators are emailed about this addition, with this reason."
+				:error="touched ? reasonInvalid : null"
+			>
+				<OpInput
+					id="org-admin-reason"
+					v-model="reason"
+					:maxlength="MAX_REASON"
+					:invalid="touched && !!reasonInvalid"
+				/>
+			</OpField>
 			<!-- Only where a new password account would get codes sent to it (see showAdminTwoFa) -->
 			<button
 				v-if="showTwoFa && !showMore"
@@ -168,9 +182,12 @@ import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OneTimePassword from '~/components/users/OneTimePassword.vue';
 import type { Organization } from '~/repository/modules/operator';
-import { adminEmailError, inviteEmailNote, inviteOutcome, sendsTwoFaCodes, showAdminTwoFa, type InviteOutcome } from '~/utils/membership';
+import { ssoSignInPhrase } from '~/utils/oidc';
+import { adminEmailError, inviteEmailNote, inviteOutcome, MAX_REASON, reasonError, sendsTwoFaCodes, showAdminTwoFa, type InviteOutcome } from '~/utils/membership';
 
 const props = defineProps<{ org: Organization | null }>();
+// "Google or Microsoft": never one provider for everyone.
+const { ssoNames } = useSignInProviders();
 const emit = defineEmits<{
 	(e: 'close'): void;
 	(e: 'created', outcome: InviteOutcome): void;
@@ -183,6 +200,7 @@ const statusStore = useStatusStore();
 
 const email = ref('');
 const twoFaSendTo = ref('');
+const reason = ref('');
 const showMore = ref(false);
 const touched = ref(false);
 const saving = ref(false);
@@ -195,7 +213,8 @@ const copied = ref(false);
 const me = computed(() => profile.value?.username ?? '');
 const orgName = computed(() => props.org?.name || props.org?.id || '');
 const emailError = computed(() => adminEmailError(email.value));
-// A 2FA delivery address only matters for a new password account on a server that sends codes; a Google-only
+const reasonInvalid = computed(() => reasonError(reason.value));
+// A 2FA delivery address only matters for a new password account on a server that sends codes; a provider-only
 // administrator never uses one.
 const showTwoFa = computed(() => showAdminTwoFa({
 	requireOidc: props.org?.require_oidc,
@@ -215,6 +234,7 @@ watch(() => props.org, (org) => {
 	if (!org) return;
 	email.value = '';
 	twoFaSendTo.value = '';
+	reason.value = '';
 	showMore.value = false;
 	touched.value = false;
 	error.value = null;
@@ -224,17 +244,20 @@ watch(() => props.org, (org) => {
 
 const submit = async () => {
 	touched.value = true;
-	if (!props.org || emailError.value || saving.value || outcome.value) return;
+	if (!props.org || emailError.value || reasonInvalid.value || saving.value || outcome.value) return;
 	saving.value = true;
 	error.value = null;
-	// Google sign-in matches the address case-insensitively; one spelling keeps accounts from doubling up.
+	// Sign-in with a provider matches the address case-insensitively; one spelling keeps accounts from doubling up.
 	const login = email.value.trim().toLowerCase();
 	// Never sent while the field is hidden, even if something was typed before it went away.
 	const sendTo = showTwoFa.value ? twoFaSendTo.value.trim() : '';
+	// one line: the server refuses line breaks
+	const why = reason.value.replace(/\s+/g, ' ').trim();
 	try {
 		const res = inviteOutcome(await $api.operator.addAdmin(props.org.id, {
 			username: login,
 			...(sendTo ? { two_fa_send_to: sendTo } : {}),
+			...(why ? { reason: why } : {}),
 		}), login);
 		outcome.value = res;
 		emit('created', res.kind === 'new-account' ? { ...res, password: '' } : res);
