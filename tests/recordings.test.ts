@@ -49,6 +49,8 @@ describe('parseRecordingSettings', () => {
 		assert.match(serverWarning(s({ mode: 'on' })), /go on unrecorded\.$/);
 		assert.match(serverWarning(s({ mode: 'off' })), /database\.$/);
 		assert.equal(parseRecordingSettings(settings())!.problem, '');
+		const stale = parseRecordingSettings(settings({ mode_copy_problem: 'the server can’t write the copy of the recording modes' }))!;
+		assert.match(serverWarning(stale), /^Recording works, but the server can’t write the copy/);
 	});
 
 	it('warns when the vault is locked or not set up', () => {
@@ -70,6 +72,16 @@ describe('recordingNotice', () => {
 		assert.match(recordingNotice(parseRecordingSettings(settings({ mode: 'required' }))), /including typed text the shell echoes/);
 		assert.equal(recordingNotice(parseRecordingSettings(settings({ mode: 'off' }))), '');
 		assert.equal(recordingNotice(null), '');
+	});
+
+	it('doesn’t say “will be recorded” where the server doesn’t record, or can’t now', () => {
+		for (const over of [{ server_records: false }, { server_records: false, problem: 'the server can’t open the recordings database' }]) {
+			assert.match(recordingNotice(parseRecordingSettings(settings({ mode: 'on', ...over }))), /won’t be recorded/);
+			assert.doesNotMatch(recordingNotice(parseRecordingSettings(settings({ mode: 'on', ...over }))), /will be recorded/);
+			// a required one doesn't start: the server says why
+			assert.equal(recordingNotice(parseRecordingSettings(settings({ mode: 'required', ...over }))), '');
+		}
+		assert.equal(recordingNotice(parseRecordingSettings(settings({ mode: 'off', server_records: false }))), '');
 	});
 });
 

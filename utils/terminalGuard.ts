@@ -16,6 +16,7 @@
  */
 
 import type { IDisposable, Terminal } from '@xterm/xterm';
+import { Utf8ToUtf32 } from './xtermUtf8.ts';
 
 export interface TerminalSize { cols: number; rows: number }
 
@@ -250,9 +251,45 @@ export class CsiClamp {
 	}
 }
 
-/** Output bytes on their way to a terminal: decoded as UTF-8 and kept from blocking the page. */
+/** Decodes UTF-8 like xterm.js, keeping a character split between calls for the next one. */
+export class XtermUtf8Decoder {
+	private readonly decoder = new Utf8ToUtf32();
+	private target = new Uint32Array(4096);
+
+	decode(data: Uint8Array): string {
+		if (this.target.length < data.length + 4) this.target = new Uint32Array(data.length + 4);
+		const n = this.decoder.decode(data, this.target);
+		let out = '';
+		const units: number[] = [];
+		for (let i = 0; i < n; i++) {
+			let cp = this.target[i]!;
+			if (cp > 0xFFFF) {
+				cp -= 0x10000;
+				units.push((cp >> 10) + 0xD800, (cp % 0x400) + 0xDC00);
+			}
+			else {
+				units.push(cp);
+			}
+			if (units.length >= 8192) {
+				out += String.fromCharCode(...units);
+				units.length = 0;
+			}
+		}
+		if (units.length) out += String.fromCharCode(...units);
+		return out;
+	}
+
+	reset(): void {
+		this.decoder.clear();
+	}
+}
+
+/**
+ * Output bytes on their way to a terminal: decoded as UTF-8 the way xterm.js decodes bytes (what is invalid is dropped,
+ * as before this filter existed), and kept from blocking the page.
+ */
 export class TerminalInput {
-	private decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+	private decoder = new XtermUtf8Decoder();
 	private readonly clamp: CsiClamp;
 
 	constructor(size: () => TerminalSize) {
@@ -260,10 +297,7 @@ export class TerminalInput {
 	}
 
 	bytes(data: Uint8Array): string {
-		let s = this.decoder.decode(data, { stream: true });
-		// xterm.js drops byte order marks from bytes.
-		if (s.includes('\uFEFF')) s = s.replaceAll('\uFEFF', '');
-		return this.clamp.filter(s);
+		return this.clamp.filter(this.decoder.decode(data));
 	}
 
 	text(s: string): string {
@@ -271,7 +305,7 @@ export class TerminalInput {
 	}
 
 	reset(): void {
-		this.decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+		this.decoder.reset();
 		this.clamp.reset();
 	}
 }

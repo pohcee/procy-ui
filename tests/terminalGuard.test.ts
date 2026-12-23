@@ -176,6 +176,38 @@ describe('the guarded terminal', () => {
 		}
 	});
 
+	it('shows invalid UTF-8 as xterm.js does (it drops it), also split between writes', async () => {
+		let seed = 11;
+		const random = (n: number) => {
+			seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+			return seed % n;
+		};
+		const pieces = [
+			[0x61], [0xc3, 0xa9], [0xe4, 0xb8, 0xad], [0xf0, 0x9f, 0x98, 0x80], [0xff], [0xfe], [0x80], [0xbf], [0xc3], [0xe4, 0xb8],
+			[0xf0, 0x9f], [0xc0, 0xaf], [0xe0, 0x80, 0xaf], [0xed, 0xa0, 0x80], [0xef, 0xbb, 0xbf], [0xf4, 0x90, 0x80, 0x80], [0x0d, 0x0a],
+			[0xc2, 0x9b, 0x32, 0x53], [0x1b, 0x5b, 0x48],
+		];
+		for (let round = 0; round < 60; round++) {
+			const bytes: number[] = [];
+			for (let k = 0; k < 40; k++) bytes.push(...pieces[random(pieces.length)]!);
+			const data = new Uint8Array(bytes);
+			const plain = new Terminal({ cols: 20, rows: 6, scrollback: 50, allowProposedApi: true });
+			const safe = guarded(20, 6);
+			// The same writes to both: xterm.js's decoder itself depends on where the bytes are cut.
+			let at = 0;
+			const writes: Promise<void>[] = [];
+			while (at < data.length) {
+				const end = Math.min(data.length, at + 1 + random(5));
+				writes.push(safe.write(data.subarray(at, end)), written(plain, data.subarray(at, end)));
+				at = end;
+			}
+			await Promise.all(writes);
+			assert.equal(screen(safe.t), screen(plain), JSON.stringify(bytes));
+			plain.dispose();
+			safe.t.dispose();
+		}
+	});
+
 	it('decodes a character split between writes, and C1 CSI split between writes', async () => {
 		const { t, write } = guarded(20, 3);
 		const e = utf8('é');

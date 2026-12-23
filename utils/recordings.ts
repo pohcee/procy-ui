@@ -58,6 +58,8 @@ export interface RecordingSettings {
 	problem: string;
 	/** With a problem: the setting can't be read either, and terminals are refused as with Required. */
 	modeUnknown: boolean;
+	/** The copy of the modes next to the recordings database can't be written; '' when it can. */
+	modeCopyProblem: string;
 }
 
 export const parseRecordingSettings = (raw: unknown): RecordingSettings | null => {
@@ -82,6 +84,7 @@ export const parseRecordingSettings = (raw: unknown): RecordingSettings | null =
 		serverRecords: o.server_records !== false,
 		problem: str(o.problem),
 		modeUnknown: o.mode_unknown === true,
+		modeCopyProblem: str(o.mode_copy_problem),
 	};
 };
 
@@ -107,7 +110,11 @@ export const serverWarning = (s: RecordingSettings | null): string => {
 					: '';
 		return `Recordings are unavailable on this server: ${s.problem}. ${terminals}`.trim();
 	}
-	return s.serverRecords ? '' : SERVER_DOESNT_RECORD;
+	if (!s.serverRecords) return SERVER_DOESNT_RECORD;
+	if (s.modeCopyProblem) {
+		return `Recording works, but ${s.modeCopyProblem}. Until it can, a lost recordings database would be judged by an older copy of this setting.`;
+	}
+	return '';
 };
 
 /** What a recording holds: the screen, not commands. */
@@ -119,7 +126,16 @@ export const RELAYED_ENCRYPTED = 'Procy servers relay this traffic encrypted and
 
 /** What the terminal says before connecting, '' when the organization doesn't record. */
 export const RECORDED_NOTICE = 'This session will be recorded. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is.';
-export const recordingNotice = (s: RecordingSettings | null): string => (s && s.mode !== 'off' ? RECORDED_NOTICE : '');
+/** What the terminal says before connecting where the organization records and this server doesn't, or can't now. */
+export const NOT_RECORDED_HERE = 'This server doesn’t record terminal sessions now, so this session won’t be recorded.';
+export const recordingNotice = (s: RecordingSettings | null): string => {
+	if (!s || s.mode === 'off') return '';
+	if (!s.serverRecords || s.problem) {
+		// a session that must be recorded doesn't start here: the server says why
+		return s.mode === 'required' ? '' : NOT_RECORDED_HERE;
+	}
+	return RECORDED_NOTICE;
+};
 
 /** The shortest retention that can be chosen. */
 export const minRetention = (minRetentionDays: number): number => Math.max(1, Math.floor(minRetentionDays) || 0);
