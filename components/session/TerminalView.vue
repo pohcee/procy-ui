@@ -56,6 +56,7 @@ import { X } from 'lucide-vue-next';
 import type { TerminalPreferences } from '~/utils/preferences';
 import { copyText } from '~/utils/clipboard';
 import { PhoneInput } from '~/utils/phoneInput';
+import { guardTerminal, TerminalInput } from '~/utils/terminalGuard';
 import { applySticky, isTerminalReply, keySequence, preparePaste, type KeyName, type Modifiers } from '~/utils/terminalKeys';
 import { MAX_FONT, MIN_FONT, minimumContrast, terminalTheme } from '~/utils/terminalThemes';
 import { LineScroller, selectionBetween, TouchGestures, wordAt, type Cell, type Point } from '~/utils/terminalTouch';
@@ -99,6 +100,8 @@ let observer: ResizeObserver | null = null;
 const cleanups: (() => void)[] = [];
 /** While old output is replayed, the terminal's answers to it and its clipboard requests are dropped. */
 let replaying = 0;
+/** All output goes through this: sequences with huge counts would block the page (utils/terminalGuard.ts). */
+const input = new TerminalInput(() => ({ cols: term?.cols ?? 80, rows: term?.rows ?? 24 }));
 
 const encoder = new TextEncoder();
 const send = (data: string) => {
@@ -218,6 +221,7 @@ async function setup() {
 		linkHandler: { activate: (_event, uri) => emit('link', uri) },
 	});
 	term = t;
+	guardTerminal(t);
 	fitAddon = new FitAddon();
 	search = new SearchAddon();
 	t.loadAddon(fitAddon);
@@ -471,10 +475,10 @@ const MOUSE_OFF = '\x1b[?9l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?202
 /** Leaves whatever mode a program had set (full screen, mouse, hidden cursor), keeping the text. */
 function plain(then = '') {
 	// CAN first: the output may have stopped in the middle of a sequence. The rest waits until all of it was read.
-	term?.write('\x18', () => {
+	term?.write(input.text('\x18'), () => {
 		// Outside the full screen this sequence would move the cursor.
 		const leave = term?.buffer.active.type === 'alternate' ? '\x1b[?1049l' : '';
-		term?.write(`${leave}\x1b[!p${MOUSE_OFF}${then}`);
+		term?.write(input.text(`${leave}\x1b[!p${MOUSE_OFF}${then}`));
 	});
 }
 
@@ -503,17 +507,20 @@ defineExpose({
 			return;
 		}
 		if (replay) replaying++;
-		term.write(bytes, () => {
+		term.write(input.bytes(bytes), () => {
 			if (replay) replaying--;
 			done();
 		});
 	},
 	/** Cuts off a sequence that was lost half-way, so that the output after a gap is read from its start. */
-	cut: () => term?.write('\x18'),
+	cut: () => term?.write(input.text('\x18')),
 	plain: () => plain(),
 	/** A line between the output of one session and the next. */
 	divide: (label: string) => plain(`\r\n\x1b[2m── ${label} ──\x1b[0m\r\n`),
-	clear: () => term?.reset(),
+	clear: () => {
+		input.reset();
+		term?.reset();
+	},
 	focus: () => term?.focus(),
 	press(key: KeyName | { text: string }, mods: Modifiers = {}) {
 		if (!term) return;

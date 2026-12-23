@@ -26,6 +26,22 @@
 			class="ml-2 min-w-0 flex-none truncate text-[13px] text-app-text-3"
 			:title="keyName ? `Signed in with your key “${keyName}”` : credentialLabel ? `Signed in with “${credentialLabel}”` : undefined"
 		>{{ username }}</span>
+		<span
+			v-if="badge"
+			:class="['ml-2 inline-flex flex-none items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium', badge.on ? 'bg-app-danger-bg text-app-danger' : 'bg-app-chip text-app-text-3']"
+			role="status"
+			:title="badge.title"
+			:aria-label="`${badge.label}. ${badge.title}`"
+		>
+			<span
+				:class="['h-2 w-2 flex-none rounded-full', badge.on ? 'bg-app-danger' : 'border border-current']"
+				aria-hidden="true"
+			/>
+			<span
+				v-if="!phone"
+				aria-hidden="true"
+			>{{ badge.label }}</span>
+		</span>
 		<div class="flex-1" />
 
 		<button
@@ -196,6 +212,7 @@ import {
 	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Folder, Keyboard, KeyRound, LoaderCircle, Maximize, Minimize, Plus, Scaling, Search, Settings, SlidersHorizontal, Unplug,
 } from 'lucide-vue-next';
 import { CHORDS } from '~/utils/desktopKeys';
+import { recordingBadge, type SessionRecording } from '~/utils/recordings';
 import type { SessionState } from '~/utils/remoteSessionProtocol';
 import type { KeyName, Modifiers } from '~/utils/terminalKeys';
 
@@ -222,6 +239,8 @@ const props = defineProps<{
 	newHref: string;
 	/** For a remote desktop: how it is shown, and whether there is text to copy from it. */
 	desktop?: { scale: 'fit' | 'actual'; copy: boolean };
+	/** Whether the server records this session's output (terminals only). */
+	recording?: SessionRecording;
 }>();
 const emit = defineEmits<{
 	(e: 'back' | 'files' | 'search' | 'settings' | 'fullscreen' | 'disconnect' | 'refocus'): void;
@@ -231,6 +250,7 @@ const emit = defineEmits<{
 }>();
 
 const live = computed(() => props.state.kind === 'ready' || props.state.kind === 'reconnecting');
+const badge = computed(() => recordingBadge(props.recording ?? ''));
 const status = computed(() => ({
 	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer', passphrase: 'Waiting for a passphrase',
 	host_key: 'Identity changed', ready: 'Connected', reconnecting: 'Reconnecting', ended: 'Disconnected', error: 'Not connected',

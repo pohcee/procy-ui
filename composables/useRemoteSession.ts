@@ -15,6 +15,7 @@ interface Options {
 	onOutput: (bytes: Uint8Array, done: () => void, replay: boolean) => void;
 	onReady: (info: ReadyInfo) => void;
 	onKeyAdded?: (ok: boolean, message: string) => void;
+	onRecording?: (state: 'stopped', message: string) => void;
 }
 
 /** A RemoteSession (utils/remoteSessionProtocol.ts) with this browser's socket, storage and events. */
