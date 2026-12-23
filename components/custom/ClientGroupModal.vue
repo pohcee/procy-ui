@@ -68,9 +68,9 @@
 import type { ClientGroup } from '~/types';
 import { clientGroupSavePayload } from '~/utils/clientGroup';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
-import { DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, durationProblem, policyBody, type OpenPublicTunnel } from '~/utils/accessRequests';
+import { DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, durationProblem, policyBody, type ClosedPublicTunnel } from '~/utils/accessRequests';
 
-const emit = defineEmits<{ (e: 'saved', groupId: string, openPublicTunnels: OpenPublicTunnel[]): void }>();
+const emit = defineEmits<{ (e: 'saved', groupId: string, closedPublicTunnels: ClosedPublicTunnel[]): void }>();
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -154,11 +154,11 @@ const save = async () => {
 	// Saved: trying again after a failed access request setting updates the group.
 	const created = !isEditing.value;
 	isEditing.value = true;
-	let openPublicTunnels: OpenPublicTunnel[] = [];
+	let closedPublicTunnels: ClosedPublicTunnel[] = [];
 	try {
-		if (access.available.value) openPublicTunnels = await savePolicy(id.value);
+		if (access.available.value) closedPublicTunnels = await savePolicy(id.value);
 		snackbar.add({ type: 'success', text: `Client group ${created ? 'created' : 'updated'}` });
-		emit('saved', id.value, openPublicTunnels);
+		emit('saved', id.value, closedPublicTunnels);
 		close();
 	}
 	catch (e) {
@@ -170,8 +170,8 @@ const save = async () => {
 	}
 };
 
-/** Turns the setting on, changes or removes it; returns the public ports that stay open on the group's devices. */
-const savePolicy = async (groupId: string): Promise<OpenPublicTunnel[]> => {
+/** Turns the setting on, changes or removes it; returns the public ports the server closed on the group's devices. */
+const savePolicy = async (groupId: string): Promise<ClosedPublicTunnel[]> => {
 	const had = access.policyOf(groupId);
 	if (!policyOn.value) {
 		if (had) {
@@ -182,9 +182,9 @@ const savePolicy = async (groupId: string): Promise<OpenPublicTunnel[]> => {
 	}
 	const body = policyBody(approverGroup.value, maxMinutes.value);
 	if (had && had.approver_group === body.approver_group && had.max_minutes === body.max_minutes) return [];
-	const { policy, openPublicTunnels } = await $api.accessRequests.savePolicy(groupId, body);
+	const { policy, closedPublicTunnels } = await $api.accessRequests.savePolicy(groupId, body);
 	access.setPolicy(groupId, policy ?? { group_id: groupId, ...body, updated_at: '', updated_by: '' });
-	return openPublicTunnels;
+	return closedPublicTunnels;
 };
 
 defineExpose({ openForCreate, openForEdit });

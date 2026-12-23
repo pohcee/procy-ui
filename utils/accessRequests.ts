@@ -65,7 +65,7 @@ export interface AccessRequest {
 	can_end: boolean;
 }
 
-export interface OpenPublicTunnel {
+export interface ClosedPublicTunnel {
 	client_id: string;
 	client_name: string;
 	tunnel_id: string;
@@ -108,7 +108,7 @@ export const parsePolicies = (raw: unknown): AccessPolicy[] | null => {
 	return list.map(parsePolicy).filter((p): p is AccessPolicy => !!p);
 };
 
-export const parseOpenPublicTunnels = (v: unknown): OpenPublicTunnel[] => (Array.isArray(v) ? v : [])
+export const parseClosedPublicTunnels = (v: unknown): ClosedPublicTunnel[] => (Array.isArray(v) ? v : [])
 	.filter(isObject)
 	.map(t => ({ client_id: str(t.client_id), client_name: str(t.client_name), tunnel_id: str(t.tunnel_id), port: num(t.port) }));
 

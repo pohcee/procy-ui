@@ -34,12 +34,12 @@ describe('whether the server has access requests', () => {
 
 describe('the calls', () => {
 	it('save a policy and read the public ports that stay open', async () => {
-		const { api, calls } = moduleWith({ data: { policy: { group_id: 'g/1', approver_group: 'ops', max_minutes: 60 }, open_public_tunnels: [{ client_id: 'c', client_name: 'n', tunnel_id: 't', port: 20001 }] } });
+		const { api, calls } = moduleWith({ data: { policy: { group_id: 'g/1', approver_group: 'ops', max_minutes: 60 }, closed_public_tunnels: [{ client_id: 'c', client_name: 'n', tunnel_id: 't', port: 20001 }] } });
 		const out = await api.savePolicy('g/1', { approver_group: 'ops', max_minutes: 60 });
 		assert.equal(calls[0]!.url, '/api/v1/access-requests/policies/g%2F1');
 		assert.equal(calls[0]!.options.method, 'PUT');
 		assert.equal(out.policy?.approver_group, 'ops');
-		assert.equal(out.openPublicTunnels[0]?.port, 20001);
+		assert.equal(out.closedPublicTunnels[0]?.port, 20001);
 	});
 	it('approve with a shorter time, deny and end by ID', async () => {
 		const { api, calls } = moduleWith({ data: { id: 'r1', state: 'approved' } });

@@ -14,24 +14,21 @@
 		</template>
 
 		<div
-			v-if="openTunnels"
+			v-if="closedTunnels"
 			class="mb-4 flex gap-3 rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
 			role="alert"
 		>
 			<div class="min-w-0 flex-1">
 				<p class="font-medium">
-					Public ports stay open on devices of {{ openTunnels.groupId }}
+					Public ports closed on devices of {{ closedTunnels.groupId }}
 				</p>
 				<p class="mt-1">
-					Anyone can still reach these ports without an approved request. Close them on the
-					<NuxtLink
-						to="/tunnels"
-						class="underline"
-					>Tunnels page</NuxtLink>.
+					These ports let anyone in their ACL in without an approved request. They are closed now, and new
+					public ports to these devices are refused. Use procy forward or the browser instead.
 				</p>
 				<ul class="mt-2 list-disc pl-5">
 					<li
-						v-for="t in openTunnels.list"
+						v-for="t in closedTunnels.list"
 						:key="`${t.client_id}-${t.tunnel_id}`"
 					>
 						{{ t.client_name || t.client_id }}: port <span class="font-mono">{{ t.port }}</span>
@@ -42,7 +39,7 @@
 				type="button"
 				aria-label="Dismiss"
 				class="-m-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-app-hover"
-				@click="openTunnels = null"
+				@click="closedTunnels = null"
 			>
 				<X
 					class="h-4 w-4"
@@ -214,7 +211,7 @@
 import { Boxes, Pencil, Plus, Trash2, X } from 'lucide-vue-next';
 import ClientGroupModal from '~/components/custom/ClientGroupModal.vue';
 import type { ClientGroup } from '~/types';
-import type { OpenPublicTunnel } from '~/utils/accessRequests';
+import type { ClosedPublicTunnel } from '~/utils/accessRequests';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -229,11 +226,11 @@ const { data: response, refresh, pending } = useLazyAsyncData(`clients-group`, (
 	watch: [page],
 });
 
-// Access requests: public ports on the group's devices are reachable without an approved request.
+// Access requests: the public ports the server closed on the group's devices, which can't check an approval.
 const access = useAccessRequests();
-const openTunnels = ref<{ groupId: string; list: OpenPublicTunnel[] } | null>(null);
-const onSaved = async (groupId: string, list: OpenPublicTunnel[]) => {
-	openTunnels.value = list.length ? { groupId, list } : null;
+const closedTunnels = ref<{ groupId: string; list: ClosedPublicTunnel[] } | null>(null);
+const onSaved = async (groupId: string, list: ClosedPublicTunnel[]) => {
+	closedTunnels.value = list.length ? { groupId, list } : null;
 	await refresh();
 };
 

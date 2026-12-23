@@ -1,8 +1,8 @@
 import { HttpFactory, HttpMethod } from '~/repository/factory';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	parseDevices, parseOpenPublicTunnels, parsePolicies, parsePolicy, parseRequest, parseRequests,
-	type AccessDevice, type AccessPolicy, type AccessRequest, type OpenPublicTunnel,
+	parseClosedPublicTunnels, parseDevices, parsePolicies, parsePolicy, parseRequest, parseRequests,
+	type AccessDevice, type AccessPolicy, type AccessRequest, type ClosedPublicTunnel,
 } from '~/utils/accessRequests';
 
 const noFeature = () => Object.assign(new Error('This server doesn’t have access requests'), { status: 404 });
@@ -38,10 +38,10 @@ class AccessRequestsModule extends HttpFactory {
 		}
 	}
 
-	/** Turns the setting on, or changes it. The answer names the public ports that stay open on the group's devices. */
-	async savePolicy(groupId: string, body: { approver_group: string; max_minutes: number }): Promise<{ policy: AccessPolicy | null; openPublicTunnels: OpenPublicTunnel[] }> {
-		const raw = await this.call<{ data?: { policy?: unknown; open_public_tunnels?: unknown } }>(HttpMethod.PUT, `${this.RESOURCE}/policies/${encodeURIComponent(groupId)}`, body);
-		return { policy: parsePolicy(raw?.data?.policy), openPublicTunnels: parseOpenPublicTunnels(raw?.data?.open_public_tunnels) };
+	/** Turns the setting on, or changes it. The answer names the public ports the server closed on the group's devices. */
+	async savePolicy(groupId: string, body: { approver_group: string; max_minutes: number }): Promise<{ policy: AccessPolicy | null; closedPublicTunnels: ClosedPublicTunnel[] }> {
+		const raw = await this.call<{ data?: { policy?: unknown; closed_public_tunnels?: unknown } }>(HttpMethod.PUT, `${this.RESOURCE}/policies/${encodeURIComponent(groupId)}`, body);
+		return { policy: parsePolicy(raw?.data?.policy), closedPublicTunnels: parseClosedPublicTunnels(raw?.data?.closed_public_tunnels) };
 	}
 
 	async deletePolicy(groupId: string): Promise<void> {
