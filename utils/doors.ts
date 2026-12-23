@@ -660,3 +660,6 @@ export const doorPath = (d: Door): { before: string; after: string; local: boole
 	after: staysOn(d.target, d.exitIds.length > 1 ? 'each exit device' : d.exitName),
 	local: isLoopback(splitAddress(d.listen)?.host ?? ''),
 });
+
+/** The first device's name, and how many more devices a tunnel between devices has in that role (failover). */
+export const withOthers = (name: string, ids: string[]): string => (ids.length > 1 ? `${name} +${ids.length - 1}` : name);

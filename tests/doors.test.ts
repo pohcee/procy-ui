@@ -4,7 +4,7 @@ import {
 	checkDoorForm, configPath, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
 	devicesInForm, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
 	keyCommand, linesReady, listNames, missingKeysFor, moveDevice, needsConfigChange, needsDoorsEnabled, networkOf, osKind, parseDoor, parseDoors, parseIp,
-	removeDevice, restartCommand, setDevicesInForm, sourceProblem, splitAddress, splitSources, suggestedAddresses, type Door, type DoorForm,
+	removeDevice, restartCommand, setDevicesInForm, sourceProblem, splitAddress, splitSources, suggestedAddresses, withOthers, type Door, type DoorForm,
 } from '../utils/doors.ts';
 
 const raw = (over: Record<string, unknown> = {}) => ({
@@ -93,6 +93,16 @@ describe('status', () => {
 		assert.equal(s.label, 'Waiting for ct-gateway');
 		assert.equal(s.tone, 'neutral');
 		assert.equal(doorStatus(door({ status: 'error', status_detail: 'can\'t listen on 192.0.2.20:104: permission denied' })).tone, 'danger');
+	});
+});
+
+describe('the devices in the list', () => {
+	it('names the first device and counts the others', () => {
+		assert.equal(withOthers('ct-gw-1', ['c1']), 'ct-gw-1');
+		assert.equal(withOthers('ct-gw-1', []), 'ct-gw-1');
+		assert.equal(withOthers('ct-gw-1', ['c1', 'c3', 'c4']), 'ct-gw-1 +2');
+		const d = door({ exit_client_ids: ['c2', 'c5'] });
+		assert.equal(withOthers(d.exitName, d.exitIds), 'pacs-gateway +1');
 	});
 });
 

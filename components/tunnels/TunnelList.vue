@@ -215,7 +215,7 @@ import TunnelKindCell from '~/components/tunnels/TunnelKindCell.vue';
 import TunnelState from '~/components/tunnels/TunnelState.vue';
 import TunnelWho from '~/components/tunnels/TunnelWho.vue';
 import type { Tunnel } from '~/types';
-import { DOORS_DOCS_URL, type Door } from '~/utils/doors';
+import { DOORS_DOCS_URL, withOthers, type Door } from '~/utils/doors';
 import { betweenLink, filterFor, mergeTunnels, partOffered, TUNNEL_FILTERS, type TunnelFilter, type TunnelListRow, type TunnelPart } from '~/utils/tunnelList';
 
 const props = defineProps<{
@@ -285,8 +285,8 @@ const rowClass = (row: Row) => {
 };
 const fromOf = (row: Row) => (row.kind === 'device'
 	? { place: 'Procy server', address: `Port ${row.tunnel.lport}` }
-	: { place: row.door.entryName, deviceId: row.door.entryId, address: row.door.listen });
+	: { place: withOthers(row.door.entryName, row.door.entryIds), deviceId: row.door.entryId, address: row.door.listen });
 const toOf = (row: Row) => (row.kind === 'device'
 	? { place: row.tunnel.client_name, deviceId: row.tunnel.client_id, address: row.tunnel.destination.includes(':') ? row.tunnel.destination : `Port ${row.tunnel.destination}` }
-	: { place: row.door.exitName, deviceId: row.door.exitId, address: row.door.target });
+	: { place: withOthers(row.door.exitName, row.door.exitIds), deviceId: row.door.exitId, address: row.door.target });
 </script>
