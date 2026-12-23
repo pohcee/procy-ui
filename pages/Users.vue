@@ -158,8 +158,12 @@
 									<span
 										v-if="user.oidc_linked"
 										class="st-chip"
-										title="A Google account is linked to this login."
-									>Google linked</span>
+										:title="`${linkedTitle} is linked to this login.`"
+									>{{ linkedChip(user) }}</span>
+									<span
+										v-else-if="notLinkedYet(user)"
+										class="text-[13px] text-app-text-4"
+									>{{ linkedProvidersLabel([]) }}</span>
 								</div>
 							</td>
 							<td class="text-right">
@@ -201,7 +205,11 @@
 								<span
 									v-if="user.oidc_linked"
 									class="st-chip"
-								>Google linked</span>
+								>{{ linkedChip(user) }}</span>
+								<span
+									v-else-if="notLinkedYet(user)"
+									class="text-app-text-4"
+								>{{ linkedProvidersLabel([]) }}</span>
 							</p>
 							<div class="mt-1.5 flex flex-wrap gap-1.5">
 								<span
@@ -274,6 +282,10 @@
 				They will no longer be able to sign in.
 			</p>
 		</Modal>
+		<LinkedIdentitiesDialog
+			ref="identitiesDialog"
+			@changed="onIdentitiesChanged"
+		/>
 		<ServiceAccountTokens ref="serviceTokens" />
 		<UserSshKeys ref="userSshKeys" />
 		<ManageSessionModal
@@ -290,9 +302,10 @@ import { Bot, CircleAlert, FileKey, Info, KeyRound, Pencil, Copy, Laptop, Link2O
 import { useClipboard } from '@vueuse/core';
 import AddUser from '@/components/users/AddUser.vue';
 import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
+import LinkedIdentitiesDialog from '~/components/users/LinkedIdentitiesDialog.vue';
 import PendingInvitations from '~/components/users/PendingInvitations.vue';
 import { isSharedAccountRefusal, type InviteOutcome } from '~/utils/membership';
-import { isServiceAccount, isSystemOrg, parseSignIn, signInLabel } from '~/utils/oidc';
+import { isServiceAccount, isSystemOrg, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
 import ManageSessionModal from '~/components/users/ManageSessionModal.vue';
@@ -319,12 +332,47 @@ const onInvited = async (outcome: InviteOutcome) => {
 const { data: users, refresh, pending, error } = useLazyAsyncData('users', () => $api.users.getAll());
 const { data: userGroups } = useLazyAsyncData(('user-groups'), () => $api.userGroups.all());
 
-// Sign-in methods (Postgres servers): each user's `sign_in` and linked Google account; standalone servers omit them.
+// Sign-in methods (Postgres servers): each user's `sign_in` and linked sign-in accounts; standalone servers omit them.
+// The providers' name: "Google" when only Google is configured (older servers too), else "single sign-on".
+const signInProviders = useSignInProviders();
 const signInSupported = computed(() => !!users.value?.some(u => parseSignIn(u.sign_in) !== null));
-const userSignInLabel = (user: User) => signInLabel(user.sign_in) || '—';
-// The operators' organization signs in with Google only: no passwords there.
+const userSignInLabel = (user: User) => signInLabel(user.sign_in, signInProviders.ssoName.value) || '—';
+const severalProviders = computed(() => signInProviders.providers.value.length > 1);
+/**
+ * One organization can have members of different providers: with several configured, each linked member's chip names
+ * theirs (GET /users/{id}/oidc-identities, "Google and Microsoft linked"); with one, its name ("Google linked", as
+ * before). Older servers have no identities list: "Sign-in linked".
+ */
+const linkedNames = ref<Record<string, string>>({});
+watch([users, severalProviders], async ([list, several]) => {
+	if (!several || !list) return;
+	for (const u of list.filter(x => x.oidc_linked && !(x.username in linkedNames.value))) {
+		try {
+			const ids = await $api.users.oidcIdentities(u.username);
+			if (ids === null) return; // an older server: no list for anyone
+			linkedNames.value = { ...linkedNames.value, [u.username]: linkedProvidersLabel(ids) };
+		}
+		catch {
+			// keep the neutral chip
+		}
+	}
+}, { immediate: true });
+const linkedChip = (user: User) => {
+	if (severalProviders.value) return linkedNames.value[user.username] || 'Sign-in linked';
+	const name = signInProviders.ssoName.value;
+	return `${name.charAt(0).toUpperCase()}${name.slice(1)} linked`;
+};
+/** Several providers: a member who may sign in with one but has none linked yet says so, neutrally. */
+const notLinkedYet = (user: User) => severalProviders.value && (user.sign_in === 'oidc' || user.sign_in === 'both');
+const linkedTitle = computed(() => (severalProviders.value ? 'A sign-in account' : `A ${signInProviders.ssoName.value} account`));
+const identitiesDialog = ref<InstanceType<typeof LinkedIdentitiesDialog> | null>(null);
+const onIdentitiesChanged = async () => {
+	linkedNames.value = {};
+	await refresh();
+};
+// The operators' organization signs in with a provider only: no passwords there.
 const systemOrg = computed(() => isSystemOrg(current.value?.id, operator.value));
-// Whether the organization requires Google sign-in (null: no such setting on this server).
+// Whether the organization requires sign-in with a provider (null: no such setting on this server).
 const { data: orgSignIn } = useLazyAsyncData('organization-sign-in', () => $api.account.orgSignIn().catch(() => null));
 const oidcEnabled = computed(() => orgSignIn.value?.oidcEnabled ?? statusStore.status?.oidc_enabled !== false);
 
@@ -436,28 +484,23 @@ const deleteUser = async (activeUsername: string) => {
 	}
 };
 
-const unlinkGoogle = async (user: User) => {
-	try {
-		await $api.users.unlinkOidc(user.username);
-		snackbar.add({ type: 'success', text: `Unlinked the Google account of ${user.username}. Their next Google sign-in links one again.` });
-		await refresh();
-	}
-	catch (e) {
-		const message = apiErrorTitle(e);
-		snackbar.add({ type: 'error', text: `Couldn't unlink the Google account${message ? `: ${message}` : ''}` });
-	}
-};
-
 const rowActions = (user: User) => [
 	...(isServiceAccount(user.sign_in) ? [{ label: 'API tokens', icon: KeyRound, action: () => serviceTokens.value?.open(user.username) }] : []),
 	{ label: 'Edit', icon: Pencil, action: () => addUserModal.value?.openForEdit(user, sharedLogins.value.has(user.username)) },
 	{ label: 'Copy username', icon: Copy, action: () => copy(user.username) },
-	// a service account has no sessions and no Google account
+	// a service account has no sessions and no sign-in account
 	...(isServiceAccount(user.sign_in) ? [] : [{ label: 'Manage sessions', icon: Laptop, action: () => openManageSessionModal(user) }]),
 	...(sshKeys.value && !systemOrg.value && !isServiceAccount(user.sign_in)
 		? [{ label: 'SSH keys', icon: FileKey, action: () => userSshKeys.value?.open(user.username) }]
 		: []),
-	...(user.oidc_linked && !isServiceAccount(user.sign_in) ? [{ label: 'Unlink Google account', icon: Link2Off, action: () => unlinkGoogle(user) }] : []),
+	// Newer servers list the linked accounts, one per provider; older ones unlink at once, as before.
+	...(user.oidc_linked && !isServiceAccount(user.sign_in)
+		? [{
+				label: severalProviders.value ? 'Sign-in accounts' : `Unlink ${signInProviders.ssoName.value} account`,
+				icon: Link2Off,
+				action: () => identitiesDialog.value?.open(user.username),
+			}]
+		: []),
 	organizations.value
 		? { label: 'Remove from organization', icon: UserMinus, danger: true, action: () => triggerDelete(user) }
 		: { label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(user) },

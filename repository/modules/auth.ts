@@ -47,7 +47,7 @@ class AuthModule extends HttpFactory {
 	}
 
 	/**
-	 * Exchanges the one-time sign-in code of a Google sign-in (POST /oidc/token): answered like POST /login. A user
+	 * Exchanges the one-time sign-in code of a sign-in with a provider (POST /oidc/token): answered like POST /login. A user
 	 * of several organizations sends the same code again with the one picked.
 	 */
 	async oidcToken(code: string, organization?: string, lifetime?: string | null): Promise<unknown> {

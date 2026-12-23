@@ -30,7 +30,7 @@ class AccountModule extends HttpFactory {
 	}
 
 	/**
-	 * GET /organization/sign-in → { require_oidc, oidc_enabled } (administrators), or null when the server has no
+	 * GET /organization/sign-in → { require_oidc, oidc_enabled, providers } (administrators), or null when the server has no
 	 * such setting (404/405: standalone).
 	 */
 	async orgSignIn(): Promise<OrgSignIn | null> {
@@ -44,10 +44,10 @@ class AccountModule extends HttpFactory {
 		}
 	}
 
-	/** PUT /organization/sign-in { require_oidc }: members must sign in with Google (needs [oidc] enabled). */
+	/** PUT /organization/sign-in { require_oidc }: members must sign in with a provider (needs [oidc] enabled). */
 	async setOrgSignIn(requireOidc: boolean): Promise<OrgSignIn | null> {
 		const raw = await this.call<unknown>('PUT', '/api/v1/organization/sign-in', { require_oidc: requireOidc });
-		return parseOrgSignIn(raw) ?? { requireOidc, oidcEnabled: true };
+		return parseOrgSignIn(raw) ?? { requireOidc, oidcEnabled: true, providers: [] };
 	}
 
 	/**

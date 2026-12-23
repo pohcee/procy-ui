@@ -24,7 +24,7 @@ export interface OidcProvider {
 	loginUrl: string;
 }
 
-/** The `oidc` part of GET /auth/provider ({ data: { oidc } }), or null when Google sign-in is off. */
+/** The `oidc` part of GET /auth/provider ({ data: { oidc } }), or null when sign-in with a provider is off; the first provider of newer servers. */
 export const parseOidcProvider = (raw: unknown): OidcProvider | null => {
 	const root = obj(raw);
 	const o = obj(obj(root?.data)?.oidc) ?? obj(root?.oidc);
@@ -254,7 +254,7 @@ const errorMessages = (n: string): Record<string, string> => ({
 export const oidcErrorMessage = (reason: string, _description = '', providerLabel = SSO_FALLBACK_NAME): string =>
 	errorMessages(providerLabel)[reason] || `Signing in with ${providerLabel} failed. Please try again.`;
 
-// ---- Signing up with Google (GET /oidc/signup?organization=, ending at /auth/signup/google#…) ----
+// ---- Signing up with a provider (GET /oidc/signup?organization=, ending at /auth/signup/google#…) ----
 
 /** The full-page URL that starts a signup with a provider: the API base + the signup URL + `?organization=`. */
 export const googleSignupHref = (apiBase: URL | string, signupUrl: string, organization: string): string => {
@@ -322,7 +322,7 @@ export type OidcTokenOutcome
 /**
  * What a POST /oidc/token answer means; it answers like POST /login ({ data: { token, organizations? } }). An
  * account of several organizations that named none gets a list to pick from (then the same code is sent again
- * with `organization`). There is no 2FA step after a Google sign-in.
+ * with `organization`). There is no 2FA step after a sign-in with a provider.
  */
 export const oidcTokenOutcome = (raw: unknown, organizationSent = false): OidcTokenOutcome => {
 	const data = obj(obj(raw)?.data) ?? obj(raw);
@@ -440,7 +440,7 @@ export const requireOidcTitle = (orgLabels: readonly string[], list: readonly Oi
 // ---- Linked sign-in identities (GET /users/{id}/oidc-identities, GET /me/oidc-identities) ----
 
 export interface OidcIdentity {
-	/** The provider's id. */
+	/** The provider's id; '' when that provider is no longer configured. */
 	provider: string;
 	providerLabel: string;
 	email: string;
@@ -453,14 +453,31 @@ export const parseOidcIdentities = (raw: unknown): OidcIdentity[] => {
 	const list = Array.isArray(raw) ? raw : Array.isArray(r?.data) ? r.data as unknown[] : [];
 	return list.flatMap((item) => {
 		const o = obj(item);
-		const provider = str(o?.provider).trim();
-		if (!o || !provider) return [];
+		if (!o) return [];
+		// provider '' (a provider no longer configured): still listed, by its label; it can't be unlinked on its own.
+		const provider = providerIdParam(o.provider);
 		return [{
 			provider,
-			providerLabel: shortProviderLabel(str(o.provider_label)) || provider,
+			providerLabel: shortProviderLabel(str(o.provider_label)) || provider || SSO_FALLBACK_NAME,
 			email: str(o.email),
 			linkedAt: str(o.linked_at),
 			lastLoginAt: str(o.last_login_at),
 		}];
 	});
 };
+
+/** "A", "A and B", "A, B and C". */
+const joinAnd = (names: readonly string[]): string =>
+	names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/**
+ * Which providers a member has linked ("Google and Microsoft linked"), from their identities; one organization can
+ * have members of different providers, so never one name for everyone. None: "Single sign-on (not linked yet)".
+ */
+export const linkedProvidersLabel = (identities: readonly OidcIdentity[]): string => {
+	const names = [...new Set(identities.map(i => i.providerLabel).filter(Boolean))];
+	return names.length ? `${joinAnd(names)} linked` : 'Single sign-on (not linked yet)';
+};
+
+/** "Google or Microsoft sign-in", or "single sign-on" when no provider is known (`names`: ssoNames). */
+export const ssoSignInPhrase = (names: string): string => (names === SSO_FALLBACK_NAME ? SSO_FALLBACK_NAME : `${names} sign-in`);

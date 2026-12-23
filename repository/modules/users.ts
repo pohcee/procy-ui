@@ -1,4 +1,6 @@
 import { HttpFactory } from '~/repository/factory';
+import { httpStatusOf } from '~/utils/apiStatus';
+import { parseOidcIdentities, type OidcIdentity } from '~/utils/oidc';
 import type { APITokenPayload, APITokenResponse, APITokensResponse, UserPayload, User, UserListResponse, UserSessionResponse } from '~/types';
 
 class UsersModule extends HttpFactory {
@@ -57,7 +59,6 @@ class UsersModule extends HttpFactory {
 		);
 	}
 
-	/** Unpins the user's Google account (its next Google sign-in links one again). */
 	// ---- A service account's API tokens (administrators; Postgres servers) ----
 
 	public async tokens(username: string): Promise<APITokensResponse> {
@@ -76,8 +77,28 @@ class UsersModule extends HttpFactory {
 		await this.call('DELETE', `${this.RESOURCE}/${encodeURIComponent(username)}/tokens/${encodeURIComponent(prefix)}`, undefined);
 	}
 
-	public async unlinkOidc(username: string): Promise<void> {
-		await this.call('DELETE', `${this.RESOURCE}/${encodeURIComponent(username)}/oidc-identity`, undefined);
+	/**
+	 * GET /users/{id}/oidc-identities (administrators): the user's linked sign-in identities, one per provider; null
+	 * on an older server (404/405), which has only `oidc_linked`.
+	 */
+	public async oidcIdentities(username: string): Promise<OidcIdentity[] | null> {
+		try {
+			return parseOidcIdentities(await this.call<unknown>('GET', `${this.RESOURCE}/${encodeURIComponent(username)}/oidc-identities`, undefined));
+		}
+		catch (e) {
+			const status = httpStatusOf(e);
+			if (status === 404 || status === 405) return null;
+			throw e;
+		}
+	}
+
+	/**
+	 * Unpins the user's identity of one provider (`provider`), or of all without it (older servers know only
+	 * that); the next sign-in with that provider links one again.
+	 */
+	public async unlinkOidc(username: string, provider?: string): Promise<void> {
+		const query = provider ? `?provider=${encodeURIComponent(provider)}` : '';
+		await this.call('DELETE', `${this.RESOURCE}/${encodeURIComponent(username)}/oidc-identity${query}`, undefined);
 	}
 
 	public async delete(user_id: string): Promise<void> {

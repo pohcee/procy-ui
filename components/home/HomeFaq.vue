@@ -68,7 +68,7 @@ const questions = computed<Question[]>(() => [
 	},
 	{
 		q: 'How do I sign up?',
-		a: 'Choose Start free trial, name your organization and continue with your Google account (Gmail or Google Workspace). A person reviews each new organization before it opens, and we email you when yours is ready.',
+		a: 'Choose Start free trial, name your organization and continue with your Google account (Gmail or Google Workspace) or your Microsoft work or school account. A person reviews each new organization before it opens, and we email you when yours is ready.',
 		link: { label: 'Getting started on procy.sh', href: '/docs/hosted/getting-started/' },
 	},
 	{

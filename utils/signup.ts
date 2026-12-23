@@ -15,7 +15,7 @@ export interface SignupConfig {
 	requireApproval: boolean;
 	passwordMinLength: number;
 	trialDays: number;
-	/** "Continue with Google" ([oidc] on the server): a full-page navigation to googleSignupUrl?organization=. */
+	/** "Continue with Google" ([oidc] on the server; the first provider): a full-page navigation to googleSignupUrl?organization=. */
 	googleSignup: boolean;
 	/** A path on the API server. */
 	googleSignupUrl: string;
@@ -25,7 +25,7 @@ export interface SignupConfig {
 	 * which describe one provider in the google_signup fields (see signupProviders).
 	 */
 	oidcSignupProviders: SignupProvider[];
-	/** The email form ("Work email", a mailed link, a password). Off with `[signup] oidc_only`: Google only. */
+	/** The email form ("Work email", a mailed link, a password). Off with `[signup] oidc_only`: providers only. */
 	emailSignup: boolean;
 }
 
@@ -241,7 +241,7 @@ export const checkoutPlanFromQuery = (value: unknown): string | null => {
 
 /**
  * Routes reachable without signing in: the home page (exactly "/"), sign-in and signup (/auth/confirm-email asks to
- * sign in itself, then comes back; /auth/oidc finishes a Google sign-in, /auth/signup/google a Google signup), and
+ * sign in itself, then comes back; /auth/oidc finishes a sign-in with a provider, /auth/signup/google a signup with one), and
  * the legal pages (terms, privacy, security).
  */
 const PUBLIC_PATHS: readonly string[] = ['/', '/auth', '/auth/oidc', '/auth/signup/google', '/signup', '/signup/verify', '/auth/signup/verify', '/auth/signup/cancel-deletion', '/auth/confirm-email', ...LEGAL_PATHS];

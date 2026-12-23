@@ -19,7 +19,7 @@
 							Bring your first device online
 						</h2>
 						<p class="mt-4 text-pretty text-[17px] leading-relaxed text-[#C2CAD6]">
-							Create your organization with your Google account, install the client, and reach the device from
+							Create your organization with your Google or Microsoft account, install the client, and reach the device from
 							your browser.
 						</p>
 						<div class="mt-8 flex flex-wrap gap-3">

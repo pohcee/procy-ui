@@ -75,7 +75,7 @@
 					</div>
 					<div class="flex items-center gap-3 py-2 pl-6">
 						<span class="h-12 border-l-2 border-dashed border-[#60A5FA]" />
-						<span class="text-xs text-[#93B8FF]">HTTPS, signed in with Google</span>
+						<span class="text-xs text-[#93B8FF]">HTTPS, signed in with Google or Microsoft</span>
 					</div>
 					<div class="flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.04] p-4">
 						<Laptop class="h-5 w-5 text-[#C2CAD6]" />
@@ -112,8 +112,8 @@ const points = [
 	},
 	{
 		icon: LockKeyhole,
-		title: 'Google sign-in',
-		text: 'Organizations on procy.sh require Google sign-in, so nobody has a Procy password to lose or reuse.',
+		title: 'Google or Microsoft sign-in',
+		text: 'Organizations on procy.sh require Google or Microsoft sign-in, so nobody has a Procy password to lose or reuse.',
 	},
 	{
 		icon: ScrollText,

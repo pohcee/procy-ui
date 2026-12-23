@@ -4,7 +4,7 @@ import {
 	adminConsentHref, adminConsentProvider, authMethodLabel, googleSignupErrorMessage, googleSignupHref, joinOr, oidcErrorMessage,
 	oidcLoginHref, oidcRequiredMessage, parseGoogleSignupFragment, parseOidcFragment, parseOidcIdentities, parseOidcProviders,
 	parseOrgSignIn, providerById, providerName, providerNameFor, requireOidcTitle, signInLabel, SSO_FALLBACK_NAME, ssoName,
-	ssoNames, type OidcProviderEntry,
+	ssoNames, linkedProvidersLabel, type OidcProviderEntry,
 } from '../utils/oidc.ts';
 import { parseSignupConfig, signupProviders, signupFacts, parseSignups } from '../utils/signup.ts';
 import { signInMethodLabel } from '../utils/operatorConsole.ts';
@@ -247,12 +247,48 @@ describe('linked identities', () => {
 		assert.deepEqual(parseOidcIdentities({ data: [
 			{ provider: 'google', provider_label: 'Google', email: 'a@b.c', linked_at: '2026-12-01T00:00:00Z', last_login_at: null },
 			{ provider: 'microsoft', email: 'a@b.c' },
-			{ email: 'no-provider@b.c' },
+			{ provider: '', provider_label: 'Okta', email: 'old@b.c' },
+			{ provider: '', email: 'unknown@b.c' },
+			'x',
 		] }), [
 			{ provider: 'google', providerLabel: 'Google', email: 'a@b.c', linkedAt: '2026-12-01T00:00:00Z', lastLoginAt: '' },
 			{ provider: 'microsoft', providerLabel: 'microsoft', email: 'a@b.c', linkedAt: '', lastLoginAt: '' },
+			// a provider no longer configured: still shown, by its label
+			{ provider: '', providerLabel: 'Okta', email: 'old@b.c', linkedAt: '', lastLoginAt: '' },
+			{ provider: '', providerLabel: 'single sign-on', email: 'unknown@b.c', linkedAt: '', lastLoginAt: '' },
 		]);
 		assert.deepEqual(parseOidcIdentities([]), []);
 		assert.deepEqual(parseOidcIdentities(null), []);
+	});
+});
+
+describe('members of one organization with different providers', () => {
+	const id = (provider: string, providerLabel: string) => ({ provider, providerLabel, email: 'a@b.c', linkedAt: '', lastLoginAt: '' });
+	it('says which providers a member has linked, never Google for everyone', () => {
+		assert.equal(linkedProvidersLabel([id('microsoft', 'Microsoft')]), 'Microsoft linked');
+		assert.equal(linkedProvidersLabel([id('google', 'Google')]), 'Google linked');
+		assert.equal(linkedProvidersLabel([id('google', 'Google'), id('microsoft', 'Microsoft')]), 'Google and Microsoft linked');
+		assert.equal(linkedProvidersLabel([id('google', 'Google'), id('microsoft', 'Microsoft'), id('', 'Okta')]), 'Google, Microsoft and Okta linked');
+		assert.equal(linkedProvidersLabel([]), 'Single sign-on (not linked yet)');
+	});
+	it('labels the method neutrally when several providers are configured', () => {
+		const sso = ssoName([google, microsoft]);
+		assert.equal(signInLabel('both', sso), 'Password and single sign-on');
+		assert.equal(signInLabel('oidc', sso), 'Single sign-on only');
+		assert.doesNotMatch(signInLabel('both', sso), /Google/);
+		assert.equal(signInMethodLabel({ signIn: 'oidc', hasPassword: false, oidcLinked: true }, false, sso), 'Single sign-on');
+		assert.equal(signInMethodLabel({ signIn: 'both', hasPassword: true, oidcLinked: false }, false, sso), 'Password');
+		assert.equal(signInMethodLabel({ signIn: 'both', hasPassword: true, oidcLinked: null }, true, sso), 'Single sign-on');
+	});
+	it('reads the short names of GET /organization/sign-in', () => {
+		assert.equal(requireOidcTitle(parseOrgSignIn({ require_oidc: true, providers: ['Google', 'Microsoft'] })!.providers, []), 'Require Google or Microsoft sign-in');
+	});
+});
+
+describe('ssoSignInPhrase', () => {
+	it('names the providers, else plain single sign-on', async () => {
+		const { ssoSignInPhrase } = await import('../utils/oidc.ts');
+		assert.equal(ssoSignInPhrase('Google or Microsoft'), 'Google or Microsoft sign-in');
+		assert.equal(ssoSignInPhrase('single sign-on'), 'single sign-on');
 	});
 });

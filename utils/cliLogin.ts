@@ -121,7 +121,7 @@ export const isCliLoginPath = (path: string): boolean =>
 
 /**
  * Where a signed-out visitor of `fullPath` signs in: the CLI sign-in page comes back to itself with its code
- * (`/auth?next=/cli-login?code=…`, which Google sign-in passes on as `return_to`), and so does a terminal
+ * (`/auth?next=/cli-login?code=…`, which sign-in with a provider passes on as `return_to`), and so does a terminal
  * (`/connect/<device>`); any other page, the sign-in page.
  */
 export const signInPathFor = (fullPath: string): string => {

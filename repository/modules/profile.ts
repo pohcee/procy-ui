@@ -1,4 +1,6 @@
 import { HttpFactory, HttpMethod, type CallOptions } from '~/repository/factory';
+import { httpStatusOf } from '~/utils/apiStatus';
+import { parseOidcIdentities, type OidcIdentity } from '~/utils/oidc';
 import type { APITokenPayload, APITokenResponse, APITokensResponse, IpResponse, Profile, ProfileResponse, TotP } from '~/types';
 
 class ProfileModule extends HttpFactory {
@@ -22,7 +24,22 @@ class ProfileModule extends HttpFactory {
 		);
 	}
 
-	/** PUT /me/sign-in { method }: how the user signs in (`oidc` needs a linked Google account). */
+	/**
+	 * GET /me/oidc-identities: the sign-in identities linked to this login, one per provider; null on an older server
+	 * (404/405), which has only `oidc_linked`.
+	 */
+	async oidcIdentities(): Promise<OidcIdentity[] | null> {
+		try {
+			return parseOidcIdentities(await this.call<unknown>(HttpMethod.GET, `${this.RESOURCE}/oidc-identities`, undefined));
+		}
+		catch (e) {
+			const status = httpStatusOf(e);
+			if (status === 404 || status === 405) return null;
+			throw e;
+		}
+	}
+
+	/** PUT /me/sign-in { method }: how the user signs in (`oidc` needs a linked identity of a provider). */
 	async setSignIn(method: 'both' | 'password' | 'oidc'): Promise<void> {
 		await this.call(HttpMethod.PUT, `${this.RESOURCE}/sign-in`, { method });
 	}
