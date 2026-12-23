@@ -69,6 +69,19 @@
 					whether it was allowed, when it started and ended, and how many bytes it carried. We never read or keep what
 					passes through a tunnel.
 				</li>
+				<li>
+					Recordings of terminals opened on the website, only if your organization turns recording on or allows only
+					recorded terminals on some devices. A recording holds what the screen showed, which can include personal or
+					confidential data, with who used the terminal, on which device and when. The person sees that the session is
+					recorded. Recordings are encrypted with your organization’s key, and your organization decides who may replay
+					them.
+				</li>
+				<li>Access requests: who asked for access to which device, the reason they gave, who decided, and when.</li>
+				<li>
+					If your organization uses AI agents: the agents and what they may use, and each call with what was sent and
+					how it ended. We connect no AI service ourselves: your organization chooses the agent, and what it gets back
+					goes to whoever runs that agent.
+				</li>
 			</ul>
 
 			<h3>When you contact us</h3>
@@ -219,8 +232,8 @@
 			<h2>6. Where your data is</h2>
 			<p>
 				The Service runs on Google Cloud in the United States. Its servers are in the us-central1 (Iowa) and us-east1
-				(South Carolina) regions. The database (Cloud SQL for PostgreSQL) is in us-central1, and its nightly backup
-				copies are kept in us-east1. If you are outside the United States, your data is transferred there.
+				(South Carolina) regions. The database (Cloud SQL for PostgreSQL) is in us-central1, and its daily backups
+				are kept in Google’s data centers in the United States. If you are outside the United States, your data is transferred there.
 			</p>
 		</section>
 
@@ -228,6 +241,14 @@
 			<h2>7. How long we keep it</h2>
 			<ul>
 				<li><strong>Tunnel activity and device connection events:</strong> 30 days, then deleted.</li>
+				<li>
+					<strong>Terminal recordings:</strong> 90 days, unless your organization chooses another time or an administrator
+					deletes them sooner.
+				</li>
+				<li>
+					<strong>AI agent calls:</strong> 90 days. What an agent got back is kept for a day. The audit log keeps its own
+					record of each call.
+				</li>
 				<li><strong>Usage records:</strong> hourly detail for 90 days, daily totals for 25 months.</li>
 				<li>
 					<strong>Everything else in an organization</strong> (members, devices, monitoring data, command history,
@@ -239,7 +260,7 @@
 				</li>
 				<li>
 					<strong>Backups:</strong> the database is backed up daily and kept for 7 days, with point-in-time recovery for 7
-					days, and a nightly export is kept for 30 days. Deleted data leaves the backups when they expire.
+					days. Deleted data leaves the backups when they expire.
 				</li>
 				<li><strong>Billing records:</strong> as long as tax and accounting law requires, once paid plans exist.</li>
 			</ul>
@@ -272,7 +293,7 @@
 			<h2>9. How we protect it</h2>
 			<p>
 				Devices connect out to the Service and check the server’s key; the web interface and API use HTTPS.
-				Organizations are separated from each other, vault entries are encrypted with a key per organization, and sign-in
+				Organizations are separated from each other, vault entries and recordings are encrypted with a key per organization, and sign-in
 				is through Google. Our <NuxtLink to="/security">security page</NuxtLink> has more, and how to report a
 				vulnerability.
 			</p>
