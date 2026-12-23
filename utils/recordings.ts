@@ -456,6 +456,10 @@ export const recordingWho = (r: Recording): string => (r.login && r.username ? `
 /** What the session bar shows: the session is recorded, or recording stopped partway; null when it isn't recorded. */
 export type SessionRecording = '' | 'on' | 'required' | 'stopped';
 export const RECORDING_STOPPED = 'Recording stopped. The rest of this session isn’t recorded.';
+/** What the bar says about the recording, given how the session stands: once it ended because its recording failed, not "Recorded". */
+export const shownRecording = (r: SessionRecording, state: { kind: string; reason?: string }): SessionRecording =>
+	(r && state.kind === 'ended' && state.reason === 'recording_failed' ? 'stopped' : r);
+
 export const recordingBadge = (r: SessionRecording): { label: string; title: string; on: boolean } | null => {
 	if (r === 'stopped') return { label: 'Not recorded', title: RECORDING_STOPPED, on: false };
 	if (!r) return null;

@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	emptyRecordingFilters, formatRecordingDuration, formatWhen, integrityText, NOT_RECORDED, parseEnded, parseEventsPage, parseRecording,
-	parseRecordingIndex, parseRecordingPage, parseRecordingQuery, parseRecordingSettings, parseUnrecorded, RECORDED_SCREEN, recordingBadge,
+	parseRecordingIndex, parseRecordingPage, parseRecordingQuery, parseRecordingSettings, parseUnrecorded, RECORDED_SCREEN, recordingBadge, shownRecording,
 	recordingNotice, recordingParams, recordingQuery, SERVER_DOESNT_RECORD, serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, utcOffset, vaultWarning,
 } from '../utils/recordings.ts';
 
@@ -255,5 +255,14 @@ describe('recordingBadge', () => {
 		assert.match(recordingBadge('required')!.title, /requires/);
 		assert.match(recordingBadge('on')!.title, /including typed text the shell echoes/);
 		assert.deepEqual([recordingBadge('stopped')!.label, recordingBadge('stopped')!.on], ['Not recorded', false]);
+	});
+
+	it('doesn’t say “Recorded” once a session ended because its recording failed', () => {
+		const failed = { kind: 'ended', reason: 'recording_failed' };
+		assert.equal(shownRecording('required', failed), 'stopped');
+		assert.equal(shownRecording('on', failed), 'stopped');
+		assert.equal(shownRecording('', failed), '');
+		assert.equal(shownRecording('required', { kind: 'ended', reason: 'exited' }), 'required', 'a recorded session that ended');
+		assert.equal(shownRecording('required', { kind: 'ready' }), 'required');
 	});
 });
