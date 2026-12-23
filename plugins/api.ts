@@ -33,6 +33,7 @@ import SshKeysModule from '~/repository/modules/sshKeys';
 import PreferencesModule from '~/repository/modules/preferences';
 import SessionFilesModule from '~/repository/modules/sessionFiles';
 import AccessRequestsModule from '~/repository/modules/accessRequests';
+import AgentAccessModule from '~/repository/modules/agentAccess';
 import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
@@ -68,6 +69,7 @@ interface IApiInstance {
 	sessionFiles: SessionFilesModule;
 	sshKeys: SshKeysModule;
 	accessRequests: AccessRequestsModule;
+	agentAccess: AgentAccessModule;
 }
 
 /**
@@ -151,6 +153,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 		sessionFiles: new SessionFilesModule(apiFetcher),
 		sshKeys: new SshKeysModule(apiFetcher),
 		accessRequests: new AccessRequestsModule(apiFetcher),
+		agentAccess: new AgentAccessModule(apiFetcher),
 	};
 
 	return {
