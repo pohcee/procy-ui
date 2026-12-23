@@ -14,7 +14,7 @@
 				class="h-4 w-4 shrink-0 text-app-warn"
 				aria-hidden="true"
 			/>
-			{{ by === 'device' ? 'Devices that no longer match this group, still need approval' : 'No longer matches the group, still needs approval' }}
+			{{ by === 'device' ? 'Devices that no longer match this group and still need approval' : 'No longer matches the group and still needs approval' }}
 		</p>
 		<ul class="flex flex-col gap-2">
 			<li
