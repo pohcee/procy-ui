@@ -3,7 +3,7 @@
 		v-model="isOpen"
 		:title="isEditing ? 'Edit client group' : 'New client group'"
 		:submit-text="isEditing ? 'Update' : 'Create'"
-		:submit-disabled="!id || isSaving"
+		:submit-disabled="!id || isSaving || !!policyProblem"
 		@submit="save"
 	>
 		<div class="st-field">
@@ -53,14 +53,24 @@
 				class="st-help"
 			>Comma separated. Leave empty to allow all users.</span>
 		</div>
+		<AccessPolicyFields
+			v-if="access.available.value"
+			v-model:on="policyOn"
+			v-model:approver-group="approverGroup"
+			v-model:max-minutes="maxMinutes"
+			:group-names="userGroupNames"
+			:disabled="isSaving"
+		/>
 	</SettingsDialog>
 </template>
 
 <script setup lang="ts">
 import type { ClientGroup } from '~/types';
 import { clientGroupSavePayload } from '~/utils/clientGroup';
+import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
+import { DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, durationProblem, policyBody, type OpenPublicTunnel } from '~/utils/accessRequests';
 
-const emit = defineEmits(['saved']);
+const emit = defineEmits<{ (e: 'saved', groupId: string, openPublicTunnels: OpenPublicTunnel[]): void }>();
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -73,10 +83,31 @@ const id = ref('');
 const description = ref('');
 const allowedUserGroupsText = ref('');
 
+// Access requests (only on servers that have them), saved after the group itself.
+const access = useAccessRequests();
+const policyOn = ref(false);
+const approverGroup = ref('');
+const maxMinutes = ref(DEFAULT_POLICY_MINUTES);
+const userGroupNames = ref<string[]>([]);
+const policyProblem = computed(() => (policyOn.value ? durationProblem(maxMinutes.value, MAX_POLICY_MINUTES) : ''));
+
+const loadPolicy = (groupId: string) => {
+	const policy = groupId ? access.policyOf(groupId) : null;
+	policyOn.value = !!policy;
+	approverGroup.value = policy?.approver_group ?? '';
+	maxMinutes.value = policy?.max_minutes ?? DEFAULT_POLICY_MINUTES;
+	if (access.available.value && !userGroupNames.value.length) {
+		$api.userGroups.all().then((groups) => {
+			userGroupNames.value = groups.map(g => g.name).filter(n => n && n !== 'Administrators');
+		}).catch(() => {});
+	}
+};
+
 const reset = () => {
 	id.value = '';
 	description.value = '';
 	allowedUserGroupsText.value = '';
+	loadPolicy('');
 };
 
 const openForCreate = () => {
@@ -91,6 +122,7 @@ const openForEdit = (group: ClientGroup) => {
 	id.value = group.id;
 	description.value = group.description ?? '';
 	allowedUserGroupsText.value = (group.allowed_user_groups ?? []).join(', ');
+	loadPolicy(group.id);
 	isOpen.value = true;
 };
 
@@ -113,16 +145,46 @@ const save = async () => {
 		else {
 			await $api.groups.create(payload);
 		}
-		snackbar.add({ type: 'success', text: `Client group ${isEditing.value ? 'updated' : 'created'}` });
-		emit('saved');
-		close();
 	}
 	catch {
 		snackbar.add({ type: 'error', text: 'Failed to save client group' });
+		isSaving.value = false;
+		return;
+	}
+	// Saved: trying again after a failed access request setting updates the group.
+	const created = !isEditing.value;
+	isEditing.value = true;
+	let openPublicTunnels: OpenPublicTunnel[] = [];
+	try {
+		if (access.available.value) openPublicTunnels = await savePolicy(id.value);
+		snackbar.add({ type: 'success', text: `Client group ${created ? 'created' : 'updated'}` });
+		emit('saved', id.value, openPublicTunnels);
+		close();
+	}
+	catch (e) {
+		snackbar.add({ type: 'error', text: `The client group was saved, but not its access request setting: ${apiErrorMessage(e)}` });
+		emit('saved', id.value, []);
 	}
 	finally {
 		isSaving.value = false;
 	}
+};
+
+/** Turns the setting on, changes or removes it; returns the public ports that stay open on the group's devices. */
+const savePolicy = async (groupId: string): Promise<OpenPublicTunnel[]> => {
+	const had = access.policyOf(groupId);
+	if (!policyOn.value) {
+		if (had) {
+			await $api.accessRequests.deletePolicy(groupId);
+			access.setPolicy(groupId, null);
+		}
+		return [];
+	}
+	const body = policyBody(approverGroup.value, maxMinutes.value);
+	if (had && had.approver_group === body.approver_group && had.max_minutes === body.max_minutes) return [];
+	const { policy, openPublicTunnels } = await $api.accessRequests.savePolicy(groupId, body);
+	access.setPolicy(groupId, policy ?? { group_id: groupId, ...body, updated_at: '', updated_by: '' });
+	return openPublicTunnels;
 };
 
 defineExpose({ openForCreate, openForEdit });

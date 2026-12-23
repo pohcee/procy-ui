@@ -24,6 +24,8 @@ export type ErrorCode
 		| 'host_key_rejected' | 'server_busy' | 'desktop_unavailable' | 'nla_required' | 'internal'
 		// The device doesn't accept connections made by the server (its [connections] accept_from_server setting).
 		| 'device_refuses'
+		// The device needs an approved access request, and none runs for this user (pohcee/procy#46).
+		| 'access_request_required'
 		// This side: the server can't be reached at all, the connection dropped before the session was up, or the server
 		// refused the websocket itself.
 		| 'unreachable' | 'connection_lost' | 'refused';
@@ -31,6 +33,8 @@ export type ErrorCode
 export type EndReason
 	= | 'exited' | 'disconnected' | 'idle' | 'access_lost' | 'device_offline' | 'server_stopping' | 'taken_over'
 		| 'desktop_taken' | 'connection_lost'
+		// The approved access request ended (pohcee/procy#46).
+		| 'access_ended'
 		// This side: the server no longer has the session, five minutes went by without a connection, or the user stopped
 		// (while the connection was away, so the server may not know yet).
 		| 'expired' | 'lost' | 'cancelled' | 'disconnected_away';
@@ -162,9 +166,9 @@ export interface RemoteSessionOptions {
 	onOutput: (bytes: Uint8Array, done: () => void, replay: boolean) => void;
 	/**
 	 * The socket couldn't be opened, and a browser doesn't say why. The caller can ask the server: a text means that it
-	 * refuses, so trying again is pointless.
+	 * refuses, so trying again is pointless. A code with it says why, when the page has words of its own for that.
 	 */
-	onUnreachable?: () => Promise<string | null> | undefined;
+	onUnreachable?: () => Promise<string | { code: ErrorCode; message: string } | null> | undefined;
 }
 
 /** Large input goes out in frames of this size. */
@@ -580,9 +584,9 @@ export class RemoteSession {
 
 	private askWhy(): void {
 		const run = this.run;
-		this.o.onUnreachable?.()?.then((message) => {
-			if (message && run === this.run && !this.disposed && this.phase !== 'live') {
-				this.finish({ kind: 'error', code: 'refused', message });
+		this.o.onUnreachable?.()?.then((answer) => {
+			if (answer && run === this.run && !this.disposed && this.phase !== 'live') {
+				this.finish({ kind: 'error', ...(typeof answer === 'string' ? { code: 'refused', message: answer } : answer) });
 			}
 		}, () => {});
 	}

@@ -1,0 +1,180 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+	approvalRunning, clampMinutes, decidableCount, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration,
+	isAccessRequestPath, joinMinutes, msLeft, parseDevices, parsePolicies, parseRequest, partitionRequests, policyBody,
+	reasonProblem, requestBody, requestPath, requestTab, serviceLabel, serviceProblem, splitMinutes, stateLabel,
+	type AccessRequest,
+} from '../utils/accessRequests.ts';
+import { signInPathFor } from '../utils/cliLogin.ts';
+import { safeNext } from '../utils/signup.ts';
+import { endMessage } from '../utils/sessionMessages.ts';
+
+const request = (over: Partial<AccessRequest> = {}): AccessRequest => ({
+	...parseRequest({ id: 'r1', client_id: 'c1', state: 'pending', minutes: 60, created_at: '2026-12-23T10:00:00Z' })!,
+	...over,
+});
+
+describe('durations', () => {
+	it('keep within 5 minutes and the longest the device allows', () => {
+		assert.equal(clampMinutes(1, 240), 5);
+		assert.equal(clampMinutes(300, 240), 240);
+		assert.equal(clampMinutes(90.4, 240), 90);
+		assert.equal(clampMinutes(Number.NaN, 240, 60), 60);
+		assert.equal(clampMinutes(0, 30, 60), 30);
+	});
+	it('start a request at an hour, or less when the device allows less', () => {
+		assert.equal(defaultRequestMinutes(240), 60);
+		assert.equal(defaultRequestMinutes(30), 30);
+	});
+	it('split into hours and minutes and back', () => {
+		assert.deepEqual(splitMinutes(150), { hours: 2, minutes: 30 });
+		assert.equal(joinMinutes('2', '30'), 150);
+		assert.equal(joinMinutes('', 'x'), 0);
+		assert.equal(joinMinutes(-1, 5), 5);
+	});
+	it('read plainly', () => {
+		assert.equal(formatAccessDuration(45), '45 min');
+		assert.equal(formatAccessDuration(120), '2 h');
+		assert.equal(formatAccessDuration(90), '1 h 30 min');
+		assert.equal(formatAccessDuration(1440), '1 day');
+		assert.equal(formatAccessDuration(10080), '7 days');
+		assert.equal(formatAccessDuration(1500), '1 day 1 h');
+		assert.equal(formatAccessDuration(0), '0 min');
+	});
+	it('say what is wrong', () => {
+		assert.equal(durationProblem(60, 240), '');
+		assert.match(durationProblem(4, 240), /At least 5/);
+		assert.match(durationProblem(300, 240), /At most 4 h/);
+		assert.match(durationProblem(Number.NaN, 240), /At least/);
+	});
+});
+
+describe('the request form', () => {
+	it('needs a reason of at most 500 characters', () => {
+		assert.match(reasonProblem('  '), /why/);
+		assert.match(reasonProblem('x'.repeat(501)), /500/);
+		assert.equal(reasonProblem(' fix the backup '), '');
+	});
+	it('needs an address and a port for one service', () => {
+		assert.equal(serviceProblem('127.0.0.1', '5432'), '');
+		assert.match(serviceProblem('', 22), /address/);
+		assert.match(serviceProblem('a b', 22), /spaces/);
+		assert.match(serviceProblem('127.0.0.1', 0), /port/);
+		assert.match(serviceProblem('127.0.0.1', '70000'), /port/);
+		assert.match(serviceProblem('127.0.0.1', '1.5'), /port/);
+	});
+	it('sends the whole device as no service, and a service with a number port', () => {
+		assert.deepEqual(requestBody({ clientId: 'c', wholeDevice: true, host: 'x', port: '1', reason: ' r ', minutes: 30 }), { client_id: 'c', service: null, reason: 'r', minutes: 30 });
+		assert.deepEqual(requestBody({ clientId: 'c', wholeDevice: false, host: ' 10.0.0.2 ', port: '5432', reason: 'r', minutes: 30 }).service, { host: '10.0.0.2', port: 5432 });
+	});
+	it('keeps a policy within 5 minutes and a week', () => {
+		assert.deepEqual(policyBody(' ops ', 99999), { approver_group: 'ops', max_minutes: 10080 });
+		assert.deepEqual(policyBody('', 1), { approver_group: '', max_minutes: 5 });
+		assert.equal(policyBody('', Number.NaN).max_minutes, 240);
+	});
+});
+
+describe('the countdown', () => {
+	const now = Date.parse('2026-12-23T10:00:00Z');
+	it('counts what is left, never below 0', () => {
+		assert.equal(msLeft('2026-12-23T10:01:00Z', now), 60_000);
+		assert.equal(msLeft('2026-12-23T09:00:00Z', now), 0);
+		assert.equal(msLeft(null, now), 0);
+		assert.equal(msLeft('not a time', now), 0);
+	});
+	it('reads as minutes and seconds, with hours when there are', () => {
+		assert.equal(formatCountdown(65_000), '1:05');
+		assert.equal(formatCountdown(3_723_000), '1:02:03');
+		assert.equal(formatCountdown(0), '0:00');
+		assert.equal(formatCountdown(500), '0:01', 'a part of a second left still shows');
+	});
+	it('knows when an approval runs', () => {
+		assert.equal(approvalRunning({ approved_until: '2026-12-23T10:00:01Z' }, now), true);
+		assert.equal(approvalRunning({ approved_until: '2026-12-23T10:00:00Z' }, now), false);
+		assert.equal(approvalRunning({ approved_until: null }, now), false);
+		assert.equal(approvalRunning(null, now), false);
+	});
+});
+
+describe('states', () => {
+	it('have plain labels', () => {
+		assert.equal(stateLabel(request()).label, 'Waiting for approval');
+		assert.equal(stateLabel(request({ state: 'approved', active: true })).label, 'Approved, running');
+		assert.equal(stateLabel(request({ state: 'approved', end_reason: 'revoked' })).label, 'Ended by an approver');
+		assert.equal(stateLabel(request({ state: 'approved', end_reason: 'ended' })).label, 'Ended early');
+		assert.equal(stateLabel(request({ state: 'approved', end_reason: 'expired' })).label, 'Ended');
+		assert.equal(stateLabel(request({ state: 'denied' })).tone, 'danger');
+		assert.equal(stateLabel(request({ state: 'expired' })).label, 'No answer in time');
+	});
+	it('sort into pending, running and past, newest first', () => {
+		const list = [
+			request({ id: 'a', created_at: '2026-12-23T09:00:00Z' }),
+			request({ id: 'b', state: 'approved', active: true }),
+			request({ id: 'c', state: 'approved', active: false }),
+			request({ id: 'd', created_at: '2026-12-23T11:00:00Z' }),
+			request({ id: 'e', state: 'cancelled' }),
+		];
+		const g = partitionRequests(list);
+		assert.deepEqual(g.pending.map(r => r.id), ['d', 'a']);
+		assert.deepEqual(g.active.map(r => r.id), ['b']);
+		assert.deepEqual(g.past.map(r => r.id).sort(), ['c', 'e']);
+		assert.equal(requestTab(request({ state: 'approved', active: true })), 'active');
+	});
+	it('count only pending requests this user may decide', () => {
+		assert.equal(decidableCount([
+			request({ can_decide: true }),
+			request({ can_decide: false }),
+			request({ state: 'approved', can_decide: true }),
+		]), 1);
+	});
+});
+
+describe('answers of the server', () => {
+	it('are read with care', () => {
+		const r = parseRequest({ data: { id: 7, state: 'weird', service: { host: '127.0.0.1', port: 22 }, can_decide: 'yes', end_reason: 'x' } })!;
+		assert.equal(r.id, '7');
+		assert.equal(r.state, 'pending');
+		assert.equal(r.can_decide, false, 'only true counts');
+		assert.equal(r.end_reason, '');
+		assert.deepEqual(r.service, { host: '127.0.0.1', port: 22 });
+		assert.equal(parseRequest({ data: null }), null);
+	});
+	it('count a web page instead of a list as no feature', () => {
+		assert.equal(parsePolicies('<!DOCTYPE html>'), null);
+		assert.deepEqual(parsePolicies({ data: [{ group_id: 'g', max_minutes: 60 }, { nope: 1 }] }), [{ group_id: 'g', approver_group: '', max_minutes: 60, updated_at: '', updated_by: '' }]);
+		const [d] = parseDevices({ data: [{ client_id: 'c', approved_until: '', scope: 'service', service: { host: 'h', port: 1 } }] })!;
+		assert.equal(d!.approved_until, null);
+		assert.equal(d!.scope, 'service');
+		assert.equal(d!.max_minutes, 240);
+	});
+	it('label services', () => {
+		assert.equal(serviceLabel(null), 'Whole device');
+		assert.equal(serviceLabel({ host: '127.0.0.1', port: 5432 }), '127.0.0.1:5432');
+		assert.equal(serviceLabel({ host: '::1', port: 22 }), '[::1]:22');
+	});
+});
+
+describe('the page the emails link to', () => {
+	it('comes back after signing in', () => {
+		assert.equal(requestPath('a/b'), '/access-requests/a%2Fb');
+		assert.equal(isAccessRequestPath('/access-requests/abc'), true);
+		assert.equal(isAccessRequestPath('/Access-Requests/abc/?x=1'), true);
+		assert.equal(isAccessRequestPath('/access-requests'), false);
+		const path = signInPathFor('/access-requests/abc');
+		const next = new URLSearchParams(path.split('?')[1]).get('next');
+		assert.equal(next, '/access-requests/abc');
+		assert.equal(safeNext(next), '/access-requests/abc');
+	});
+});
+
+describe('a refused session', () => {
+	it('points to the request form', () => {
+		const m = endMessage({ kind: 'error', code: 'access_request_required', message: 'x' }, 'web-1')!;
+		assert.equal(m.requestAccess, true);
+		assert.equal(m.retry, '');
+		assert.match(m.title, /approved access request/);
+		const ended = endMessage({ kind: 'ended', reason: 'access_ended', code: null }, 'web-1')!;
+		assert.equal(ended.requestAccess, true);
+	});
+});

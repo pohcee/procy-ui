@@ -1,0 +1,280 @@
+<!--
+	One access request: who asks for what and why, its state, and what this user may do with it. Approvers approve
+	(possibly for less time) or deny a pending request, never their own (the server sends can_decide). The requester
+	cancels it, and the requester or an approver ends a running approval. Nothing happens without a click.
+-->
+<template>
+	<article
+		:aria-labelledby="`${uid}-title`"
+		class="rounded-xl border border-app-border bg-app-surface p-4 sm:p-5"
+	>
+		<div class="flex flex-wrap items-start justify-between gap-2">
+			<div class="min-w-0">
+				<h3
+					:id="`${uid}-title`"
+					class="text-[15px] font-semibold text-app-text"
+				>
+					<NuxtLink
+						v-if="link"
+						:to="requestPath(request.id)"
+						class="hover:underline"
+					>{{ title }}</NuxtLink>
+					<template v-else>
+						{{ title }}
+					</template>
+				</h3>
+				<p class="mt-0.5 text-[13px] text-app-text-3">
+					{{ request.requested_by || 'Someone' }} asked {{ formatWhen(request.created_at, now) }}
+					for {{ formatAccessDuration(request.minutes) }}
+				</p>
+			</div>
+			<span :class="['inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold', toneClass]">
+				{{ status.label }}
+			</span>
+		</div>
+
+		<p class="mt-3 whitespace-pre-wrap break-words rounded-[10px] bg-app-surface-2 px-3 py-2 text-sm text-app-text">
+			{{ request.reason }}
+		</p>
+
+		<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
+			<dt class="text-app-text-3">
+				Device
+			</dt>
+			<dd class="min-w-0 truncate text-app-text">
+				<NuxtLink
+					:to="`/dashboard/${encodeURIComponent(request.client_id)}`"
+					class="text-app-link hover:underline"
+				>
+					{{ request.client_name || request.client_id }}
+				</NuxtLink>
+			</dd>
+			<dt class="text-app-text-3">
+				Access to
+			</dt>
+			<dd class="font-mono text-app-text">
+				{{ serviceLabel(request.service) }}
+			</dd>
+			<template v-if="request.decided_by">
+				<dt class="text-app-text-3">
+					{{ request.state === 'denied' ? 'Denied by' : 'Approved by' }}
+				</dt>
+				<dd class="text-app-text">
+					{{ request.decided_by }}<template v-if="request.decided_at">
+						, {{ formatWhen(request.decided_at, now) }}
+					</template>
+				</dd>
+			</template>
+			<template v-if="request.comment">
+				<dt class="text-app-text-3">
+					Comment
+				</dt>
+				<dd class="whitespace-pre-wrap break-words text-app-text">
+					{{ request.comment }}
+				</dd>
+			</template>
+			<template v-if="request.state === 'approved' && request.active && request.ends_at">
+				<dt class="text-app-text-3">
+					Ends
+				</dt>
+				<dd class="text-app-text">
+					{{ formatWhen(request.ends_at, now) }}
+					<span class="font-mono text-app-text-3">({{ formatCountdown(msLeft(request.ends_at, now)) }} left)</span>
+				</dd>
+			</template>
+			<template v-else-if="request.ended_at">
+				<dt class="text-app-text-3">
+					Ended
+				</dt>
+				<dd class="text-app-text">
+					{{ formatWhen(request.ended_at, now) }}<template v-if="request.ended_by && request.end_reason !== 'expired'">
+						by {{ request.ended_by }}
+					</template>
+				</dd>
+			</template>
+		</dl>
+
+		<!-- Approvers decide a pending request. -->
+		<form
+			v-if="request.state === 'pending' && request.can_decide"
+			class="mt-4 flex flex-col gap-3 border-t border-app-border pt-4"
+			novalidate
+			@submit.prevent="decide('approve')"
+		>
+			<div class="flex flex-wrap items-end gap-3">
+				<div class="st-field">
+					<span
+						:id="`${uid}-minutes`"
+						class="st-label"
+					>Approve for</span>
+					<div
+						class="flex items-center gap-2"
+						role="group"
+						:aria-labelledby="`${uid}-minutes`"
+					>
+						<input
+							:value="split.hours"
+							class="st-ctl w-20"
+							type="number"
+							min="0"
+							inputmode="numeric"
+							aria-label="Hours"
+							:disabled="!!busy"
+							@input="minutes = joinMinutes(($event.target as HTMLInputElement).value, split.minutes)"
+						>
+						<span class="text-sm text-app-text-3">h</span>
+						<input
+							:value="split.minutes"
+							class="st-ctl w-20"
+							type="number"
+							min="0"
+							max="59"
+							inputmode="numeric"
+							aria-label="Minutes"
+							:disabled="!!busy"
+							@input="minutes = joinMinutes(split.hours, ($event.target as HTMLInputElement).value)"
+						>
+						<span class="text-sm text-app-text-3">min</span>
+					</div>
+				</div>
+				<div class="st-field min-w-[200px] flex-1">
+					<label
+						class="st-label"
+						:for="`${uid}-comment`"
+					>Comment (optional)</label>
+					<input
+						:id="`${uid}-comment`"
+						v-model="comment"
+						class="st-ctl"
+						type="text"
+						maxlength="500"
+						autocomplete="off"
+						:disabled="!!busy"
+					>
+				</div>
+			</div>
+			<p class="text-[13px] text-app-text-3">
+				{{ durationError || `As long as asked, or less. It starts now, and open sessions end when it ends.` }}
+			</p>
+			<div class="flex flex-wrap gap-2">
+				<AppButton
+					type="submit"
+					:disabled="!!busy || !!durationError"
+				>
+					{{ busy === 'approve' ? 'Approving…' : 'Approve' }}
+				</AppButton>
+				<AppButton
+					type="button"
+					variant="secondary"
+					:disabled="!!busy"
+					@click="decide('deny')"
+				>
+					{{ busy === 'deny' ? 'Denying…' : 'Deny' }}
+				</AppButton>
+			</div>
+		</form>
+		<p
+			v-else-if="request.state === 'pending' && !request.can_end"
+			class="mt-4 text-[13px] text-app-text-3"
+		>
+			Waiting for an approver.
+		</p>
+
+		<div
+			v-if="canEndNow"
+			class="mt-4 flex flex-wrap items-center gap-3"
+		>
+			<AppButton
+				variant="secondary"
+				size="sm"
+				:disabled="!!busy"
+				@click="end"
+			>
+				{{ busy === 'end' ? (request.state === 'pending' ? 'Cancelling…' : 'Ending…') : (request.state === 'pending' ? 'Cancel request' : 'End now') }}
+			</AppButton>
+			<span
+				v-if="request.state === 'approved'"
+				class="text-[13px] text-app-text-3"
+			>Open sessions end at once.</span>
+		</div>
+
+		<p
+			v-if="error"
+			class="mt-3 rounded-[10px] bg-app-danger-bg px-3 py-2 text-[13px] text-app-danger"
+			role="alert"
+		>
+			{{ error }}
+		</p>
+	</article>
+</template>
+
+<script setup lang="ts">
+import { useIntervalFn, useNow } from '@vueuse/core';
+import {
+	durationProblem, formatCountdown, formatAccessDuration, formatWhen, joinMinutes, msLeft, requestPath, serviceLabel,
+	splitMinutes, stateLabel, type AccessRequest,
+} from '~/utils/accessRequests';
+
+const props = defineProps<{ request: AccessRequest; link?: boolean }>();
+const emit = defineEmits<{ (e: 'changed', request: AccessRequest | null): void }>();
+
+const uid = useId();
+const { $api } = useNuxtApp();
+const snackbar = useSnackbar();
+const nowRef = useNow({ scheduler: cb => useIntervalFn(cb, 1000) });
+const now = computed(() => nowRef.value.getTime());
+
+const title = computed(() => `${props.request.client_name || props.request.client_id}: ${props.request.service ? serviceLabel(props.request.service) : 'whole device'}`);
+const status = computed(() => stateLabel(props.request));
+const toneClass = computed(() => ({
+	pending: 'bg-app-warn-bg text-app-warn',
+	active: 'bg-app-ok-bg text-app-ok',
+	ok: 'bg-app-ok-bg text-app-ok',
+	muted: 'bg-app-chip text-app-text-3',
+	danger: 'bg-app-danger-bg text-app-danger',
+}[status.value.tone]));
+
+const minutes = ref(props.request.minutes);
+watch(() => props.request.minutes, (m) => {
+	minutes.value = m;
+});
+const split = computed(() => splitMinutes(minutes.value));
+const comment = ref('');
+const durationError = computed(() => durationProblem(minutes.value, props.request.minutes));
+const canEndNow = computed(() => props.request.can_end && (props.request.state === 'pending' || (props.request.state === 'approved' && props.request.active)));
+
+const busy = ref<'approve' | 'deny' | 'end' | null>(null);
+const error = ref('');
+
+const run = async (what: 'approve' | 'deny' | 'end', call: () => Promise<AccessRequest | null>, done: string) => {
+	if (busy.value) return;
+	busy.value = what;
+	error.value = '';
+	try {
+		const updated = await call();
+		snackbar.add({ type: 'success', text: done });
+		emit('changed', updated);
+	}
+	catch (e) {
+		error.value = apiErrorMessage(e);
+	}
+	finally {
+		busy.value = null;
+	}
+};
+
+const decide = (what: 'approve' | 'deny') => {
+	const id = props.request.id;
+	const note = comment.value.trim();
+	if (what === 'approve') {
+		if (durationError.value) return;
+		return run('approve', () => $api.accessRequests.approve(id, {
+			...(minutes.value !== props.request.minutes ? { minutes: minutes.value } : {}),
+			...(note ? { comment: note } : {}),
+		}), 'Approved');
+	}
+	return run('deny', () => $api.accessRequests.deny(id, note ? { comment: note } : {}), 'Denied');
+};
+
+const end = () => run('end', () => $api.accessRequests.end(props.request.id), props.request.state === 'pending' ? 'Request cancelled' : 'Access ended');
+</script>

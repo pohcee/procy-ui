@@ -11,6 +11,8 @@ export interface SessionMessage {
 	other?: boolean;
 	/** A command to run on the user's own computer instead, with a copy button. */
 	command?: string;
+	/** The device needs an approved access request: the way on is the form on the device page. */
+	requestAccess?: boolean;
 }
 
 const ERRORS: Record<string, (name: string) => SessionMessage> = {
@@ -29,6 +31,12 @@ const ERRORS: Record<string, (name: string) => SessionMessage> = {
 	unreachable: () => ({ title: 'Can’t reach the server', text: 'Check your internet connection. If other pages work, a proxy or firewall may be blocking websockets.', retry: 'Try again' }),
 	connection_lost: () => ({ title: 'Connection lost', text: 'The connection dropped before the terminal was open.', retry: 'Try again' }),
 	internal: () => ({ title: 'Something went wrong', text: 'The server couldn’t open the terminal. Please try again.', retry: 'Try again' }),
+	access_request_required: name => ({
+		title: 'This device needs an approved access request',
+		text: `Ask for access to ${name} on its device page. You can connect once an approver allows it.`,
+		retry: '',
+		requestAccess: true,
+	}),
 };
 
 /** What is different for remote desktops. */
@@ -52,6 +60,8 @@ const ENDS: Record<string, (name: string) => SessionMessage> = {
 	cancelled: () => ({ title: 'Not connected', text: '', retry: 'Connect' }),
 	idle: () => ({ title: 'Session ended', text: 'Nothing happened in it for a long time.', retry: 'Reconnect' }),
 	access_lost: name => ({ title: 'Session ended', text: `You signed out, or no longer have access to ${name}.`, retry: 'Reconnect' }),
+	// The approved access request ended (its time ran out, or it was ended early).
+	access_ended: name => ({ title: 'Session ended', text: `Your approved access to ${name} ended. Ask again on its device page if you need more time.`, retry: '', requestAccess: true }),
 	device_offline: name => ({ title: 'Session ended', text: `${name} went offline.`, retry: 'Reconnect' }),
 	server_stopping: () => ({ title: 'Session ended', text: 'The server restarted.', retry: 'Reconnect' }),
 	taken_over: () => ({ title: 'Continued elsewhere', text: 'This session was opened in another window.', retry: 'New session' }),

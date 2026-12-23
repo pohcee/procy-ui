@@ -13,6 +13,44 @@
 			</AppButton>
 		</template>
 
+		<div
+			v-if="openTunnels"
+			class="mb-4 flex gap-3 rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
+			role="alert"
+		>
+			<div class="min-w-0 flex-1">
+				<p class="font-medium">
+					Public ports stay open on devices of {{ openTunnels.groupId }}
+				</p>
+				<p class="mt-1">
+					Anyone can still reach these ports without an approved request. Close them on the
+					<NuxtLink
+						to="/tunnels"
+						class="underline"
+					>Tunnels page</NuxtLink>.
+				</p>
+				<ul class="mt-2 list-disc pl-5">
+					<li
+						v-for="t in openTunnels.list"
+						:key="`${t.client_id}-${t.tunnel_id}`"
+					>
+						{{ t.client_name || t.client_id }}: port <span class="font-mono">{{ t.port }}</span>
+					</li>
+				</ul>
+			</div>
+			<button
+				type="button"
+				aria-label="Dismiss"
+				class="-m-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-app-hover"
+				@click="openTunnels = null"
+			>
+				<X
+					class="h-4 w-4"
+					aria-hidden="true"
+				/>
+			</button>
+		</div>
+
 		<AppCard flush>
 			<div
 				v-if="pending && !response"
@@ -73,6 +111,10 @@
 									v-else
 									class="text-app-text-4"
 								>—</span>
+								<span
+									v-if="access.policyOf(group.id)"
+									class="st-chip mt-1"
+								>Needs approved requests</span>
 							</td>
 							<td>
 								<div class="flex flex-wrap gap-1.5">
@@ -113,6 +155,10 @@
 							>
 								{{ group.description }}
 							</p>
+							<span
+								v-if="access.policyOf(group.id)"
+								class="st-chip mt-1"
+							>Needs approved requests</span>
 							<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
 								<span class="text-xs text-app-text-3">Access:</span>
 								<span
@@ -146,7 +192,7 @@
 
 		<ClientGroupModal
 			ref="groupModal"
-			@saved="refresh"
+			@saved="onSaved"
 		/>
 		<Modal
 			v-model="deleteConfirmOpen"
@@ -165,9 +211,10 @@
 </template>
 
 <script setup lang="ts">
-import { Boxes, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { Boxes, Pencil, Plus, Trash2, X } from 'lucide-vue-next';
 import ClientGroupModal from '~/components/custom/ClientGroupModal.vue';
 import type { ClientGroup } from '~/types';
+import type { OpenPublicTunnel } from '~/utils/accessRequests';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -181,6 +228,14 @@ const activeGroup = ref<ClientGroup | null>(null);
 const { data: response, refresh, pending } = useLazyAsyncData(`clients-group`, () => $api.groups.paginate(page.value, ITEMS_PER_PAGE), {
 	watch: [page],
 });
+
+// Access requests: public ports on the group's devices are reachable without an approved request.
+const access = useAccessRequests();
+const openTunnels = ref<{ groupId: string; list: OpenPublicTunnel[] } | null>(null);
+const onSaved = async (groupId: string, list: OpenPublicTunnel[]) => {
+	openTunnels.value = list.length ? { groupId, list } : null;
+	await refresh();
+};
 
 const handlePrevious = async () => {
 	if (page.value > 0) {
@@ -202,6 +257,7 @@ const triggerDelete = (group: ClientGroup) => {
 const confirmDelete = async () => {
 	if (!activeGroup.value) return;
 	await $api.groups.delete(activeGroup.value.id);
+	if (access.policyOf(activeGroup.value.id)) access.setPolicy(activeGroup.value.id, null);
 	snackbar.add({ type: 'success', text: 'Client group deleted' });
 	deleteConfirmOpen.value = false;
 	await refresh();

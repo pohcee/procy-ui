@@ -7,6 +7,7 @@
  * Pure functions, tested in tests/cliLogin.test.ts.
  */
 
+import { isAccessRequestPath } from './accessRequests.ts';
 import { isConnectPath } from './connectSession.ts';
 
 export const CLI_LOGIN_PATH = '/cli-login';
@@ -122,10 +123,11 @@ export const isCliLoginPath = (path: string): boolean =>
 /**
  * Where a signed-out visitor of `fullPath` signs in: the CLI sign-in page comes back to itself with its code
  * (`/auth?next=/cli-login?code=…`, which Google sign-in passes on as `return_to`), and so does a terminal
- * (`/connect/<device>`); any other page, the sign-in page.
+ * (`/connect/<device>`), and an access request that an email links to (`/access-requests/<id>`); any other page,
+ * the sign-in page.
  */
 export const signInPathFor = (fullPath: string): string => {
-	if (!isCliLoginPath(fullPath) && !isConnectPath(fullPath)) return '/auth';
+	if (!isCliLoginPath(fullPath) && !isConnectPath(fullPath) && !isAccessRequestPath(fullPath)) return '/auth';
 	return `/auth?${new URLSearchParams({ next: fullPath }).toString()}`;
 };
 
