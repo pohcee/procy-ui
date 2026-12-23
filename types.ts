@@ -281,6 +281,12 @@ export interface User {
 	oidc_linked?: boolean;
 	/** The ids of the providers linked to this login (newer servers with several providers). */
 	oidc_providers?: string[];
+	/** The member is a platform operator of the server (servers with operators; omitted otherwise). */
+	operator?: boolean;
+	/** A platform operator added the member through the operator API (servers with operators; omitted otherwise). */
+	added_by_operator?: boolean;
+	/** With `operator` or `added_by_operator`: a notice about the member went to other administrators. */
+	operator_notice?: boolean;
 }
 
 export interface UserPayload {

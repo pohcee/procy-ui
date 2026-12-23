@@ -97,7 +97,8 @@ class OperatorModule extends HttpFactory {
 		return (await this.call<{ data: Organization }>('PUT', `${org(id)}/sign-in`, { require_oidc: requireOidc })).data;
 	}
 
-	async addAdmin(id: string, body: { username: string; two_fa_send_to?: string }): Promise<OrganizationAdmin> {
+	/** POST …/admins; `reason` (optional) is shown to the organization's administrators when the login is an operator. */
+	async addAdmin(id: string, body: { username: string; two_fa_send_to?: string; reason?: string }): Promise<OrganizationAdmin> {
 		return (await this.call<{ data: OrganizationAdmin }>('POST', `${org(id)}/admins`, body)).data;
 	}
 

@@ -132,6 +132,11 @@
 									<div class="flex flex-col items-start gap-1">
 										<span class="max-w-[160px] truncate font-medium lg:max-w-[240px]">{{ user.username }}</span>
 										<span
+											v-if="operatorMark(user)"
+											class="st-chip"
+											:title="operatorMemberHint(user)"
+										>{{ operatorMark(user) }}</span>
+										<span
 											v-if="sharedLogins.has(user.username)"
 											class="st-chip"
 											title="Also a member of other organizations: only its owner changes its password, 2FA and login name."
@@ -190,6 +195,13 @@
 						<div class="min-w-0 flex-1">
 							<p class="truncate text-[15px] font-medium text-app-text">
 								{{ user.username }}
+							</p>
+							<p
+								v-if="operatorMark(user)"
+								class="text-[13px] text-app-text-3"
+								:title="operatorMemberHint(user)"
+							>
+								{{ operatorMark(user) }}
 							</p>
 							<p
 								v-if="sharedLogins.has(user.username)"
@@ -304,7 +316,7 @@ import AddUser from '@/components/users/AddUser.vue';
 import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
 import LinkedIdentitiesDialog from '~/components/users/LinkedIdentitiesDialog.vue';
 import PendingInvitations from '~/components/users/PendingInvitations.vue';
-import { isSharedAccountRefusal, type InviteOutcome } from '~/utils/membership';
+import { isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, type InviteOutcome } from '~/utils/membership';
 import { isServiceAccount, isSystemOrg, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
@@ -332,6 +344,8 @@ const onInvited = async (outcome: InviteOutcome) => {
 const { data: users, refresh, pending, error } = useLazyAsyncData('users', () => $api.users.getAll());
 const { data: userGroups } = useLazyAsyncData(('user-groups'), () => $api.userGroups.all());
 
+// Members who are platform operators, or whom an operator added (servers with operators): the audit log has the entry.
+const operatorMark = operatorMemberMark;
 // Sign-in methods (Postgres servers): each user's `sign_in` and linked sign-in accounts; standalone servers omit them.
 // The providers' name: "Google" when only Google is configured (older servers too), else "single sign-on".
 const signInProviders = useSignInProviders();
