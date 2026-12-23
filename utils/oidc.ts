@@ -200,24 +200,55 @@ export const adminConsentHref = (apiBase: URL | string, provider: OidcProviderEn
 
 // ---- The callback's fragment (/auth/oidc#…) ----
 
+/**
+ * The provider didn't vouch for the email address: the server sent a code to it (`#confirm=<token>&email=…`). The
+ * token goes only into POST /oidc/confirm.
+ */
+export interface OidcConfirmFragment { kind: 'confirm'; token: string; email: string; provider: string; returnTo: string }
+
+const confirmFragment = (params: URLSearchParams, provider: string): OidcConfirmFragment | null => {
+	const token = params.get('confirm')?.trim();
+	if (!token) return null;
+	return { kind: 'confirm', token, email: (params.get('email') ?? '').trim(), provider, returnTo: safeReturnTo(params.get('return_to')) };
+};
+
+/** Where a connection started from the profile goes back to by default. */
+export const CONNECT_RETURN_TO = '/profile';
+
 /** `provider`: the provider's id ('' from an older server, or when malformed); only for looking it up in the list. */
 export type OidcFragment
 	= | { kind: 'code'; code: string; returnTo: string; provider: string }
 		| { kind: 'error'; reason: string; description: string; provider: string }
 		| { kind: 'admin_consent'; granted: boolean; provider: string }
+		| OidcConfirmFragment
+		/** Back from connecting another provider to the signed-in account: never a sign-in. */
+		| { kind: 'connect'; code: string; provider: string; returnTo: string }
+		/** A connection that failed (`#error=…&connect=1`). */
+		| { kind: 'connect_error'; reason: string; description: string; provider: string }
 		| { kind: 'none' };
 
 /**
- * Reads `#code=…&return_to=…`, `#error=…&error_description=…` or `#admin_consent=granted|failed`, each with
+ * Reads `#code=…&return_to=…`, `#error=…&error_description=…` (`&connect=1` for a connection),
+ * `#admin_consent=granted|failed`, `#confirm=<token>&email=…` or `#connect=<code>&return_to=…`, each with
  * `&provider=<id>` from newer servers (the leading "#" optional).
  */
 export const parseOidcFragment = (hash: string): OidcFragment => {
 	const params = new URLSearchParams((hash ?? '').replace(/^#/, ''));
 	const provider = providerIdParam(params.get('provider'));
 	const error = params.get('error')?.trim();
-	if (error) return { kind: 'error', reason: error, description: (params.get('error_description') ?? '').trim(), provider };
+	if (error) {
+		const description = (params.get('error_description') ?? '').trim();
+		return { kind: params.get('connect') === '1' ? 'connect_error' : 'error', reason: error, description, provider };
+	}
 	const code = params.get('code')?.trim();
 	if (code) return { kind: 'code', code, returnTo: safeReturnTo(params.get('return_to')), provider };
+	const confirm = confirmFragment(params, provider);
+	if (confirm) return confirm;
+	const connect = params.get('connect')?.trim();
+	if (connect) {
+		const rt = safeNext(params.get('return_to'));
+		return { kind: 'connect', code: connect, provider, returnTo: rt ? safeReturnTo(rt) : CONNECT_RETURN_TO };
+	}
 	const consent = params.get('admin_consent');
 	if (consent !== null) return { kind: 'admin_consent', granted: consent.trim() === 'granted', provider };
 	return { kind: 'none' };
@@ -233,6 +264,25 @@ const microsoftMessages = (n: string, orInstead: string): Record<string, string>
 	unknown_provider: 'This sign-in option isn’t offered here any more. Reload the page and try again.',
 });
 
+/** Messages of the email confirmation and account connection reasons, shared by sign-in and signup. */
+const confirmMessages = (n: string, noEmail: string): Record<string, string> => ({
+	email_confirmation_unavailable: `${n} didn’t confirm your email address, and this server can’t send email to confirm it. ${noEmail}`,
+	confirmation_limited: 'Too many confirmation codes were asked for. Please try again later.',
+	confirmation_failed: 'The code wasn’t confirmed. Please start again.',
+	other_provider: `This account already signs in another way. Sign in that way, then connect ${n} from your profile.`,
+	reauth_required: 'For your security, sign in again before connecting an account.',
+	connect_mismatch: 'This account connection was started in another browser session. Start it again from your profile.',
+});
+
+/** Only `other_provider` shows the server's description (it names the account's current way of signing in). */
+const SHOWN_DESCRIPTION = new Set(['other_provider']);
+
+const withDescription = (reason: string, message: string, description: string): string => {
+	if (!SHOWN_DESCRIPTION.has(reason)) return message;
+	const d = description.replace(/\s+/g, ' ').trim().slice(0, 300);
+	return d ? `${message} ${d}` : message;
+};
+
 const errorMessages = (n: string): Record<string, string> => ({
 	access_denied: `Signing in with ${n} was canceled.`,
 	invalid_state: 'This sign-in attempt expired or was started in another browser. Please try again.',
@@ -246,15 +296,33 @@ const errorMessages = (n: string): Record<string, string> => ({
 	unmanaged_email: 'Google doesn’t manage the email address of this Google account, so it can’t be linked. Use a Gmail or Google Workspace account, or sign in with your password.',
 	server_error: `The server couldn’t complete signing in with ${n}. Please try again later.`,
 	...microsoftMessages(n, ', or sign in with your password'),
+	...confirmMessages(n, 'Sign in with your password, or ask an administrator.'),
 });
 
 /**
  * A readable message for the `error` reason of the callback, else a generic one; `providerLabel` is the name of
- * the provider (providerNameFor). The free-text description of the fragment is never shown: anyone can craft a
- * link to this page with any text in it.
+ * the provider (providerNameFor). The free-text description of the fragment is never shown (anyone can craft a
+ * link to this page with any text in it), except for `other_provider`, as plain text.
  */
-export const oidcErrorMessage = (reason: string, _description = '', providerLabel = SSO_FALLBACK_NAME): string =>
-	errorMessages(providerLabel)[reason] || `Signing in with ${providerLabel} failed. Please try again.`;
+export const oidcErrorMessage = (reason: string, description = '', providerLabel = SSO_FALLBACK_NAME): string => {
+	const m = errorMessages(providerLabel)[reason];
+	return m ? withDescription(reason, m, description) : `Signing in with ${providerLabel} failed. Please try again.`;
+};
+
+const connectErrorMessages = (n: string): Record<string, string> => ({
+	access_denied: `Connecting your ${n} account was canceled.`,
+	invalid_state: 'This account connection expired or was started in another browser. Start it again from your profile.',
+	account_mismatch: `This ${n} account is linked to another Procy account, or yours already has one.`,
+	already_linked: `Your account already has a ${n} account connected.`,
+	connect_expired: 'The account connection took too long and expired. Start it again from your profile.',
+	server_error: `The server couldn’t connect your ${n} account. Please try again later.`,
+});
+
+/** A readable message for a failed connection (`#error=…&connect=1`); the description is never shown. */
+export const oidcConnectErrorMessage = (reason: string, _description = '', providerLabel = SSO_FALLBACK_NAME): string =>
+	connectErrorMessages(providerLabel)[reason]
+	|| (reason !== 'other_provider' ? errorMessages(providerLabel)[reason] : '')
+	|| `Connecting your ${providerLabel} account didn’t work. Please try again from your profile.`;
 
 // ---- Signing up with a provider (GET /oidc/signup?organization=, ending at /auth/signup/google#…) ----
 
@@ -272,11 +340,13 @@ export type GoogleSignupFragment
 	= | { kind: 'awaiting_approval'; organizationName: string; email: string; provider: string }
 		| { kind: 'completed'; organization: string; organizationName: string; email: string; provider: string }
 		| { kind: 'error'; reason: string; description: string; provider: string }
+		| OidcConfirmFragment
 		| { kind: 'none' };
 
 /**
  * Reads the fragment the server's callback sends a Google signup to: `status=awaiting_approval&organization_name=&email=`,
- * `status=completed&organization=&organization_name=&email=` or `error=…&error_description=…` (the "#" optional).
+ * `status=completed&organization=&organization_name=&email=`, `confirm=<token>&email=` or `error=…&error_description=…`
+ * (the "#" optional).
  */
 export const parseGoogleSignupFragment = (hash: string): GoogleSignupFragment => {
 	const params = new URLSearchParams((hash ?? '').replace(/^#/, ''));
@@ -284,6 +354,8 @@ export const parseGoogleSignupFragment = (hash: string): GoogleSignupFragment =>
 	const provider = providerIdParam(get('provider'));
 	const error = get('error');
 	if (error) return { kind: 'error', reason: error, description: get('error_description'), provider };
+	const confirm = confirmFragment(params, provider);
+	if (confirm) return confirm;
 	const status = get('status');
 	if (status === 'awaiting_approval') return { kind: 'awaiting_approval', organizationName: get('organization_name'), email: get('email'), provider };
 	if (status === 'completed') {
@@ -305,14 +377,109 @@ const signupErrorMessages = (n: string): Record<string, string> => ({
 	domain_refused: 'Signups from this email domain aren’t accepted. Use another address, or write to support.',
 	server_error: 'The server couldn’t finish the signup. Please try again later.',
 	...microsoftMessages(n, ', or sign up with your email address'),
+	...confirmMessages(n, 'Ask an administrator of this server.'),
 });
 
 /**
  * A readable message for the reason of a failed signup with a provider (`providerLabel`: its name; the free-text
- * description is never shown).
+ * description is never shown, except for `other_provider`).
  */
-export const googleSignupErrorMessage = (reason: string, _description = '', providerLabel = 'Google'): string =>
-	signupErrorMessages(providerLabel)[reason] || `The signup with ${providerLabel} didn’t work. Please try again, or sign up with your email address.`;
+export const googleSignupErrorMessage = (reason: string, description = '', providerLabel = 'Google'): string => {
+	const m = signupErrorMessages(providerLabel)[reason];
+	return m ? withDescription(reason, m, description) : `The signup with ${providerLabel} didn’t work. Please try again, or sign up with your email address.`;
+};
+
+// ---- Confirming the email address with a code (POST /oidc/confirm) ----
+
+/** "Okta didn’t confirm this address for us. We sent a code to a@b.c. Enter it to confirm the address." */
+export const confirmPrompt = (email: string, providerLabel: string): string =>
+	`${providerLabel} didn’t confirm this address for us. We sent a code to ${email || 'your email address'}. Enter it to confirm the address.`;
+
+/** The code as typed, without spaces or dashes. */
+export const normalizeConfirmCode = (v: string): string => (v ?? '').replace(/[\s-]/g, '');
+
+/** Whether the typed code can be sent: 4 to 12 digits. */
+export const confirmCodeReady = (v: string): boolean => /^\d{4,12}$/.test(normalizeConfirmCode(v));
+
+/** `value` as an absolute URL of the same origin as `current` (scheme, host and port), else null. */
+export const sameOriginUrl = (value: unknown, current: string): string | null => {
+	const v = str(value).trim();
+	if (!v) return null;
+	try {
+		const here = new URL(current);
+		const url = new URL(v, here);
+		if (url.origin !== here.origin || (url.protocol !== 'https:' && url.protocol !== 'http:')) return null;
+		return url.toString();
+	}
+	catch {
+		return null;
+	}
+};
+
+/** POST /oidc/confirm → { data: { location } }: where to go (same origin as `current` only), else null. */
+export const confirmLocation = (raw: unknown, current: string): string | null => {
+	const data = obj(obj(raw)?.data) ?? obj(raw);
+	return sameOriginUrl(data?.location, current);
+};
+
+/** The first error of an API error answer (ofetch's error `.data`). */
+export const firstApiError = (e: unknown): { code: string; title: string; detail: string } => {
+	const errors = obj(obj(e)?.data)?.errors;
+	const first = obj(Array.isArray(errors) ? errors[0] : null);
+	return { code: str(first?.code), title: str(first?.title), detail: str(first?.detail) };
+};
+
+/** retry: a wrong code, try again; restart: start the sign-in or signup again; failed: anything else. */
+export type ConfirmFailure = { kind: 'retry' | 'restart' | 'failed'; message: string };
+
+/** What a refused POST /oidc/confirm means; `title` of a wrong code says how many attempts are left. */
+export const confirmFailure = (status: number | undefined, code: string, title: string): ConfirmFailure => {
+	if (status === 400 && code === 'invalid_code') return { kind: 'retry', message: title.trim() ? `That code isn’t right. ${title.trim()}` : 'That code isn’t right.' };
+	if (status === 410) return { kind: 'restart', message: 'The code expired. Start again to get a new one.' };
+	if (status === 429) return { kind: 'restart', message: 'Too many tries. Start again later to get a new code.' };
+	return { kind: 'failed', message: 'The address couldn’t be confirmed. Please try again later.' };
+};
+
+// ---- Connecting another provider to the signed-in account (POST /me/oidc-connect, …/finish) ----
+
+/** The configured providers (of newer servers: with an id) the account has no identity of yet. */
+export const connectableProviders = (list: readonly OidcProviderEntry[], identities: readonly OidcIdentity[]): OidcProviderEntry[] =>
+	list.filter(p => p.id && !identities.some(i => i.provider === p.id));
+
+/** POST /me/oidc-connect → { data: { url } }, a path of the API: the absolute URL to go to, else null. */
+export const connectStartHref = (apiBase: URL | string, raw: unknown): string | null => {
+	const data = obj(obj(raw)?.data) ?? obj(raw);
+	const path = apiPathOr(data?.url, '');
+	return path ? apiUrl(apiBase, path).toString() : null;
+};
+
+export type ConnectStartFailure = { kind: 'unsupported' } | { kind: 'reauth'; message: string } | { kind: 'failed'; message: string };
+
+/** A refused POST /me/oidc-connect; 404/405 without an error code: an older server, which can't connect. */
+export const connectStartFailure = (status: number | undefined, code: string, providerLabel: string): ConnectStartFailure => {
+	if ((status === 404 || status === 405) && !code) return { kind: 'unsupported' };
+	if (status === 403 && code === 'reauth_required') return { kind: 'reauth', message: 'For your security, sign in again, then connect the account.' };
+	if (status === 409 && code === 'already_linked') return { kind: 'failed', message: `Your account already has a ${providerLabel} account connected.` };
+	if (status === 404) return { kind: 'failed', message: `${providerLabel} isn’t offered here any more. Reload the page.` };
+	return { kind: 'failed', message: `Connecting your ${providerLabel} account didn’t work. Please try again later.` };
+};
+
+/** POST /me/oidc-connect/finish → { data: identity }. */
+export const parseConnectedIdentity = (raw: unknown): OidcIdentity | null => {
+	const data = obj(obj(raw)?.data);
+	return data ? parseOidcIdentities([data])[0] ?? null : null;
+};
+
+export const connectedMessage = (providerLabel: string, email: string): string =>
+	email ? `Connected ${providerLabel} (${email})` : `Connected ${providerLabel}`;
+
+/** A refused POST /me/oidc-connect/finish. */
+export const connectFinishErrorMessage = (status: number | undefined, code: string, providerLabel: string): string => {
+	if (status === 403 && code === 'connect_mismatch') return oidcConnectErrorMessage('connect_mismatch', '', providerLabel);
+	if (status === 410) return oidcConnectErrorMessage('connect_expired', '', providerLabel);
+	if (status === 409 && code === 'account_mismatch') return oidcConnectErrorMessage('account_mismatch', '', providerLabel);
+	return `Connecting your ${providerLabel} account didn’t work. Please try again from your profile.`;
+};
 
 // ---- Exchanging the sign-in code (POST /oidc/token) ----
 
