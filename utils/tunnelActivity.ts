@@ -116,6 +116,7 @@ const DOOR_REASON_LABELS: Record<string, string> = {
 	'exit_needs_update': 'The exit device’s Procy client needs an update, or Procy was being updated',
 	'exit_not_ready': 'The exit device can’t take this tunnel now. The tunnel’s status says why',
 	'exit_refused': EXIT_OFF,
+	'exit_unknown': 'The entry device asked for an exit device that this tunnel doesn’t have. Put the lines shown for the tunnel in its config again',
 	'no_result': 'The connection wasn’t ready in time',
 	'unreachable': 'The exit device couldn’t reach the target',
 	'wrong_key': 'A device’s key isn’t the one in the other device’s config',

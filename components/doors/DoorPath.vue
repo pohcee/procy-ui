@@ -58,9 +58,20 @@
 
 <script setup lang="ts">
 import { Cloud, Cpu, Lock, LogIn, LogOut, Server } from 'lucide-vue-next';
-import { doorPath, type Door } from '~/utils/doors';
+import { devicesOf, doorPath, type Door, type DoorRole } from '~/utils/doors';
 
 const props = defineProps<{ door: Door }>();
+
+/** The entry or the exit devices: one, or several in their order. */
+const ends = (role: DoorRole, icon: typeof LogIn) => {
+	const names = devicesOf(props.door, role).map(x => x.name);
+	const one = names.length < 2;
+	return {
+		key: role, icon, mono: true,
+		title: one ? (role === 'entry' ? props.door.entryName : props.door.exitName) : names.join(', '),
+		sub: one ? (role === 'entry' ? 'Entry device' : 'Exit device') : role === 'entry' ? `${names.length} entry devices` : `${names.length} exit devices, in this order`,
+	};
+};
 
 const path = computed(() => doorPath(props.door));
 const nodes = computed(() => [
@@ -69,9 +80,9 @@ const nodes = computed(() => [
 		title: path.value.local ? 'Program on the entry device' : 'Machine on the network',
 		sub: `Connects to ${props.door.listen}`,
 	},
-	{ key: 'entry', icon: LogIn, mono: true, title: props.door.entryName, sub: 'Entry device' },
+	ends('entry', LogIn),
 	{ key: 'procy', icon: Cloud, mono: false, title: 'Procy', sub: 'Relays the encrypted traffic' },
-	{ key: 'exit', icon: LogOut, mono: true, title: props.door.exitName, sub: 'Exit device' },
+	ends('exit', LogOut),
 	{ key: 'target', icon: Server, mono: true, title: props.door.target.replace(/:\d+$/, ''), port: props.door.target.match(/:\d+$/)?.[0], sub: 'Target' },
 ]);
 const links = computed(() => [

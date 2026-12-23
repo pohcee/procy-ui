@@ -25,9 +25,9 @@
 			v-for="d in devices"
 			:key="d.id"
 			:value="d.id"
-			:disabled="d.id === not"
+			:disabled="d.id !== model && (blocked.includes(d.id) || !!taken?.includes(d.id))"
 		>
-			{{ d.name || d.id }}{{ d.id === not ? ` (${notLabel})` : isClientOnline(d) ? '' : ' (offline)' }}
+			{{ d.name || d.id }}{{ d.id === model ? (isClientOnline(d) ? '' : ' (offline)') : blocked.includes(d.id) ? ` (${notLabel})` : taken?.includes(d.id) ? ' (already chosen)' : isClientOnline(d) ? '' : ' (offline)' }}
 		</option>
 	</select>
 </template>
@@ -36,7 +36,11 @@
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import type { Client } from '~/types';
 
-/** `not`: a device that can't be picked here, as it is the `notLabel` already. */
-defineProps<{ devices: Client[]; loading?: boolean; not?: string; notLabel?: string; invalid?: boolean }>();
+/**
+ * `not`: devices that can't be picked here, as they are the `notLabel` already. `taken`: devices already chosen in
+ * another row of the same list.
+ */
+const props = defineProps<{ devices: Client[]; loading?: boolean; not?: string | string[]; notLabel?: string; taken?: string[]; invalid?: boolean }>();
 const model = defineModel<string>({ required: true });
+const blocked = computed(() => (Array.isArray(props.not) ? props.not : props.not ? [props.not] : []).filter(Boolean));
 </script>

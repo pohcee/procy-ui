@@ -30,7 +30,7 @@
 			<span
 				v-if="deviceId"
 				class="text-xs text-app-text-3"
-			>This is the {{ row.door.entryId === deviceId ? 'entry' : 'exit' }} device</span>
+			>This is {{ isGroup(row.door) ? 'an' : 'the' }} {{ row.door.entryIds.includes(deviceId) ? 'entry' : 'exit' }} device</span>
 		</template>
 	</div>
 </template>
@@ -38,6 +38,7 @@
 <script setup lang="ts">
 import BetaChip from '~/components/doors/BetaChip.vue';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
+import { isGroup } from '~/utils/doors';
 import { betweenLink, type TunnelListRow } from '~/utils/tunnelList';
 
 /** `deviceId`: the device whose page this is. */

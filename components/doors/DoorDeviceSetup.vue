@@ -1,5 +1,5 @@
 <template>
-	<!-- What one of the two devices of a tunnel needs: the lines for its config file, a restart, and its key to compare. -->
+	<!-- What one device of a tunnel needs: the lines for its config file, a restart, and its key to compare. -->
 	<section
 		:aria-labelledby="`${uid}-title`"
 		class="flex min-w-0 flex-col gap-4 rounded-xl border border-app-border p-4"
@@ -10,11 +10,20 @@
 					:id="`${uid}-title`"
 					class="text-sm font-semibold text-app-text [overflow-wrap:anywhere]"
 				>
-					{{ role === 'entry' ? 'Entry device' : 'Exit device' }}: <span class="font-mono">{{ name }}</span>
+					{{ title }}: <span class="font-mono">{{ name }}</span>
 				</h3>
 				<p class="mt-0.5 text-[13px] text-app-text-3">
 					{{ role === 'entry' ? 'Listens for the machines on its network.' : 'Connects to the target.' }}
 				</p>
+				<div
+					v-if="group && device.status"
+					class="mt-1.5"
+				>
+					<DoorStatusPill
+						:door="door"
+						:device="device"
+					/>
+				</div>
 			</div>
 			<OpSegmented
 				v-if="!os"
@@ -29,8 +38,18 @@
 			v-if="!ready"
 			class="flex min-w-0 flex-col gap-3 text-[13px]"
 		>
-			<p class="rounded-[10px] bg-app-warn-bg p-3 text-app-warn [overflow-wrap:anywhere]">
-				Don’t use these lines yet: the key of <span class="font-mono">{{ otherName }}</span> is missing. {{ otherName }} has to connect to
+			<p
+				v-if="!missing.length"
+				class="rounded-[10px] bg-app-warn-bg p-3 text-app-warn [overflow-wrap:anywhere]"
+			>
+				Don’t use these lines yet: they aren’t complete. The complete lines show here once Procy knows the keys of the devices at the other end.
+			</p>
+			<p
+				v-else
+				class="rounded-[10px] bg-app-warn-bg p-3 text-app-warn [overflow-wrap:anywhere]"
+			>
+				Don’t use these lines yet: {{ missing.length > 1 ? 'the keys of' : 'the key of' }} <span class="font-mono">{{ listNames(missing) }}</span>
+				{{ missing.length > 1 ? 'are' : 'is' }} missing. {{ missing.length > 1 ? 'Each of them has' : `${listNames(missing)} has` }} to connect to
 				Procy once with a Procy client of version {{ FIRST_DOORS_CLIENT }} or newer. The complete lines then show here.
 			</p>
 			<ConfigLines
@@ -82,7 +101,7 @@
 					v-if="role === 'exit'"
 					class="text-app-text-3"
 				>
-					If the file already has a <code class="font-mono">[[doors.exit]]</code> with this target, add the key to its
+					If the file already has a <code class="font-mono">[[doors.exit]]</code> with this target, add the {{ entries > 1 ? 'keys' : 'key' }} to its
 					<code class="font-mono">entry_keys</code> instead.
 				</p>
 			</li>
@@ -141,25 +160,36 @@
 <script setup lang="ts">
 import CommandLine from '~/components/drives/CommandLine.vue';
 import ConfigLines from '~/components/doors/ConfigLines.vue';
+import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import {
-	configPath, DOORS_SECTION, ENABLED_BY_LINES_CLIENT, FIRST_DOORS_CLIENT, firewallCommand, keyCommand, linesReady, needsDoorsEnabled, restartCommand,
-	type Door, type OsKind,
+	configPath, deviceLinesReady, devicesOf, DOORS_SECTION, ENABLED_BY_LINES_CLIENT, FIRST_DOORS_CLIENT, firewallCommand, isGroup, keyCommand, listNames,
+	missingKeysFor, needsDoorsEnabled, restartCommand, type Door, type DoorDevice, type OsKind,
 } from '~/utils/doors';
 
-/** `os`: null when it isn't known; then the person picks it. `version`: of the device's Procy client, '' when unknown. */
-const props = defineProps<{ door: Door; role: 'entry' | 'exit'; os: OsKind | null; version: string }>();
+/**
+ * `device`: one of the door's devices. `os`: null when it isn't known; then the person picks it. `version`: of the
+ * device's Procy client, '' when unknown.
+ */
+const props = defineProps<{ door: Door; device: DoorDevice; os: OsKind | null; version: string }>();
 
 const uid = useId();
 const picked = ref<'linux' | 'windows'>('linux');
 const system = computed<OsKind>(() => props.os ?? picked.value);
 
-const entry = computed(() => props.role === 'entry');
-const name = computed(() => (entry.value ? props.door.entryName : props.door.exitName));
-const otherName = computed(() => (entry.value ? props.door.exitName : props.door.entryName));
-const config = computed(() => (entry.value ? props.door.entryConfig : props.door.exitConfig).trimEnd());
+const role = computed(() => props.device.role);
+const group = computed(() => isGroup(props.door));
+const entries = computed(() => props.door.entryIds.length);
+const name = computed(() => props.device.name);
+const title = computed(() => {
+	const same = devicesOf(props.door, role.value);
+	const what = role.value === 'entry' ? 'Entry device' : 'Exit device';
+	return same.length > 1 ? `${what} ${same.indexOf(props.device) + 1}` : what;
+});
+const missing = computed(() => missingKeysFor(props.door, props.device));
+const config = computed(() => props.device.config.trimEnd());
 const sectionNeeded = computed(() => needsDoorsEnabled(props.version));
-const ready = computed(() => linesReady(props.door, props.role));
-const fingerprint = computed(() => (entry.value ? props.door.entryFingerprint : props.door.exitFingerprint));
-const firewall = computed(() => (entry.value && system.value === 'windows' ? firewallCommand(props.door) : ''));
+const ready = computed(() => deviceLinesReady(props.door, props.device));
+const fingerprint = computed(() => props.device.fingerprint);
+const firewall = computed(() => (role.value === 'entry' && system.value === 'windows' ? firewallCommand(props.door) : ''));
 </script>
