@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	askedFor, policyErrorMessage, ERR_ACCESS_NODES_UPDATING,
 	approvalRunning, clampMinutes, decidableCount, defaultRequestMinutes, durationProblem, formatCountdown, formatAccessDuration,
 	isAccessRequestPath, joinMinutes, msLeft, parseDevices, parsePolicies, parseRequest, partitionRequests, policyBody,
 	reasonProblem, requestBody, requestPath, requestTab, serviceLabel, serviceProblem, splitMinutes, stateLabel, doorWarning, leadsIntoGated, DOOR_INTO_GATED,
@@ -242,5 +243,35 @@ describe('a group whose only rule is the connection state', () => {
 	});
 	it('warns that the setting covers every device', () => {
 		assert.match(CONNECTION_STATE_ONLY, /every device/);
+	});
+});
+
+describe('the time asked for and the time approved', () => {
+	it('shows both when an approver gave less', () => {
+		const r = parseRequest({ id: 'r', state: 'approved', minutes: 5, asked_minutes: 10 })!;
+		assert.equal(r.asked_minutes, 10);
+		assert.equal(askedFor(r), 'for 10 min, approved for 5 min');
+	});
+	it('shows one when they are the same, or while it waits', () => {
+		assert.equal(askedFor(parseRequest({ id: 'r', state: 'approved', minutes: 60, asked_minutes: 60 })!), 'for 1 h');
+		assert.equal(askedFor(parseRequest({ id: 'r', state: 'pending', minutes: 90, asked_minutes: 90 })!), 'for 1 h 30 min');
+	});
+	it('takes minutes from a server that doesn\'t keep the asked time', () => {
+		const r = parseRequest({ id: 'r', state: 'approved', minutes: 5 })!;
+		assert.equal(r.asked_minutes, 5);
+		assert.equal(askedFor(r), 'for 5 min');
+	});
+});
+
+describe('the setting refused while servers are being updated', () => {
+	const err = (code: string, title = '') => ({ data: { errors: [{ code, title }] } });
+	it('shows the server\'s words, for the new code and the one of the first release candidate', () => {
+		assert.equal(ERR_ACCESS_NODES_UPDATING, 'ERR_CODE_NODES_UPDATING');
+		assert.equal(policyErrorMessage(err('ERR_CODE_NODES_UPDATING', 'Try again when all are updated.')), 'Try again when all are updated.');
+		assert.equal(policyErrorMessage(err('ERR_CODE_PUBLIC_PORTS_NODES_UPDATING', 'Later.')), 'Later.');
+		assert.match(policyErrorMessage(err('ERR_CODE_NODES_UPDATING')), /being updated/);
+	});
+	it('shows the message of any other error', () => {
+		assert.equal(policyErrorMessage(err('OTHER', 'No such user group.')), 'No such user group.');
 	});
 });

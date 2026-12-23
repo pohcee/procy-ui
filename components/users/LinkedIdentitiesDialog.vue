@@ -94,7 +94,8 @@ const open = async (user: string) => {
 	loading.value = true;
 	let list: OidcIdentity[] | null;
 	try {
-		list = await $api.users.oidcIdentities(user);
+		// An older server doesn't list identities (its status says so): unlink them all, without a 404 first.
+		list = useStatusStore().isEnabled('oidc_identities') ? await $api.users.oidcIdentities(user) : null;
 	}
 	catch (e) {
 		list = [];

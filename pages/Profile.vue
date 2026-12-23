@@ -617,10 +617,14 @@ const ssoAll = computed(() => signInProviders.ssoNames.value);
 const severalProviders = computed(() => signInProviders.providers.value.length > 1);
 const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const sessionMethod = computed(() => authMethodLabel(profile.value?.auth_method, signInProviders.nameFor(profile.value?.auth_provider)));
+const statusStore = useStatusStore();
 /** GET /me/oidc-identities; null on older servers (only oidc_linked) and until loaded. */
 const myIdentities = ref<OidcIdentity[] | null>(null);
 watch(mySignIn, async (value) => {
 	if (!value || value === 'service') return;
+	// The status says whether the server lists identities: no request (and no 404) on an older one.
+	await statusStore.ensureStatus();
+	if (!statusStore.isEnabled('oidc_identities')) return;
 	try {
 		myIdentities.value = await $api.profile.oidcIdentities();
 	}

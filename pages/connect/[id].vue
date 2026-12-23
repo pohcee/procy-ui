@@ -32,7 +32,7 @@
 			:files-busy="uploading"
 			:key-bar="keyBar"
 			:new-href="newHref"
-			:recording="recording"
+			:recording="barRecording"
 			@back="goBack"
 			@files="filesOpen ? closeFiles() : openFiles()"
 			@search="openSearch"
@@ -387,7 +387,7 @@ import { keyPassphrases } from '~/utils/keyPassphrases';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { joinPath, showName } from '~/utils/sessionFiles';
 import { endMessage, sessionTitle, signInText } from '~/utils/sessionMessages';
-import { RECORDING_STOPPED, recordingNotice, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
+import { RECORDING_STOPPED, recordingNotice, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
 import { needsPasteWarning, type KeyName, type Modifiers } from '~/utils/terminalKeys';
 import { isActive, uploadSummary } from '~/utils/uploadQueue';
 
@@ -460,6 +460,8 @@ const { session, state } = useRemoteSession({
 		say(message || RECORDING_STOPPED, 12_000);
 	},
 });
+/** Not "Recorded" once the session ended because its recording failed. */
+const barRecording = computed(() => shownRecording(recording.value, state.value));
 const live = computed(() => state.value.kind === 'ready' || state.value.kind === 'reconnecting');
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
 // A device that refuses the server: procy ssh, or procy rdp for a Windows device (never SSH there).

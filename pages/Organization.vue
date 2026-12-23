@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
 		heading="Organization"
-		description="Public ports, terminal recordings, how members sign in, take your organization's configuration with you, or delete the organization."
+		:description="description"
 	>
 		<AppCard
 			v-if="!available && !signIn && !publicPorts.setting.value"
@@ -250,6 +250,7 @@ import Modal from '~/components/Modal.vue';
 import PublicPortsCard from '~/components/settings/PublicPortsCard.vue';
 import RecordingsCard from '~/components/settings/RecordingsCard.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
+import { organizationDescription } from '~/utils/organizationPage';
 
 useHead({ title: 'Organization' });
 
@@ -257,7 +258,8 @@ const { $api } = useNuxtApp();
 const router = useRouter();
 const statusStore = useStatusStore();
 const tokenStore = useTokenStore();
-const { signup, operator } = useCapabilities();
+const { signup, operator, sessionRecording } = useCapabilities();
+const description = computed(() => organizationDescription({ recordings: sessionRecording.value }));
 const { isAdmin, profileReady } = useIsAdmin();
 const { current } = useMembership();
 const publicPorts = usePublicPorts();

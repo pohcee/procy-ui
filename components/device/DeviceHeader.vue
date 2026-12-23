@@ -112,10 +112,11 @@
 						v-if="canMapDrives"
 						variant="teal"
 						:disabled="drivesRefused"
-						:title="drivesRefused ? drivesRefusedText : undefined"
+						:title="drivesRefused ? drivesRefusedText : needsRequest ? NEEDS_REQUEST : undefined"
 						@click="emit('action', 'drives')"
 					>
-						<HardDrive
+						<component
+							:is="needsRequest ? Lock : HardDrive"
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
@@ -124,9 +125,11 @@
 					<AppButton
 						v-if="canCreateTunnels"
 						variant="secondary"
+						:title="needsRequest ? NEEDS_REQUEST : undefined"
 						@click="emit('action', 'tunnel')"
 					>
-						<Cable
+						<component
+							:is="needsRequest ? Lock : Cable"
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
@@ -135,9 +138,11 @@
 					<!-- One main button: the terminal or remote desktop, where it is offered. -->
 					<AppButton
 						:variant="connectable ? 'secondary' : 'primary'"
+						:title="needsRequest ? NEEDS_REQUEST : undefined"
 						@click="emit('action', 'command')"
 					>
-						<Terminal
+						<component
+							:is="needsRequest ? Lock : Terminal"
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
@@ -161,11 +166,12 @@
 					v-if="canMapDrives"
 					type="button"
 					:disabled="drivesRefused"
-					:title="drivesRefused ? drivesRefusedText : undefined"
+					:title="drivesRefused ? drivesRefusedText : needsRequest ? NEEDS_REQUEST : undefined"
 					class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-teal-button text-[15px] font-semibold text-white hover:bg-app-teal-button-hover disabled:cursor-not-allowed disabled:opacity-50"
 					@click="emit('action', 'drives')"
 				>
-					<HardDrive
+					<component
+						:is="needsRequest ? Lock : HardDrive"
 						class="h-[18px] w-[18px]"
 						aria-hidden="true"
 					/>
@@ -177,9 +183,11 @@
 						'inline-flex h-12 items-center justify-center gap-2 rounded-xl text-[15px]',
 						connectable ? 'border border-app-border-strong bg-app-surface font-medium text-app-text hover:bg-app-hover' : 'bg-app-accent font-semibold text-white hover:bg-app-accent-hover',
 					]"
+					:title="needsRequest ? NEEDS_REQUEST : undefined"
 					@click="emit('action', 'command')"
 				>
-					<Terminal
+					<component
+						:is="needsRequest ? Lock : Terminal"
 						class="h-[18px] w-[18px]"
 						aria-hidden="true"
 					/>
@@ -189,9 +197,11 @@
 					v-if="canCreateTunnels"
 					type="button"
 					class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-app-border-strong bg-app-surface text-[15px] font-medium text-app-text hover:bg-app-hover"
+					:title="needsRequest ? NEEDS_REQUEST : undefined"
 					@click="emit('action', 'tunnel')"
 				>
-					<Cable
+					<component
+						:is="needsRequest ? Lock : Cable"
 						class="h-[18px] w-[18px]"
 						aria-hidden="true"
 					/>
@@ -205,12 +215,13 @@
 </template>
 
 <script setup lang="ts">
-import { Cable, ChevronLeft, HardDrive, Star, Terminal } from 'lucide-vue-next';
+import { Cable, ChevronLeft, HardDrive, Lock, Star, Terminal } from 'lucide-vue-next';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import { isClientOnline, osLabel, relativeTime, useFavoriteDevices } from '~/components/device/deviceHelpers';
 import { refusesServer } from '~/utils/publicPorts';
+import { NEEDS_REQUEST } from '~/utils/accessRequests';
 import { useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
 
@@ -224,6 +235,9 @@ const { canMapDrives } = useConnect();
 const drivesRefused = computed(() => refusesServer(props.device));
 const drivesRefusedText = computed(() => `${props.device?.name || props.device?.id} doesn't accept connections made by the Procy server (its [connections] accept_from_server setting).`);
 const { mainSession } = useSessionMethods();
+/** The device needs an approved access request, and none runs: the buttons lead to the request form. */
+const accessRequests = useAccessRequests();
+const needsRequest = computed(() => accessRequests.blocked(props.device?.id));
 /** The terminal or remote desktop button is there. */
 const connectable = computed(() => mainSession(props.device) !== null);
 
