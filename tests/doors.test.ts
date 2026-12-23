@@ -98,11 +98,11 @@ describe('status', () => {
 
 describe('the devices in the list', () => {
 	it('names the first device and counts the others', () => {
-		assert.equal(withOthers('ct-gw-1', ['c1']), 'ct-gw-1');
-		assert.equal(withOthers('ct-gw-1', []), 'ct-gw-1');
-		assert.equal(withOthers('ct-gw-1', ['c1', 'c3', 'c4']), 'ct-gw-1 +2');
-		const d = door({ exit_client_ids: ['c2', 'c5'] });
-		assert.equal(withOthers(d.exitName, d.exitIds), 'pacs-gateway +1');
+		assert.equal(withOthers('app-gw-1', ['c1']), 'app-gw-1');
+		assert.equal(withOthers('app-gw-1', []), 'app-gw-1');
+		assert.equal(withOthers('app-gw-1', ['c1', 'c3', 'c4']), 'app-gw-1 +2');
+		const d = door({ exit_name: 'db-gateway', exit_client_ids: ['c2', 'c5'] });
+		assert.equal(withOthers(d.exitName, d.exitIds), 'db-gateway +1');
 	});
 });
 
