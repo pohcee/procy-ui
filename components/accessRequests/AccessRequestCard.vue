@@ -1,6 +1,7 @@
 <!--
 	One access request: who asks for what and why, its state, and what this user may do with it. Approvers approve
-	(possibly for less time) or deny a pending request, never their own (the server sends can_decide). The requester
+	(possibly for less time, possibly as a recorded terminal only) or deny a pending request, never their own (the server
+	sends can_decide). The requester
 	cancels it, and the requester or an approver ends a running approval. Nothing happens without a click.
 -->
 <template>
@@ -52,9 +53,22 @@
 			<dt class="text-app-text-3">
 				Access to
 			</dt>
-			<dd class="font-mono text-app-text">
-				{{ serviceLabel(request.service) }}
+			<dd :class="request.kind === 'recorded_terminal' ? 'text-app-text' : 'font-mono text-app-text'">
+				{{ scopeLabel(request) }}
 			</dd>
+			<template v-if="request.kind === 'recorded_terminal'">
+				<dt class="sr-only">
+					What it allows
+				</dt>
+				<dd class="col-span-2 text-app-text-3">
+					{{ RECORDED_TERMINAL_ALLOWS }} {{ RECORDED_TERMINAL_LIMITS }}
+					<NuxtLink
+						v-if="showRecordings"
+						:to="approvalRecordingsPath(request.id)"
+						class="text-app-link hover:underline"
+					>Its recordings</NuxtLink>
+				</dd>
+			</template>
 			<template v-if="request.decided_by">
 				<dt class="text-app-text-3">
 					{{ request.state === 'denied' ? 'Denied by' : 'Approved by' }}
@@ -153,6 +167,31 @@
 					>
 				</div>
 			</div>
+			<div
+				v-if="canNarrow"
+				class="flex items-start gap-3"
+			>
+				<input
+					:id="`${uid}-recorded`"
+					v-model="recordedOnly"
+					type="checkbox"
+					class="mt-1 h-4 w-4 accent-app-accent"
+					:disabled="!!busy"
+					:aria-describedby="`${uid}-recorded-help`"
+				>
+				<div class="min-w-0">
+					<label
+						:for="`${uid}-recorded`"
+						class="text-sm text-app-text"
+					>Allow a recorded terminal only</label>
+					<p
+						:id="`${uid}-recorded-help`"
+						class="mt-0.5 text-[13px] text-app-text-3"
+					>
+						{{ RECORDED_TERMINAL_ALLOWS }} {{ RECORDED_TERMINAL_LIMITS }}
+					</p>
+				</div>
+			</div>
 			<p class="text-[13px] text-app-text-3">
 				{{ durationError || `As long as asked, or less. It starts now, and open sessions end when it ends.` }}
 			</p>
@@ -211,9 +250,10 @@
 <script setup lang="ts">
 import { useIntervalFn, useNow } from '@vueuse/core';
 import {
-	askedFor, durationProblem, formatCountdown, formatWhen, joinMinutes, msLeft, requestPath, serviceLabel,
-	splitMinutes, stateLabel, type AccessRequest,
+	RECORDED_TERMINAL_ALLOWS, RECORDED_TERMINAL_LIMITS, approveBody, askedFor, durationProblem, formatCountdown, formatWhen,
+	joinMinutes, msLeft, requestPath, scopeLabel, splitMinutes, stateLabel, type AccessRequest,
 } from '~/utils/accessRequests';
+import { approvalRecordingsPath } from '~/utils/recordings';
 
 const props = defineProps<{ request: AccessRequest; link?: boolean }>();
 const emit = defineEmits<{ (e: 'changed', request: AccessRequest | null): void }>();
@@ -224,7 +264,15 @@ const snackbar = useSnackbar();
 const nowRef = useNow({ scheduler: cb => useIntervalFn(cb, 1000) });
 const now = computed(() => nowRef.value.getTime());
 
-const title = computed(() => `${props.request.client_name || props.request.client_id}: ${props.request.service ? serviceLabel(props.request.service) : 'whole device'}`);
+const title = computed(() => `${props.request.client_name || props.request.client_id}: ${props.request.kind === 'device' && !props.request.service ? 'whole device' : scopeLabel(props.request)}`);
+
+const { recordedTerminalAccess, sessionRecording } = useCapabilities();
+const { can } = usePermissions();
+/** An approver may approve a request of the device as a recorded terminal only (never the other way). */
+const canNarrow = computed(() => recordedTerminalAccess.value && props.request.kind === 'device');
+const recordedOnly = ref(false);
+/** Its recordings, for those who may replay them (the server checks again). */
+const showRecordings = computed(() => sessionRecording.value && can('recordings') && props.request.state === 'approved');
 const status = computed(() => stateLabel(props.request));
 const toneClass = computed(() => ({
 	pending: 'bg-app-warn-bg text-app-warn',
@@ -268,10 +316,11 @@ const decide = (what: 'approve' | 'deny') => {
 	const note = comment.value.trim();
 	if (what === 'approve') {
 		if (durationError.value) return;
-		return run('approve', () => $api.accessRequests.approve(id, {
-			...(minutes.value !== props.request.minutes ? { minutes: minutes.value } : {}),
-			...(note ? { comment: note } : {}),
-		}), 'Approved');
+		return run('approve', () => $api.accessRequests.approve(id, approveBody({
+			minutes: minutes.value !== props.request.minutes ? minutes.value : undefined,
+			comment: note,
+			recordedTerminal: canNarrow.value && recordedOnly.value,
+		})), recordedOnly.value ? 'Approved as a recorded terminal only' : 'Approved');
 	}
 	return run('deny', () => $api.accessRequests.deny(id, note ? { comment: note } : {}), 'Denied');
 };

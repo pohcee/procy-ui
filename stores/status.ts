@@ -3,7 +3,7 @@ import type { ServerCapabilities, ServerStatus } from '~/types';
 
 type OptInCapability = 'operator' | 'usage' | 'organizations' | 'signup' | 'billing' | 'tunnel_activity'
 	| 'credentials' | 'browser_terminal' | 'session_files' | 'ssh_keys' | 'remote_desktop' | 'drives'
-	| 'session_recording' | 'access_requests' | 'oidc_identities';
+	| 'session_recording' | 'access_requests' | 'oidc_identities' | 'recorded_terminal_access';
 
 // One shared request when several components ask for the status at once.
 let pendingLoad: Promise<void> | null = null;

@@ -1,6 +1,7 @@
 <!--
 	The "Access requests" section of the client group editor (administrators): whether people who aren't administrators
-	need an approved request to use the group's devices, who approves besides the administrators, and the longest approval.
+	need an approved request to use the group's devices, who approves besides the administrators, the longest approval,
+	and (on a server that has them) whether approvals allow a recorded terminal only.
 -->
 <template>
 	<fieldset class="flex flex-col gap-3 border-t border-app-border pt-4">
@@ -110,17 +111,45 @@
 					:role="maxProblem ? 'alert' : undefined"
 				>{{ maxProblem || `From ${MIN_MINUTES} minutes to a week. People ask for this long or less.` }}</span>
 			</div>
+			<div
+				v-if="recordedAvailable"
+				class="flex items-start gap-2"
+			>
+				<input
+					:id="`${uid}-recorded`"
+					v-model="recordedOnly"
+					type="checkbox"
+					class="mt-1"
+					:aria-describedby="`${uid}-recorded-help`"
+					:disabled="disabled"
+				>
+				<div class="min-w-0">
+					<label
+						:for="`${uid}-recorded`"
+						class="text-sm font-medium text-app-text"
+					>Recorded terminal only</label>
+					<p
+						:id="`${uid}-recorded-help`"
+						class="mt-0.5 text-[13px] text-app-text-3"
+					>
+						Approvals allow a terminal in the browser and nothing else, always recorded. {{ RECORDED_TERMINAL_LIMITS }}
+						Administrators keep their access.
+					</p>
+				</div>
+			</div>
 		</template>
 	</fieldset>
 </template>
 
 <script setup lang="ts">
-import { MAX_POLICY_MINUTES, MIN_MINUTES, durationProblem, joinMinutes, splitMinutes } from '~/utils/accessRequests';
+import { MAX_POLICY_MINUTES, MIN_MINUTES, RECORDED_TERMINAL_LIMITS, durationProblem, joinMinutes, splitMinutes } from '~/utils/accessRequests';
 
-defineProps<{ groupNames: string[]; disabled?: boolean }>();
+/** recordedAvailable: the server takes recorded_terminal_only (its capability). */
+defineProps<{ groupNames: string[]; disabled?: boolean; recordedAvailable?: boolean }>();
 const on = defineModel<boolean>('on', { required: true });
 const approverGroup = defineModel<string>('approverGroup', { required: true });
 const maxMinutes = defineModel<number>('maxMinutes', { required: true });
+const recordedOnly = defineModel<boolean>('recordedOnly', { default: false });
 
 const uid = useId();
 const hours = computed(() => splitMinutes(maxMinutes.value).hours);
