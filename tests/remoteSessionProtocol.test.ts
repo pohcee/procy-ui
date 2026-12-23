@@ -1031,3 +1031,52 @@ describe('a remote desktop', () => {
 		assert.ok(!t.last().closed);
 	});
 });
+
+describe('a recorded session', () => {
+	it('says whether the session is recorded', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.ready({ recording: 'required' });
+		assert.equal(t.infos[0]!.recording, 'required');
+	});
+
+	it('reads a missing or unknown recording field as not recorded', async () => {
+		const t = setup();
+		await t.live();
+		assert.equal(t.infos[0]!.recording, '');
+		const u = setup();
+		await u.session.start({ clientId: 'dev' });
+		u.last().open();
+		u.ready({ recording: 'sometimes' });
+		assert.equal(u.infos[0]!.recording, '');
+	});
+
+	it('passes on that recording stopped, and the session goes on', async () => {
+		const stopped: string[] = [];
+		const t = setup({ onRecording: (state, message) => stopped.push(`${state}: ${message}`) });
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.ready({ recording: 'on' });
+		t.last().message({ type: 'recording', state: 'stopped', message: 'Recording stopped: the size limit was reached.' });
+		assert.deepEqual(stopped, ['stopped: Recording stopped: the size limit was reached.']);
+		assert.equal(t.state().kind, 'ready');
+		t.last().message({ type: 'recording', state: 'paused-ish' });
+		assert.equal(stopped.length, 1);
+	});
+
+	it('ends with recording_failed', async () => {
+		const t = setup();
+		await t.live();
+		t.last().message({ type: 'exit', reason: 'recording_failed' });
+		assert.deepEqual(t.state(), { kind: 'ended', reason: 'recording_failed', code: null });
+	});
+
+	it('fails with recording_unavailable and the server’s message', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.last().message({ type: 'error', code: 'recording_unavailable', message: 'Recording storage is full.' });
+		assert.deepEqual(t.state(), { kind: 'error', code: 'recording_unavailable', message: 'Recording storage is full.' });
+	});
+});

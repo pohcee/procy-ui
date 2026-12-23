@@ -59,10 +59,16 @@ const emit = defineEmits(['saved']);
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 
-const permissionKeys: (keyof Permissions)[] = ['commands', 'monitoring', 'scheduler', 'tunnels', 'uploads', 'vault', 'auditlog'];
+const { sessionRecording } = useCapabilities();
+// `recordings` only where the server records terminals: an older server doesn't know it.
+const permissionKeys = computed<(keyof Permissions)[]>(() => [
+	'commands', 'monitoring', 'scheduler', 'tunnels', 'uploads', 'vault', 'auditlog',
+	...(sessionRecording.value ? ['recordings' as const] : []),
+]);
 
 const permissionLabels: Partial<Record<keyof Permissions, string>> = {
 	commands: 'Run commands and scripts',
+	recordings: 'View terminal recordings',
 };
 
 const isOpen = ref(false);
@@ -78,11 +84,12 @@ const permissions = reactive<Permissions>({
 	uploads: false,
 	vault: false,
 	auditlog: false,
+	recordings: false,
 });
 
 const reset = () => {
 	name.value = '';
-	permissionKeys.forEach((key) => {
+	permissionKeys.value.forEach((key) => {
 		permissions[key] = false;
 	});
 };
@@ -97,7 +104,7 @@ const openForEdit = (group: UserGroup) => {
 	reset();
 	isEditing.value = true;
 	name.value = group.name;
-	permissionKeys.forEach((key) => {
+	permissionKeys.value.forEach((key) => {
 		permissions[key] = !!group.permissions?.[key];
 	});
 	isOpen.value = true;
@@ -111,7 +118,8 @@ const save = async () => {
 	if (!name.value) return;
 	isSaving.value = true;
 	try {
-		await $api.userGroups.save(name.value, { permissions: { ...permissions } });
+		const chosen = Object.fromEntries(permissionKeys.value.map(key => [key, !!permissions[key]])) as unknown as Permissions;
+		await $api.userGroups.save(name.value, { permissions: chosen });
 		snackbar.add({ type: 'success', text: `User group ${isEditing.value ? 'updated' : 'created'}` });
 		emit('saved');
 		close();

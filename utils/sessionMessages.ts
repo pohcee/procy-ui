@@ -29,6 +29,7 @@ const ERRORS: Record<string, (name: string) => SessionMessage> = {
 	unreachable: () => ({ title: 'Can’t reach the server', text: 'Check your internet connection. If other pages work, a proxy or firewall may be blocking websockets.', retry: 'Try again' }),
 	connection_lost: () => ({ title: 'Connection lost', text: 'The connection dropped before the terminal was open.', retry: 'Try again' }),
 	internal: () => ({ title: 'Something went wrong', text: 'The server couldn’t open the terminal. Please try again.', retry: 'Try again' }),
+	recording_unavailable: () => ({ title: 'This session can’t be recorded', text: 'This organization requires recording, and recording isn’t possible right now. Ask an administrator.', retry: 'Try again' }),
 };
 
 /** What is different for remote desktops. */
@@ -57,6 +58,7 @@ const ENDS: Record<string, (name: string) => SessionMessage> = {
 	taken_over: () => ({ title: 'Continued elsewhere', text: 'This session was opened in another window.', retry: 'New session' }),
 	expired: () => ({ title: 'Session ended', text: 'The server no longer has it.', retry: 'Reconnect' }),
 	lost: () => ({ title: 'Connection lost', text: 'The server couldn’t be reached for 5 minutes, so the session is closed.', retry: 'Reconnect' }),
+	recording_failed: () => ({ title: 'Session ended', text: 'The session ended because it could not be recorded, and this organization requires recording.', retry: 'Reconnect' }),
 };
 
 const DESKTOP_ENDS: typeof ENDS = {
@@ -66,7 +68,7 @@ const DESKTOP_ENDS: typeof ENDS = {
 };
 
 /** Codes with several causes: the server says which. */
-const IN_OWN_WORDS = new Set(['bad_request', 'target_unreachable', 'sign_in_failed', 'host_key_rejected', 'refused', 'nla_required']);
+const IN_OWN_WORDS = new Set(['bad_request', 'target_unreachable', 'sign_in_failed', 'host_key_rejected', 'refused', 'nla_required', 'recording_unavailable']);
 
 /**
  * The message for an ended or failed session, else null. `wayIn`: the procy command that reaches the device from the

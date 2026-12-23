@@ -46,7 +46,7 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, Settings, Terminal, Waypoints } from 'lucide-vue-next';
+import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, CirclePlay, Settings, Terminal, Waypoints } from 'lucide-vue-next';
 import type { Capability } from '~/composables/useCapabilities';
 
 /** Public documentation; absolute so it also works on servers that don't host the docs. */
@@ -80,8 +80,9 @@ interface NavSection {
 
 const emit = defineEmits<{ (e: 'navigate'): void }>();
 const route = useRoute();
-const { has, operator, usage, billing, tunnelActivity } = useCapabilities();
+const { has, operator, usage, billing, tunnelActivity, sessionRecording } = useCapabilities();
 const { isAdmin } = useIsAdmin();
+const { can } = usePermissions();
 
 const allSections: NavSection[] = [
 	// Platform operators have the operator console's own navigation (components/operator/console/OperatorNav.vue).
@@ -98,6 +99,7 @@ const allSections: NavSection[] = [
 			{ label: 'Audit log', to: '/audits', icon: ListChecks },
 			// Shown like the audit log (the server asks for the same auditlog permission), when the server records it.
 			{ label: 'Tunnel activity', to: '/tunnel-activity', icon: Waypoints, when: () => tunnelActivity.value },
+			{ label: 'Recordings', to: '/recordings', icon: CirclePlay, when: () => sessionRecording.value && can('recordings') },
 		],
 	},
 	{

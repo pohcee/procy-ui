@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
 		heading="Organization"
-		description="Public ports, how members sign in, take your organization's configuration with you, or delete the organization."
+		description="Public ports, terminal recordings, how members sign in, take your organization's configuration with you, or delete the organization."
 	>
 		<AppCard
 			v-if="!available && !signIn && !publicPorts.setting.value"
@@ -17,6 +17,12 @@
 
 		<!-- Public ports: every member sees the setting, administrators change it (404 on older servers: hidden). -->
 		<PublicPortsCard
+			v-if="!operator"
+			:is-admin="isAdmin"
+		/>
+
+		<!-- Terminal recordings: every member sees the setting, administrators change it (capability session_recording). -->
+		<RecordingsCard
 			v-if="!operator"
 			:is-admin="isAdmin"
 		/>
@@ -242,6 +248,7 @@ import { exportFileName, type OrgDeletion } from '~/utils/signup';
 import type { OrgSignIn } from '~/utils/oidc';
 import Modal from '~/components/Modal.vue';
 import PublicPortsCard from '~/components/settings/PublicPortsCard.vue';
+import RecordingsCard from '~/components/settings/RecordingsCard.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 
 useHead({ title: 'Organization' });

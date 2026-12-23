@@ -212,6 +212,8 @@ export interface ServerCapabilities {
 	remote_desktop?: boolean;
 	/** Folders of a device and shared drives on its network, mapped with `procy mount`. Reported only when true. */
 	drives?: boolean;
+	/** Terminal sessions in the browser can be recorded (GET /recordings). Reported only when true. */
+	session_recording?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
@@ -257,6 +259,8 @@ export interface Permissions {
 	uploads: boolean;
 	vault: boolean;
 	auditlog: boolean;
+	/** List and replay terminal recordings (servers with `session_recording`). */
+	recordings?: boolean;
 }
 export interface EffectiveExtendedPermissions {
 	tunnels_restricted: object;
