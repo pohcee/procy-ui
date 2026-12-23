@@ -31,6 +31,18 @@ export const shownText = (v: unknown): string => {
 	return s.length > MAX_SHOWN ? `${s.slice(0, MAX_SHOWN)}…` : s;
 };
 
+/** At most this many characters of the name an account gives itself (the server's oidc.MaxDisplayName). */
+const MAX_NAME = 64;
+
+/**
+ * The name an account gives itself, as the pages quote it: plain text, no double quote of its own (so it can't close
+ * the quotes and pass for an address or a tenant), at most MAX_NAME characters, the last one "…" when cut.
+ */
+export const shownName = (v: unknown): string => {
+	const chars = [...shownText(v).replace(/"/g, '\'')];
+	return chars.length > MAX_NAME ? `${chars.slice(0, MAX_NAME - 1).join('').trimEnd()}…` : chars.join('');
+};
+
 const TYPE_NAMES: Record<OidcProviderType, string> = { google: 'Google', microsoft: 'Microsoft', generic: SSO_FALLBACK_NAME };
 
 /** The provider account a server answer describes. `account`, `displayName`, `tenant`, `email` may be ''. */
@@ -91,16 +103,18 @@ const tenantPhrase = (a: ProviderAccount): string => {
 };
 
 /**
- * "Microsoft account ann@contoso.com (Ann Lee), Microsoft tenant …", or "a Microsoft account without an email address"
- * when the provider named no account. `name`: what names the account ('' for none).
+ * "Microsoft account ann@contoso.com (named "Ann Lee"), Microsoft tenant …", or "a Microsoft account without an email
+ * address" when the provider named no account. `name`: what names the account ('' for none). The name the account
+ * gives itself is quoted and short (shownName), apart from the address and the tenant.
  */
 const phraseFor = (a: ProviderAccount, name: string): string => {
 	const label = shownText(a.providerLabel) || TYPE_NAMES[a.providerType] || SSO_FALLBACK_NAME;
-	const shownName = shownText(name);
-	const dn = shownText(a.displayName);
-	const who = shownName
-		? `${label} account ${shownName}${dn ? ` (${dn})` : ''}`
-		: `${article(label)} ${label} account without an email address${dn ? ` (${dn})` : ''}`;
+	const shownAccount = shownText(name);
+	const dn = shownName(a.displayName);
+	const named = dn ? ` (named "${dn}")` : '';
+	const who = shownAccount
+		? `${label} account ${shownAccount}${named}`
+		: `${article(label)} ${label} account without an email address${named}`;
 	return `${who}${tenantPhrase(a)}`;
 };
 
