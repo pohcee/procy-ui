@@ -2,7 +2,8 @@
  * Typing on phone keyboards. Android keyboards don't say which key was pressed (keydown gives 229): the text arrives
  * in the input field, often as a "composition" that xterm.js holds back until the word is finished. In a shell every
  * letter must arrive at once (Tab completion, passwords, vim, Ctrl+C), so this compares the field before and after
- * each change and sends the difference. Real key presses (hardware keyboards, most of iOS) are left to xterm.js.
+ * each change and sends the difference. Real key presses (hardware keyboards, most of iOS) don't reach the field:
+ * characters are sent from here, everything else by xterm.js.
  *
  * Chinese, Japanese and Korean keyboards need the composition, so there xterm.js keeps handling it.
  */
@@ -31,6 +32,8 @@ export class PhoneInput {
 	private composing = false;
 	/** xterm.js already sent this character with the key press, and the field's event follows. */
 	private pressed = false;
+	/** The last key was an accent on its own (^, ´): the next one is combined with it, by xterm.js. */
+	private dead = false;
 	private readonly off: (() => void)[] = [];
 
 	constructor(host: HTMLElement, field: HTMLTextAreaElement, hooks: PhoneInputHooks, languages: readonly string[] = navigator.languages) {
@@ -88,7 +91,20 @@ export class PhoneInput {
 			if (!this.keepComposition) e.stopPropagation();
 			return;
 		}
-		// A real key: xterm.js sends it, and may empty the field.
+		const modified = e.ctrlKey || e.altKey || e.metaKey;
+		const character = !!e.key && Array.from(e.key).length === 1;
+		if (!this.keepComposition && character && !modified && !this.dead) {
+			// xterm.js stops the letters a-z here too, but lets space and capitals go on into the field. On an iPhone
+			// they arrive there so late that they look like something new, and were sent twice.
+			e.preventDefault();
+			e.stopPropagation();
+			this.hooks.send(e.key);
+			return;
+		}
+		// Shift may be pressed between the accent and its letter.
+		if (e.key === 'Dead') this.dead = true;
+		else if (character) this.dead = false;
+		// Another key: xterm.js sends it, and may empty the field.
 		setTimeout(() => {
 			if (!this.composing) this.reset();
 		}, 0);
