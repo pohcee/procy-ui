@@ -114,12 +114,14 @@ type InfoRow = { label: string; value: string | number; kind?: 'text' | 'mono' |
 const serverRows = computed<InfoRow[]>(() => {
 	const s = serverStatus.value;
 	const show = (value: unknown) => (value === undefined || value === null || value === '' ? '—' : String(value));
+	// The server's own names for them
+	const named = (value?: string) => ({ 'Read Only': t('Read only'), 'Read Write': t('Read and write'), 'Static Credentials': t('Static credentials') })[value ?? ''] ?? show(value);
 	return [
-		{ label: t('Clients auth mode'), value: show(s?.clients_auth_mode), kind: 'chip' },
-		{ label: t('Clients auth source'), value: show(s?.clients_auth_source) },
+		{ label: t('Clients auth mode'), value: named(s?.clients_auth_mode), kind: 'chip' },
+		{ label: t('Clients auth source'), value: named(s?.clients_auth_source) },
 		{ label: t('Clients connected'), value: show(s?.clients_connected) },
 		{ label: t('Clients disconnected'), value: show(s?.clients_disconnected) },
-		{ label: t('Users auth source'), value: show(s?.users_auth_source), kind: 'chip' },
+		{ label: t('Users auth source'), value: named(s?.users_auth_source), kind: 'chip' },
 		{ label: t('Two-factor authentication'), value: s?.two_fa_enabled ? tc('two-factor', 'Enabled') : tc('two-factor', 'Disabled'), kind: 'status', on: !!s?.two_fa_enabled },
 		{ label: t('Two-factor delivery method'), value: show(s?.two_fa_delivery_method) },
 		{ label: t('Fingerprint'), value: show(s?.fingerprint), kind: 'mono' },

@@ -167,12 +167,12 @@
 					type="button"
 					:disabled="drivesRefused"
 					:title="drivesRefused ? drivesRefusedText : needsRequest ? needsRequestText() : undefined"
-					class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-teal-button text-[15px] font-semibold text-white hover:bg-app-teal-button-hover disabled:cursor-not-allowed disabled:opacity-50"
+					class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-app-teal-button px-2 text-[15px] leading-tight font-semibold text-white hover:bg-app-teal-button-hover disabled:cursor-not-allowed disabled:opacity-50"
 					@click="emit('action', 'drives')"
 				>
 					<component
 						:is="needsRequest ? Lock : HardDrive"
-						class="h-[18px] w-[18px]"
+						class="h-[18px] w-[18px] shrink-0"
 						aria-hidden="true"
 					/>
 					{{ t('Map drive') }}
@@ -188,7 +188,7 @@
 				>
 					<component
 						:is="needsRequest ? Lock : Terminal"
-						class="h-[18px] w-[18px]"
+						class="h-[18px] w-[18px] shrink-0"
 						aria-hidden="true"
 					/>
 					{{ t('Run') }}
@@ -202,7 +202,7 @@
 				>
 					<component
 						:is="needsRequest ? Lock : Cable"
-						class="h-[18px] w-[18px]"
+						class="h-[18px] w-[18px] shrink-0"
 						aria-hidden="true"
 					/>
 					{{ t('Tunnel') }}

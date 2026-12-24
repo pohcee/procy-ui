@@ -26,7 +26,7 @@
 							v-for="option in themeOptions"
 							:key="option.value"
 							:class="[
-								'flex cursor-pointer flex-col gap-2.5 rounded-xl border bg-app-surface-2 p-2.5 transition-colors sm:p-3',
+								'flex cursor-pointer flex-col gap-2.5 rounded-xl border bg-app-surface-2 p-2 transition-colors sm:p-3',
 								'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-app-accent',
 								preferences.theme === option.value
 									? 'border-app-accent shadow-[0_0_0_1px_rgb(var(--app-accent))]'

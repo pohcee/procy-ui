@@ -45,7 +45,7 @@
 					</div>
 					<button
 						type="button"
-						aria-label="Close"
+						:aria-label="t('Close')"
 						class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 						@click="close"
 					>
@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { X } from 'lucide-vue-next';
 
 const props = withDefaults(defineProps<{

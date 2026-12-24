@@ -93,7 +93,7 @@
 									v-for="col in columns"
 									:key="col.label"
 									scope="col"
-									:class="['whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4', col.width]"
+									:class="['border-b border-app-border px-3 py-2.5 align-bottom text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4', col.width]"
 								>
 									<span :class="col.hidden ? 'sr-only' : ''">{{ col.label }}</span>
 								</th>
