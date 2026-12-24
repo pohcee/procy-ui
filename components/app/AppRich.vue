@@ -13,7 +13,7 @@
 			:name="part.slot"
 		/>
 		<!-- eslint-disable-next-line vue/singleline-html-element-content-newline -- a line break here would show as a space -->
-		<template v-else>{{ 'slot' in part ? `{${part.slot}}` : part.text }}</template>
+		<template v-else>{{ plain(part) }}</template>
 	</template>
 </template>
 
@@ -21,4 +21,6 @@
 import { richParts } from '~/utils/i18n';
 
 defineProps<{ text: string }>();
+
+const plain = (part: ReturnType<typeof richParts>[number]) => ('slot' in part ? `{${part.slot}}` : part.text);
 </script>
