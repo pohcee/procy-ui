@@ -193,7 +193,7 @@ export const ruleMatchWords = (r: RuleResult): string => {
 		case 'label':
 			return `label ${r.key}=${values[0] ?? ''}`;
 		case 'client_id':
-			return 'on its list of devices';
+			return 'chosen by ID';
 		case 'connection_state':
 			return values[0] ?? 'its connection state';
 		default:
@@ -236,7 +236,7 @@ export const ruleFailWords = (r: RuleResult): string => {
 	}
 };
 
-/** Why the device is in a group: "tagged ci and OS family linux", "on its list of devices". */
+/** Why the device is in a group: "tagged ci and OS family linux", "chosen by ID". */
 export const memberReason = (g: DeviceAccessGroup): string => {
 	if (g.held) return 'held — no longer matches; an administrator can release it';
 	const matched = g.rules.filter(r => r.matched);

@@ -88,7 +88,7 @@
 							v-else-if="memberReason(g)"
 							class="mt-0.5 text-app-text-2"
 						>
-							In it because {{ memberReason(g) }}
+							Why: {{ memberReason(g) }}
 						</p>
 						<p class="mt-0.5 text-xs text-app-text-3">
 							{{ capitalize(allowedWords(g)) }}<template v-if="g.approval">

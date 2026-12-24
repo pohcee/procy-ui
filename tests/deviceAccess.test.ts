@@ -65,7 +65,7 @@ describe('rules in words', () => {
 		assert.equal(ruleMatchWords(rule({ operator: 'and', matched: true, matched_values: ['ci', 'web'] })), 'tagged ci and web');
 		assert.equal(ruleMatchWords(rule({ rule: 'os_family', operator: '', matched: true, matched_values: ['linux'] })), 'OS family linux');
 		assert.equal(ruleMatchWords(rule({ rule: 'label', key: 'site', operator: '', matched: true, matched_values: ['lab-1'] })), 'label site=lab-1');
-		assert.equal(ruleMatchWords(webList.rules[0]!), 'on its list of devices');
+		assert.equal(ruleMatchWords(webList.rules[0]!), 'chosen by ID');
 	});
 	it('says what a rule asks for', () => {
 		assert.equal(ruleNeedWords(rule({ patterns: ['ci', 'web', 'db'] })), 'tagged ci, web or db');
