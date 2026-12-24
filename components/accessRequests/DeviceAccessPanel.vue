@@ -60,8 +60,8 @@
 						v-if="isRecordedKind(device.scope)"
 						class="mt-1 text-[13px] text-app-text-3"
 					>
-						<template v-if="device.recorded_terminal_only">
-							{{ narrowedByGroup(device.scope) }}
+						<template v-if="groupNarrowed(device)">
+							{{ groupNarrowed(device) }}
 						</template>
 						{{ kindAllows(device.scope) }}
 					</p>
@@ -354,7 +354,7 @@ import { Clock, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
 	GROUPS_ALLOW_NOTHING, KIND_DEVICE, KIND_NONE, MAX_REASON_LENGTH, RECORDED_TERMINAL_ALLOWS, askableKinds, defaultRequestMinutes, deviceScopeLabel,
-	durationProblem, formatCountdown, formatAccessDuration, formatWhen, isRecordedKind, joinMinutes, kindAllows, kindUnavailable, msLeft, narrowedByGroup,
+	durationProblem, formatCountdown, formatAccessDuration, formatWhen, isRecordedKind, joinMinutes, kindAllows, kindUnavailable, msLeft, groupNarrowed,
 	reasonProblem, requestBody, requestPath, serviceProblem, splitMinutes, type AccessKind, type KindChoice,
 } from '~/utils/accessRequests';
 

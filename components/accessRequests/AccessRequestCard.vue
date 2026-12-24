@@ -210,7 +210,7 @@
 					<span class="min-w-0">
 						<span class="block text-sm text-app-text">{{ k === request.kind ? `As asked: ${kindLabel(k)}` : kindLabel(k) }}</span>
 						<span
-							v-if="unavailableAs(k) || (k === approveAs && isRecordedKind(k))"
+							v-if="unavailableAs(k) || (k === approveAs && k !== request.kind && isRecordedKind(k))"
 							class="block text-[13px] text-app-text-3"
 						>{{ unavailableAs(k) || (isRecordedKind(k) ? `${kindAllows(k)} ${kindLimits(k)}` : '') }}</span>
 					</span>

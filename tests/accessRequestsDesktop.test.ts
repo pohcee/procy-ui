@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	GROUPS_ALLOW_NOTHING, approvableKinds, approveBody, askableKinds, deviceScopeLabel, kindAllows, kindLimits, kindName, kindUnavailable,
+	GROUPS_ALLOW_NOTHING, approvableKinds, approveBody, askableKinds, deviceScopeLabel, groupNarrowed, kindAllows, kindLimits, kindName, kindUnavailable,
 	narrowedByGroup, parseDevices, parseKind, parseKindChoices, parsePolicies, parseRequest, policyBody, requestBody, scopeAllows, scopeLabel,
 	NARROWED_BY_GROUP, RECORDED_TERMINAL_ALLOWS, RECORDED_TERMINAL_LIMITS,
 } from '../utils/accessRequests.ts';
@@ -81,6 +81,18 @@ describe('approvals of a recorded remote desktop', () => {
 		assert.equal(d!.recorded_kind, 'none');
 		assert.equal(e!.scope, 'recorded_desktop');
 		assert.equal(f!.recorded_kind, 'recorded_terminal');
+	});
+	it('say the group narrowed an approval only when the group allows just that', () => {
+		const [both, desktop, older, open] = parseDevices([
+			{ client_id: 'a', recorded_terminal_only: true, recorded_kind: 'recorded_session', scope: 'recorded_desktop' },
+			{ client_id: 'b', recorded_terminal_only: true, recorded_kind: 'recorded_desktop', scope: 'recorded_desktop' },
+			{ client_id: 'c', recorded_terminal_only: true, scope: 'recorded_terminal' },
+			{ client_id: 'd', scope: 'device' },
+		])!;
+		assert.equal(groupNarrowed(both!), '', 'the approver chose the desktop, not the group');
+		assert.match(groupNarrowed(desktop!), /a recorded remote desktop only/);
+		assert.equal(groupNarrowed(older!), NARROWED_BY_GROUP, 'as older servers had it');
+		assert.equal(groupNarrowed(open!), '');
 	});
 	it('read which kinds can be chosen now, with the reason', () => {
 		const choices = parseKindChoices({ data: [
