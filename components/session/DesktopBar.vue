@@ -63,6 +63,8 @@ const props = defineProps<{
 	held: number[];
 	/** The header is hidden to leave more room: offer it here. */
 	headerHidden: boolean;
+	/** The desktop has no clipboard: no Paste. */
+	noClipboard?: boolean;
 }>();
 const emit = defineEmits<{
 	(e: 'keyboard' | 'touch-mode' | 'paste' | 'header'): void;
@@ -78,9 +80,9 @@ const buttons = computed<{ label: string; icon?: Component; expanded?: boolean; 
 		: { label: 'Direct touch. Switch to moving the pointer', icon: Pointer, click: () => emit('touch-mode') },
 	{ label: 'Windows key', icon: Grid2x2, click: () => emit('keys', WINDOWS_KEY.keys) },
 	{ label: 'Ctrl+Alt+Del', click: () => emit('keys', CTRL_ALT_DEL.keys) },
-	props.headerHidden
-		? { label: 'Show the header', icon: PanelTop, click: () => emit('header') }
-		: { label: 'Paste', icon: ClipboardPaste, click: () => emit('paste') },
+	...props.headerHidden
+		? [{ label: 'Show the header', icon: PanelTop, click: () => emit('header') }]
+		: props.noClipboard ? [] : [{ label: 'Paste', icon: ClipboardPaste, click: () => emit('paste') }],
 	{ label: 'More keys', icon: Ellipsis, expanded: more.value, click: () => {
 		more.value = !more.value;
 	} },

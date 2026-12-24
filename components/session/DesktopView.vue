@@ -60,6 +60,8 @@ const props = defineProps<{
 	keyboardOpen: boolean;
 	/** There is no connection: the picture is an old one. */
 	dimmed: boolean;
+	/** The desktop has no clipboard: nothing is pasted to it or copied from it, Ctrl+V is only a key. */
+	noClipboard?: boolean;
 }>();
 const emit = defineEmits<{
 	(e: 'data', bytes: Uint8Array): void;
@@ -142,7 +144,9 @@ function begin() {
 			// A pointer that the desktop hides is an empty picture.
 			remoteCursor.value = image.width && image.height ? `url(${image.toDataURL()}) ${x} ${y}, default` : 'none';
 		},
-		onClipboard: text => emit('clipboard', text),
+		onClipboard: (text) => {
+			if (!props.noClipboard) emit('clipboard', text);
+		},
 	});
 	client = next;
 	buttons = 0;
@@ -399,10 +403,12 @@ function onPaste(e: ClipboardEvent) {
 	}
 }
 const setClipboard = (text: string) => {
+	if (props.noClipboard) return;
 	if (client && !client.clipboard(text)) emit('cut');
 };
 /** Puts text on the desktop's clipboard and pastes it there. */
 function paste(text: string) {
+	if (props.noClipboard) return;
 	setClipboard(text);
 	tap([KEY.Ctrl, keysymOf('v')]);
 }

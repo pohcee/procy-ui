@@ -18,7 +18,7 @@
 			:settings-open="settingsOpen"
 			:key-bar="keyBar"
 			new-href=""
-			:desktop="{ scale: settings.scale, copy: !!remoteText }"
+			:desktop="{ scale: settings.scale, copy: !!remoteText && !noClipboard, noClipboard }"
 			:recording="barRecording"
 			@back="goBack"
 			@settings="settingsOpen = !settingsOpen"
@@ -57,6 +57,7 @@
 				:touch="touch"
 				:keyboard-open="keyboardOpen"
 				:dimmed="state.kind !== 'ready'"
+				:no-clipboard="noClipboard"
 				@data="bytes => session.input(bytes)"
 				@clipboard="onClipboard"
 				@cut="say('The text is too long: only the first 256 KB were pasted.')"
@@ -243,6 +244,7 @@
 			:touch-mode="settings.touch"
 			:held="held"
 			:header-hidden="!headerShown"
+			:no-clipboard="noClipboard"
 			@keyboard="view?.toggleKeyboard()"
 			@touch-mode="change({ touch: settings.touch === 'touchpad' ? 'direct' : 'touchpad' })"
 			@keys="onKeys"
@@ -385,6 +387,8 @@ const hiddenBadge = computed(() => {
 	return b?.on ? b : null;
 });
 const live = computed(() => state.value.kind === 'ready' || state.value.kind === 'reconnecting');
+/** An approval of recorded sessions: the server copies and pastes nothing, so nothing here offers it. */
+const noClipboard = computed(() => info.value?.noClipboard === true);
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
 // A device that refuses the server: a desktop is reached with procy rdp.
 const wayIn = computed(() => (device.value ? wayInCommand({ id: device.value.id, name: device.value.name, windows: true }) : null));
@@ -602,6 +606,7 @@ function onKeys(keys: number[]) {
 
 const pastingByHand = ref(false);
 async function pasteFromClipboard() {
+	if (noClipboard.value) return;
 	try {
 		const text = await navigator.clipboard.readText();
 		if (text) view.value?.paste(text);
@@ -624,6 +629,7 @@ const clipboardOffered = ref(false);
 let clipboardTimer: ReturnType<typeof setTimeout> | undefined;
 let copyAlways = false;
 async function onClipboard(text: string) {
+	if (noClipboard.value) return;
 	// Some desktops repeat their clipboard, and all of them say what was just pasted.
 	if (text === remoteText.value) return;
 	remoteText.value = text;

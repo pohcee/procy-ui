@@ -424,13 +424,14 @@ export const RECORDED_TERMINAL_ALLOWS = 'Only a terminal in the browser, always 
 	+ 'terminal in, but can’t be seen or saved.';
 
 /** What an approval of a recorded remote desktop allows, and what it doesn't. */
-export const RECORDED_DESKTOP_ALLOWS = 'Only the remote desktop on this website, always recorded. No terminal, files, commands, '
-	+ 'scripts, tunnels, VNC, procy rdp or drives. A password saved for the device can sign the desktop in, but can’t be '
-	+ 'seen or saved.';
+export const RECORDED_DESKTOP_ALLOWS = 'Only the remote desktop on this website, always recorded. Copy and paste are off. '
+	+ 'No terminal, files, commands, scripts, tunnels, VNC, procy rdp or drives. A password saved for the device can sign '
+	+ 'the desktop in, but can’t be seen or saved.';
 
 /** What an approval of both allows, and what it doesn't. */
 export const RECORDED_SESSION_ALLOWS = 'Only a terminal in the browser and the remote desktop on this website, both always '
-	+ 'recorded. No files, commands, scripts, tunnels, VNC, procy connect, procy rdp or drives.';
+	+ 'recorded. Copy and paste with the desktop are off. No files, commands, scripts, tunnels, VNC, procy connect, '
+	+ 'procy rdp or drives.';
 
 /** What an approval of a recorded kind allows. */
 export const kindAllows = (kind: RecordedKind): string => ({
@@ -453,7 +454,8 @@ export const groupNarrowed = (d: AccessDevice): string => (d.recorded_terminal_o
 	: '');
 
 /** Said when a desktop opens on an approval of a recorded desktop. */
-export const RECORDED_DESKTOP_APPROVAL = 'Your approval is for this recorded remote desktop only, and it ends when the approval ends.';
+export const RECORDED_DESKTOP_APPROVAL = 'Your approval is for this recorded remote desktop only, and it ends when the approval ends. '
+	+ 'Copy and paste are off, since they aren’t recorded.';
 
 /** When the groups of a device allow different recorded sessions, and so nothing. */
 export const GROUPS_ALLOW_NOTHING = 'This device’s client groups allow different recorded sessions, so together they allow '
