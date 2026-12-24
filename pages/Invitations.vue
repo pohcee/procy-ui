@@ -122,6 +122,7 @@ import OpEmpty from '~/components/operate/OpEmpty.vue';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
 import { OPERATOR_POWERS, type MyInvitation } from '~/utils/membership';
 import { SYSTEM_ORG } from '~/utils/oidc';
+import { invitedByLabel } from '~/utils/operatorConsole';
 import { isUnconfirmedEmailError } from '~/utils/signup';
 
 useHead({ title: 'Invitations' });
@@ -190,7 +191,7 @@ const formatDate = (value: string) => {
 /** "Invited by x on <date>", with whichever parts are known. */
 const invitedLine = (inv: { invitedBy: string; createdAt: string }) => {
 	const date = formatDate(inv.createdAt);
-	if (inv.invitedBy) return `Invited by ${inv.invitedBy}${date ? ` on ${date}` : ''}`;
+	if (inv.invitedBy) return `Invited by ${invitedByLabel(inv.invitedBy)}${date ? ` on ${date}` : ''}`;
 	return date ? `Invited ${date}` : '';
 };
 </script>

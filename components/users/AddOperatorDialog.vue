@@ -129,6 +129,7 @@ import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OneTimePassword from '~/components/users/OneTimePassword.vue';
 import { SYSTEM_ORG } from '~/utils/oidc';
+import { isUnconfirmedEmailError } from '~/utils/signup';
 import {
 	adminEmailError, inviteEmailNote, inviteOutcome, OPERATOR_AUDIT_NOTE, OPERATOR_POWERS, operatorAddedText, type InviteOutcome,
 } from '~/utils/membership';
@@ -188,9 +189,10 @@ const submit = async () => {
 		emit('added', res.kind === 'new-account' ? { ...res, password: '' } : res);
 	}
 	catch (e) {
-		error.value = httpStatusOf(e) === 409
-			? `${login} is an operator already, or has an invitation waiting.`
-			: `Couldn't add the operator: ${apiErrorMessage(e)}`;
+		if (httpStatusOf(e) === 409) error.value = `${login} is an operator already, or has an invitation waiting.`;
+		// an account made by an administrator, never signed in: its owner proves the address by signing in once
+		else if (isUnconfirmedEmailError(apiErrorMessage(e))) error.value = `${login} hasn't confirmed their address yet. Ask them to sign in once with it, then add them again.`;
+		else error.value = `Couldn't add the operator: ${apiErrorMessage(e)}`;
 	}
 	finally {
 		saving.value = false;

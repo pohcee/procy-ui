@@ -412,7 +412,8 @@ const operatorMark = operatorMemberMark;
 // The providers' name: "Google" when only Google is configured (older servers too), else "single sign-on".
 const signInProviders = useSignInProviders();
 const signInSupported = computed(() => !!users.value?.some(u => parseSignIn(u.sign_in) !== null));
-const userSignInLabel = (user: User) => signInLabel(user.sign_in, signInProviders.ssoName.value) || '—';
+// Operators sign in with a provider only, whatever their stored method says.
+const userSignInLabel = (user: User) => signInLabel(systemOrg.value && user.sign_in ? 'oidc' : user.sign_in, signInProviders.ssoName.value) || '—';
 const severalProviders = computed(() => signInProviders.providers.value.length > 1);
 /**
  * One organization can have members of different providers: with several configured, each linked member's chip names
@@ -455,7 +456,11 @@ const onIdentitiesChanged = async () => {
 // The operators' organization signs in with a provider only: no passwords there.
 const systemOrg = computed(() => isSystemOrg(current.value?.id, operator.value));
 // Whether the organization requires sign-in with a provider (null: no such setting on this server).
-const { data: orgSignIn } = useLazyAsyncData('organization-sign-in', () => $api.account.orgSignIn().catch(() => null));
+// Not served to the operators' organization: no request there.
+const { data: orgSignIn } = useLazyAsyncData('organization-sign-in', async () => {
+	await statusStore.ensureStatus();
+	return systemOrg.value ? null : $api.account.orgSignIn().catch(() => null);
+});
 const oidcEnabled = computed(() => orgSignIn.value?.oidcEnabled ?? statusStore.status?.oidc_enabled !== false);
 
 const delConfirm = ref(false);
