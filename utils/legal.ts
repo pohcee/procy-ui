@@ -58,7 +58,7 @@ export const SUBPROCESSORS: Subprocessor[] = [
 	},
 	{
 		name: 'Google sign-in (Google LLC)',
-		purpose: 'Signing up and signing in with a Google account (OpenID Connect). Google tells us your email address and that it is confirmed.',
+		purpose: 'Signing up and signing in with a Google account (OpenID Connect). We ask only for sign-in, your email address and basic profile. Google tells us your email address, that it is confirmed, your name and your account’s ID.',
 		location: 'Google’s data centers',
 		when: 'When you sign in with Google',
 	},
