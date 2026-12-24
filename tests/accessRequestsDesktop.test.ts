@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	GROUPS_ALLOW_NOTHING, approvableKinds, approveBody, askableKinds, deviceScopeLabel, groupNarrowed, kindAllows, kindLimits, kindName, kindUnavailable,
 	narrowedByGroup, parseDevices, parseKind, parseKindChoices, parsePolicies, parseRequest, policyBody, requestBody, scopeAllows, scopeLabel,
-	NARROWED_BY_GROUP, RECORDED_TERMINAL_ALLOWS, RECORDED_TERMINAL_LIMITS,
+	NARROWED_BY_GROUP, RECORDED_DESKTOP_APPROVAL, RECORDED_TERMINAL_ALLOWS, RECORDED_TERMINAL_LIMITS,
 } from '../utils/accessRequests.ts';
 import { parseUnrecorded, unrecordedText } from '../utils/recordings.ts';
 
@@ -22,7 +22,9 @@ describe('approvals of a recorded remote desktop', () => {
 		assert.equal(scopeLabel({ kind: 'recorded_desktop', service: { host: '127.0.0.1', port: 3389 } }), 'Recorded remote desktop only (127.0.0.1:3389)');
 		assert.equal(deviceScopeLabel({ scope: 'recorded_session', service: null }), 'Recorded terminal and desktop only');
 		assert.equal(kindAllows('recorded_terminal'), RECORDED_TERMINAL_ALLOWS);
-		assert.match(kindAllows('recorded_desktop'), /^Only the remote desktop on this website, always recorded\. No terminal/);
+		assert.match(kindAllows('recorded_desktop'), /^Only the remote desktop on this website, always recorded\. Copy and paste are off\. No terminal/);
+		assert.match(kindAllows('recorded_session'), /Copy and paste with the desktop are off\./);
+		assert.match(RECORDED_DESKTOP_APPROVAL, /Copy and paste are off, since they aren’t recorded\./);
 		assert.match(kindAllows('recorded_desktop'), /VNC/);
 		assert.match(kindAllows('recorded_session'), /both always recorded/);
 		assert.equal(kindLimits('recorded_terminal'), RECORDED_TERMINAL_LIMITS);

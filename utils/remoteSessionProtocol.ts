@@ -123,6 +123,8 @@ export interface ReadyInfo {
 	 * ends with the approval.
 	 */
 	recordedOnly: boolean;
+	/** A desktop that copies and pastes nothing, either way: the server drops it (an approval of recorded sessions). */
+	noClipboard: boolean;
 }
 
 export interface SocketLike {
@@ -736,6 +738,7 @@ export class RemoteSession {
 			truncated: resumed && m.truncated === true,
 			recording: m.recording === 'on' || m.recording === 'required' ? m.recording : '',
 			recordedOnly: m.recorded_only === true,
+			noClipboard: m.no_clipboard === true,
 		});
 		this.resize();
 		this.sendHeld();
