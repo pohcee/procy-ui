@@ -229,6 +229,16 @@ describe('parsePicturesPage', () => {
 		assert.equal(p.dropped, 10);
 	});
 
+	it('takes a coordinate left out as 0, as the server leaves out zeros', () => {
+		const p = parsePicturesPage({ data: { version: 1, events: [
+			{ t: 0, k: 'tiles', w: 64, h: 64, img: b64(JPEG) },
+			{ t: 0, k: 'place', y: 5 },
+			{ k: 'screen', w: 640, h: 480, img: b64(JPEG) },
+		], next: 1 } });
+		assert.equal(p.dropped, 1, 'an event without a time is still dropped');
+		assert.deepEqual(p.events.map(e => [e.k, 'x' in e ? e.x : '-', 'y' in e ? e.y : '-']), [['tiles', 0, 0], ['place', 0, 5]]);
+	});
+
 	it('keeps times from going back, and ends without a next', () => {
 		const p = parsePicturesPage({ data: { version: 1, events: [{ t: 500, k: 'place', x: 1, y: 1 }, { t: 100, k: 'place', x: 2, y: 2 }] } });
 		assert.deepEqual(p.events.map(e => e.t), [500, 500]);

@@ -82,7 +82,10 @@ const side = (v: unknown): number | null => {
 	const n = int(v);
 	return n !== null && n >= 1 && n <= MAX_SCREEN_SIDE ? n : null;
 };
+/** A coordinate the server leaves out when it is 0. */
+const coord = (v: unknown): number | null => (v === undefined ? 0 : int(v));
 const place = (v: unknown): number | null => {
+	if (v === undefined) return 0;
 	const n = int(v);
 	return n !== null && Math.abs(n) <= 1 << 20 ? n : null;
 };
@@ -100,8 +103,8 @@ const parseEvent = (raw: unknown): PictureEvent | null => {
 			return w && h && img && isJpeg(img) ? { t: at, k: 'screen', w, h, img } : null;
 		}
 		case 'tiles': {
-			const x = int(e.x);
-			const y = int(e.y);
+			const x = coord(e.x);
+			const y = coord(e.y);
 			const w = side(e.w);
 			const h = side(e.h);
 			const img = bytesOf(e.img);
