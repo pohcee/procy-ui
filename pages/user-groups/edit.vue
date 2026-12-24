@@ -111,7 +111,7 @@
 					<legend class="sr-only">
 						Permissions
 					</legend>
-					<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2">
 						<label
 							v-for="permission in permissionKeys"
 							:key="permission"
@@ -294,10 +294,15 @@ const existingNames = ref<string[]>([]);
 /** Members are set here on servers with device_access; elsewhere on the users page. */
 const canSetMembers = computed(() => deviceAccess.value && !membersUnknown.value);
 
+/** The user's other groups, beside the checkbox. */
+const alsoIn = (groups: string[], current: string): string | undefined => {
+	const others = groups.filter(g => g !== current);
+	return others.length ? `Also in ${others.join(', ')}` : undefined;
+};
 const userItems = computed<CheckItem[]>(() => users.value.map(u => ({
 	value: u.username,
 	label: u.username,
-	sublabel: (u.groups ?? []).filter(g => g !== name.value.trim()).join(', ') || undefined,
+	sublabel: alsoIn(u.groups ?? [], name.value.trim()),
 })));
 const clientGroupItems = computed<CheckItem[]>(() => allClientGroups.value.map((g) => {
 	const s = describeRules(g.params as RawParams | null);

@@ -54,7 +54,7 @@
 				</p>
 			</div>
 			<template v-else>
-				<table class="st-table hidden md:table">
+				<table class="st-table hidden xl:table">
 					<thead>
 						<tr>
 							<th
@@ -147,7 +147,7 @@
 							</td>
 							<td
 								v-if="deviceAccess && !operator"
-								class="whitespace-nowrap text-[13px] text-app-text-2"
+								class="text-[13px] text-app-text-2"
 							>
 								{{ reachesText(row.numDevices, row.name) }}
 							</td>
@@ -161,7 +161,7 @@
 					</tbody>
 				</table>
 
-				<ul class="divide-y divide-app-border-subtle md:hidden">
+				<ul class="divide-y divide-app-border-subtle xl:hidden">
 					<li
 						v-for="row in rows"
 						:key="row.name"

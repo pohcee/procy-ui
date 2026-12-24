@@ -27,6 +27,11 @@ describe('rules → form', () => {
 		assert.deepEqual(all.tags, ['ci', 'linux']);
 		assert.equal(formFromParams({ tag: { OR: ['a'] } }).tagOperator, 'or');
 	});
+	it('opens device ID patterns as custom rules, not chosen devices', () => {
+		const form = formFromParams(stored({ client_id: ['web-*'] }));
+		assert.equal(form.mode, 'custom');
+		assert.deepEqual(form.rows.map(r => [r.field, r.values]), [['client_id', ['web-*']]]);
+	});
 	it('opens several rules as custom rows, one per label key', () => {
 		const form = formFromParams(stored({ tag: ['ci'], os_family: ['linux*'], label: { site: ['lab-*'], rack: ['r1'] } }));
 		assert.equal(form.mode, 'custom');
@@ -181,6 +186,8 @@ describe('rules in words', () => {
 		assert.equal(describeRules({ tag: ['ci'], os_family: ['linux*'] }).text, 'Tagged ci and OS family linux*');
 		assert.equal(describeRules({ client_id: ['a', 'b', 'c'] }).text, '3 chosen devices');
 		assert.equal(describeRules({ client_id: ['web-01'] }).text, '1 chosen device');
+		assert.equal(describeRules({ client_id: ['web-*'] }).text, 'Device ID web-*');
+		assert.equal(describeRules({ client_id: ['web-*', 'db-01'] }).text, 'Device ID web-* or db-01');
 		assert.equal(describeRules({ tag: ['ci', 'web', 'db'] }).text, 'Tagged ci, web or db');
 		assert.equal(describeRules({ tag: { and: ['ci', 'linux'] } }).text, 'Tagged all of ci, linux');
 		assert.equal(describeRules({ label: { site: ['lab-*'] } }).text, 'Label site = lab-*');
