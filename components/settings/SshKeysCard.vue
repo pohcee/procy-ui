@@ -94,6 +94,8 @@
 			ref="modal"
 			:keys="keys ?? []"
 			:other-organizations="otherOrganizations"
+			:passphrase-rule="passphraseRule"
+			:password-removable="passwordRemovable"
 			@saved="load"
 		/>
 		<Modal
@@ -116,15 +118,17 @@
 import { Copy, Pencil, Plus, Star, Trash2 } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
 import SshKeyModal from '~/components/settings/SshKeyModal.vue';
-import type { SshKey } from '~/types';
+import type { PassphraseRule, SshKey } from '~/types';
 import { timeAgo } from '~/utils/operatorConsole';
 import { loginText, sshKeyErrorMessage } from '~/utils/sshKeys';
 
-defineProps<{ otherOrganizations: boolean }>();
+defineProps<{ otherOrganizations: boolean; passwordRemovable?: boolean }>();
 /** Null until they are loaded. */
 const keys = defineModel<SshKey[] | null>('keys', { required: true });
 /** See SshKeyOverview. */
 const endElsewhere = defineModel<number>('endElsewhere', { required: true });
+/** Whether new keys need a passphrase. */
+const passphraseRule = defineModel<PassphraseRule>('passphraseRule', { required: true });
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -134,7 +138,7 @@ const error = ref('');
 const load = async () => {
 	error.value = '';
 	try {
-		({ keys: keys.value, endElsewhere: endElsewhere.value } = await $api.sshKeys.overview());
+		({ keys: keys.value, endElsewhere: endElsewhere.value, passphrase: passphraseRule.value } = await $api.sshKeys.overview());
 	}
 	catch (e) {
 		keys.value = null;

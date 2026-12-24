@@ -3,7 +3,7 @@
  * Pure helpers, tested in tests/sshKeys.test.ts.
  */
 import { credentialErrorMessage, privateKeyProblem } from './credentials.ts';
-import type { SshKey, SshKeyInput } from '../types';
+import type { PassphraseReason, PassphraseRule, SshKey, SshKeyInput } from '../types';
 
 /** Of a passphrase that is chosen here; an imported key keeps the one it has. */
 export const MIN_PASSPHRASE = 8;
@@ -39,9 +39,30 @@ export const isLockedKey = (key: string): boolean => {
 	}
 };
 
+export const OPTIONAL_PASSPHRASE: PassphraseRule = { required: false, reason: '' };
+
+/** meta.passphrase_required and meta.passphrase_reason of GET /me/ssh-keys; optional when an older server leaves them out. */
+export const parsePassphraseRule = (meta: unknown): PassphraseRule => {
+	const m = (meta ?? {}) as { passphrase_required?: unknown; passphrase_reason?: unknown };
+	if (m.passphrase_required !== true) return OPTIONAL_PASSPHRASE;
+	const reason: PassphraseReason = m.passphrase_reason === 'password' || m.passphrase_reason === 'old_session' ? m.passphrase_reason : '';
+	return { required: true, reason };
+};
+
+/** Why a new key needs a passphrase, in one sentence, or '' when it doesn't. */
+export const passphraseRequiredText = (rule: PassphraseRule): string => {
+	if (!rule.required) return '';
+	if (rule.reason === 'password') return 'A passphrase is needed: somebody else may know the password of your account.';
+	if (rule.reason === 'old_session') {
+		return 'A passphrase is needed: how you sign in changed after you signed in here. Sign out and in again to add a key without one.';
+	}
+	return 'A passphrase is needed here.';
+};
+
 export type SshKeyProblems = Partial<Record<'name' | 'privateKey' | 'passphrase' | 'repeat', string>>;
 
-export const sshKeyProblems = (form: SshKeyForm): SshKeyProblems => {
+/** `rule`: whether a new key needs a passphrase (GET /me/ssh-keys meta). A locked key always needs its own. */
+export const sshKeyProblems = (form: SshKeyForm, rule: PassphraseRule = OPTIONAL_PASSPHRASE): SshKeyProblems => {
 	const problems: SshKeyProblems = {};
 	if (!form.name.trim()) problems.name = 'Enter a name.';
 	const imported = form.source === 'import';
@@ -52,10 +73,11 @@ export const sshKeyProblems = (form: SshKeyForm): SshKeyProblems => {
 	if (imported && isLockedKey(form.privateKey)) {
 		if (!form.passphrase) problems.passphrase = 'This key has a passphrase. Enter it.';
 	}
-	else if (form.passphrase) {
-		if ([...form.passphrase].length < MIN_PASSPHRASE) problems.passphrase = `Use at least ${MIN_PASSPHRASE} characters.`;
-		else if (form.repeat !== form.passphrase) problems.repeat = 'The passphrases are different.';
+	else if (!form.passphrase) {
+		if (rule.required) problems.passphrase = 'Enter a passphrase for this key.';
 	}
+	else if ([...form.passphrase].length < MIN_PASSPHRASE) problems.passphrase = `Use at least ${MIN_PASSPHRASE} characters.`;
+	else if (form.repeat !== form.passphrase) problems.repeat = 'The passphrases are different.';
 	return problems;
 };
 

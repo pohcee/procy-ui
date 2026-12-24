@@ -603,6 +603,18 @@ export const isSystemOrg = (orgId: string | null | undefined, operator = false):
 export const passwordAllowed = (opts: { signIn?: SignInMethod | null; systemOrg?: boolean; orgRequiresOidc?: boolean }): boolean =>
 	!opts.systemOrg && !opts.orgRequiresOidc && opts.signIn !== 'oidc' && opts.signIn !== 'service';
 
+/**
+ * Whether the profile offers to remove the account's password (DELETE /me/password): only where there is one and a
+ * provider account is linked; `sign-in-first` when this session signed in with the password, which the server refuses.
+ */
+export type RemovePasswordOffer = 'none' | 'sign-in-first' | 'ready';
+
+export const removePasswordOffer = (opts: { hasPassword?: boolean; linked?: boolean; authMethod?: string }): RemovePasswordOffer => {
+	if (opts.hasPassword !== true) return 'none';
+	if (opts.authMethod === 'oidc') return 'ready';
+	return opts.linked ? 'sign-in-first' : 'none';
+};
+
 /** Whether a member is a service account (its `sign_in`). */
 export const isServiceAccount = (signIn: unknown): boolean => signIn === 'service';
 
