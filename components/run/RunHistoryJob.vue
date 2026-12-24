@@ -46,7 +46,7 @@
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							Schedule
+							{{ t('Schedule') }}
 						</span>
 						<span
 							v-else
@@ -68,7 +68,7 @@
 			<dl class="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
 				<template
 					v-for="item in facts"
-					:key="item.label"
+					:key="item.key"
 				>
 					<dt class="text-app-text-3">
 						{{ item.label }}
@@ -90,7 +90,7 @@
 						class="h-3.5 w-3.5"
 						aria-hidden="true"
 					/>
-					Started by a schedule: see its run history
+					{{ t('Started by a schedule: see its run history') }}
 				</NuxtLink>
 			</p>
 			<details
@@ -98,7 +98,7 @@
 				class="mb-3"
 			>
 				<summary class="cursor-pointer text-xs font-medium text-app-text-2 hover:text-app-text">
-					{{ detail.is_script ? 'Script' : 'Command' }} that ran
+					{{ detail.is_script ? t('Script that ran') : t('Command that ran') }}
 				</summary>
 				<pre class="mt-2 max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-app-border-subtle bg-app-bg p-3 font-mono text-xs leading-5 text-app-text-2">{{ detail.command }}</pre>
 			</details>
@@ -107,7 +107,7 @@
 				:stderr="detail?.result?.stderr"
 				:error="detail?.error ?? job.error"
 				:loading="loading"
-				:empty-text="loadError || (state === 'running' ? 'No output yet: the device sends it when the job finishes.' : 'This job produced no output.')"
+				:empty-text="loadError || (state === 'running' ? t('No output yet: the device sends it when the job finishes.') : t('This job produced no output.'))"
 			/>
 		</div>
 	</li>
@@ -120,7 +120,8 @@ import RunOutput from '~/components/run/RunOutput.vue';
 import RunStatusPill from '~/components/run/RunStatusPill.vue';
 import { LIBRARY_OS_LABELS, toLibraryOs } from '~/composables/useRunLibrary';
 import type { CommandResult } from '~/types';
-import { exitCodeOf, formatDuration, jobDurationMs, runState, whatRan } from '~/utils/runHistory';
+import { language, t } from '~/utils/i18n';
+import { exitCodeOf, formatDuration, jobDurationMs, runState, timeAgo, whatRan } from '~/utils/runHistory';
 
 const props = withDefaults(defineProps<{
 	job: CommandResult;
@@ -152,42 +153,46 @@ const what = computed(() => whatRan(merged.value, props.entryNames));
 const duration = computed(() => {
 	if (state.value === 'skipped') return '';
 	const d = formatDuration(jobDurationMs(merged.value, clock.value));
-	return d && state.value === 'running' ? `${d} so far` : d;
+	return d && state.value === 'running' ? t('{duration} so far', { duration: d }) : d;
 });
 const startedIso = computed(() => (props.job.started_at ? new Date(props.job.started_at).toISOString() : ''));
 const startedFull = computed(() => (props.job.started_at ? useDateFormat(props.job.started_at, 'YYYY-MM-DD HH:mm:ss').value : ''));
-const ago = useTimeAgo(computed(() => props.job.started_at ?? new Date()));
-const startedShort = computed(() => (props.job.started_at ? `${useDateFormat(props.job.started_at, 'YYYY-MM-DD HH:mm').value} (${ago.value})` : 'not started'));
+const englishAgo = useTimeAgo(computed(() => props.job.started_at ?? new Date()));
+const ago = computed(() => {
+	const english = englishAgo.value; // also ticks the other languages along
+	return language() === 'en' ? english : timeAgo(props.job.started_at ?? new Date());
+});
+const startedShort = computed(() => (props.job.started_at ? `${useDateFormat(props.job.started_at, 'YYYY-MM-DD HH:mm').value} (${ago.value})` : t('not started')));
 
 /** The line under the title: when · who · exit code · (phones) duration, or why it was skipped. */
 const subParts = computed(() => {
 	const parts: { key: string; text?: string; mono?: boolean; mobileOnly?: boolean }[] = [];
 	if (state.value === 'skipped') {
-		parts.push({ key: 'skip', text: merged.value.result?.summary || merged.value.error || 'skipped' });
+		parts.push({ key: 'skip', text: merged.value.result?.summary || merged.value.error || t('skipped') });
 		return parts;
 	}
 	if (!props.hideWhen) parts.push({ key: 'when' });
-	if (!props.hideWho) parts.push(props.job.schedule_id ? { key: 'schedule' } : { key: 'who', text: `by ${props.job.created_by || '—'}` });
-	if (exitCode.value !== null && exitCode.value !== 0) parts.push({ key: 'exit', text: `exit ${exitCode.value}`, mono: true });
-	if (state.value === 'lost') parts.push({ key: 'lost', text: 'never reported back' });
+	if (!props.hideWho) parts.push(props.job.schedule_id ? { key: 'schedule' } : { key: 'who', text: t('by {user}', { user: props.job.created_by || '—' }) });
+	if (exitCode.value !== null && exitCode.value !== 0) parts.push({ key: 'exit', text: t('exit {code}', { code: String(exitCode.value) }), mono: true });
+	if (state.value === 'lost') parts.push({ key: 'lost', text: t('never reported back') });
 	if (duration.value) parts.push({ key: 'duration', text: duration.value, mono: true, mobileOnly: true });
 	return parts;
 });
 
 const facts = computed(() => {
 	const j = merged.value;
-	const items: { label: string; value: string }[] = [];
-	if (props.showDevice && !j.library_entry_id) items.push({ label: 'Ran', value: what.value });
+	const items: { key: string; label: string; value: string }[] = [];
+	if (props.showDevice && !j.library_entry_id) items.push({ key: 'ran', label: t('Ran'), value: what.value });
 	const os = toLibraryOs(j.os);
-	if (j.library_entry_id) items.push({ label: 'Library', value: [what.value, os ? LIBRARY_OS_LABELS[os] : j.os].filter(Boolean).join(' · ') });
-	if (j.started_at) items.push({ label: 'Started', value: useDateFormat(j.started_at, 'YYYY-MM-DD HH:mm:ss').value });
-	if (j.finished_at) items.push({ label: 'Finished', value: useDateFormat(j.finished_at, 'YYYY-MM-DD HH:mm:ss').value });
-	if (duration.value) items.push({ label: 'Duration', value: duration.value });
-	if (exitCode.value !== null) items.push({ label: 'Exit code', value: String(exitCode.value) });
-	if (j.timeout_sec) items.push({ label: 'Timeout', value: `${j.timeout_sec} s` });
-	if (j.interpreter) items.push({ label: 'Interpreter', value: j.interpreter });
-	if (j.is_sudo) items.push({ label: 'Sudo', value: 'yes' });
-	items.push({ label: 'Job ID', value: j.jid });
+	if (j.library_entry_id) items.push({ key: 'library', label: t('Library'), value: [what.value, os ? LIBRARY_OS_LABELS[os] : j.os].filter(Boolean).join(' · ') });
+	if (j.started_at) items.push({ key: 'started', label: t('Started'), value: useDateFormat(j.started_at, 'YYYY-MM-DD HH:mm:ss').value });
+	if (j.finished_at) items.push({ key: 'finished', label: t('Finished'), value: useDateFormat(j.finished_at, 'YYYY-MM-DD HH:mm:ss').value });
+	if (duration.value) items.push({ key: 'duration', label: t('Duration'), value: duration.value });
+	if (exitCode.value !== null) items.push({ key: 'exit', label: t('Exit code'), value: String(exitCode.value) });
+	if (j.timeout_sec) items.push({ key: 'timeout', label: t('Timeout'), value: t('{n} s', { n: String(j.timeout_sec) }) });
+	if (j.interpreter) items.push({ key: 'interpreter', label: t('Interpreter'), value: j.interpreter });
+	if (j.is_sudo) items.push({ key: 'sudo', label: 'Sudo', value: t('yes') }); // i18n-ignore
+	items.push({ key: 'jid', label: t('Job ID'), value: j.jid });
 	return items;
 });
 
@@ -199,7 +204,7 @@ const load = async () => {
 		detail.value = (await $api.jobs.showForClient(props.job.client_id, props.job.jid)).data;
 	}
 	catch {
-		loadError.value = 'Couldn’t load the output of this job.';
+		loadError.value = t('Couldn’t load the output of this job.');
 	}
 	finally {
 		loading.value = false;

@@ -5,7 +5,7 @@
 		runs (GET /commands: an admin sees all, other users their own), optionally of one schedule.
 	-->
 	<AppCard
-		:title="title"
+		:title="title ?? t('Run history')"
 		:description="description"
 		flush
 	>
@@ -20,7 +20,7 @@
 					:class="['h-4 w-4', pending ? 'animate-spin' : '']"
 					aria-hidden="true"
 				/>
-				Refresh
+				{{ t('Refresh') }}
 			</AppButton>
 		</template>
 
@@ -31,7 +31,7 @@
 			<OpSegmented
 				v-model="statusFilter"
 				:options="STATUS_OPTIONS"
-				label="Filter by status"
+				:label="t('Filter by status')"
 				size="sm"
 			/>
 			<div
@@ -42,7 +42,7 @@
 					:id="`${uid}-entry`"
 					v-model="entryFilter"
 					:options="entryOptions"
-					label="Library entry"
+					:label="t('Library entry')"
 				/>
 			</div>
 		</div>
@@ -50,7 +50,7 @@
 		<OpEmpty
 			v-if="pending && !hasRows"
 			loading
-			title="Loading run history…"
+			:title="t('Loading run history…')"
 		/>
 		<OpEmpty
 			v-else-if="loadError"
@@ -60,13 +60,13 @@
 		<OpEmpty
 			v-else-if="!hasRows"
 			:icon="History"
-			:title="filtersActive ? 'No runs match these filters' : 'No runs yet'"
-			:description="filtersActive ? 'Try another status or entry.' : emptyDescription"
+			:title="filtersActive ? t('No runs match these filters') : t('No runs yet')"
+			:description="filtersActive ? t('Try another status or entry.') : emptyDescription"
 		/>
 		<template v-else>
 			<ul
 				v-if="clientId"
-				aria-label="Runs on this device"
+				:aria-label="t('Runs on this device')"
 			>
 				<RunHistoryJob
 					v-for="job in shownJobs"
@@ -78,7 +78,7 @@
 			</ul>
 			<ul
 				v-else
-				aria-label="Runs"
+				:aria-label="t('Runs')"
 			>
 				<RunHistoryRun
 					v-for="run in runs"
@@ -96,7 +96,7 @@
 				v-if="clientId && entryFilter !== ANY && entryScanCapped"
 				class="border-t border-app-border-subtle px-4 py-2 text-xs text-app-text-3 sm:px-[18px]"
 			>
-				Searched the latest {{ ENTRY_SCAN_LIMIT }} runs for this entry.
+				{{ t('Searched the latest {n} runs for this entry.', { n: ENTRY_SCAN_LIMIT }) }}
 			</p>
 		</template>
 		<OpPagination
@@ -122,6 +122,7 @@ import RunHistoryRun from '~/components/run/RunHistoryRun.vue';
 import { useRunLibrary } from '~/composables/useRunLibrary';
 import type { MultiJobSummary } from '~/repository/modules/jobs';
 import type { CommandResult } from '~/types';
+import { t } from '~/utils/i18n';
 import { runState } from '~/utils/runHistory';
 
 const props = withDefaults(defineProps<{
@@ -137,7 +138,7 @@ const props = withDefaults(defineProps<{
 }>(), {
 	clientId: undefined,
 	scheduleId: undefined,
-	title: 'Run history',
+	title: undefined,
 	description: undefined,
 	perPage: 15,
 	latestRunError: '',
@@ -151,12 +152,12 @@ const ANY = '__any';
 const NOT_LIBRARY = '__code';
 const ENTRY_SCAN_LIMIT = 200;
 type StatusFilter = 'all' | 'successful' | 'failed' | 'running';
-const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-	{ value: 'all', label: 'All' },
-	{ value: 'successful', label: 'Succeeded' },
-	{ value: 'failed', label: 'Failed' },
-	{ value: 'running', label: 'Running' },
-];
+const STATUS_OPTIONS = computed<{ value: StatusFilter; label: string }[]>(() => [
+	{ value: 'all', label: t('All') },
+	{ value: 'successful', label: t('Succeeded') },
+	{ value: 'failed', label: t('Failed') },
+	{ value: 'running', label: t('Running') },
+]);
 
 const page = ref(0);
 const statusFilter = ref<StatusFilter>('all');
@@ -172,16 +173,16 @@ const now = ref(Date.now());
 
 const filtersActive = computed(() => statusFilter.value !== 'all' || entryFilter.value !== ANY);
 const description = computed(() => props.description ?? (props.clientId
-	? 'Everything that ran on this device, newest first. Open a run for its output.'
-	: 'Runs on several devices, newest first. Open one for the result of each device.'));
+	? t('Everything that ran on this device, newest first. Open a run for its output.')
+	: t('Runs on several devices, newest first. Open one for the result of each device.')));
 const emptyDescription = computed(() => (props.clientId
-	? 'Commands, scripts and library entries run here, by you or a schedule, show up here.'
-	: (props.scheduleId ? 'This schedule hasn’t run yet.' : 'Runs you start on the Execute page show up here.')));
+	? t('Commands, scripts and library entries run here, by you or a schedule, show up here.')
+	: (props.scheduleId ? t('This schedule hasn’t run yet.') : t('Runs you start on the Execute page show up here.'))));
 
 // Library entries that appear in the runs, for the filter and the names.
 const entriesSeen = ref(new Set<string>());
 const entryOptions = computed(() => {
-	const options = [{ value: ANY, label: 'Any entry or code' }, { value: NOT_LIBRARY, label: 'Code (not from the library)' }];
+	const options = [{ value: ANY, label: t('Any entry or code') }, { value: NOT_LIBRARY, label: t('Code (not from the library)') }];
 	[...entryNames.value.entries()]
 		.filter(([id]) => entriesSeen.value.has(id) || entryFilter.value === id)
 		.sort((a, b) => a[1].localeCompare(b[1]))
@@ -242,7 +243,7 @@ const load = async () => {
 	}
 	catch {
 		if (gen !== generation) return;
-		loadError.value = 'Couldn’t load the run history.';
+		loadError.value = t('Couldn’t load the run history.');
 	}
 	finally {
 		if (gen === generation) pending.value = false;

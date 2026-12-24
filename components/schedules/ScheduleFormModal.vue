@@ -1,8 +1,8 @@
 <template>
 	<OpDialog
 		v-model="isOpen"
-		:title="`${isEditing ? 'Edit' : 'New'} schedule`"
-		description="Run a command or script automatically on a cron schedule."
+		:title="isEditing ? t('Edit schedule') : t('New schedule')"
+		:description="t('Run a command or script automatically on a cron schedule.')"
 		size="xl"
 		as-form
 		@submit="save"
@@ -10,19 +10,19 @@
 		<div class="flex flex-col gap-4">
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<OpField
-					label="Schedule name"
+					:label="t('Schedule name')"
 					for-id="scheduleFormName"
 				>
 					<OpInput
 						id="scheduleFormName"
 						v-model="name"
-						placeholder="e.g. Nightly cleanup"
+						:placeholder="t('e.g. Nightly cleanup')"
 					/>
 				</OpField>
 				<OpField
-					label="Cron expression"
+					:label="t('Cron expression')"
 					for-id="scheduleFormCron"
-					help="minute hour day month weekday, e.g. */15 * * * *"
+					:help="t('minute hour day month weekday, e.g. {example}', { example: '*/15 * * * *' })"
 				>
 					<OpInput
 						id="scheduleFormCron"
@@ -35,7 +35,7 @@
 			</div>
 			<div class="flex flex-col gap-2 rounded-xl border border-app-border p-4">
 				<h4 class="text-sm font-semibold text-app-text">
-					Targets
+					{{ t('Targets') }}
 				</h4>
 				<TargetSelector
 					:initial="{ clientIds, groupIds, tags }"
@@ -45,7 +45,7 @@
 			<OpSegmented
 				v-model="source"
 				:options="SOURCE_OPTIONS"
-				label="What to run"
+				:label="t('What to run')"
 			/>
 			<div
 				v-if="source === 'code'"
@@ -54,26 +54,26 @@
 				<CustomThemedSelect
 					id="scheduleFormInterpreter"
 					v-model="interpreter"
-					label="Interpreter"
-					placeholder="Select…"
+					:label="t('Interpreter')"
+					:placeholder="t('Select…')"
 					:options="interpreterOptionsWith(interpreter)"
 				/>
 				<OpField
-					label="Working directory"
+					:label="t('Working directory')"
 					for-id="scheduleFormCwd"
 				>
 					<OpInput
 						id="scheduleFormCwd"
 						v-model="cwd"
 						mono
-						placeholder="e.g. /var/www"
+						:placeholder="t('e.g. {example}', { example: '/var/www' })"
 					/>
 				</OpField>
 			</div>
 			<div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
 				<OpField
 					v-if="source === 'code'"
-					label="Timeout (seconds, 0 = server default)"
+					:label="t('Timeout (seconds, 0 = server default)')"
 					for-id="scheduleFormTimeout"
 				>
 					<OpInput
@@ -88,13 +88,13 @@
 						v-if="source === 'code'"
 						v-model="isSudo"
 					>
-						Run with sudo <span class="text-app-text-3">(Unix only)</span>
+						{{ t('Run with sudo') }} <span class="text-app-text-3">{{ t('(Unix only)') }}</span>
 					</OpCheckbox>
 					<OpCheckbox v-model="abortOnError">
-						Abort on error
+						{{ t('Abort on error') }}
 					</OpCheckbox>
 					<OpCheckbox v-model="oneAtATime">
-						One device at a time
+						{{ t('One device at a time') }}
 					</OpCheckbox>
 				</div>
 			</div>
@@ -105,22 +105,22 @@
 				<CustomThemedSelect
 					id="scheduleFormEntry"
 					v-model="entryId"
-					label="Library entry"
-					placeholder="Select an entry…"
+					:label="t('Library entry')"
+					:placeholder="t('Select an entry…')"
 					:options="entryOptions"
 				/>
 				<p
 					v-if="entryMissing"
 					class="text-[13px] text-app-danger"
 				>
-					This entry was deleted or can’t be found. Pick another one.
+					{{ t('This entry was deleted or can’t be found. Pick another one.') }}
 				</p>
 				<dl
 					v-if="selectedEntry"
 					class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-[13px]"
 				>
 					<dt class="text-app-text-3">
-						Implemented for
+						{{ t('Implemented for') }}
 					</dt>
 					<dd class="flex flex-wrap gap-1">
 						<span
@@ -128,17 +128,17 @@
 							:key="os"
 							class="rounded-md bg-app-chip px-2 py-0.5 text-xs text-app-text-2"
 						>{{ LIBRARY_OS_LABELS[os] }}</span>
-						<span v-if="!selectedEntry.os.length">no OS</span>
+						<span v-if="!selectedEntry.os.length">{{ t('no OS') }}</span>
 					</dd>
 					<dt class="text-app-text-3">
-						Active version
+						{{ t('Active version') }}
 					</dt>
 					<dd class="text-app-text">
 						v{{ selectedEntry.activeVersion }}
 					</dd>
 				</dl>
 				<p class="text-[13px] text-app-text-3">
-					Each run uses the entry’s active version at that moment, and each device runs the implementation for its OS. The entry sets the interpreter, working directory, timeout and sudo.
+					{{ t('Each run uses the entry’s active version at that moment, and each device runs the implementation for its OS. The entry sets the interpreter, working directory, timeout and sudo.') }}
 				</p>
 			</section>
 			<RunEditor
@@ -154,9 +154,16 @@
 						class="border-t border-[#222B37] bg-[#131B25] px-3.5 py-2.5 text-xs text-[#A9B4C3]"
 						aria-live="polite"
 					>
-						Runs as a <span class="font-medium text-[#E6EBF2]">{{ effectiveType }}</span>.
+						<AppRich :text="effectiveType === 'script' ? t('Runs as a {script}.') : t('Runs as a {command}.')">
+							<template #script>
+								<span class="font-medium text-[#E6EBF2]">{{ tc('run as', 'script') }}</span>
+							</template>
+							<template #command>
+								<span class="font-medium text-[#E6EBF2]">{{ tc('run as', 'command') }}</span>
+							</template>
+						</AppRich>
 						<template v-if="kindChoice === 'auto'">
-							A single full-path command (e.g. /usr/bin/uptime) runs as a command; anything else as a script.
+							{{ ' ' + t('A single full-path command (e.g. {example}) runs as a command; anything else as a script.', { example: '/usr/bin/uptime' }) }}
 						</template>
 					</p>
 				</template>
@@ -164,7 +171,7 @@
 		</div>
 		<LibraryLoadModal
 			v-model="isLoadModalOpen"
-			title="Insert from library"
+			:title="t('Insert from library')"
 			:items="libraryItems"
 			:default-os="targetOs"
 			@select="loadFromLibrary"
@@ -175,18 +182,18 @@
 				variant="secondary"
 				@click="close"
 			>
-				Cancel
+				{{ t('Cancel') }}
 			</AppButton>
 			<span
 				v-if="!canSave"
 				class="ml-auto hidden text-xs text-app-text-3 sm:inline"
-			>Name, cron, targets and {{ source === 'library' ? 'a library entry are' : 'a command or script are' }} required.</span>
+			>{{ source === 'library' ? t('Name, cron, targets and a library entry are required.') : t('Name, cron, targets and a command or script are required.') }}</span>
 			<AppButton
 				type="submit"
 				:class="canSave ? 'ml-auto' : ''"
 				:disabled="!canSave || isSaving"
 			>
-				{{ isEditing ? 'Save changes' : 'Create schedule' }}
+				{{ isEditing ? t('Save changes') : t('Create schedule') }}
 			</AppButton>
 		</template>
 	</OpDialog>
@@ -204,6 +211,7 @@ import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import { LIBRARY_OS_LABELS, implementationFor, useRunLibrary, type LibraryEntry } from '~/composables/useRunLibrary';
 import { detectRunKind, type LibraryPickItem, type RunKind } from '~/utils/runKind';
 import type { JobClientTags, LibraryOS, Schedule, SchedulePayload } from '~/types';
+import { t, tc } from '~/utils/i18n';
 
 const emit = defineEmits(['saved']);
 
@@ -230,10 +238,10 @@ const timeoutSec = ref(300);
 const content = ref('');
 
 type Source = 'code' | 'library';
-const SOURCE_OPTIONS: { value: Source; label: string }[] = [
-	{ value: 'code', label: 'Code' },
-	{ value: 'library', label: 'Library entry' },
-];
+const SOURCE_OPTIONS = computed<{ value: Source; label: string }[]>(() => [
+	{ value: 'code', label: t('Code') },
+	{ value: 'library', label: t('Library entry') },
+]);
 const source = ref<Source>('code');
 const entryId = ref('');
 const entries = ref<LibraryEntry[]>([]);
@@ -317,7 +325,7 @@ const loadEntries = async () => {
 		entriesLoaded.value = true;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to load the library' });
+		snackbar.add({ type: 'error', text: t('Failed to load the library') });
 	}
 };
 
@@ -342,7 +350,7 @@ const openLoadModal = async () => {
 		isLoadModalOpen.value = true;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to load the library' });
+		snackbar.add({ type: 'error', text: t('Failed to load the library') });
 	}
 };
 
@@ -351,7 +359,7 @@ const loadFromLibrary = async (item: LibraryPickItem, os?: LibraryOS) => {
 		const entry = await library.load(item.id);
 		const picked = implementationFor(entry, os);
 		if (!picked) {
-			snackbar.add({ type: 'error', text: `${item.name} has no implementation to insert` });
+			snackbar.add({ type: 'error', text: t('{name} has no implementation to insert', { name: item.name }) });
 			return;
 		}
 		const impl = picked.implementation;
@@ -364,7 +372,7 @@ const loadFromLibrary = async (item: LibraryPickItem, os?: LibraryOS) => {
 		kindChoice.value = impl.kind;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: `Failed to load ${item.name}` });
+		snackbar.add({ type: 'error', text: t('Failed to load {name}', { name: item.name }) });
 	}
 };
 
@@ -372,10 +380,10 @@ const deleteFromLibrary = async (item: LibraryPickItem) => {
 	try {
 		await library.remove(item.id);
 		libraryItems.value = libraryItems.value.filter(i => i.id !== item.id);
-		snackbar.add({ type: 'success', text: 'Removed from library' });
+		snackbar.add({ type: 'success', text: t('Removed from library') });
 	}
 	catch {
-		snackbar.add({ type: 'error', text: `Failed to remove ${item.name}` });
+		snackbar.add({ type: 'error', text: t('Failed to remove {name}', { name: item.name }) });
 	}
 };
 
@@ -411,12 +419,12 @@ const save = async () => {
 		else {
 			await $api.schedules.create(payload);
 		}
-		snackbar.add({ type: 'success', text: `Schedule ${isEditing.value ? 'updated' : 'created'}` });
+		snackbar.add({ type: 'success', text: isEditing.value ? t('Schedule updated') : t('Schedule created') });
 		emit('saved');
 		close();
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to save schedule' });
+		snackbar.add({ type: 'error', text: t('Failed to save schedule') });
 	}
 	finally {
 		isSaving.value = false;

@@ -3,6 +3,7 @@ import type { RunKind } from '~/utils/runKind';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { readAuthToken } from '~/utils/authToken';
+import { t } from '~/utils/i18n';
 import { openRunSocket } from '~/utils/runSocket';
 
 export interface RemoteRunOptions {
@@ -97,7 +98,7 @@ export const useRemoteRun = () => {
 					isLoading.value = false;
 				},
 				onUnreachable: () => {
-					error.value = 'Could not reach the server to run this. Check your connection and try again.';
+					error.value = t('Could not reach the server to run this. Check your connection and try again.');
 					isLoading.value = false;
 					isOpen.value = false;
 				},
@@ -110,7 +111,7 @@ export const useRemoteRun = () => {
 		catch (e) {
 			// Never fail silently: the run was not sent.
 			console.error('[run] could not open the websocket', e);
-			error.value = 'The run could not be started (the server address could not be used). Reload the page and try again.';
+			error.value = t('The run could not be started (the server address could not be used). Reload the page and try again.');
 			isLoading.value = false;
 			return;
 		}

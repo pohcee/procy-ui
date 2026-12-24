@@ -4,6 +4,7 @@
  * Pure functions with no Vue or Nuxt imports, so they run under `node --test`
  * (see tests/runHistory.test.ts).
  */
+import { intlLocale, language, t } from './i18n.ts';
 
 /** The job fields the history works with (a subset of `CommandResult`). */
 export interface JobLike {
@@ -61,13 +62,13 @@ export const runState = (job: JobLike, now: number = Date.now()): RunState => {
 };
 
 export const RUN_STATE_LABELS: Record<RunState, string> = {
-	successful: 'Succeeded',
-	failed: 'Failed',
-	timed_out: 'Timed out',
-	running: 'Running',
-	lost: 'No result',
-	skipped: 'Skipped',
-	unknown: 'Unknown',
+	get successful() { return t('Succeeded'); },
+	get failed() { return t('Failed'); },
+	get timed_out() { return t('Timed out'); },
+	get running() { return t('Running'); },
+	get lost() { return t('No result'); },
+	get skipped() { return t('Skipped'); },
+	get unknown() { return t('Unknown'); },
 };
 
 export const isFinished = (state: RunState) => state !== 'running';
@@ -82,13 +83,25 @@ export const exitCodeOf = (job: JobLike): number | null => {
 /** "850 ms", "4.2 s", "3 min 12 s", "2 h 5 min". */
 export const formatDuration = (ms: number | null | undefined): string => {
 	if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) return '';
-	if (ms < 1000) return `${Math.round(ms)} ms`;
-	if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+	if (ms < 1000) return t('{n} ms', { n: Math.round(ms) });
+	if (ms < 60_000) {
+		const sec = language() === 'en' ? (ms / 1000).toFixed(1) : new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000);
+		return t('{n} s', { n: sec });
+	}
 	const totalSec = Math.round(ms / 1000);
-	if (totalSec < 3600) return `${Math.floor(totalSec / 60)} min ${totalSec % 60} s`;
+	if (totalSec < 3600) return t('{min} min {s} s', { min: Math.floor(totalSec / 60), s: totalSec % 60 });
 	const totalMin = Math.floor(totalSec / 60);
-	if (totalMin < 24 * 60) return `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
-	return `${Math.floor(totalMin / 1440)} d ${Math.floor((totalMin % 1440) / 60)} h`;
+	if (totalMin < 24 * 60) return t('{h} h {min} min', { h: Math.floor(totalMin / 60), min: totalMin % 60 });
+	return t('{d} d {h} h', { d: String(Math.floor(totalMin / 1440)), h: Math.floor((totalMin % 1440) / 60) });
+};
+
+/** "vor 5 Minuten": how long ago, in the current language (for English the UI keeps vueuse's useTimeAgo). */
+export const timeAgo = (value: string | Date, now: number = Date.now()): string => {
+	const sec = Math.round((toMs(value) - now) / 1000);
+	const format = new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' });
+	const units: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3600], ['minute', 60]];
+	const unit = units.find(([, size]) => Math.abs(sec) >= size);
+	return unit ? format.format(Math.round(sec / unit[1]), unit[0]) : format.format(0, 'second');
 };
 
 /** Run time of a job: until it finished, or until `now` while it runs. Null when unknown. */
@@ -110,16 +123,16 @@ export const codeExcerpt = (code?: string, max = 80): string => {
 /** "OS updates v3", "Script: apt-get update", "Command: uptime". */
 export const whatRan = (job: JobLike, entryNames: Map<string, string> = new Map()): string => {
 	if (job.library_entry_id) {
-		const name = entryNames.get(job.library_entry_id) ?? 'Library entry';
+		const name = entryNames.get(job.library_entry_id) ?? t('Library entry');
 		return job.library_version ? `${name} v${job.library_version}` : name;
 	}
 	const excerpt = codeExcerpt(job.command);
-	const kind = job.is_script ? 'Script' : 'Command';
-	return excerpt ? `${kind}: ${excerpt}` : kind;
+	if (job.is_script) return excerpt ? t('Script: {code}', { code: excerpt }) : t('Script');
+	return excerpt ? t('Command: {code}', { code: excerpt }) : t('Command');
 };
 
 /** Who started a run: "Schedule" for scheduled runs, else the user. */
-export const startedBy = (job: { created_by?: string; schedule_id?: string | null }) => (job.schedule_id ? 'Schedule' : (job.created_by || '—'));
+export const startedBy = (job: { created_by?: string; schedule_id?: string | null }) => (job.schedule_id ? t('Schedule') : (job.created_by || '—'));
 
 // --- runs of several devices -------------------------------------------------
 
@@ -135,14 +148,14 @@ export interface RunSummary {
 }
 
 export const RUN_SUMMARY_LABELS: Record<RunSummaryState, string> = {
-	successful: 'Succeeded',
-	partial: 'Partly failed',
-	failed: 'Failed',
-	timed_out: 'Timed out',
-	running: 'Running',
-	lost: 'No result',
-	skipped: 'Skipped',
-	none: 'No devices',
+	get successful() { return t('Succeeded'); },
+	get partial() { return t('Partly failed'); },
+	get failed() { return t('Failed'); },
+	get timed_out() { return t('Timed out'); },
+	get running() { return t('Running'); },
+	get lost() { return t('No result'); },
+	get skipped() { return t('Skipped'); },
+	get none() { return t('No devices'); },
 };
 
 /** One state for a run over all its device jobs. Skipped devices don't make a run fail. */

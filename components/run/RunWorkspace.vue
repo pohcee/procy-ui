@@ -12,7 +12,7 @@
 	>
 		<!-- Left: targets + options -->
 		<aside
-			aria-label="Run settings"
+			:aria-label="t('Run settings')"
 			class="flex min-w-0 flex-col gap-4"
 		>
 			<section
@@ -21,7 +21,7 @@
 			>
 				<div class="flex items-baseline justify-between gap-3">
 					<h2 class="text-[15px] font-semibold text-app-text">
-						Targets
+						{{ t('Targets') }}
 					</h2>
 					<span class="text-[13px] text-app-text-3">{{ deviceCountLabel }}</span>
 				</div>
@@ -34,37 +34,37 @@
 
 			<section class="flex flex-col gap-3.5 rounded-xl border border-app-border bg-app-surface p-[18px]">
 				<h2 class="text-[15px] font-semibold text-app-text">
-					Options
+					{{ t('Options') }}
 				</h2>
 				<p
 					v-if="mode === 'library'"
 					class="text-[13px] text-app-text-3"
 				>
-					The entry sets the interpreter, working directory, timeout and sudo for each OS.
+					{{ t('The entry sets the interpreter, working directory, timeout and sudo for each OS.') }}
 				</p>
 				<CustomThemedSelect
 					v-if="mode === 'code'"
 					:id="`${uid}-interpreter`"
 					v-model="interpreter"
-					label="Interpreter"
-					placeholder="Select…"
+					:label="t('Interpreter')"
+					:placeholder="t('Select…')"
 					:options="interpreterOptionsWith(interpreter)"
 				/>
 				<OpField
 					v-if="mode === 'code'"
-					label="Working directory"
+					:label="t('Working directory')"
 					:for-id="`${uid}-cwd`"
 				>
 					<OpInput
 						:id="`${uid}-cwd`"
 						v-model="workingDirectory"
 						mono
-						placeholder="e.g. /var/www"
+						:placeholder="t('e.g. {example}', { example: '/var/www' })"
 					/>
 				</OpField>
 				<OpField
 					v-if="mode === 'code'"
-					label="Timeout (seconds)"
+					:label="t('Timeout (seconds)')"
 					:for-id="`${uid}-timeout`"
 				>
 					<OpInput
@@ -79,13 +79,13 @@
 						v-if="mode === 'code'"
 						v-model="useSudo"
 					>
-						Run with sudo <span class="text-app-text-3">(Unix only)</span>
+						{{ t('Run with sudo') }} <span class="text-app-text-3">{{ t('(Unix only)') }}</span>
 					</OpCheckbox>
 					<OpCheckbox
 						v-if="!clientId"
 						v-model="abortOnError"
 					>
-						Abort on error
+						{{ t('Abort on error') }}
 					</OpCheckbox>
 				</div>
 			</section>
@@ -95,7 +95,7 @@
 		<div class="flex min-w-0 flex-col gap-5">
 			<div
 				role="radiogroup"
-				aria-label="What to run"
+				:aria-label="t('What to run')"
 				class="inline-flex w-fit gap-1 rounded-[10px] border border-app-border bg-app-surface p-1"
 			>
 				<label
@@ -127,8 +127,8 @@
 				<CustomThemedSelect
 					:id="`${uid}-entry`"
 					v-model="entryId"
-					label="Library entry"
-					placeholder="Select an entry…"
+					:label="t('Library entry')"
+					:placeholder="t('Select an entry…')"
 					:options="entryOptions"
 				/>
 				<dl
@@ -136,22 +136,22 @@
 					class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]"
 				>
 					<dt class="text-app-text-3">
-						Name
+						{{ t('Name') }}
 					</dt>
 					<dd class="text-app-text">
 						{{ selectedEntry.name }}
 					</dd>
 					<dt class="text-app-text-3">
-						Active version
+						{{ t('Active version') }}
 					</dt>
 					<dd class="text-app-text">
 						v{{ selectedEntry.activeVersion }}
 					</dd>
 					<dt class="text-app-text-3">
-						Implemented for
+						{{ t('Implemented for') }}
 					</dt>
 					<dd class="text-app-text">
-						{{ selectedEntry.os.map(os => LIBRARY_OS_LABELS[os]).join(', ') || 'no OS' }}
+						{{ selectedEntry.os.map(os => LIBRARY_OS_LABELS[os]).join(', ') || t('no OS') }}
 					</dd>
 				</dl>
 				<div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-app-border-subtle pt-3">
@@ -189,13 +189,13 @@
 					<label
 						:for="`${uid}-name`"
 						class="sr-only"
-					>Name (needed to save to the library)</label>
+					>{{ t('Name (needed to save to the library)') }}</label>
 					<input
 						:id="`${uid}-name`"
 						v-model="name"
 						type="text"
 						autocomplete="off"
-						placeholder="untitled"
+						:placeholder="t('untitled')"
 						class="h-9 min-w-[120px] max-w-[260px] rounded-md [field-sizing:content] border border-transparent bg-transparent px-1.5 font-mono text-xs text-[#E6EBF2] placeholder:text-[#7D8796] hover:border-[#2E3947] focus:border-[#3A4656] focus:outline-hidden"
 					>
 				</template>
@@ -207,7 +207,14 @@
 						>
 							<template v-if="!canExecute">{{ disabledReason }}</template>
 							<template v-else>
-								Runs as a <span class="font-medium text-[#E6EBF2]">{{ effectiveKind }}</span><span class="hidden sm:inline"> · Ctrl/⌘ + Enter</span>
+								<AppRich :text="effectiveKind === 'script' ? t('Runs as a {script}') : t('Runs as a {command}')">
+									<template #script>
+										<span class="font-medium text-[#E6EBF2]">{{ tc('run as', 'script') }}</span>
+									</template>
+									<template #command>
+										<span class="font-medium text-[#E6EBF2]">{{ tc('run as', 'command') }}</span>
+									</template>
+								</AppRich><span class="hidden sm:inline"> · Ctrl/⌘ + Enter</span>
 							</template>
 						</span>
 						<button
@@ -221,20 +228,20 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							Schedule
+							{{ t('Schedule') }}
 						</button>
 						<button
 							type="button"
 							class="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#3A4656] px-3.5 text-[13px] font-medium text-[#E6EBF2] hover:bg-[#18202A] disabled:cursor-not-allowed disabled:opacity-50"
 							:disabled="!canSave || isSaving"
-							:title="!canSave ? 'Enter a name and some code to save it to the library' : undefined"
+							:title="!canSave ? t('Enter a name and some code to save it to the library') : undefined"
 							@click="openSaveDialog"
 						>
 							<Save
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							{{ loaded ? 'Update in library' : 'Save to library' }}
+							{{ loaded ? t('Update in library') : t('Save to library') }}
 						</button>
 						<button
 							type="button"
@@ -266,14 +273,17 @@
 				class="flex flex-wrap items-center gap-3 rounded-xl border border-app-border bg-app-warn-row px-4 py-3"
 			>
 				<p class="min-w-0 flex-1 text-sm text-app-text-2">
-					<span class="font-semibold text-app-text">{{ refusedClientIds.length === 1 ? 'A device' : `${refusedClientIds.length} devices` }} refused this as a command</span>
-					because of {{ refusedClientIds.length === 1 ? 'its' : 'their' }} command allow-list. Scripts aren’t subject to that list.
+					<AppRich :text="refusedClientIds.length === 1 ? t('{refused} because of its command allow-list. Scripts aren’t subject to that list.') : t('{refused} because of their command allow-list. Scripts aren’t subject to that list.')">
+						<template #refused>
+							<span class="font-semibold text-app-text">{{ refusedClientIds.length === 1 ? t('A device refused this as a command') : tn('{n} device refused this as a command', '{n} devices refused this as a command', refusedClientIds.length) }}</span>
+						</template>
+					</AppRich>
 				</p>
 				<AppButton
 					size="sm"
 					@click="rerunAsScript"
 				>
-					Run as a script on {{ refusedClientIds.length === 1 ? 'it' : 'them' }}
+					{{ refusedClientIds.length === 1 ? t('Run as a script on it') : t('Run as a script on them') }}
 				</AppButton>
 			</div>
 
@@ -298,7 +308,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Re-run failed
+						{{ t('Re-run failed') }}
 					</AppButton>
 					<AppButton
 						v-if="results.length"
@@ -310,7 +320,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Download output
+						{{ t('Download output') }}
 					</AppButton>
 				</template>
 			</CommandResult>
@@ -318,7 +328,7 @@
 
 		<LibraryLoadModal
 			v-model="isLoadModalOpen"
-			title="Insert from library"
+			:title="t('Insert from library')"
 			:items="libraryItems"
 			:default-os="targetOs"
 			@select="loadFromLibrary"
@@ -326,8 +336,8 @@
 		/>
 		<OpDialog
 			v-model="isSaveDialogOpen"
-			:title="loaded ? 'Update library entry' : 'Save to library'"
-			description="A library entry holds one version of the code per OS."
+			:title="loaded ? t('Update library entry') : t('Save to library')"
+			:description="t('A library entry holds one version of the code per OS.')"
 			size="sm"
 			as-form
 			@submit="saveToLibrary"
@@ -335,28 +345,28 @@
 			<CustomThemedSelect
 				:id="`${uid}-save-os`"
 				v-model="saveOs"
-				label="Save as the version for"
+				:label="t('Save as the version for')"
 				:options="LIBRARY_OS_OPTIONS"
 			/>
 			<p
 				v-if="loaded"
 				class="mt-3 text-xs text-app-text-3"
 			>
-				Updates “{{ loaded.entry.name }}”. The versions for other OSes stay as they are.
+				{{ t('Updates “{name}”. The versions for other OSes stay as they are.', { name: loaded.entry.name }) }}
 			</p>
 			<template #footer>
 				<AppButton
 					variant="secondary"
 					@click="isSaveDialogOpen = false"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<AppButton
 					type="submit"
 					class="ml-auto"
 					:disabled="isSaving"
 				>
-					{{ loaded ? 'Update' : 'Save' }}
+					{{ loaded ? t('Update') : t('Save') }}
 				</AppButton>
 			</template>
 		</OpDialog>
@@ -384,6 +394,7 @@ import { useRunTracker } from '~/composables/useRunTracker';
 import { LIBRARY_OS_LABELS, LIBRARY_OS_ORDER, implementationFor, isConflict, toLibraryOs, useRunLibrary, type LibraryEntry } from '~/composables/useRunLibrary';
 import { detectRunKind, isCommandNotAllowed, type LibraryPickItem, type RunKind } from '~/utils/runKind';
 import type { Client, JobClientTags, LibraryOS } from '~/types';
+import { t, tc, tn } from '~/utils/i18n';
 
 const props = defineProps<{
 	/** Run on this one device (device page). Omit to pick targets (Execute page). */
@@ -436,10 +447,10 @@ const effectiveKind = computed<RunKind>(() => (kindChoice.value === 'auto' ? det
 
 // --- run mode: typed code or a library entry ---------------------------------
 type Mode = 'code' | 'library';
-const MODE_OPTIONS: { value: Mode; label: string }[] = [
-	{ value: 'code', label: 'Code' },
-	{ value: 'library', label: 'Library entry' },
-];
+const MODE_OPTIONS = computed<{ value: Mode; label: string }[]>(() => [
+	{ value: 'code', label: t('Code') },
+	{ value: 'library', label: t('Library entry') },
+]);
 const mode = ref<Mode>('code');
 const entryId = ref('');
 const entries = ref<LibraryEntry[]>([]);
@@ -465,7 +476,7 @@ const setMode = async (value: Mode) => {
 		if (!entries.value.length) entries.value = await library.listAll();
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to load the library' });
+		snackbar.add({ type: 'error', text: t('Failed to load the library') });
 	}
 };
 
@@ -476,7 +487,7 @@ onMounted(async () => {
 	if (!id) return;
 	await setMode('library');
 	if (entries.value.some(e => e.id === id)) entryId.value = id;
-	else if (entries.value.length) snackbar.add({ type: 'error', text: 'That library entry no longer exists; pick one to run' });
+	else if (entries.value.length) snackbar.add({ type: 'error', text: t('That library entry no longer exists; pick one to run') });
 });
 
 /** Fetches what the preview needs for the current targets (devices by id, tag matches, group members). */
@@ -488,20 +499,20 @@ const loadTargets = async () => {
 			}
 			return;
 		}
-		const t = target.value;
-		if (t.tags && !taggable.value.length) {
+		const tg = target.value;
+		if (tg.tags && !taggable.value.length) {
 			const res = await $api.clients.listForTargeting(TAG_LIST_LIMIT);
 			taggable.value = res.data;
 			taggableCapped.value = res.data.length >= TAG_LIST_LIMIT;
 		}
-		const wanted = new Set(t.clientIds);
-		if (t.groupIds.length) {
-			const missing = t.groupIds.filter(id => !groupMembers.value.has(id));
+		const wanted = new Set(tg.clientIds);
+		if (tg.groupIds.length) {
+			const missing = tg.groupIds.filter(id => !groupMembers.value.has(id));
 			if (missing.length) {
 				const res = await $api.groups.listWithMembers(TAG_LIST_LIMIT);
 				res.data.forEach(g => groupMembers.value.set(g.id, g.client_ids ?? g.clients_ids ?? []));
 			}
-			t.groupIds.forEach(id => groupMembers.value.get(id)?.forEach(m => wanted.add(m)));
+			tg.groupIds.forEach(id => groupMembers.value.get(id)?.forEach(m => wanted.add(m)));
 		}
 		const todo = [...wanted].filter(id => !devicesById.value.has(id));
 		lookupCapped.value = wanted.size > MAX_DEVICE_LOOKUPS;
@@ -524,17 +535,17 @@ watch([mode, target, () => props.clientId], () => {
 /** The targeted devices, as far as they could be looked up. */
 const resolvedClients = computed<Client[]>(() => {
 	if (props.clientId) return [devicesById.value.get(props.clientId)].filter((c): c is Client => !!c);
-	const t = target.value;
-	const ids = new Set(t.clientIds);
-	t.groupIds.forEach(id => groupMembers.value.get(id)?.forEach(m => ids.add(m)));
+	const tg = target.value;
+	const ids = new Set(tg.clientIds);
+	tg.groupIds.forEach(id => groupMembers.value.get(id)?.forEach(m => ids.add(m)));
 	const found = new Map<string, Client>();
 	ids.forEach((id) => {
 		const c = devicesById.value.get(id);
 		if (c) found.set(id, c);
 	});
-	if (t.tags && t.tags.tags.length) {
+	if (tg.tags && tg.tags.tags.length) {
 		const own = (c: Client) => (c.tags ?? []) as string[];
-		taggable.value.filter(c => (t.tags!.operator === 'AND' ? t.tags!.tags.every(x => own(c).includes(x)) : t.tags!.tags.some(x => own(c).includes(x))))
+		taggable.value.filter(c => (tg.tags!.operator === 'AND' ? tg.tags!.tags.every(x => own(c).includes(x)) : tg.tags!.tags.some(x => own(c).includes(x))))
 			.forEach(c => found.set(c.id, c));
 	}
 	return [...found.values()];
@@ -554,12 +565,13 @@ const splitPreview = computed(() => {
 	[...LIBRARY_OS_ORDER, 'other'].forEach((key) => {
 		const n = counts.get(key);
 		if (!n) return;
-		const label = key === 'other' ? 'other OS' : LIBRARY_OS_LABELS[key as LibraryOS];
-		parts.push(`${n} ${label}${key === 'other' || !entry.os.includes(key as LibraryOS) ? ' skipped' : ''}`);
+		if (key === 'other') parts.push(t('{n} other OS skipped', { n }));
+		else if (!entry.os.includes(key as LibraryOS)) parts.push(t('{n} {os} skipped', { n, os: LIBRARY_OS_LABELS[key as LibraryOS] }));
+		else parts.push(`${n} ${LIBRARY_OS_LABELS[key as LibraryOS]}`);
 	});
-	let text = parts.join(' · ') || 'Checking devices…';
-	if (lookupCapped.value) text += ` (first ${MAX_DEVICE_LOOKUPS} devices)`;
-	if (taggableCapped.value && target.value.tags) text += ` (tags matched in the first ${TAG_LIST_LIMIT} devices)`;
+	let text = parts.join(' · ') || t('Checking devices…');
+	if (lookupCapped.value) text = t('{preview} (first {n} devices)', { preview: text, n: MAX_DEVICE_LOOKUPS });
+	if (taggableCapped.value && target.value.tags) text = t('{preview} (tags matched in the first {n} devices)', { preview: text, n: TAG_LIST_LIMIT });
 	return text;
 });
 
@@ -570,7 +582,10 @@ const singleDeviceBlocked = computed(() => {
 	if (!device) return '';
 	const os = toLibraryOs(device.os_kernel);
 	if (os && selectedEntry.value.os.includes(os)) return '';
-	return `This entry has no ${os ? LIBRARY_OS_LABELS[os] : (device.os_kernel || 'matching')} implementation; the device would be skipped.`;
+	const osName = os ? LIBRARY_OS_LABELS[os] : device.os_kernel;
+	return osName
+		? t('This entry has no {os} implementation; the device would be skipped.', { os: osName })
+		: t('This entry has no matching implementation; the device would be skipped.');
 });
 
 // --- running -------------------------------------------------------------
@@ -590,7 +605,7 @@ const runError = computed(() => {
 		.flatMap(r => r.errors ?? [])
 		.map(e => e.detail || e.title)
 		.filter(Boolean);
-	if (rejected.length) return `The server rejected the request: ${rejected.join('; ')}`;
+	if (rejected.length) return t('The server rejected the request: {reasons}', { reasons: rejected.join('; ') });
 	return remote.error.value;
 });
 
@@ -601,22 +616,21 @@ const hasCode = computed(() => code.value.trim().length > 0);
 const canExecute = computed(() => hasCode.value && targetCount.value > 0);
 const canRunEntry = computed(() => !!selectedEntry.value && targetCount.value > 0 && !singleDeviceBlocked.value);
 const entryDisabledReason = computed(() => {
-	if (!selectedEntry.value && targetCount.value === 0) return 'Pick an entry and at least one target';
-	if (!selectedEntry.value) return 'Pick a library entry to run';
+	if (!selectedEntry.value && targetCount.value === 0) return t('Pick an entry and at least one target');
+	if (!selectedEntry.value) return t('Pick a library entry to run');
 	if (singleDeviceBlocked.value) return singleDeviceBlocked.value;
-	return 'Pick at least one target';
+	return t('Pick at least one target');
 });
 const canSave = computed(() => hasCode.value && name.value.trim().length > 0);
 const disabledReason = computed(() => {
-	if (!hasCode.value && targetCount.value === 0) return 'Enter a command or script and pick at least one target';
-	if (!hasCode.value) return 'Enter a command or script to run';
-	return 'Pick at least one target';
+	if (!hasCode.value && targetCount.value === 0) return t('Enter a command or script and pick at least one target');
+	if (!hasCode.value) return t('Enter a command or script to run');
+	return t('Pick at least one target');
 });
-const plural = (n: number) => `${n} device${n === 1 ? '' : 's'}`;
-const deviceCountLabel = computed(() => (targetCount.value === 0 ? 'None selected' : plural(deviceCount.value)));
+const deviceCountLabel = computed(() => (targetCount.value === 0 ? t('None selected') : tn('{n} device', '{n} devices', deviceCount.value)));
 const runLabel = computed(() => {
-	if (props.clientId) return 'Run';
-	return targetCount.value > 0 && deviceCount.value > 0 ? `Run on ${plural(deviceCount.value)}` : 'Run';
+	if (props.clientId) return t('Run');
+	return targetCount.value > 0 && deviceCount.value > 0 ? tn('Run on {n} device', 'Run on {n} devices', deviceCount.value) : t('Run');
 });
 
 // What the last run was started with, so "Re-run failed" repeats it even if the form changed since.
@@ -626,8 +640,8 @@ type LastRun
 const lastRun = ref<LastRun | null>(null);
 
 const emptyMessage = computed(() => {
-	if (runError.value) return 'The run didn’t start (see the message above).';
-	if (tracker.notRecorded.value) return 'The server has no record of this run: it was not accepted, or the connection dropped before it started. Check the run history below and try again.';
+	if (runError.value) return t('The run didn’t start (see the message above).');
+	if (tracker.notRecorded.value) return t('The server has no record of this run: it was not accepted, or the connection dropped before it started. Check the run history below and try again.');
 	return '';
 });
 
@@ -743,7 +757,7 @@ const downloadOutput = () => {
 	const url = URL.createObjectURL(blob);
 	const link = document.createElement('a');
 	link.href = url;
-	link.download = `${name.value || 'run'}-output.txt`;
+	link.download = `${name.value || 'run'}-output.txt`; // i18n-ignore
 	link.click();
 	URL.revokeObjectURL(url);
 };
@@ -762,7 +776,7 @@ const openLoadModal = async () => {
 		isLoadModalOpen.value = true;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to load the library' });
+		snackbar.add({ type: 'error', text: t('Failed to load the library') });
 	}
 };
 
@@ -771,7 +785,7 @@ const loadFromLibrary = async (item: LibraryPickItem, os?: LibraryOS) => {
 		const entry = await library.load(item.id);
 		const picked = implementationFor(entry, os);
 		if (!picked) {
-			snackbar.add({ type: 'error', text: `${item.name} has no implementation to insert` });
+			snackbar.add({ type: 'error', text: t('{name} has no implementation to insert', { name: item.name }) });
 			return;
 		}
 		const impl = picked.implementation;
@@ -785,7 +799,7 @@ const loadFromLibrary = async (item: LibraryPickItem, os?: LibraryOS) => {
 		kindChoice.value = impl.kind;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: `Failed to load ${item.name}` });
+		snackbar.add({ type: 'error', text: t('Failed to load {name}', { name: item.name }) });
 	}
 };
 
@@ -794,10 +808,10 @@ const deleteFromLibrary = async (item: LibraryPickItem) => {
 		await library.remove(item.id);
 		libraryItems.value = libraryItems.value.filter(i => i.id !== item.id);
 		if (loaded.value?.entry.id === item.id) loaded.value = null;
-		snackbar.add({ type: 'success', text: 'Removed from library' });
+		snackbar.add({ type: 'success', text: t('Removed from library') });
 	}
 	catch {
-		snackbar.add({ type: 'error', text: `Failed to remove ${item.name}` });
+		snackbar.add({ type: 'error', text: t('Failed to remove {name}', { name: item.name }) });
 	}
 };
 
@@ -825,7 +839,7 @@ const saveToLibrary = async () => {
 		}, loaded.value?.entry);
 		loaded.value = { entry: saved, os: saveOs.value };
 		isSaveDialogOpen.value = false;
-		snackbar.add({ type: 'success', text: `Saved to library for ${LIBRARY_OS_LABELS[saveOs.value]}` });
+		snackbar.add({ type: 'success', text: t('Saved to library for {os}', { os: LIBRARY_OS_LABELS[saveOs.value] }) });
 	}
 	catch (e) {
 		isSaveDialogOpen.value = false;
@@ -833,9 +847,9 @@ const saveToLibrary = async () => {
 			type: 'error',
 			text: isConflict(e)
 				? (hadLoaded
-						? 'Someone else saved this library entry (or took its name) since you loaded it. Insert it again from the library to see their version, then re-apply your changes.'
-						: 'A library entry with this name already exists. Pick another name.')
-				: 'Failed to save to library',
+						? t('Someone else saved this library entry (or took its name) since you loaded it. Insert it again from the library to see their version, then re-apply your changes.')
+						: t('A library entry with this name already exists. Pick another name.'))
+				: t('Failed to save to library'),
 		});
 	}
 	finally {
