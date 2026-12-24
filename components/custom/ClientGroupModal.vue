@@ -59,7 +59,10 @@
 			v-model:approver-group="approverGroup"
 			v-model:max-minutes="maxMinutes"
 			v-model:recorded-only="recordedOnly"
+			v-model:recorded-kind="recordedKind"
 			:recorded-available="recordedTerminalAccess"
+			:desktop-available="recordedDesktopAccess"
+			:kind-choices="kindChoices"
 			:group-names="userGroupNames"
 			:disabled="isSaving"
 		/>
@@ -90,8 +93,8 @@ import { clientGroupSavePayload } from '~/utils/clientGroup';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, DEFAULT_POLICY_MINUTES, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem, policyBody, policyErrorMessage,
-	type ClosedPublicTunnel, type DoorInto,
+	CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, DEFAULT_POLICY_MINUTES, KIND_RECORDED_TERMINAL, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem,
+	policyBody, policyErrorMessage, type ClosedPublicTunnel, type DoorInto, type KindChoice, type RecordedKind,
 } from '~/utils/accessRequests';
 
 const emit = defineEmits<{ (e: 'saved', groupId: string, closedPublicTunnels: ClosedPublicTunnel[], doorsIntoDevices: DoorInto[]): void }>();
@@ -116,7 +119,10 @@ const policyOn = ref(false);
 const approverGroup = ref('');
 const maxMinutes = ref(DEFAULT_POLICY_MINUTES);
 const recordedOnly = ref(false);
-const { recordedTerminalAccess } = useCapabilities();
+const recordedKind = ref<RecordedKind>(KIND_RECORDED_TERMINAL);
+const { recordedTerminalAccess, recordedDesktopAccess } = useCapabilities();
+/** Which kinds can be chosen now (a server with recorded desktops); null: unknown, the server decides. */
+const kindChoices = ref<KindChoice[] | null>(null);
 const userGroupNames = ref<string[]>([]);
 const policyProblem = computed(() => (policyOn.value ? durationProblem(maxMinutes.value, MAX_POLICY_MINUTES) : ''));
 
@@ -126,6 +132,12 @@ const loadPolicy = (groupId: string) => {
 	approverGroup.value = policy?.approver_group ?? '';
 	maxMinutes.value = policy?.max_minutes ?? DEFAULT_POLICY_MINUTES;
 	recordedOnly.value = policy?.recorded_terminal_only ?? false;
+	recordedKind.value = policy?.recorded_kind || KIND_RECORDED_TERMINAL;
+	if (access.available.value && recordedDesktopAccess.value) {
+		$api.accessRequests.kinds().then((k) => {
+			kindChoices.value = k;
+		}).catch(() => {});
+	}
 	if (access.available.value && !userGroupNames.value.length) {
 		$api.userGroups.all().then((groups) => {
 			userGroupNames.value = groups.map(g => g.name).filter(n => n && n !== 'Administrators');
@@ -220,13 +232,17 @@ const savePolicy = async (groupId: string): Promise<PolicySaved> => {
 		return none;
 	}
 	// only to a server that takes it: an older one would ignore it, and the person would think it saved
-	const body = policyBody(approverGroup.value, maxMinutes.value, recordedTerminalAccess.value ? recordedOnly.value : undefined);
-	const sameRecorded = (body.recorded_terminal_only ?? false) === (had?.recorded_terminal_only ?? false);
+	const body = policyBody(approverGroup.value, maxMinutes.value, recordedTerminalAccess.value ? recordedOnly.value : undefined,
+		recordedDesktopAccess.value ? recordedKind.value : undefined);
+	const sameRecorded = (body.recorded_terminal_only ?? false) === (had?.recorded_terminal_only ?? false)
+		&& (!('recorded_kind' in body) || body.recorded_kind === had?.recorded_kind);
 	if (had && had.approver_group === body.approver_group && had.max_minutes === body.max_minutes && sameRecorded) return none;
 	const { policy, closedPublicTunnels, doorsIntoDevices } = await $api.accessRequests.savePolicy(groupId, body);
 	access.setPolicy(groupId, policy ?? {
 		group_id: groupId, approver_group: body.approver_group, max_minutes: body.max_minutes,
-		recorded_terminal_only: body.recorded_terminal_only ?? false, updated_at: '', updated_by: '',
+		recorded_terminal_only: body.recorded_terminal_only ?? false,
+		recorded_kind: body.recorded_terminal_only ? ('recorded_kind' in body && body.recorded_kind ? body.recorded_kind : had?.recorded_kind || KIND_RECORDED_TERMINAL) : '',
+		updated_at: '', updated_by: '',
 	});
 	return { closedPublicTunnels, doorsIntoDevices };
 };

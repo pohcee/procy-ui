@@ -1,6 +1,6 @@
 import { createGlobalState, useDocumentVisibility, useIntervalFn } from '@vueuse/core';
 import { readAuthToken } from '~/utils/authToken';
-import { approvalRunning, decidableCount, type AccessDevice, type AccessPolicy, type HeldDevice } from '~/utils/accessRequests';
+import { approvalRunning, decidableCount, scopeAllows, type AccessDevice, type AccessPolicy, type HeldDevice } from '~/utils/accessRequests';
 
 /** How often the navigation's badge asks for pending requests. */
 const POLL_MS = 60_000;
@@ -115,13 +115,15 @@ export const useAccessRequests = createGlobalState(() => {
 	};
 	const deviceOf = (clientId: string | null | undefined) => (clientId ? devices.value.find(d => d.client_id === clientId) ?? null : null);
 	/**
-	 * Whether this user has to ask before using the device: it needs approval, none runs (or only one of a recorded
-	 * terminal, and this isn't the terminal in the browser), and they aren't an administrator.
+	 * Whether this user has to ask before using the device: it needs approval, none runs (or only one of recorded
+	 * sessions, and this isn't the terminal in the browser or the desktop on the website it allows), and they aren't an
+	 * administrator. `way`: the terminal in the browser (true, as before) or the desktop on the website.
 	 */
-	const blocked = (clientId: string | null | undefined, browserTerminal = false): boolean => {
+	const blocked = (clientId: string | null | undefined, way: boolean | 'terminal' | 'desktop' = false): boolean => {
 		if (isAdmin.value) return false;
 		const d = deviceOf(clientId);
-		return !!d && (!approvalRunning(d, now.value) || (d.scope === 'recorded_terminal' && !browserTerminal));
+		const w = way === true ? 'terminal' : way || undefined;
+		return !!d && (!approvalRunning(d, now.value) || !scopeAllows(d.scope, w));
 	};
 
 	useIntervalFn(() => {

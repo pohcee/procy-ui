@@ -1,8 +1,9 @@
 import { HttpFactory, HttpMethod } from '~/repository/factory';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	parseClosedPublicTunnels, parseDevices, parseDoorsInto, parseHeld, parsePolicies, parsePolicy, parseRequest, parseRequests,
+	parseClosedPublicTunnels, parseDevices, parseDoorsInto, parseHeld, parseKindChoices, parsePolicies, parsePolicy, parseRequest, parseRequests,
 	type AccessDevice, type AccessKind, type AccessPolicy, type AccessRequest, type ClosedPublicTunnel, type DoorInto, type HeldDevice,
+	type KindChoice, type RecordedKind,
 } from '~/utils/accessRequests';
 
 const isObjectWithData = (v: unknown): v is { data: unknown } => !!v && typeof v === 'object' && 'data' in v;
@@ -44,13 +45,27 @@ class AccessRequestsModule extends HttpFactory {
 	 * Turns the setting on, or changes it. The answer names the public ports the server closed on the group's devices,
 	 * and the tunnels between devices into devices that need approval, which keep working.
 	 */
-	async savePolicy(groupId: string, body: { approver_group: string; max_minutes: number; recorded_terminal_only?: boolean }): Promise<{ policy: AccessPolicy | null; closedPublicTunnels: ClosedPublicTunnel[]; doorsIntoDevices: DoorInto[] }> {
+	async savePolicy(groupId: string, body: { approver_group: string; max_minutes: number; recorded_terminal_only?: boolean; recorded_kind?: RecordedKind }): Promise<{ policy: AccessPolicy | null; closedPublicTunnels: ClosedPublicTunnel[]; doorsIntoDevices: DoorInto[] }> {
 		const raw = await this.call<{ data?: { policy?: unknown; closed_public_tunnels?: unknown; doors_into_devices?: unknown } }>(HttpMethod.PUT, `${this.RESOURCE}/policies/${encodeURIComponent(groupId)}`, body);
 		return {
 			policy: parsePolicy(raw?.data?.policy),
 			closedPublicTunnels: parseClosedPublicTunnels(raw?.data?.closed_public_tunnels),
 			doorsIntoDevices: parseDoorsInto(raw?.data?.doors_into_devices),
 		};
+	}
+
+	/**
+	 * The kinds of approval and whether they can be chosen now, with the reason, or null on a server without them
+	 * (404, or an answer that is no list). One try: the pages work without an answer, and the server decides.
+	 */
+	async kinds(): Promise<KindChoice[] | null> {
+		try {
+			return parseKindChoices(await this.call<unknown>(HttpMethod.GET, `${this.RESOURCE}/kinds`, undefined, { retry: false, timeout: 10_000 }));
+		}
+		catch (e) {
+			if (httpStatusOf(e) === 404) return null;
+			throw e;
+		}
 	}
 
 	/**

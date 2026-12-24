@@ -150,7 +150,7 @@ describe('answers of the server', () => {
 	});
 	it('count a web page instead of a list as no feature', () => {
 		assert.equal(parsePolicies('<!DOCTYPE html>'), null);
-		assert.deepEqual(parsePolicies({ data: [{ group_id: 'g', max_minutes: 60 }, { nope: 1 }] }), [{ group_id: 'g', approver_group: '', max_minutes: 60, recorded_terminal_only: false, updated_at: '', updated_by: '' }]);
+		assert.deepEqual(parsePolicies({ data: [{ group_id: 'g', max_minutes: 60 }, { nope: 1 }] }), [{ group_id: 'g', approver_group: '', max_minutes: 60, recorded_terminal_only: false, recorded_kind: '', updated_at: '', updated_by: '' }]);
 		const [d] = parseDevices({ data: [{ client_id: 'c', approved_until: '', scope: 'service', service: { host: 'h', port: 1 } }] })!;
 		assert.equal(d!.approved_until, null);
 		assert.equal(d!.scope, 'service');

@@ -456,9 +456,20 @@ export const parseRecordingIndex = (raw: unknown): { seq: number; t: number }[] 
 
 // ---- open sessions that aren't recorded (administrators) ----
 
-export interface UnrecordedSession { sessionId: string; clientId: string; clientName: string; username: string; startedAt: string | null }
+export interface UnrecordedSession {
+	sessionId: string;
+	/** ssh, or rdp for a remote desktop (listed with kind=all). */
+	kind: 'ssh' | 'rdp';
+	clientId: string;
+	clientName: string;
+	username: string;
+	startedAt: string | null;
+}
 export interface Unrecorded {
 	count: number;
+	/** Of the count, with kind=all (a server that lists desktops too); undefined otherwise. */
+	terminals?: number;
+	desktops?: number;
 	sessions: UnrecordedSession[];
 	/** The count covers this server of a cluster only. */
 	thisServerOnly: boolean;
@@ -468,21 +479,31 @@ export const parseUnrecorded = (raw: unknown): Unrecorded => {
 	const o = obj(unwrap(raw));
 	const sessions = (Array.isArray(o?.sessions) ? o.sessions : []).map(obj).filter((e): e is Obj => !!e).map(e => ({
 		sessionId: str(e.session_id),
+		kind: e.kind === 'rdp' ? 'rdp' as const : 'ssh' as const,
 		clientId: str(e.client_id),
 		clientName: str(e.client_name),
 		username: str(e.username),
 		startedAt: strOrNull(e.started_at),
 	}));
+	const n = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.floor(v) : undefined);
 	return {
-		count: typeof o?.count === 'number' && o.count >= 0 ? Math.floor(o.count) : sessions.length,
+		count: n(o?.count) ?? sessions.length,
+		terminals: n(o?.terminals),
+		desktops: n(o?.desktops),
 		sessions,
 		thisServerOnly: o?.this_server_only === true,
 	};
 };
 
-export const unrecordedText = (u: Pick<Unrecorded, 'count' | 'thisServerOnly'>): string => {
+export const unrecordedText = (u: Pick<Unrecorded, 'count' | 'thisServerOnly' | 'terminals' | 'desktops'>): string => {
 	const n = u.count;
-	const text = `${n} terminal ${n === 1 ? 'session that isn’t recorded is' : 'sessions that aren’t recorded are'} open`;
+	let text = `${n} terminal ${n === 1 ? 'session that isn’t recorded is' : 'sessions that aren’t recorded are'} open`;
+	if (u.desktops) {
+		const t = u.terminals ?? 0;
+		const parts = [...(t ? [`${t} terminal ${t === 1 ? 'session' : 'sessions'}`] : []),
+			`${u.desktops} remote ${u.desktops === 1 ? 'desktop' : 'desktops'}`];
+		text = `${parts.join(' and ')} that ${n === 1 ? 'isn’t recorded is' : 'aren’t recorded are'} open`;
+	}
 	return u.thisServerOnly ? `${text} on this server; other servers may have more. Ending them ends them on every server.` : `${text}.`;
 };
 

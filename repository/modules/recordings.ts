@@ -28,14 +28,20 @@ class RecordingsModule extends HttpFactory {
 		return parseRecordingSettings(await this.call<unknown>('PUT', `${this.RESOURCE}/settings`, body));
 	}
 
-	/** GET /recordings/unrecorded: administrators; the organization's open terminal sessions that aren't recorded. */
-	async unrecorded(): Promise<Unrecorded> {
-		return parseUnrecorded(await this.call<unknown>('GET', `${this.RESOURCE}/unrecorded`));
+	/**
+	 * GET /recordings/unrecorded: administrators; the organization's open terminal sessions that aren't recorded, and
+	 * with `desktops` (a server that has recorded_desktop_access) its remote desktops too.
+	 */
+	async unrecorded(desktops = false): Promise<Unrecorded> {
+		return parseUnrecorded(await this.call<unknown>('GET', `${this.RESOURCE}/unrecorded${desktops ? '?kind=all' : ''}`));
 	}
 
-	/** POST /recordings/unrecorded/end: administrators, while recording is required (409 otherwise). How many ended. */
-	async endUnrecorded(): Promise<number> {
-		return parseEnded(await this.call<unknown>('POST', `${this.RESOURCE}/unrecorded/end`));
+	/**
+	 * POST /recordings/unrecorded/end: administrators, while recording is required (409 otherwise). How many ended.
+	 * `desktops`: the remote desktops too, where they are required to be recorded (only to a server that takes it).
+	 */
+	async endUnrecorded(desktops = false): Promise<number> {
+		return parseEnded(await this.call<unknown>('POST', `${this.RESOURCE}/unrecorded/end${desktops ? '?desktops=true' : ''}`));
 	}
 
 	/** GET /recordings: permission `recordings`, newest first, with meta.count. `desktops`: the server records them too. */

@@ -42,11 +42,11 @@
 				>Go to the vault</NuxtLink>
 			</p>
 			<div
-				v-if="isAdmin && !unavailable && unrecorded && unrecorded.count > 0 && settings.mode === 'required'"
+				v-if="isAdmin && !unavailable && shownUnrecorded && shownUnrecorded.count > 0"
 				role="status"
 				class="flex flex-wrap items-center gap-3 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text"
 			>
-				<span class="min-w-0 flex-1">{{ unrecordedText(unrecorded) }}</span>
+				<span class="min-w-0 flex-1">{{ unrecordedText(shownUnrecorded) }}</span>
 				<AppButton
 					variant="secondary"
 					:disabled="ending"
@@ -309,7 +309,7 @@
 
 		<Modal
 			:model-value="endOpen"
-			title="End terminal sessions that aren’t recorded?"
+			:title="shownUnrecorded?.desktops ? 'End sessions that aren’t recorded?' : 'End terminal sessions that aren’t recorded?'"
 			ok-text="End them"
 			cancel-text="Cancel"
 			:show-cancel="true"
@@ -318,8 +318,8 @@
 			@ok="endUnrecorded"
 		>
 			<p class="text-sm text-app-text-2">
-				<template v-if="unrecorded">
-					{{ unrecordedText(unrecorded) }}
+				<template v-if="shownUnrecorded">
+					{{ unrecordedText(shownUnrecorded) }}
 				</template>
 				The people using them are told that an administrator ended them because recording is now required. They can
 				reconnect, and their new sessions are recorded.
@@ -347,7 +347,7 @@ const props = defineProps<{ isAdmin: boolean }>();
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { sessionRecording } = useCapabilities();
+const { sessionRecording, recordedDesktopAccess } = useCapabilities();
 const uid = useId();
 
 const settings = ref<RecordingSettings | null>(null);
@@ -373,7 +373,7 @@ watch(sessionRecording, async (on) => {
 	try {
 		settings.value = await $api.recordings.settings();
 		reset();
-		if (settings.value?.mode === 'required') void loadUnrecorded();
+		if (anyRequired()) void loadUnrecorded();
 	}
 	catch (e) {
 		error.value = `Couldn't load the recording setting: ${apiErrorMessage(e)}`;
@@ -415,13 +415,26 @@ const usedShare = computed(() => {
 // ---- open sessions that aren't recorded (administrators, while recording is required) ----
 
 const unrecorded = ref<Unrecorded | null>(null);
+/** Desktops are listed and ended with the terminals only by a server that has recorded_desktop_access. */
+const desktopsRequired = () => recordedDesktopAccess.value && settings.value?.desktop?.mode === 'required';
+const anyRequired = () => settings.value?.mode === 'required' || desktopsRequired();
+/** What can be ended: the kinds that are required now (the server lists the others too). */
+const shownUnrecorded = computed((): Unrecorded | null => {
+	const u = unrecorded.value;
+	if (!u || !settings.value) return null;
+	const terminalsRequired = settings.value.mode === 'required';
+	if (u.desktops === undefined) return terminalsRequired ? u : null;
+	const terminals = terminalsRequired ? u.terminals ?? 0 : 0;
+	const desktops = desktopsRequired() ? u.desktops : 0;
+	return { ...u, count: terminals + desktops, terminals, desktops };
+});
 const endOpen = ref(false);
 const ending = ref(false);
 
 async function loadUnrecorded() {
 	if (!props.isAdmin) return;
 	try {
-		unrecorded.value = await $api.recordings.unrecorded();
+		unrecorded.value = await $api.recordings.unrecorded(recordedDesktopAccess.value);
 	}
 	catch {
 		// An older server: nothing to offer.
@@ -432,7 +445,7 @@ async function loadUnrecorded() {
 async function endUnrecorded() {
 	ending.value = true;
 	try {
-		const ended = await $api.recordings.endUnrecorded();
+		const ended = await $api.recordings.endUnrecorded(desktopsRequired());
 		endOpen.value = false;
 		snackbar.add({ type: 'success', text: ended === 1 ? '1 session ended' : `${ended} sessions ended` });
 		await loadUnrecorded();
@@ -490,7 +503,7 @@ async function send(confirm: boolean) {
 		if (saved) settings.value = saved;
 		reset();
 		snackbar.add({ type: 'success', text: 'Recording setting saved' });
-		if (settings.value?.mode === 'required') await loadUnrecorded();
+		if (anyRequired()) await loadUnrecorded();
 		else unrecorded.value = null;
 	}
 	catch (e) {
