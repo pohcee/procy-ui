@@ -296,10 +296,12 @@ export const parseServerDevices = (raw: unknown, offset = 0): ServerDevicePage =
 	return { devices, count: Math.max(count, offset + devices.length) };
 };
 
-// ---- labels ----
+// ---- labels (the operator console's, in English) ----
 
+// i18n-ignore
 export const STATUS_LABELS: Record<ServerStatus, string> = { live: 'Live', stale: 'Stale', gone: 'Gone' };
 
+// i18n-ignore
 const ROLE_LABELS: Record<string, string> = { all: 'All', api: 'API', device: 'Device' };
 
 /** "API, Device", "All", or "—" when the server doesn't say (a node on the previous release). */
@@ -308,6 +310,7 @@ export const rolesLabel = (roles: string[]): string =>
 
 /** "Connected" / "Disconnected" for the two known events, else the event as it is (or "Event"). */
 export const eventLabel = (event: string): string =>
+	// i18n-ignore
 	event === 'connected' ? 'Connected' : event === 'disconnected' ? 'Disconnected' : (event || 'Event');
 
 /**

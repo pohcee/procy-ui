@@ -21,7 +21,7 @@
 					<time
 						:datetime="new Date(run.started_at).toISOString()"
 						:title="useDateFormat(run.started_at, 'YYYY-MM-DD HH:mm:ss').value"
-					>{{ useDateFormat(run.started_at, 'YYYY-MM-DD HH:mm').value }} ({{ ago }})</time>
+					>{{ useDateFormat(run.started_at, 'YYYY-MM-DD HH:mm').value }} ({{ agoText }})</time>
 					<template v-if="!hideWho">
 						<span aria-hidden="true">·</span>
 						<span
@@ -32,9 +32,9 @@
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							Schedule
+							{{ t('Schedule') }}
 						</span>
-						<span v-else>by {{ run.created_by || '—' }}</span>
+						<span v-else>{{ t('by {user}', { user: run.created_by || '—' }) }}</span>
 					</template>
 					<span aria-hidden="true">·</span>
 					<span>{{ deviceLabel }}</span>
@@ -69,7 +69,7 @@
 						class="h-3.5 w-3.5"
 						aria-hidden="true"
 					/>
-					Started by a schedule: see its run history
+					{{ t('Started by a schedule: see its run history') }}
 				</NuxtLink>
 			</p>
 			<p
@@ -82,11 +82,11 @@
 				v-else-if="!loading && !jobs.length"
 				class="px-4 py-3 text-[13px] text-app-text-3"
 			>
-				No device jobs were recorded for this run{{ runError ? `: ${runError}` : '.' }}
+				{{ runError ? t('No device jobs were recorded for this run: {error}', { error: runError }) : t('No device jobs were recorded for this run.') }}
 			</p>
 			<ul
 				v-else
-				:aria-label="`Devices of the run at ${useDateFormat(run.started_at, 'YYYY-MM-DD HH:mm').value}`"
+				:aria-label="t('Devices of the run at {time}', { time: useDateFormat(run.started_at, 'YYYY-MM-DD HH:mm').value })"
 				class="border-l border-app-border-subtle bg-app-surface"
 			>
 				<RunHistoryJob
@@ -111,7 +111,8 @@ import RunHistoryJob from '~/components/run/RunHistoryJob.vue';
 import RunStatusPill from '~/components/run/RunStatusPill.vue';
 import type { MultiJobSummary } from '~/repository/modules/jobs';
 import type { CommandResult } from '~/types';
-import { RUN_SUMMARY_LABELS, formatDuration, summarizeJobs, whatRan } from '~/utils/runHistory';
+import { language, t, tc, tn } from '~/utils/i18n';
+import { RUN_SUMMARY_LABELS, formatDuration, summarizeJobs, timeAgo, whatRan } from '~/utils/runHistory';
 
 const props = withDefaults(defineProps<{
 	run: MultiJobSummary;
@@ -143,9 +144,13 @@ const jobs = ref<CommandResult[]>([]);
 const clock = computed(() => props.now || Date.now());
 const summary = computed(() => summarizeJobs(jobs.value, clock.value));
 const ago = useTimeAgo(computed(() => props.run.started_at));
+const agoText = computed(() => {
+	const english = ago.value; // also ticks the other languages along
+	return language() === 'en' ? english : timeAgo(props.run.started_at);
+});
 
 const pillLabel = computed(() => {
-	if (loading.value && !jobs.value.length) return 'Loading';
+	if (loading.value && !jobs.value.length) return t('Loading');
 	const s = summary.value;
 	const label = RUN_SUMMARY_LABELS[s.state];
 	if (s.total > 1 || s.state === 'partial') return `${label} ${s.counts.successful}/${s.total}`;
@@ -154,15 +159,17 @@ const pillLabel = computed(() => {
 
 const what = computed(() => {
 	const first = jobs.value.find(j => j.library_entry_id) ?? jobs.value[0];
-	if (!first) return loading.value ? 'Loading…' : 'Run';
+	if (!first) return loading.value ? t('Loading…') : tc('a run', 'Run');
 	return whatRan(first, props.entryNames);
 });
 
 const deviceLabel = computed(() => {
 	const n = jobs.value.length;
 	const skipped = summary.value.counts.skipped;
-	if (!n) return loading.value ? '…' : 'no devices';
-	return `${n} device${n === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped)` : ''}`;
+	if (!n) return loading.value ? '…' : t('no devices');
+	return skipped
+		? tn('{n} device ({skipped} skipped)', '{n} devices ({skipped} skipped)', n, { skipped })
+		: tn('{n} device', '{n} devices', n);
 });
 
 const duration = computed(() => {
@@ -170,7 +177,7 @@ const duration = computed(() => {
 	const start = s.startedAt ?? new Date(props.run.started_at).getTime();
 	const end = s.finishedAt ?? (s.state === 'running' ? clock.value : null);
 	const d = end === null ? '' : formatDuration(end - start);
-	return d && s.state === 'running' ? `${d} so far` : d;
+	return d && s.state === 'running' ? t('{duration} so far', { duration: d }) : d;
 });
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -189,8 +196,8 @@ const load = async () => {
 		if (mine !== asked) return;
 		const status = (e as { response?: { status?: number } })?.response?.status;
 		loadError.value = status === 403
-			? 'Only an administrator or the user who started this run can see its devices.'
-			: 'Couldn’t load the devices of this run.';
+			? t('Only an administrator or the user who started this run can see its devices.')
+			: t('Couldn’t load the devices of this run.');
 	}
 	loading.value = false;
 	const running = summary.value.state === 'running';

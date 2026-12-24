@@ -3,7 +3,7 @@
 		<label
 			:for="inputId"
 			class="text-[13px] font-medium text-app-text-2"
-		>{{ label }}</label>
+		>{{ label ?? t('Tags') }}</label>
 		<TagsInput
 			:model-value="modelValue"
 			class="flex min-h-[44px] w-full flex-wrap items-center gap-1.5 rounded-[10px] border border-app-border-strong bg-app-surface-2 px-1.5 py-1.5 focus-within:border-app-accent focus-within:ring-2 focus-within:ring-app-accent/25"
@@ -18,14 +18,14 @@
 				<TagsInputItemText />
 				<TagsInputItemDelete
 					class="mr-0 inline-flex h-6 w-6 items-center justify-center rounded-md text-app-text-2 hover:bg-app-hover hover:text-app-text"
-					:aria-label="`Remove tag ${item}`"
+					:aria-label="t('Remove tag {tag}', { tag: item })"
 				/>
 			</TagsInputItem>
 			<TagsInputInput
 				:id="inputId"
 				ref="inputRef"
 				class="h-8 min-w-[120px] flex-1 border-none bg-transparent px-1.5 text-sm text-app-text placeholder:text-app-text-4 outline-hidden"
-				:placeholder="modelValue.length ? 'Add another…' : placeholder"
+				:placeholder="modelValue.length ? t('Add another…') : (placeholder ?? t('Add a tag by typing'))"
 				@input="handleInput"
 				@focus="isFocused = true"
 				@blur="isFocused = false"
@@ -50,13 +50,13 @@
 		</ul>
 		<p class="text-xs text-app-text-3">
 			<template v-if="currentInput.length > 0">
-				Press Enter to add this tag.
+				{{ t('Press Enter to add this tag.') }}
 			</template>
 			<template v-else-if="modelValue.length > 0">
-				Backspace removes the last tag.
+				{{ t('Backspace removes the last tag.') }}
 			</template>
 			<template v-else>
-				Type a tag and press Enter.
+				{{ t('Type a tag and press Enter.') }}
 			</template>
 		</p>
 	</div>
@@ -64,6 +64,7 @@
 
 <script setup lang="ts">
 import { TagsInput, TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText } from '~/components/ui/tags-input';
+import { t } from '~/utils/i18n';
 
 const props = defineProps({
 	modelValue: {
@@ -76,11 +77,11 @@ const props = defineProps({
 	},
 	label: {
 		type: String,
-		default: 'Tags',
+		default: undefined,
 	},
 	placeholder: {
 		type: String,
-		default: 'Add a tag by typing',
+		default: undefined,
 	},
 });
 const emit = defineEmits(['update:modelValue']);

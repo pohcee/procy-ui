@@ -5,20 +5,27 @@
 	-->
 	<SettingsDialog
 		v-model="isOpen"
-		:title="added ? `“${added.name}” is ready` : existing ? `Edit ${existing.name}` : 'Add SSH key'"
-		:submit-text="isSaving ? 'Saving…' : existing ? 'Save' : form.source === 'generate' ? 'Generate' : 'Import'"
+		:title="added ? t('“{name}” is ready', { name: added.name }) : existing ? t('Edit {name}', { name: existing.name }) : t('Add SSH key')"
+		:submit-text="isSaving ? t('Saving…') : existing ? t('Save') : form.source === 'generate' ? t('Generate') : t('Import')"
 		:submit-disabled="isSaving"
 		wide
 		@submit="save"
 	>
 		<template v-if="added">
 			<p class="text-sm text-app-text-2">
-				To sign in with it, put the public key on your devices: open a terminal with a saved credential and choose
-				<strong class="font-semibold text-app-text">Add my key to this device</strong> in its menu. Or add this line to
-				<code class="font-mono text-[13px] text-app-text">~/.ssh/authorized_keys</code> yourself.
+				<AppRich :text="t('To sign in with it, put the public key on your devices: open a terminal with a saved credential and choose {item} in its menu.')">
+					<template #item>
+						<strong class="font-semibold text-app-text">{{ t('Add my key to this device') }}</strong>
+					</template>
+				</AppRich>
+				<AppRich :text="t('Or add this line to {file} yourself.')">
+					<template #file>
+						<code class="font-mono text-[13px] text-app-text">~/.ssh/authorized_keys</code>
+					</template>
+				</AppRich>
 			</p>
 			<div class="st-field">
-				<span class="st-label">Public key</span>
+				<span class="st-label">{{ t('Public key') }}</span>
 				<code class="block break-all rounded-[10px] border border-app-border bg-app-surface-2 px-3 py-2.5 font-mono text-[13px] text-app-text">{{ added.public_key }}</code>
 				<div class="mt-1">
 					<AppButton
@@ -30,21 +37,21 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Copy public key
+						{{ t('Copy public key') }}
 					</AppButton>
 				</div>
 			</div>
 			<div v-if="added.organizations?.length">
 				<p class="st-label">
-					Your other organizations
+					{{ t('Your other organizations') }}
 				</p>
 				<ul class="mt-1.5 flex flex-col gap-1 text-sm text-app-text-2">
 					<li
 						v-for="org in added.organizations"
 						:key="org.id"
 					>
-						<span class="font-medium text-app-text">{{ org.name || org.id || 'All' }}:</span>
-						{{ org.added ? 'added' : `not added, ${org.reason}` }}
+						<span class="font-medium text-app-text">{{ t('{organization}:', { organization: org.name || org.id || t('All') }) }}</span>
+						{{ org.added ? tc('key', 'added') : t('not added, {reason}', { reason: String(org.reason) }) }}
 					</li>
 				</ul>
 			</div>
@@ -65,7 +72,7 @@
 
 			<fieldset v-if="!existing">
 				<legend class="st-label mb-1.5">
-					Key
+					{{ t('Key') }}
 				</legend>
 				<div class="flex flex-wrap gap-x-5">
 					<label
@@ -85,8 +92,8 @@
 				</div>
 				<p class="st-help mt-1">
 					{{ form.source === 'generate'
-						? 'Makes an Ed25519 key. Only its public half is ever shown.'
-						: 'Keeps a key you have, in OpenSSH or PEM format. It is never shown again.' }}
+						? t('Makes an Ed25519 key. Only its public half is ever shown.')
+						: t('Keeps a key you have, in OpenSSH or PEM format. It is never shown again.') }}
 				</p>
 			</fieldset>
 
@@ -98,19 +105,19 @@
 					<label
 						class="st-label"
 						:for="`${uid}-key`"
-					>Private key</label>
+					>{{ t('Private key') }}</label>
 					<AppButton
 						variant="secondary"
 						size="sm"
 						@click="fileInput?.click()"
 					>
-						Choose file
+						{{ t('Choose file') }}
 					</AppButton>
 					<input
 						ref="fileInput"
 						type="file"
 						class="hidden"
-						aria-label="Private key file"
+						:aria-label="t('Private key file')"
 						tabindex="-1"
 						@change="readKeyFile"
 					>
@@ -140,14 +147,14 @@
 					<label
 						class="st-label"
 						:for="`${uid}-name`"
-					>Name</label>
+					>{{ t('Name') }}</label>
 					<input
 						:id="`${uid}-name`"
 						v-model="form.name"
 						:class="['st-ctl', { 'st-invalid': problems.name }]"
 						type="text"
 						maxlength="100"
-						placeholder="Work"
+						:placeholder="t('Work')"
 						autocomplete="off"
 						:aria-invalid="!!problems.name || undefined"
 						:aria-describedby="problems.name ? `${uid}-name-error` : undefined"
@@ -162,7 +169,7 @@
 					<label
 						class="st-label"
 						:for="`${uid}-username`"
-					>Username on devices <span class="font-normal text-app-text-3">(optional)</span></label>
+					>{{ t('Username on devices') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 					<input
 						:id="`${uid}-username`"
 						v-model="form.username"
@@ -176,7 +183,7 @@
 					<span
 						:id="`${uid}-username-help`"
 						class="st-help"
-					>Only if it is the same everywhere. Otherwise Procy uses the one you last used on a device, or that of its credential.</span>
+					>{{ t('Only if it is the same everywhere. Otherwise Procy uses the one you last used on a device, or that of its credential.') }}</span>
 				</div>
 			</div>
 
@@ -186,11 +193,11 @@
 						<label
 							class="st-label"
 							:for="`${uid}-passphrase`"
-						>{{ locked ? 'Passphrase of this key' : 'Passphrase' }}
+						>{{ locked ? t('Passphrase of this key') : t('Passphrase') }}
 							<span
 								v-if="!locked"
 								class="font-normal text-app-text-3"
-							>{{ passphraseRule.required ? '(required)' : '(optional)' }}</span></label>
+							>{{ passphraseRule.required ? t('(required)') : t('(optional)') }}</span></label>
 						<input
 							:id="`${uid}-passphrase`"
 							v-model="form.passphrase"
@@ -213,7 +220,7 @@
 						<label
 							class="st-label"
 							:for="`${uid}-repeat`"
-						>Repeat passphrase</label>
+						>{{ t('Repeat passphrase') }}</label>
 						<input
 							:id="`${uid}-repeat`"
 							v-model="form.repeat"
@@ -237,24 +244,28 @@
 					<template v-if="passphraseRule.required && !locked">
 						{{ passphraseRequiredText(passphraseRule) }}
 						<template v-if="passphraseRule.reason === 'password'">
-							<button
+							<AppRich
 								v-if="passwordRemovable"
-								type="button"
-								class="font-medium text-app-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
-								@click="showRemovePassword"
+								:text="t('{remove} to add keys without one.')"
 							>
-								Remove your password
-							</button>
+								<template #remove>
+									<button
+										type="button"
+										class="font-medium text-app-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
+										@click="showRemovePassword"
+									>
+										{{ t('Remove your password') }}
+									</button>
+								</template>
+							</AppRich>
 							<template v-else>
-								Change your password
+								{{ t('Change your password to add keys without one.') }}
 							</template>
-							to add keys without one.
 						</template>
-						Asked for when you connect, and not stored. It can’t be recovered.
+						{{ t('Asked for when you connect, and not stored. It can’t be recovered.') }}
 					</template>
 					<template v-else>
-						Asked for when you connect, and not stored. It can’t be recovered. Without one, the key is deleted if an
-						administrator resets your password or two-factor settings, and possibly when you change your password.
+						{{ t('Asked for when you connect, and not stored. It can’t be recovered. Without one, the key is deleted if an administrator resets your password or two-factor settings, and possibly when you change your password.') }}
 					</template>
 				</p>
 			</template>
@@ -270,7 +281,7 @@
 						class="st-check disabled:cursor-not-allowed disabled:opacity-60"
 						:disabled="existing?.default"
 					>
-					Default: tried first
+					{{ t('Default: tried first') }}
 				</label>
 				<label
 					v-if="!existing && otherOrganizations"
@@ -281,7 +292,7 @@
 						type="checkbox"
 						class="st-check"
 					>
-					Also add to my other organizations
+					{{ t('Also add to my other organizations') }}
 				</label>
 				<template v-if="cliSupported">
 					<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-app-text sm:min-h-[32px]">
@@ -291,15 +302,15 @@
 							class="st-check"
 							:aria-describedby="`${uid}-cli-help`"
 						>
-						Use with <code class="font-mono text-[13px]">procy ssh</code>
+						<span><AppRich :text="t('Use with {command}')"><template #command><code class="font-mono text-[13px]">procy ssh</code></template></AppRich></span>
 					</label>
 					<p
 						:id="`${uid}-cli-help`"
 						class="st-help ml-[26px]"
 					>
-						{{ CLI_HELP }}
+						{{ cliHelp() }}
 						<template v-if="imported">
-							{{ CLI_IMPORT_WARNING }}
+							{{ cliImportWarning() }}
 						</template>
 					</p>
 				</template>
@@ -312,7 +323,7 @@
 		>
 			<div class="flex-1" />
 			<AppButton @click="isOpen = false">
-				Done
+				{{ t('Done') }}
 			</AppButton>
 		</template>
 	</SettingsDialog>
@@ -320,10 +331,12 @@
 
 <script setup lang="ts">
 import { CircleAlert, Copy } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import type { AddedSshKey, PassphraseRule, SshKey } from '~/types';
 import { copyText } from '~/utils/clipboard';
+import { t, tc } from '~/utils/i18n';
 import {
-	CLI_HELP, CLI_IMPORT_WARNING, emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyChange, sshKeyErrorMessage,
+	cliHelp, cliImportWarning, emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyChange, sshKeyErrorMessage,
 	sshKeyInput, sshKeyProblems, type SshKeyForm, type SshKeyProblems, usesCli,
 } from '~/utils/sshKeys';
 
@@ -342,7 +355,7 @@ const snackbar = useSnackbar();
 const uid = useId();
 const { sshKeySigning } = useCapabilities();
 
-const sources = [{ value: 'generate', label: 'Generate a key' }, { value: 'import', label: 'Import a key' }] as const;
+const sources = computed(() => [{ value: 'generate', label: t('Generate a key') }, { value: 'import', label: t('Import a key') }] as const);
 const isOpen = ref(false);
 const existing = ref<SshKey | null>(null);
 const added = ref<AddedSshKey | null>(null);
@@ -390,7 +403,7 @@ const readKeyFile = async (event: Event) => {
 	input.value = '';
 	if (!file) return;
 	if (file.size > MAX_KEY_FILE) {
-		problems.value = { ...problems.value, privateKey: 'This file is too large for a private key.' };
+		problems.value = { ...problems.value, privateKey: t('This file is too large for a private key.') };
 		return;
 	}
 	const filling = form.value;
@@ -421,7 +434,7 @@ const save = async () => {
 		if (existing.value) {
 			await $api.sshKeys.update(existing.value.id, sshKeyChange(form.value, cliSupported.value));
 			isOpen.value = false;
-			snackbar.add({ type: 'success', text: 'SSH key saved' });
+			snackbar.add({ type: 'success', text: t('SSH key saved') });
 		}
 		else {
 			added.value = await $api.sshKeys.create(sshKeyInput(form.value, cliSupported.value));
@@ -445,8 +458,8 @@ const showRemovePassword = () => {
 };
 
 const copyPublic = async (text: string) => {
-	if (await copyText(text)) snackbar.add({ type: 'success', text: 'Public key copied' });
-	else snackbar.add({ type: 'error', text: 'The browser didn’t allow copying. Select the text and copy it.' });
+	if (await copyText(text)) snackbar.add({ type: 'success', text: t('Public key copied') });
+	else snackbar.add({ type: 'error', text: t('The browser didn’t allow copying. Select the text and copy it.') });
 };
 
 defineExpose({ openForCreate: () => open(null), openForEdit: (key: SshKey) => open(key), copyPublic });

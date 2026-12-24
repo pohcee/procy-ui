@@ -10,7 +10,7 @@
 				type="button"
 				:disabled="switching"
 				class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-[#2A3442] bg-white/[0.03] px-2.5 text-left text-[13px] text-[#C9D1DC] hover:bg-app-nav-hover hover:text-white disabled:cursor-wait disabled:opacity-60"
-				:aria-label="`Organization: ${current?.name ?? 'unknown'}. Switch organization`"
+				:aria-label="current ? t('Organization: {name}. Switch organization', { name: current.name }) : t('Organization: unknown. Switch organization')"
 			>
 				<span
 					aria-hidden="true"
@@ -26,8 +26,8 @@
 					/>
 				</span>
 				<span class="min-w-0 flex-1">
-					<span class="block truncate font-semibold text-white">{{ current?.name ?? 'Choose…' }}</span>
-					<span class="block truncate text-[11px] text-[#8C96A5]">{{ onPlatform ? 'Platform' : 'Organization' }}</span>
+					<span class="block truncate font-semibold text-white">{{ current?.name ?? t('Choose…') }}</span>
+					<span class="block truncate text-[11px] text-[#8C96A5]">{{ onPlatform ? t('Platform') : t('Organization') }}</span>
 				</span>
 				<LoaderCircle
 					v-if="switching"
@@ -48,7 +48,7 @@
 			class="z-50 max-h-[min(24rem,var(--reka-dropdown-menu-content-available-height))] w-[var(--reka-dropdown-menu-trigger-width)] min-w-56 overflow-y-auto rounded-xl border border-app-border bg-app-surface p-1.5 text-app-text shadow-lg"
 		>
 			<div class="px-2.5 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3">
-				Organizations
+				{{ t('Organizations') }}
 			</div>
 			<DropdownMenuItem
 				v-for="org in groups.orgs"
@@ -73,7 +73,7 @@
 			<template v-if="groups.platform">
 				<DropdownMenuSeparator class="-mx-1.5 my-1.5 h-px bg-app-border" />
 				<div class="px-2.5 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3">
-					Platform
+					{{ t('Platform') }}
 				</div>
 				<DropdownMenuItem
 					role="menuitemradio"
@@ -93,7 +93,7 @@
 					/>
 					<span class="min-w-0">
 						<span class="block truncate">{{ groups.platform.name }}</span>
-						<span class="block truncate text-xs text-app-text-3">Operator console</span>
+						<span class="block truncate text-xs text-app-text-3">{{ t('Operator console') }}</span>
 					</span>
 				</DropdownMenuItem>
 			</template>
@@ -103,6 +103,7 @@
 
 <script setup lang="ts">
 import { Building2, Check, ChevronsUpDown, LoaderCircle, ShieldCheck } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 import { groupOrgs, OPERATORS_ORG } from '~/utils/membership';
 
 const { orgs, visible, current, switching, switchTo } = useMembership();
@@ -116,7 +117,7 @@ const pick = async (id: string) => {
 		await switchTo(id);
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn't switch the organization: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn\'t switch the organization: {error}', { error: apiErrorMessage(e) }) });
 	}
 };
 </script>

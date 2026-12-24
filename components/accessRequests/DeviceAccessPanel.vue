@@ -21,14 +21,17 @@
 					class="h-4 w-4 text-app-ok"
 					aria-hidden="true"
 				/>
-				People need an approved request to use this device
+				{{ t('People need an approved request to use this device') }}
 			</h2>
 			<p class="mt-1 text-[13px] text-app-text-3">
-				You keep your access as an administrator. Requests for it are on the
-				<NuxtLink
-					to="/access-requests"
-					class="text-app-link hover:underline"
-				>Access requests</NuxtLink> page.
+				<AppRich :text="t('You keep your access as an administrator. Requests for it are on the {link} page.')">
+					<template #link>
+						<NuxtLink
+							to="/access-requests"
+							class="text-app-link hover:underline"
+						>{{ t('Access requests') }}</NuxtLink>
+					</template>
+				</AppRich>
 			</p>
 			<HeldDevices
 				class="mt-3"
@@ -49,12 +52,17 @@
 							class="h-4 w-4 text-app-ok"
 							aria-hidden="true"
 						/>
-						Approved until {{ formatWhen(device.approved_until, now) }}
+						{{ t('Approved until {time}', { time: formatWhen(device.approved_until, now) }) }}
 					</h2>
 					<p class="mt-1 text-[13px] text-app-text-3">
-						<span class="font-mono text-app-text-2">{{ formatCountdown(left) }}</span> left ·
-						{{ runningScope }}.
-						Open sessions end when the approval ends.
+						<AppRich :text="t('{time} left · {scope}. Open sessions end when the approval ends.')">
+							<template #time>
+								<span class="font-mono text-app-text-2">{{ formatCountdown(left) }}</span>
+							</template>
+							<template #scope>
+								<span>{{ runningScope }}</span>
+							</template>
+						</AppRich>
 					</p>
 					<p
 						v-if="isRecordedKind(device.scope)"
@@ -73,7 +81,7 @@
 					:disabled="busy"
 					@click="end(device.request_id)"
 				>
-					{{ busy ? 'Ending…' : 'End now' }}
+					{{ busy ? t('Ending…') : t('End now') }}
 				</AppButton>
 			</div>
 		</template>
@@ -90,14 +98,14 @@
 							class="h-4 w-4 text-app-warn"
 							aria-hidden="true"
 						/>
-						Your request is waiting for approval
+						{{ t('Your request is waiting for approval') }}
 					</h2>
 					<p class="mt-1 text-[13px] text-app-text-3">
-						The approvers got an email. You can use the device once one of them approves it.
+						{{ t('The approvers got an email. You can use the device once one of them approves it.') }}
 						<NuxtLink
 							:to="requestPath(device.pending_request_id)"
 							class="text-app-link hover:underline"
-						>See the request</NuxtLink>
+						>{{ t('See the request') }}</NuxtLink>
 					</p>
 				</div>
 				<AppButton
@@ -106,7 +114,7 @@
 					:disabled="busy"
 					@click="end(device.pending_request_id)"
 				>
-					{{ busy ? 'Cancelling…' : 'Cancel request' }}
+					{{ busy ? t('Cancelling…') : t('Cancel request') }}
 				</AppButton>
 			</div>
 		</template>
@@ -121,20 +129,19 @@
 					class="h-4 w-4 text-app-warn"
 					aria-hidden="true"
 				/>
-				This device needs an approved access request
+				{{ t('This device needs an approved access request') }}
 			</h2>
 			<p
 				v-if="nothingTogether"
 				class="mt-1 text-[13px] text-app-text-3"
 			>
-				{{ GROUPS_ALLOW_NOTHING }}
+				{{ groupsAllowNothing() }}
 			</p>
 			<p
 				v-else
 				class="mt-1 text-[13px] text-app-text-3"
 			>
-				Ask for the time you need. An approver allows it, and you can use the device until it ends.
-				Open sessions end when the approval ends.
+				{{ t('Ask for the time you need. An approver allows it, and you can use the device until it ends. Open sessions end when the approval ends.') }}
 			</p>
 			<form
 				v-if="!nothingTogether"
@@ -150,7 +157,7 @@
 					<span
 						:id="`${uid}-what`"
 						class="st-label"
-					>What you need</span>
+					>{{ t('What you need') }}</span>
 					<label class="flex min-h-[44px] cursor-pointer items-center gap-3">
 						<input
 							v-model="wholeDevice"
@@ -159,7 +166,7 @@
 							:value="true"
 							class="h-4 w-4 accent-app-accent"
 						>
-						<span class="text-sm text-app-text">The whole device</span>
+						<span class="text-sm text-app-text">{{ t('The whole device') }}</span>
 					</label>
 					<label class="flex min-h-[44px] cursor-pointer items-center gap-3">
 						<input
@@ -169,7 +176,7 @@
 							:value="false"
 							class="h-4 w-4 accent-app-accent"
 						>
-						<span class="text-sm text-app-text">One service on it</span>
+						<span class="text-sm text-app-text">{{ t('One service on it') }}</span>
 					</label>
 				</div>
 				<div
@@ -181,7 +188,7 @@
 					<span
 						:id="`${uid}-how`"
 						class="st-label"
-					>How you’ll use it</span>
+					>{{ t('How you’ll use it') }}</span>
 					<label
 						v-for="k in askable"
 						:key="k"
@@ -197,7 +204,7 @@
 							:aria-describedby="`${uid}-kind-${k}`"
 						>
 						<span class="min-w-0">
-							<span :class="['block text-sm', kindUnavailable(kindChoices, k) ? 'text-app-text-3' : 'text-app-text']">{{ ASK_KIND_LABELS[k] }}</span>
+							<span :class="['block text-sm', kindUnavailable(kindChoices, k) ? 'text-app-text-3' : 'text-app-text']">{{ askKindLabel(k) }}</span>
 							<span
 								:id="`${uid}-kind-${k}`"
 								class="block text-[13px] text-app-text-3"
@@ -221,15 +228,15 @@
 						<label
 							:for="`${uid}-recorded`"
 							class="text-sm text-app-text"
-						>Recorded terminal only</label>
+						>{{ t('Recorded terminal only') }}</label>
 						<p
 							:id="`${uid}-recorded-help`"
 							class="mt-0.5 text-[13px] text-app-text-3"
 						>
 							<template v-if="device.recorded_terminal_only">
-								This device allows only this.
+								{{ t('This device allows only this.') }}
 							</template>
-							{{ RECORDED_TERMINAL_ALLOWS }}
+							{{ recordedTerminalAllows() }}
 						</p>
 					</div>
 				</div>
@@ -241,7 +248,7 @@
 						<label
 							class="st-label"
 							:for="`${uid}-host`"
-						>Address, as the device sees it</label>
+						>{{ t('Address, as the device sees it') }}</label>
 						<input
 							:id="`${uid}-host`"
 							v-model="host"
@@ -255,7 +262,7 @@
 						<label
 							class="st-label"
 							:for="`${uid}-port`"
-						>Port</label>
+						>{{ t('Port') }}</label>
 						<input
 							:id="`${uid}-port`"
 							v-model="port"
@@ -271,7 +278,7 @@
 					<label
 						class="st-label"
 						:for="`${uid}-reason`"
-					>Reason</label>
+					>{{ t('Reason') }}</label>
 					<textarea
 						:id="`${uid}-reason`"
 						ref="reasonInput"
@@ -284,13 +291,13 @@
 					<span
 						:id="`${uid}-reason-help`"
 						class="st-help"
-					>The approvers see it in Procy. No passwords or other secrets. {{ reason.length }}/{{ MAX_REASON_LENGTH }}</span>
+					>{{ t('The approvers see it in Procy. No passwords or other secrets.') }} {{ reason.length }}/{{ MAX_REASON_LENGTH }}</span>
 				</div>
 				<div class="st-field">
 					<span
 						:id="`${uid}-duration`"
 						class="st-label"
-					>For how long</span>
+					>{{ t('For how long') }}</span>
 					<div
 						class="flex items-center gap-2"
 						role="group"
@@ -302,10 +309,10 @@
 							type="number"
 							min="0"
 							inputmode="numeric"
-							aria-label="Hours"
+							:aria-label="t('Hours')"
 							@input="minutes = joinMinutes(($event.target as HTMLInputElement).value, split.minutes)"
 						>
-						<span class="text-sm text-app-text-3">h</span>
+						<span class="text-sm text-app-text-3">{{ tc('hours, after a number', 'h') }}</span>
 						<input
 							:value="split.minutes"
 							class="st-ctl w-24"
@@ -313,12 +320,12 @@
 							min="0"
 							max="59"
 							inputmode="numeric"
-							aria-label="Minutes"
+							:aria-label="t('Minutes')"
 							@input="minutes = joinMinutes(split.hours, ($event.target as HTMLInputElement).value)"
 						>
-						<span class="text-sm text-app-text-3">min</span>
+						<span class="text-sm text-app-text-3">{{ tc('minutes, after a number', 'min') }}</span>
 					</div>
-					<span class="st-help">At most {{ formatAccessDuration(device.max_minutes) }}. It starts when it is approved.</span>
+					<span class="st-help">{{ t('At most {duration}. It starts when it is approved.', { duration: formatAccessDuration(device.max_minutes) }) }}</span>
 				</div>
 				<p
 					v-if="formError"
@@ -332,7 +339,7 @@
 						type="submit"
 						:disabled="busy"
 					>
-						{{ busy ? 'Sending…' : 'Ask for access' }}
+						{{ busy ? t('Sending…') : t('Ask for access') }}
 					</AppButton>
 				</div>
 			</form>
@@ -353,10 +360,11 @@ import { useIntervalFn, useNow } from '@vueuse/core';
 import { Clock, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	GROUPS_ALLOW_NOTHING, KIND_DEVICE, KIND_NONE, MAX_REASON_LENGTH, RECORDED_TERMINAL_ALLOWS, askableKinds, defaultRequestMinutes, deviceScopeLabel,
-	durationProblem, formatCountdown, formatAccessDuration, formatWhen, isRecordedKind, joinMinutes, kindAllows, kindUnavailable, msLeft, groupNarrowed,
-	reasonProblem, requestBody, requestPath, serviceProblem, splitMinutes, type AccessKind, type KindChoice,
+	KIND_DEVICE, KIND_NONE, MAX_REASON_LENGTH, askableKinds, defaultRequestMinutes, deviceScopeLabel,
+	durationProblem, formatCountdown, formatAccessDuration, formatWhen, isRecordedKind, joinMinutes, kindAllows, kindUnavailable, msLeft, groupNarrowed, groupsAllowNothing,
+	reasonProblem, recordedTerminalAllows, requestBody, requestPath, serviceProblem, splitMinutes, type AccessKind, type KindChoice,
 } from '~/utils/accessRequests';
+import { t, tc } from '~/utils/i18n';
 
 const props = defineProps<{ clientId: string }>();
 
@@ -388,12 +396,12 @@ watch(() => device.value?.recorded_terminal_only, (only) => {
 	if (only) recordedTerminal.value = true;
 }, { immediate: true });
 /** What the person asks for, on a server with recorded desktops: what the device's groups allow. */
-const ASK_KIND_LABELS: Record<AccessKind, string> = {
-	device: 'Everything I may do on it',
-	recorded_terminal: 'A recorded terminal in the browser only',
-	recorded_desktop: 'A recorded remote desktop on the website only',
-	recorded_session: 'A recorded terminal and remote desktop only',
-};
+const askKindLabel = (k: AccessKind): string => ({
+	device: () => t('Everything I may do on it'),
+	recorded_terminal: () => t('A recorded terminal in the browser only'),
+	recorded_desktop: () => t('A recorded remote desktop on the website only'),
+	recorded_session: () => t('A recorded terminal and remote desktop only'),
+}[k])();
 const askable = computed(() => askableKinds(device.value?.recorded_kind ?? ''));
 /** The groups allow different recorded sessions: nothing can be asked for. */
 const nothingTogether = computed(() => recordedDesktopAccess.value && device.value?.recorded_kind === KIND_NONE);
@@ -436,12 +444,12 @@ const submit = async () => {
 				? { kind: kind.value }
 				: { recordedTerminal: recordedTerminalAccess.value && (recordedTerminal.value || d.recorded_terminal_only) }),
 		}));
-		snackbar.add({ type: 'success', text: 'Request sent to the approvers' });
+		snackbar.add({ type: 'success', text: t('Request sent to the approvers') });
 		reason.value = '';
 		await access.refreshDevices();
 	}
 	catch (e) {
-		formError.value = `Couldn’t send the request: ${apiErrorMessage(e)}`;
+		formError.value = t('Couldn’t send the request: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		busy.value = false;

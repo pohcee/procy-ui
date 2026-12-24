@@ -17,11 +17,10 @@
 				<KeyRound class="h-6 w-6" />
 			</span>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Choose your password
+				{{ t('Choose your password') }}
 			</h1>
 			<p class="mt-1.5 text-sm text-app-text-3">
-				Last step: with it you sign in as the first administrator of your new organization. Your email address is
-				your login.
+				{{ t('Last step: with it you sign in as the first administrator of your new organization. Your email address is your login.') }}
 			</p>
 		</div>
 		<div class="flex flex-col gap-4">
@@ -29,7 +28,7 @@
 				<label
 					for="verify-password"
 					class="text-[13px] font-medium text-app-text-2"
-				>Password</label>
+				>{{ t('Password') }}</label>
 				<input
 					id="verify-password"
 					v-model="form.password"
@@ -43,13 +42,13 @@
 				<span
 					id="verify-password-help"
 					:class="['text-[13px]', shown.password ? 'text-app-danger' : 'text-app-text-3']"
-				>{{ shown.password || `At least ${minLength} characters; avoid anything easy to guess.` }}</span>
+				>{{ shown.password || tn('At least {n} characters; avoid anything easy to guess.', 'At least {n} characters; avoid anything easy to guess.', minLength) }}</span>
 			</div>
 			<div class="flex flex-col gap-1.5">
 				<label
 					for="verify-confirm"
 					class="text-[13px] font-medium text-app-text-2"
-				>Confirm password</label>
+				>{{ t('Confirm password') }}</label>
 				<input
 					id="verify-confirm"
 					v-model="form.confirm"
@@ -86,7 +85,7 @@
 				class="h-4 w-4 animate-spin"
 				aria-hidden="true"
 			/>
-			{{ sending ? 'Creating your organization…' : 'Create organization' }}
+			{{ sending ? t('Creating your organization…') : t('Create organization') }}
 		</button>
 	</form>
 
@@ -94,23 +93,42 @@
 		v-else
 		:state="state"
 		:title="title"
-		working-text="Loading…"
+		:working-text="t('Loading…')"
 	>
 		<template v-if="state === 'error'">
 			{{ error }}
 		</template>
 		<template v-else-if="outcome?.kind === 'awaiting_approval'">
-			Your email is confirmed and your password is set. <span class="font-medium text-app-text">{{ outcome.organizationName || 'Your organization' }}</span>
-			is waiting for review; we’ll email {{ outcome.username || 'you' }} when it opens.
+			{{ t('Your email is confirmed and your password is set.') }}
+			<!-- Whole sentences: with and without the organization's name and the address. -->
+			<AppRich
+				v-if="outcome.organizationName"
+				:text="outcome.username ? t('{organization} is waiting for review; we’ll email {user} when it opens.') : t('{organization} is waiting for review; we’ll email you when it opens.')"
+			>
+				<template #organization>
+					<span class="font-medium text-app-text">{{ outcome.organizationName }}</span>
+				</template>
+				<!-- eslint-disable-next-line vue/singleline-html-element-content-newline -- a line break here would show as a space -->
+				<template #user>{{ outcome.username }}</template>
+			</AppRich>
+			<template v-else>
+				{{ outcome.username ? t('Your organization is waiting for review; we’ll email {user} when it opens.', { user: outcome.username }) : t('Your organization is waiting for review; we’ll email you when it opens.') }}
+			</template>
 		</template>
 		<template v-else-if="outcome?.kind === 'completed'">
-			<span class="font-medium text-app-text">{{ outcome.organizationName }}</span> is ready and you are its administrator.
-			Sign in as <span class="font-medium text-app-text">{{ outcome.username }}</span> with the password you just chose.
+			<AppRich :text="t('{organization} is ready and you are its administrator. Sign in as {user} with the password you just chose.')">
+				<template #organization>
+					<span class="font-medium text-app-text">{{ outcome.organizationName }}</span>
+				</template>
+				<template #user>
+					<span class="font-medium text-app-text">{{ outcome.username }}</span>
+				</template>
+			</AppRich>
 			<template v-if="outcome.checkoutRequired">
-				After signing in you’ll add a payment method to start.
+				{{ t('After signing in you’ll add a payment method to start.') }}
 			</template>
 			<template v-else-if="trialEnds">
-				Your trial runs until {{ trialEnds }}.
+				{{ t('Your trial runs until {date}.', { date: trialEnds }) }}
 			</template>
 		</template>
 
@@ -119,17 +137,17 @@
 				v-if="outcome?.kind === 'completed'"
 				:to="signInAfterSignup(outcome)"
 			>
-				{{ outcome.checkoutRequired ? 'Sign in and add a payment method' : 'Continue to sign in' }}
+				{{ outcome.checkoutRequired ? t('Sign in and add a payment method') : t('Continue to sign in') }}
 			</AppButton>
 			<template v-else-if="state === 'error'">
 				<AppButton to="/signup">
-					Sign up again
+					{{ t('Sign up again') }}
 				</AppButton>
 				<AppButton
 					to="/auth"
 					variant="ghost"
 				>
-					Go to sign in
+					{{ t('Go to sign in') }}
 				</AppButton>
 			</template>
 			<AppButton
@@ -137,7 +155,7 @@
 				to="/auth"
 				variant="secondary"
 			>
-				Go to sign in
+				{{ t('Go to sign in') }}
 			</AppButton>
 		</template>
 	</SignupLinkResult>
@@ -146,6 +164,7 @@
 <script setup lang="ts">
 import { CircleAlert, KeyRound, LoaderCircle } from 'lucide-vue-next';
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
+import { intlLocale, t, tn } from '~/utils/i18n';
 import {
 	clearSavedOrganization, DEFAULT_PASSWORD_MIN_LENGTH, linkErrorMessage, passwordRefusal, signInAfterSignup, validatePassword, verifyErrorKind,
 	type PasswordForm, type VerifyOutcome,
@@ -155,7 +174,7 @@ const { $api } = useNuxtApp();
 const route = useRoute();
 
 // The link's token must not leak to other sites.
-useHead({ title: 'Confirm signup', meta: [{ name: 'referrer', content: 'no-referrer' }] });
+useHead({ title: () => t('Confirm signup'), meta: [{ name: 'referrer', content: 'no-referrer' }] });
 
 const token = ref('');
 const minLength = ref(DEFAULT_PASSWORD_MIN_LENGTH);
@@ -167,20 +186,20 @@ const step = computed(() => (!loading.value && !error.value && !outcome.value ? 
 const state = computed(() => (error.value ? 'error' : !outcome.value ? 'working' : outcome.value.kind === 'awaiting_approval' ? 'waiting' : 'done'));
 const title = computed(() => ({
 	working: '',
-	error: 'This link didn’t work',
-	waiting: 'Email confirmed',
-	done: 'Your organization is ready',
+	error: t('This link didn’t work'),
+	waiting: t('Email confirmed'),
+	done: t('Your organization is ready'),
 }[state.value]));
 const trialEnds = computed(() => {
 	if (outcome.value?.kind !== 'completed' || !outcome.value.trialEndsAt) return '';
 	const d = new Date(outcome.value.trialEndsAt);
-	return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(d);
+	return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'long' }).format(d);
 });
 
 onMounted(async () => {
 	token.value = typeof route.query.token === 'string' ? route.query.token : '';
 	if (!token.value) {
-		error.value = 'This link has no token. Open the link from the email again, or copy all of it into the address bar.';
+		error.value = t('This link has no token. Open the link from the email again, or copy all of it into the address bar.');
 		loading.value = false;
 		return;
 	}
@@ -188,7 +207,7 @@ onMounted(async () => {
 	history.replaceState(history.state, '', location.pathname);
 	try {
 		const config = await $api.signup.config();
-		if (!config) error.value = 'Signup is not available on this server.';
+		if (!config) error.value = t('Signup is not available on this server.');
 		else minLength.value = config.passwordMinLength;
 	}
 	catch {

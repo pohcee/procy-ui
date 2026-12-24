@@ -9,7 +9,7 @@
 			class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
 			role="status"
 		>
-			{{ DOOR_INTO_GATED }} Review it.
+			{{ doorIntoGated() }} {{ t('Review it.') }}
 		</p>
 		<AppCard>
 			<div class="flex flex-col gap-4">
@@ -27,7 +27,7 @@
 							:disabled="busy"
 							@click="$emit('toggle')"
 						>
-							{{ door.enabled ? 'Turn off' : 'Turn on' }}
+							{{ door.enabled ? t('Turn off') : t('Turn on') }}
 						</AppButton>
 						<AppButton
 							size="sm"
@@ -35,7 +35,7 @@
 							:disabled="busy"
 							@click="$emit('edit')"
 						>
-							Edit
+							{{ t('Edit') }}
 						</AppButton>
 						<AppButton
 							size="sm"
@@ -43,7 +43,7 @@
 							:disabled="busy"
 							@click="$emit('delete')"
 						>
-							Delete
+							{{ t('Delete') }}
 						</AppButton>
 					</div>
 				</div>
@@ -76,7 +76,7 @@
 						:id="`${uid}-devices`"
 						class="text-sm font-semibold text-app-text"
 					>
-						Devices
+						{{ t('Devices') }}
 					</h3>
 					<ul class="flex flex-col divide-y divide-app-border-subtle rounded-xl border border-app-border">
 						<li
@@ -90,7 +90,7 @@
 								</p>
 								<p class="text-xs text-app-text-3">
 									{{ roleLabel(x) }}<template v-if="x.role === 'entry'">
-										· {{ formatCount(x.open) }} open {{ x.open === 1 ? 'connection' : 'connections' }}
+										· {{ tn('{n} open connection', '{n} open connections', x.open, { n: formatCount(x.open) }) }}
 									</template>
 								</p>
 								<p
@@ -115,60 +115,59 @@
 						</li>
 					</ul>
 					<p class="text-[13px] text-app-text-2">
-						{{ DOORS_FAILOVER_NOTE }}
+						{{ doorsFailoverNote() }}
 					</p>
 					<p
 						v-if="door.entryIds.length > 1"
 						class="text-[13px] text-app-text-2"
 					>
-						{{ DOORS_SHARED_ADDRESS_NOTE }}
+						{{ doorsSharedAddressNote() }}
 						<a
 							:href="DOORS_FAILOVER_DOCS_URL"
 							target="_blank"
 							rel="noopener"
 							class="font-medium text-app-link underline underline-offset-2"
-						>How failover works<span class="sr-only"> (opens in a new tab)</span></a>
+						>{{ t('How failover works') }}<span class="sr-only"> {{ t('(opens in a new tab)') }}</span></a>
 					</p>
 				</section>
 
 				<DoorPath :door="door" />
 
 				<p class="text-[13px] text-app-text-2">
-					{{ DOORS_CLAIM }}
+					{{ doorsClaim() }}
 					<a
 						:href="`${DOORS_DOCS_URL}#what-this-doesnt-cover`"
 						target="_blank"
 						rel="noopener"
 						class="font-medium text-app-link underline underline-offset-2"
-					>What this covers, and what it doesn’t<span class="sr-only"> (opens in a new tab)</span></a>
+					>{{ t('What this covers, and what it doesn’t') }}<span class="sr-only"> {{ t('(opens in a new tab)') }}</span></a>
 				</p>
 
 				<dl class="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-app-border-subtle pt-4 text-[13px] sm:grid-cols-[auto_minmax(0,1fr)]">
 					<dt class="text-app-text-3">
-						Allowed sources
+						{{ t('Allowed sources') }}
 					</dt>
 					<dd class="min-w-0 text-app-text">
 						<span class="break-words font-mono">{{ door.sources.map(sourceText).join(', ') || '—' }}</span>
-						<span class="mt-0.5 block text-app-text-3">{{ door.entryIds.length > 1 ? 'If the config of an entry device has a list too' : `If ${door.entryName}’s own config has a list too` }}, a machine must be in both.</span>
+						<span class="mt-0.5 block text-app-text-3">{{ door.entryIds.length > 1 ? t('If the config of an entry device has a list too, a machine must be in both.') : t('If {device}’s own config has a list too, a machine must be in both.', { device: door.entryName }) }}</span>
 					</dd>
 					<dt class="text-app-text-3">
-						Open now
+						{{ t('Open now') }}
 					</dt>
 					<dd class="text-app-text">
-						{{ formatCount(door.openConnections) }} {{ door.openConnections === 1 ? 'connection' : 'connections' }}
+						{{ tn('{n} connection', '{n} connections', door.openConnections, { n: formatCount(door.openConnections) }) }}
 					</dd>
 					<dt class="text-app-text-3">
-						Today <span class="text-xs">(UTC)</span>
+						{{ t('Today') }} <span class="text-xs">(UTC)</span>
 					</dt>
 					<dd class="text-app-text">
-						{{ formatCount(door.today.connections) }} {{ door.today.connections === 1 ? 'connection' : 'connections' }},
-						{{ formatCount(door.today.denied) }} denied, {{ formatCount(door.today.failed) }} failed, {{ formatBytes(door.today.bytes) }}
+						{{ todayText }}
 						<NuxtLink
 							v-if="tunnelActivity"
 							:to="activityLink(door.entryIds.length > 1 ? '' : door.entryId, door.id)"
 							class="ml-1 inline-block font-medium text-app-link underline underline-offset-2"
 						>
-							Show activity
+							{{ t('Show activity') }}
 						</NuxtLink>
 					</dd>
 				</dl>
@@ -184,7 +183,7 @@
 					class="flex w-full items-center justify-between gap-3 rounded text-left text-[15px] font-semibold text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent"
 					@click="setupOpen = !setupOpen"
 				>
-					{{ group ? `Set up all ${door.devices.length} devices` : 'Set up both devices' }}
+					{{ group ? t('Set up all {n} devices', { n: door.devices.length }) : t('Set up both devices') }}
 					<ChevronDown
 						:class="['h-4 w-4 shrink-0 text-app-text-3 transition-transform', setupOpen ? 'rotate-180' : '']"
 						aria-hidden="true"
@@ -201,15 +200,17 @@
 					role="status"
 					class="rounded-[10px] bg-app-warn-bg p-3 text-[13px] text-app-warn"
 				>
-					You changed this tunnel. Replace its old lines in the config of {{ group ? 'every device' : 'both devices' }} with the lines below, and restart {{ group ? 'their' : 'both' }} Procy clients.
+					{{ group
+						? t('You changed this tunnel. Replace its old lines in the config of every device with the lines below, and restart their Procy clients.')
+						: t('You changed this tunnel. Replace its old lines in the config of both devices with the lines below, and restart both Procy clients.') }}
 				</p>
 				<p class="text-[13px] text-app-text-2">
-					Procy can’t change these files. <template v-if="group">
-						A device takes part only when it has the tunnel in its own config, with the keys of the devices at the other end.
-					</template><template v-else>
-						The tunnel works only when both devices have it in their own config, each with the key of the other device.
-					</template> If the file can’t be read after your change, the Procy client doesn’t start, so make sure you can reach the device without Procy. <template v-if="door.status !== 'listening'">
-						The status above updates by itself.
+					{{ t('Procy can’t change these files.') }} {{ group
+						? t('A device takes part only when it has the tunnel in its own config, with the keys of the devices at the other end.')
+						: t('The tunnel works only when both devices have it in their own config, each with the key of the other device.') }}
+					{{ t('If the file can’t be read after your change, the Procy client doesn’t start, so make sure you can reach the device without Procy.') }}
+					<template v-if="door.status !== 'listening'">
+						{{ t('The status above updates by itself.') }}
 					</template>
 				</p>
 				<div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -233,13 +234,14 @@ import DoorDeviceSetup from '~/components/doors/DoorDeviceSetup.vue';
 import DoorPath from '~/components/doors/DoorPath.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import {
-	deviceStatus, DOORS_CLAIM, DOORS_DOCS_URL, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE, doorStatus, isGroup, osKind,
+	deviceStatus, doorsClaim, DOORS_DOCS_URL, DOORS_FAILOVER_DOCS_URL, doorsFailoverNote, doorsSharedAddressNote, doorStatus, isGroup, osKind,
 	sourceText, type Door, type DoorDevice,
 } from '~/utils/doors';
-import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
+import { doorIntoGated, leadsIntoGated } from '~/utils/accessRequests';
 import type { Client } from '~/types';
 import { activityLink } from '~/utils/tunnelActivity';
 import { formatBytes, formatCount } from '~/utils/usage';
+import { t, tn } from '~/utils/i18n';
 
 /**
  * `edited`: something that is also in the devices' configs was just changed here. `entry`, `exit`: the first two devices,
@@ -258,8 +260,16 @@ const clientOf = (id: string): Client | undefined =>
 
 const roleLabel = (x: DoorDevice): string => {
 	const n = props.door.devices.filter(d => d.role === x.role).indexOf(x) + 1;
-	return x.role === 'entry' ? `Entry device ${n}` : `Exit device ${n}${n === 1 ? ', tried first' : ''}`;
+	if (x.role === 'entry') return t('Entry device {n}', { n });
+	return n === 1 ? t('Exit device {n}, tried first', { n }) : t('Exit device {n}', { n });
 };
+
+const todayText = computed(() => {
+	const d = props.door.today;
+	return tn('{n} connection, {denied} denied, {failed} failed, {bytes}', '{n} connections, {denied} denied, {failed} failed, {bytes}', d.connections, {
+		n: formatCount(d.connections), denied: formatCount(d.denied), failed: formatCount(d.failed), bytes: formatBytes(d.bytes),
+	});
+});
 
 // Access requests: an exit device, the first or a further one, needs approval, and the tunnel doesn't ask for it.
 const access = useAccessRequests();

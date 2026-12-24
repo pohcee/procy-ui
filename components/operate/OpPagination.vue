@@ -6,19 +6,28 @@
 			aria-live="polite"
 		>
 			<template v-if="count > 0 && shown > 0">
-				Showing <span class="font-medium text-app-text-2">{{ from }}</span>–<span class="font-medium text-app-text-2">{{ to }}</span>
-				of <span class="font-medium text-app-text-2">{{ count }}</span>
+				<AppRich :text="t('Showing {from}–{to} of {total}')">
+					<template #from>
+						<span class="font-medium text-app-text-2">{{ from }}</span>
+					</template>
+					<template #to>
+						<span class="font-medium text-app-text-2">{{ to }}</span>
+					</template>
+					<template #total>
+						<span class="font-medium text-app-text-2">{{ count }}</span>
+					</template>
+				</AppRich>
 			</template>
 			<template v-else>
-				No results
+				{{ t('No results') }}
 			</template>
 		</p>
 		<div class="flex items-center gap-2">
-			<span class="hidden text-[13px] text-app-text-3 sm:inline">Page {{ page + 1 }} of {{ pages }}</span>
+			<span class="hidden text-[13px] text-app-text-3 sm:inline">{{ t('Page {page} of {pages}', { page: String(page + 1), pages: String(pages) }) }}</span>
 			<button
 				type="button"
 				class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-app-border-strong bg-app-surface text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-40"
-				aria-label="Previous page"
+				:aria-label="t('Previous page')"
 				:disabled="page === 0"
 				@click="$emit('previous')"
 			>
@@ -30,7 +39,7 @@
 			<button
 				type="button"
 				class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-app-border-strong bg-app-surface text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-40"
-				aria-label="Next page"
+				:aria-label="t('Next page')"
 				:disabled="page + 1 >= pages"
 				@click="$emit('next')"
 			>
@@ -45,6 +54,8 @@
 
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{
 	page: number;

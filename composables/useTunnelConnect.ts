@@ -1,6 +1,7 @@
 import { useLocalStorage } from '@vueuse/core';
 import type { Tunnel } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { t } from '~/utils/i18n';
 import { sshCommandLine, usableUsername } from '~/utils/ownApp';
 import { fixedSize } from '~/utils/preferences';
 
@@ -10,16 +11,16 @@ export type TunnelKind = 'ssh' | 'rdp' | 'http' | 'https' | 'vnc' | 'other';
 const PORT_KINDS: Record<string, TunnelKind> = { 22: 'ssh', 3389: 'rdp', 80: 'http', 443: 'https', 5900: 'vnc' };
 
 /** Kind from the tunnel's scheme, else from the well-known destination port. */
-export const tunnelKind = (t: Pick<Tunnel, 'scheme' | 'rport' | 'http_proxy' | 'tunnel_url'>): TunnelKind => {
-	const scheme = (t.scheme || '').toLowerCase();
+export const tunnelKind = (tunnel: Pick<Tunnel, 'scheme' | 'rport' | 'http_proxy' | 'tunnel_url'>): TunnelKind => {
+	const scheme = (tunnel.scheme || '').toLowerCase();
 	if (scheme === 'ssh' || scheme === 'rdp' || scheme === 'http' || scheme === 'https' || scheme === 'vnc') return scheme;
 	if (scheme === 'realvnc') return 'vnc';
-	if (t.http_proxy || t.tunnel_url) return 'https';
-	return PORT_KINDS[String(t.rport)] ?? 'other';
+	if (tunnel.http_proxy || tunnel.tunnel_url) return 'https';
+	return PORT_KINDS[String(tunnel.rport)] ?? 'other';
 };
 
 /** Button label for the kind. */
-export const connectLabel = (kind: TunnelKind) => (kind === 'http' || kind === 'https' ? 'Open' : 'Connect');
+export const connectLabel = (kind: TunnelKind) => (kind === 'http' || kind === 'https' ? t('Open') : t('Connect'));
 
 /** Secure Shell (Chrome extension by Google) — opens connections via its nassh page. */
 const SECURE_SHELL_EXTENSION_ID = 'iodihamcpbpeioajjeobimgagajmlibd';
@@ -85,9 +86,9 @@ export const rdpFileContent = ({ tunnel, host }: ConnectTarget, prefs: { usernam
 	usableUsername(prefs.username) ? `username:s:${usableUsername(prefs.username)}` : '',
 	`desktopwidth:i:${Number(prefs.width) || 1024}`,
 	`desktopheight:i:${Number(prefs.height) || 768}`,
-	'screen mode id:i:1',
+	'screen mode id:i:1', // i18n-ignore
 	'use multimon:i:0',
-	'prompt for credentials:i:1',
+	'prompt for credentials:i:1', // i18n-ignore
 ].filter(Boolean).join('\r\n') + '\r\n';
 
 /**
@@ -141,7 +142,7 @@ export const useTunnelConnect = () => {
 			case 'http':
 			case 'https': {
 				window.open(browserUrl(target), '_blank', 'noopener');
-				return 'Opened in a new tab';
+				return t('Opened in a new tab');
 			}
 			case 'ssh': {
 				const user = (opts.sshUser || '').trim();
@@ -152,25 +153,25 @@ export const useTunnelConnect = () => {
 				const who = user ? `${encodeURIComponent(user)}@` : '';
 				if (prefs.useSecureShellExtension.value) {
 					window.open(`chrome-extension://${SECURE_SHELL_EXTENSION_ID}/html/nassh.html#${who}${host}:${tunnel.lport}`, '_blank');
-					return 'Opening Secure Shell';
+					return t('Opening Secure Shell');
 				}
 				openAppLink(`ssh://${who}${host}:${tunnel.lport}`);
-				return 'Opening your SSH client';
+				return t('Opening your SSH client');
 			}
 			case 'rdp': {
 				const size = fixedSize(preferences.desktop.size) ?? { width: 1024, height: 768 };
 				const rdpPrefs = { username: opts.rdpUser, width: String(size.width), height: String(size.height) };
 				if (prefs.rdpConnectionMethod.value === 'schema_link') {
 					openAppLink(rdpUri(target, rdpPrefs));
-					return 'Opening your RDP client';
+					return t('Opening your RDP client');
 				}
 				const name = `${(target.deviceName || target.clientId || tunnel.client_id || 'rport').replace(/[^\w.-]+/g, '_')}-${tunnel.lport}.rdp`;
 				download(name, rdpFileContent(target, rdpPrefs), 'application/x-rdp');
-				return `Downloaded ${name}`;
+				return t('Downloaded {name}', { name });
 			}
 			case 'vnc': {
 				openAppLink(`vnc://${host}:${tunnel.lport}`);
-				return 'Opening your VNC viewer';
+				return t('Opening your VNC viewer');
 			}
 			default:
 				return '';

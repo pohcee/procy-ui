@@ -19,31 +19,29 @@
 							id="home-title"
 							class="text-balance text-[38px] font-bold leading-[1.04] tracking-[-0.025em] sm:text-[54px]"
 						>
-							Every device, one secure tunnel away.
+							{{ t('Every device, one secure tunnel away.') }}
 						</h1>
 						<p class="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-[#C2CAD6]">
-							Procy is remote access and management for your servers, routers and workstations. Run commands,
-							connect through your sign-in and watch the whole fleet from your browser or terminal, even when
-							the devices sit behind NAT.
+							{{ t('Procy is remote access and management for your servers, routers and workstations. Run commands, connect through your sign-in and watch the whole fleet from your browser or terminal, even when the devices sit behind NAT.') }}
 						</p>
 						<div class="mt-8 flex flex-wrap items-center gap-3">
 							<AppButton to="/signup">
-								Start free trial
+								{{ t('Start free trial') }}
 							</AppButton>
 							<NuxtLink
 								to="/auth"
 								:class="darkButton"
 							>
-								Sign in
+								{{ t('Sign in') }}
 							</NuxtLink>
 						</div>
 						<p class="mt-5 text-sm text-[#8E99A8]">
-							No card needed. Open source under the AGPL, so you can also run it yourself.
+							{{ t('No card needed. Open source under the AGPL, so you can also run it yourself.') }}
 						</p>
 					</div>
 					<img
 						src="/img/procy-night.svg"
-						alt="The Procy raccoon runs secure tunnels under a firewall to a router, a server and a workstation."
+						:alt="t('The Procy raccoon runs secure tunnels under a firewall to a router, a server and a workstation.')"
 						width="760"
 						height="640"
 						class="mx-auto block h-auto w-full max-w-[560px] lg:max-w-none"
@@ -61,12 +59,12 @@
 				id="home-overview"
 				class="sr-only"
 			>
-				What Procy does
+				{{ t('What Procy does') }}
 			</h2>
 			<ul class="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
 				<li
-					v-for="v in values"
-					:key="v.title"
+					v-for="(v, i) in values"
+					:key="i"
 					class="border-t-2 border-app-accent pt-5"
 				>
 					<component
@@ -90,10 +88,10 @@
 
 		<HomeSection
 			id="pricing"
-			title="Start free, decide later"
+			:title="t('Start free, decide later')"
 		>
 			<template #lead>
-				Every new organization starts with a free trial and every feature. No payment method needed to start.
+				{{ t('Every new organization starts with a free trial and every feature. No payment method needed to start.') }}
 			</template>
 			<HomePlans
 				:model="plans"
@@ -116,12 +114,23 @@ import HomePlans from '~/components/home/HomePlans.vue';
 import HomeSection from '~/components/home/HomeSection.vue';
 import HomeSecurity from '~/components/home/HomeSecurity.vue';
 import PreviewNotice from '~/components/PreviewNotice.vue';
+import { homeLanguage, homePath } from '~/utils/homePath';
+import { language, LANGUAGES, t } from '~/utils/i18n';
 import { homePlans, type PublicPlan } from '~/utils/plans';
 
-definePageMeta({ layout: 'public' });
+// One address per language (utils/homePath.ts).
+definePageMeta({ layout: 'public', alias: ['/de', '/fr', '/es', '/pt-br', '/ja', '/it'] });
+const route = useRoute();
+const origin = import.meta.client ? window.location.origin : '';
 useHead({
-	title: 'Remote access and management for your devices',
-	meta: [{ name: 'description', content: 'Procy: remote access and management for your servers, routers and workstations. Run commands, connect to devices through your sign-in and monitor them behind NAT, from your browser or terminal. Hosted or self-hosted, open source (AGPL).' }],
+	title: () => t('Remote access and management for your devices'),
+	meta: [{ name: 'description', content: () => t('Procy: remote access and management for your servers, routers and workstations. Run commands, connect to devices through your sign-in and monitor them behind NAT, from your browser or terminal. Hosted or self-hosted, open source (AGPL).') }],
+	// The same page in each language, for search engines; this address is the canonical one of its language.
+	link: [
+		{ rel: 'canonical', href: () => `${origin}${homePath(homeLanguage(route.path) ?? language())}` },
+		...LANGUAGES.map(l => ({ rel: 'alternate' as const, hreflang: l.code, href: `${origin}${homePath(l.code)}` })),
+		{ rel: 'alternate', hreflang: 'x-default', href: `${origin}${homePath('en')}` },
+	],
 });
 
 const { $api } = useNuxtApp();
@@ -141,28 +150,28 @@ onMounted(async () => {
 	}
 });
 
-const values = [
+const values = computed(() => [
 	{
 		icon: Cable,
-		title: 'No open ports, no VPN',
-		text: 'Devices connect out to Procy, and people reach them through their sign-in. Nothing to open on the device’s network, and no port on the internet.',
+		title: t('No open ports, no VPN'),
+		text: t('Devices connect out to Procy, and people reach them through their sign-in. Nothing to open on the device’s network, and no port on the internet.'),
 	},
 	{
 		icon: MonitorSmartphone,
-		title: 'The whole fleet in one view',
-		text: 'Each device reports its operating system, addresses, uptime, pending updates and load. Tag and group devices your way.',
+		title: t('The whole fleet in one view'),
+		text: t('Each device reports its operating system, addresses, uptime, pending updates and load. Tag and group devices your way.'),
 	},
 	{
 		icon: SquareTerminal,
-		title: 'One device or a hundred',
-		text: 'Run a command or a saved script on many devices at once and read each result side by side, or put it on a schedule.',
+		title: t('One device or a hundred'),
+		text: t('Run a command or a saved script on many devices at once and read each result side by side, or put it on a schedule.'),
 	},
 	{
 		icon: Users,
-		title: 'Made for teams',
-		text: 'Invite your team, give each person only the permissions and devices they need, and sign in with Google or Microsoft.',
+		title: t('Made for teams'),
+		text: t('Invite your team, give each person only the permissions and devices they need, and sign in with Google or Microsoft.'),
 	},
-];
+]);
 
 const darkButton = 'inline-flex h-11 items-center justify-center rounded-[10px] border border-white/25 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93B8FF]';
 </script>

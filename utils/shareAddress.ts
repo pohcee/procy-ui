@@ -2,6 +2,7 @@
  * Addresses of shared drives (SMB), as people write them: \\nas\projects, //nas/projects or smb://nas/projects.
  * Pure helpers, tested in tests/shareAddress.test.ts.
  */
+import { t } from './i18n.ts';
 
 export const SMB_PORT = 445;
 
@@ -23,7 +24,7 @@ export const isDeviceHost = (host: string | null | undefined): boolean =>
 // eslint-disable-next-line no-control-regex
 export const HIDDEN_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 
-const EXAMPLE = 'Enter an address such as \\\\nas\\projects.';
+const example = (): string => t('Enter an address such as {example}.', { example: '\\\\nas\\projects' });
 
 export const parseShareAddress = (typed: string): Required<Pick<ShareAddress, 'path'>> & ShareAddress | { problem: string } => {
 	let text = typed.trim();
@@ -33,19 +34,19 @@ export const parseShareAddress = (typed: string): Required<Pick<ShareAddress, 'p
 			text = decodeURIComponent(text.replace(/^\w+:/, ''));
 		}
 		catch {
-			return { problem: EXAMPLE };
+			return { problem: example() };
 		}
 	}
 	text = text.replaceAll('\\', '/');
-	if (HIDDEN_CHARACTERS.test(text) || /^\/(?!\/)/.test(text)) return { problem: EXAMPLE };
+	if (HIDDEN_CHARACTERS.test(text) || /^\/(?!\/)/.test(text)) return { problem: example() };
 	const match = /^(?:\/\/)?(?:\[([0-9a-f:.]+)\]|([^/:[\]\s@]+))(?::(\d{1,5}))?(?:\/(.*))?$/i.exec(text);
 	const host = match?.[1] ?? match?.[2] ?? '';
 	const port = match?.[3] === undefined ? SMB_PORT : Number(match[3]);
-	if (!match || port < 1 || port > 65535) return { problem: EXAMPLE };
+	if (!match || port < 1 || port > 65535) return { problem: example() };
 	const [share, ...folders] = (match[4] ?? '').split('/').filter(Boolean);
-	if (!share) return { problem: 'Add the name of the shared folder, such as \\\\nas\\projects.' };
+	if (!share) return { problem: t('Add the name of the shared folder, such as {example}.', { example: '\\\\nas\\projects' }) };
 	if (/["[\]:|<>+=;,*?]/.test(share) || [share, ...folders].some(part => part === '.' || part === '..')) {
-		return { problem: 'A shared folder can’t have this name.' };
+		return { problem: t('A shared folder can’t have this name.') };
 	}
 	return {
 		host: isDeviceHost(host) ? '' : host,
@@ -59,7 +60,7 @@ export const parseShareAddress = (typed: string): Required<Pick<ShareAddress, 'p
 export const shareProblem = (typed: string): string => {
 	const address = parseShareAddress(typed);
 	if ('problem' in address) return address.problem;
-	return address.path ? `Enter only the shared folder itself: ${shareTitle({ ...address, path: '' })}.` : '';
+	return address.path ? t('Enter only the shared folder itself: {address}.', { address: shareTitle({ ...address, path: '' }) }) : '';
 };
 
 const server = ({ host, port }: ShareAddress): string => {

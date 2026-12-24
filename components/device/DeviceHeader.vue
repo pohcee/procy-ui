@@ -5,7 +5,7 @@
 			<div class="-ml-2 flex items-center gap-1 md:hidden">
 				<NuxtLink
 					to="/dashboard"
-					aria-label="Back to devices"
+					:aria-label="t('Back to devices')"
 					class="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-app-text hover:bg-app-hover"
 				>
 					<ChevronLeft
@@ -13,7 +13,7 @@
 						aria-hidden="true"
 					/>
 				</NuxtLink>
-				<span class="mr-auto text-[15px] font-semibold text-app-text">Devices</span>
+				<span class="mr-auto text-[15px] font-semibold text-app-text">{{ t('Devices') }}</span>
 				<DeviceActionsMenu
 					:device="device"
 					@action="emit('action', $event)"
@@ -22,13 +22,13 @@
 
 			<!-- Desktop: breadcrumb -->
 			<nav
-				aria-label="Breadcrumb"
+				:aria-label="t('Breadcrumb')"
 				class="hidden items-center gap-2 text-[13px] text-app-text-3 md:flex"
 			>
 				<NuxtLink
 					to="/dashboard"
 					class="flex-none text-app-text-2 hover:text-app-link hover:underline"
-				>Devices</NuxtLink>
+				>{{ t('Devices') }}</NuxtLink>
 				<template v-if="device?.groups?.length">
 					<span aria-hidden="true">/</span>
 					<span class="max-w-[40%] flex-none truncate">{{ device.groups[0] }}</span>
@@ -66,11 +66,11 @@
 									aria-hidden="true"
 									:class="['h-[7px] w-[7px] rounded-full', online ? 'bg-[#22C55E]' : 'border-2 border-app-text-4']"
 								/>
-								{{ online ? 'Online' : 'Offline' }}
+								{{ online ? t('Online') : t('Offline') }}
 							</span>
 							<button
 								type="button"
-								:aria-label="favorite ? 'Remove from favorites' : 'Add to favorites'"
+								:aria-label="favorite ? t('Remove from favorites') : t('Add to favorites')"
 								:aria-pressed="favorite"
 								class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg hover:bg-app-hover"
 								@click="toggleFavorite(device?.id)"
@@ -97,7 +97,7 @@
 							<span
 								v-if="!online && device?.disconnected_at"
 								class="flex-none"
-							>Last seen {{ relativeTime(device.disconnected_at) }}</span>
+							>{{ t('Last seen {time}', { time: relativeTime(device.disconnected_at) }) }}</span>
 						</div>
 					</div>
 				</div>
@@ -112,7 +112,7 @@
 						v-if="canMapDrives"
 						variant="teal"
 						:disabled="drivesRefused"
-						:title="drivesRefused ? drivesRefusedText : needsRequest ? NEEDS_REQUEST : undefined"
+						:title="drivesRefused ? drivesRefusedText : needsRequest ? needsRequestText() : undefined"
 						@click="emit('action', 'drives')"
 					>
 						<component
@@ -120,12 +120,12 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Map drive
+						{{ t('Map drive') }}
 					</AppButton>
 					<AppButton
 						v-if="canCreateTunnels"
 						variant="secondary"
-						:title="needsRequest ? NEEDS_REQUEST : undefined"
+						:title="needsRequest ? needsRequestText() : undefined"
 						@click="emit('action', 'tunnel')"
 					>
 						<component
@@ -133,12 +133,12 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Open tunnel
+						{{ t('Open tunnel') }}
 					</AppButton>
 					<!-- One main button: the terminal or remote desktop, where it is offered. -->
 					<AppButton
 						:variant="connectable ? 'secondary' : 'primary'"
-						:title="needsRequest ? NEEDS_REQUEST : undefined"
+						:title="needsRequest ? needsRequestText() : undefined"
 						@click="emit('action', 'command')"
 					>
 						<component
@@ -146,7 +146,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Run command
+						{{ t('Run command') }}
 					</AppButton>
 					<DeviceActionsMenu
 						:device="device"
@@ -166,16 +166,16 @@
 					v-if="canMapDrives"
 					type="button"
 					:disabled="drivesRefused"
-					:title="drivesRefused ? drivesRefusedText : needsRequest ? NEEDS_REQUEST : undefined"
-					class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-teal-button text-[15px] font-semibold text-white hover:bg-app-teal-button-hover disabled:cursor-not-allowed disabled:opacity-50"
+					:title="drivesRefused ? drivesRefusedText : needsRequest ? needsRequestText() : undefined"
+					class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-app-teal-button px-2 text-[15px] leading-tight font-semibold text-white hover:bg-app-teal-button-hover disabled:cursor-not-allowed disabled:opacity-50"
 					@click="emit('action', 'drives')"
 				>
 					<component
 						:is="needsRequest ? Lock : HardDrive"
-						class="h-[18px] w-[18px]"
+						class="h-[18px] w-[18px] shrink-0"
 						aria-hidden="true"
 					/>
-					Map drive
+					{{ t('Map drive') }}
 				</button>
 				<button
 					type="button"
@@ -183,29 +183,29 @@
 						'inline-flex h-12 items-center justify-center gap-2 rounded-xl text-[15px]',
 						connectable ? 'border border-app-border-strong bg-app-surface font-medium text-app-text hover:bg-app-hover' : 'bg-app-accent font-semibold text-white hover:bg-app-accent-hover',
 					]"
-					:title="needsRequest ? NEEDS_REQUEST : undefined"
+					:title="needsRequest ? needsRequestText() : undefined"
 					@click="emit('action', 'command')"
 				>
 					<component
 						:is="needsRequest ? Lock : Terminal"
-						class="h-[18px] w-[18px]"
+						class="h-[18px] w-[18px] shrink-0"
 						aria-hidden="true"
 					/>
-					Run
+					{{ t('Run') }}
 				</button>
 				<button
 					v-if="canCreateTunnels"
 					type="button"
 					class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-app-border-strong bg-app-surface text-[15px] font-medium text-app-text hover:bg-app-hover"
-					:title="needsRequest ? NEEDS_REQUEST : undefined"
+					:title="needsRequest ? needsRequestText() : undefined"
 					@click="emit('action', 'tunnel')"
 				>
 					<component
 						:is="needsRequest ? Lock : Cable"
-						class="h-[18px] w-[18px]"
+						class="h-[18px] w-[18px] shrink-0"
 						aria-hidden="true"
 					/>
-					Tunnel
+					{{ t('Tunnel') }}
 				</button>
 			</div>
 
@@ -215,13 +215,14 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Cable, ChevronLeft, HardDrive, Lock, Star, Terminal } from 'lucide-vue-next';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import { isClientOnline, osLabel, relativeTime, useFavoriteDevices } from '~/components/device/deviceHelpers';
 import { refusesServer } from '~/utils/publicPorts';
-import { NEEDS_REQUEST } from '~/utils/accessRequests';
+import { needsRequestText } from '~/utils/accessRequests';
 import { useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
 
@@ -233,7 +234,7 @@ const { canCreateTunnels } = useCapabilities();
 const { canMapDrives } = useConnect();
 // Drives are connections the server makes: a device that refuses them can't be mapped.
 const drivesRefused = computed(() => refusesServer(props.device));
-const drivesRefusedText = computed(() => `${props.device?.name || props.device?.id} doesn't accept connections made by the Procy server (its [connections] accept_from_server setting).`);
+const drivesRefusedText = computed(() => t('{device} doesn\'t accept connections made by the Procy server (its [connections] accept_from_server setting).', { device: String(props.device?.name || props.device?.id) }));
 const { mainSession } = useSessionMethods();
 /** The device needs an approved access request, and none runs: the buttons lead to the request form. */
 const accessRequests = useAccessRequests();

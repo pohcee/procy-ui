@@ -1,6 +1,6 @@
 <template>
 	<nav
-		aria-label="Primary"
+		:aria-label="tc('navigation', 'Primary')"
 		class="flex flex-col gap-6"
 	>
 		<div
@@ -37,7 +37,7 @@
 				<span
 					v-if="item.badge && item.badge()"
 					class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-app-accent px-1.5 text-xs font-semibold text-white"
-					:aria-label="`${item.badge()} waiting for you`"
+					:aria-label="t('{count} waiting for you', { count: String(item.badge()) })"
 				>{{ item.badge() }}</span>
 				<ExternalLink
 					v-if="item.external"
@@ -53,6 +53,7 @@
 import type { Component } from 'vue';
 import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, CirclePlay, Settings, ShieldCheck, Terminal, Waypoints } from 'lucide-vue-next';
 import type { Capability } from '~/composables/useCapabilities';
+import { t, tc } from '~/utils/i18n';
 
 /** Public documentation; absolute so it also works on servers that don't host the docs. */
 const DOCS_URL = 'https://procy.sh/docs/';
@@ -92,33 +93,34 @@ const { isAdmin } = useIsAdmin();
 const { can } = usePermissions();
 const accessRequests = useAccessRequests();
 
-const allSections: NavSection[] = [
+// A function: the labels follow the language.
+const allSections = (): NavSection[] => [
 	// Platform operators have the operator console's own navigation (components/operator/console/OperatorNav.vue).
 	{
 		key: 'operate',
-		label: 'Operate',
+		label: t('Operate'),
 		when: () => !operator.value,
 		items: [
-			{ label: 'Devices', to: '/dashboard', icon: Monitor },
-			{ label: 'Execute', to: '/execute', icon: Terminal },
-			{ label: 'Schedules', to: '/schedules', icon: Clock, capability: 'scheduled_jobs' },
-			{ label: 'Tunnels', to: '/tunnels', icon: ArrowLeftRight },
+			{ label: t('Devices'), to: '/dashboard', icon: Monitor },
+			{ label: t('Execute'), to: '/execute', icon: Terminal },
+			{ label: t('Schedules'), to: '/schedules', icon: Clock, capability: 'scheduled_jobs' },
+			{ label: t('Tunnels'), to: '/tunnels', icon: ArrowLeftRight },
 			// When some client group needs approved requests; the count is what waits for this user's answer.
-			{ label: 'Access requests', to: '/access-requests', icon: ShieldCheck, when: () => accessRequests.enabled.value, badge: () => accessRequests.pendingToDecide.value },
-			{ label: 'Script library', to: '/library', icon: BookOpen, capability: 'library' },
-			{ label: 'Audit log', to: '/audits', icon: ListChecks },
+			{ label: t('Access requests'), to: '/access-requests', icon: ShieldCheck, when: () => accessRequests.enabled.value, badge: () => accessRequests.pendingToDecide.value },
+			{ label: t('Script library'), to: '/library', icon: BookOpen, capability: 'library' },
+			{ label: t('Audit log'), to: '/audits', icon: ListChecks },
 			// Shown like the audit log (the server asks for the same auditlog permission), when the server records it.
-			{ label: 'Tunnel activity', to: '/tunnel-activity', icon: Waypoints, when: () => tunnelActivity.value },
-			{ label: 'Recordings', to: '/recordings', icon: CirclePlay, when: () => sessionRecording.value && can('recordings') },
+			{ label: t('Tunnel activity'), to: '/tunnel-activity', icon: Waypoints, when: () => tunnelActivity.value },
+			{ label: t('Recordings'), to: '/recordings', icon: CirclePlay, when: () => sessionRecording.value && can('recordings') },
 		],
 	},
 	{
 		key: 'manage',
 		items: [
-			{ label: 'Usage', to: '/usage', icon: BarChart3, when: () => usage.value && isAdmin.value && !operator.value },
-			{ label: 'Billing', to: '/billing', icon: CreditCard, when: () => billing.value && isAdmin.value && !operator.value },
+			{ label: t('Usage'), to: '/usage', icon: BarChart3, when: () => usage.value && isAdmin.value && !operator.value },
+			{ label: t('Billing'), to: '/billing', icon: CreditCard, when: () => billing.value && isAdmin.value && !operator.value },
 			{
-				label: 'Settings',
+				label: t('Settings'),
 				to: '/profile',
 				icon: Settings,
 				match: ['/users', '/user-groups', '/device-credentials', '/device-groups', '/client-access', '/client-groups', '/vault', '/api-tokens', '/info', '/organization', '/agent-access'],
@@ -130,13 +132,13 @@ const allSections: NavSection[] = [
 		key: 'help',
 		pinned: true,
 		items: [
-			{ label: 'Docs', to: DOCS_URL, icon: LifeBuoy, external: true },
-			{ label: 'Community', to: COMMUNITY_URL, icon: MessagesSquare, external: true },
+			{ label: t('Docs'), to: DOCS_URL, icon: LifeBuoy, external: true },
+			{ label: t('Community'), to: COMMUNITY_URL, icon: MessagesSquare, external: true },
 		],
 	},
 ];
 
-const sections = computed(() => allSections
+const sections = computed(() => allSections()
 	.filter(section => !section.when || section.when())
 	.map(section => ({
 		...section,

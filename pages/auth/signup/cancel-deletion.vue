@@ -2,19 +2,29 @@
 <template>
 	<SignupLinkResult
 		:state="state"
-		:title="state === 'error' ? 'This link didn’t work' : 'Deletion canceled'"
-		working-text="Canceling the deletion…"
+		:title="state === 'error' ? t('This link didn’t work') : t('Deletion canceled')"
+		:working-text="t('Canceling the deletion…')"
 	>
 		<template v-if="state === 'error'">
 			{{ error }}
 		</template>
 		<template v-else>
-			<span class="font-medium text-app-text">{{ organization || 'Your organization' }}</span> won’t be deleted and is back
-			to how it was before the request. You can sign in again.
+			<AppRich
+				v-if="organization"
+				:text="t('{organization} won’t be deleted and is back to how it was before the request. You can sign in again.')"
+			>
+				<template #organization>
+					<span class="font-medium text-app-text">{{ organization }}</span>
+				</template>
+			</AppRich>
+			<!-- Without a name: one sentence (the bold "Your organization" of before would split it). -->
+			<template v-else>
+				{{ t('Your organization won’t be deleted and is back to how it was before the request. You can sign in again.') }}
+			</template>
 		</template>
 		<template #actions>
 			<AppButton to="/auth">
-				Go to sign in
+				{{ t('Go to sign in') }}
 			</AppButton>
 		</template>
 	</SignupLinkResult>
@@ -22,11 +32,12 @@
 
 <script setup lang="ts">
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
+import { t } from '~/utils/i18n';
 import { linkErrorMessage } from '~/utils/signup';
 
 definePageMeta({ layout: 'auth' });
 // The link's token must not leak to other sites.
-useHead({ title: 'Cancel deletion', meta: [{ name: 'referrer', content: 'no-referrer' }] });
+useHead({ title: () => t('Cancel deletion'), meta: [{ name: 'referrer', content: 'no-referrer' }] });
 
 const { $api } = useNuxtApp();
 const route = useRoute();
@@ -38,7 +49,7 @@ const state = computed(() => (error.value ? 'error' : done.value ? 'done' : 'wor
 onMounted(async () => {
 	const token = typeof route.query.token === 'string' ? route.query.token : '';
 	if (!token) {
-		error.value = 'This link has no token. Open the link from the email again.';
+		error.value = t('This link has no token. Open the link from the email again.');
 		return;
 	}
 	try {

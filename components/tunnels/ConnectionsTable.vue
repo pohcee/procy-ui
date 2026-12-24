@@ -81,7 +81,7 @@
 							/>
 							<template v-else>
 								<span class="font-mono text-app-text">{{ tunnelLabel(c) }}</span>
-								<span class="block text-xs text-app-text-3">{{ protocolLabel(c.protocol, c.scheme) }}<template v-if="c.tunnelId"> · tunnel {{ c.tunnelId }}</template></span>
+								<span class="block text-xs text-app-text-3">{{ protocolLabel(c.protocol, c.scheme) }}<template v-if="c.tunnelId"> · {{ t('tunnel {id}', { id: c.tunnelId }) }}</template></span>
 								<span
 									v-if="c.encryption"
 									class="block text-xs text-app-text-3"
@@ -212,7 +212,7 @@
 				<p class="flex flex-wrap items-center gap-x-2 text-xs text-app-text-3">
 					<span class="font-mono">{{ c.startedAt ? stamp(c.startedAt) : '—' }}</span>
 					<template v-if="c.status !== 'denied' && c.state">
-						· <span>{{ CONNECTION_STATE_LABELS[c.state] }}<template v-if="durationOf(c).duration !== '—'">{{ durationOf(c).live ? ' for ' : ' ' }}{{ durationOf(c).duration }}</template></span>
+						· <span>{{ stateLine(c, c.state) }}</span>
 					</template>
 					<template v-if="c.bytesToDevice || c.bytesToUser">
 						· <span>{{ formatBytes(c.bytesToUser + c.bytesToDevice) }}</span>
@@ -238,9 +238,10 @@ import UnfamiliarBadge from '~/components/tunnels/UnfamiliarBadge.vue';
 import { orgConsoleLink, timeAgo } from '~/utils/operatorConsole';
 import { serverLink } from '~/utils/servers';
 import {
-	CONNECTION_STATE_LABELS, connectionDuration, encryptionLabel, nodeLabel, protocolLabel, reasonLabel, connectionSource, tunnelLabel, type TunnelConnection,
+	CONNECTION_STATE_LABELS, connectionDuration, encryptionLabel, nodeLabel, protocolLabel, reasonLabel, connectionSource, tunnelLabel, type ConnectionState as ConnectionStateCode, type TunnelConnection,
 } from '~/utils/tunnelActivity';
 import { formatBytes } from '~/utils/usage';
+import { t } from '~/utils/i18n';
 
 const props = withDefaults(defineProps<{
 	rows: TunnelConnection[];
@@ -263,24 +264,31 @@ const props = withDefaults(defineProps<{
 });
 
 const columns = computed(() => [
-	'Time',
-	...(props.operator && !props.hideOrg ? ['Organization'] : []),
-	'Device',
-	'Tunnel',
-	'Source',
-	...(props.hideServer ? [] : ['Server']),
-	'Status',
-	'State',
-	'Transfer',
+	t('Time'),
+	...(props.operator && !props.hideOrg ? [t('Organization')] : []),
+	t('Device'),
+	t('Tunnel'),
+	t('Source'),
+	...(props.hideServer ? [] : [t('Server')]),
+	t('Status'),
+	t('State'),
+	t('Transfer'),
 ]);
 
 const stamp = (iso: string) => useDateFormat(iso, 'YYYY-MM-DD HH:mm:ss').value;
 const unfamiliar = (c: TunnelConnection) => c.sourceFamiliar === false && c.status !== 'denied';
 const directions = (c: TunnelConnection) => (c.protocol === 'door'
-	? `${formatBytes(c.bytesToDevice)} to the target, ${formatBytes(c.bytesToUser)} back`
-	: `${formatBytes(c.bytesToUser)} to the user, ${formatBytes(c.bytesToDevice)} to the device`);
+	? t('{toTarget} to the target, {back} back', { toTarget: formatBytes(c.bytesToDevice), back: formatBytes(c.bytesToUser) })
+	: t('{toUser} to the user, {toDevice} to the device', { toUser: formatBytes(c.bytesToUser), toDevice: formatBytes(c.bytesToDevice) }));
 const durationOf = (c: TunnelConnection) => {
 	const d = connectionDuration(c, props.now);
 	return { duration: d.label, live: d.live };
+};
+/** The state, with how long it lasted. */
+const stateLine = (c: TunnelConnection, state: ConnectionStateCode) => {
+	const label = CONNECTION_STATE_LABELS[state];
+	const { duration, live } = durationOf(c);
+	if (duration === '—') return label;
+	return live ? t('{state} for {duration}', { state: label, duration }) : `${label} ${duration}`;
 };
 </script>

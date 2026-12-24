@@ -1,8 +1,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Schedules"
-			description="Run commands and scripts automatically on a cron schedule."
+			:title="t('Schedules')"
+			:description="t('Run commands and scripts automatically on a cron schedule.')"
 		>
 			<template #actions>
 				<AppButton @click="formModal?.openForCreate()">
@@ -10,7 +10,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					New schedule
+					{{ t('New schedule') }}
 				</AppButton>
 			</template>
 
@@ -23,15 +23,15 @@
 					<input
 						v-model="search"
 						type="search"
-						aria-label="Search schedules"
-						placeholder="Search by name or command…"
+						:aria-label="t('Search schedules')"
+						:placeholder="t('Search by name or command…')"
 						class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface pl-9 pr-3 text-sm text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25"
 					>
 				</div>
 				<OpSegmented
 					v-model="typeFilter"
 					:options="typeOptions"
-					label="Filter by type"
+					:label="t('Filter by type')"
 				/>
 			</div>
 
@@ -39,27 +39,27 @@
 				<OpEmpty
 					v-if="pending && !schedules.length"
 					loading
-					title="Loading schedules…"
+					:title="t('Loading schedules…')"
 				/>
 				<OpEmpty
 					v-else-if="schedules.length === 0"
 					:icon="CalendarClock"
-					title="No schedules yet"
-					description="Schedules run a command or script on a cron expression, on devices, groups or tags."
+					:title="t('No schedules yet')"
+					:description="t('Schedules run a command or script on a cron expression, on devices, groups or tags.')"
 				>
 					<AppButton @click="formModal?.openForCreate()">
 						<Plus
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						New schedule
+						{{ t('New schedule') }}
 					</AppButton>
 				</OpEmpty>
 				<OpEmpty
 					v-else-if="filtered.length === 0"
 					:icon="Search"
-					title="No matching schedules"
-					description="Try a different search or type filter."
+					:title="t('No matching schedules')"
+					:description="t('Try a different search or type filter.')"
 				/>
 				<template v-else>
 					<div class="hidden overflow-x-auto md:block">
@@ -67,18 +67,18 @@
 							<thead>
 								<tr class="bg-app-surface-2">
 									<th
-										v-for="col in ['Name', 'Type', 'Cron', 'Targets', 'Last run']"
-										:key="col"
+										v-for="col in columns"
+										:key="col.key"
 										scope="col"
 										class="whitespace-nowrap border-b border-app-border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4"
 									>
-										{{ col }}
+										{{ col.label }}
 									</th>
 									<th
 										scope="col"
 										class="border-b border-app-border px-3 py-2.5 pr-4"
 									>
-										<span class="sr-only">Actions</span>
+										<span class="sr-only">{{ t('Actions') }}</span>
 									</th>
 								</tr>
 							</thead>
@@ -113,8 +113,8 @@
 										<button
 											type="button"
 											class="-mx-1.5 rounded-md px-1.5 py-1 text-left hover:bg-app-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-app-accent"
-											:aria-label="`Run history of ${schedule.name}`"
-											title="Show run history"
+											:aria-label="t('Run history of {name}', { name: schedule.name })"
+											:title="t('Show run history')"
 											@click="openHistory(schedule)"
 										>
 											<LastRun :schedule="schedule" />
@@ -124,31 +124,31 @@
 										<AppButton
 											variant="ghost"
 											size="sm"
-											:aria-label="`Run history of ${schedule.name}`"
+											:aria-label="t('Run history of {name}', { name: schedule.name })"
 											@click="openHistory(schedule)"
 										>
 											<History
 												class="h-4 w-4"
 												aria-hidden="true"
 											/>
-											History
+											{{ t('History') }}
 										</AppButton>
 										<AppButton
 											variant="ghost"
 											size="sm"
-											:aria-label="`Edit ${schedule.name}`"
+											:aria-label="t('Edit {name}', { name: schedule.name })"
 											@click="formModal?.openForEdit(schedule)"
 										>
 											<Pencil
 												class="h-4 w-4"
 												aria-hidden="true"
 											/>
-											Edit
+											{{ t('Edit') }}
 										</AppButton>
 										<AppButton
 											variant="danger"
 											size="sm"
-											:aria-label="`Delete ${schedule.name}`"
+											:aria-label="t('Delete {name}', { name: schedule.name })"
 											@click="triggerDelete(schedule)"
 										>
 											<Trash2
@@ -188,7 +188,7 @@
 								<button
 									type="button"
 									class="-mx-1.5 rounded-md px-1.5 py-1 text-left hover:bg-app-hover"
-									:aria-label="`Run history of ${schedule.name}`"
+									:aria-label="t('Run history of {name}', { name: schedule.name })"
 									@click="openHistory(schedule)"
 								>
 									<LastRun :schedule="schedule" />
@@ -197,26 +197,26 @@
 									<AppButton
 										variant="secondary"
 										size="sm"
-										:aria-label="`Run history of ${schedule.name}`"
+										:aria-label="t('Run history of {name}', { name: schedule.name })"
 										@click="openHistory(schedule)"
 									>
-										History
+										{{ t('History') }}
 									</AppButton>
 									<AppButton
 										variant="secondary"
 										size="sm"
-										:aria-label="`Edit ${schedule.name}`"
+										:aria-label="t('Edit {name}', { name: schedule.name })"
 										@click="formModal?.openForEdit(schedule)"
 									>
-										Edit
+										{{ t('Edit') }}
 									</AppButton>
 									<AppButton
 										variant="danger"
 										size="sm"
-										:aria-label="`Delete ${schedule.name}`"
+										:aria-label="t('Delete {name}', { name: schedule.name })"
 										@click="triggerDelete(schedule)"
 									>
-										Delete
+										{{ t('Delete') }}
 									</AppButton>
 								</div>
 							</div>
@@ -231,7 +231,7 @@
 		/>
 		<OpDialog
 			:model-value="!!historySchedule"
-			:title="historySchedule ? `Run history: ${historySchedule.name}` : 'Run history'"
+			:title="historySchedule ? t('Run history: {name}', { name: historySchedule.name }) : t('Run history')"
 			:description="historySchedule ? `${typeLabel(historySchedule)} · ${historySchedule.schedule} · ${targetSummary(historySchedule)}` : undefined"
 			size="xl"
 			@update:model-value="value => !value && closeHistory()"
@@ -240,8 +240,8 @@
 				v-if="historySchedule"
 				:schedule-id="historySchedule.id"
 				:latest-run-error="historySchedule.last_execution?.error ?? ''"
-				title="Runs"
-				description="Every run of this schedule, newest first. Open one for the result and output of each device."
+				:title="t('Runs')"
+				:description="t('Every run of this schedule, newest first. Open one for the result and output of each device.')"
 				:per-page="10"
 			/>
 			<template #footer>
@@ -250,20 +250,24 @@
 					class="ml-auto"
 					@click="closeHistory"
 				>
-					Close
+					{{ t('Close') }}
 				</AppButton>
 			</template>
 		</OpDialog>
 		<Modal
 			v-model="deleteConfirmOpen"
-			title="Delete schedule?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete schedule?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				“<span class="font-medium text-app-text">{{ activeSchedule?.name }}</span>” will be deleted and stop running.
+				<AppRich :text="t('“{name}” will be deleted and stop running.')">
+					<template #name>
+						<span class="font-medium text-app-text">{{ activeSchedule?.name }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</Modal>
 	</new-page-wrapper>
@@ -280,6 +284,7 @@ import RunHistory from '~/components/run/RunHistory.vue';
 import { codeExcerpt, scheduleKind, type ScheduleKind } from '~/utils/runHistory';
 import { useRunLibrary } from '~/composables/useRunLibrary';
 import type { Schedule } from '~/types';
+import { intlLocale, language, t, tn } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -296,9 +301,16 @@ const schedules = computed(() => response.value?.data ?? []);
 
 // Matches the editor: a schedule runs code (a command or a script) or a library entry.
 const typeOptions = computed(() => [
-	{ value: 'all' as const, label: 'All' },
-	{ value: 'code' as const, label: 'Code' },
-	{ value: 'library' as const, label: 'Library' },
+	{ value: 'all' as const, label: t('All') },
+	{ value: 'code' as const, label: t('Code') },
+	{ value: 'library' as const, label: t('Library') },
+]);
+const columns = computed(() => [
+	{ key: 'name', label: t('Name') },
+	{ key: 'type', label: t('Type') },
+	{ key: 'cron', label: t('Cron') },
+	{ key: 'targets', label: t('Targets') },
+	{ key: 'last', label: t('Last run') },
 ]);
 
 const { data: entryList, refresh: refreshEntries } = useLazyAsyncData('schedules-library-entries', async () => {
@@ -315,13 +327,13 @@ const onSaved = async () => {
 	await Promise.all([refresh(), refreshEntries()]);
 };
 
-const typeLabel = (schedule: Schedule) => (scheduleKind(schedule.type) === 'library' ? 'Library' : 'Code');
+const typeLabel = (schedule: Schedule) => (scheduleKind(schedule.type) === 'library' ? t('Library') : t('Code'));
 const typeClass = (schedule: Schedule) => (scheduleKind(schedule.type) === 'library'
 	? 'bg-app-accent/15 text-app-accent'
 	: 'bg-app-blue-bg text-app-blue');
 
 const preview = (schedule: Schedule) => schedule.type === 'library'
-	? `Library: ${entryNames.value.get(schedule.library_entry_id ?? '') ?? 'unknown entry'}`
+	? t('Library: {name}', { name: entryNames.value.get(schedule.library_entry_id ?? '') ?? t('unknown entry') })
 	: codeExcerpt((schedule.type === 'script' ? decodeScript(schedule.script ?? '') : schedule.command) ?? '', 200);
 
 const filtered = computed(() => {
@@ -335,9 +347,15 @@ const filtered = computed(() => {
 
 const targetSummary = (schedule: Schedule) => {
 	const parts = [];
-	if (schedule.client_ids?.length) parts.push(`${schedule.client_ids.length} device${schedule.client_ids.length === 1 ? '' : 's'}`);
-	if (schedule.group_ids?.length) parts.push(`${schedule.group_ids.length} group${schedule.group_ids.length === 1 ? '' : 's'}`);
-	if (schedule.tags?.tags?.length) parts.push(`tags: ${schedule.tags.tags.join(schedule.tags.operator === 'OR' ? ' or ' : ' and ')}`);
+	if (schedule.client_ids?.length) parts.push(tn('{n} device', '{n} devices', schedule.client_ids.length));
+	if (schedule.group_ids?.length) parts.push(tn('{n} group', '{n} groups', schedule.group_ids.length));
+	if (schedule.tags?.tags?.length) {
+		const or = schedule.tags.operator === 'OR';
+		const list = language() === 'en'
+			? schedule.tags.tags.join(or ? ' or ' : ' and ') // i18n-ignore
+			: new Intl.ListFormat(intlLocale(), { type: or ? 'disjunction' : 'conjunction' }).format(schedule.tags.tags);
+		parts.push(t('tags: {list}', { list }));
+	}
 	return parts.join(', ') || '—';
 };
 
@@ -364,7 +382,7 @@ const triggerDelete = (schedule: Schedule) => {
 const confirmDelete = async () => {
 	if (!activeSchedule.value) return;
 	await $api.schedules.delete(activeSchedule.value.id);
-	snackbar.add({ type: 'success', text: 'Schedule deleted' });
+	snackbar.add({ type: 'success', text: t('Schedule deleted') });
 	deleteConfirmOpen.value = false;
 	await refresh();
 };

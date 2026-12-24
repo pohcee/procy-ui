@@ -1,5 +1,5 @@
 <template>
-	<AppCard title="Tags & labels">
+	<AppCard :title="t('Tags & labels')">
 		<template #actions>
 			<AppButton
 				variant="secondary"
@@ -12,7 +12,7 @@
 					class="h-3.5 w-3.5"
 					aria-hidden="true"
 				/>
-				Edit
+				{{ t('Edit') }}
 			</AppButton>
 		</template>
 		<div
@@ -23,7 +23,7 @@
 				v-for="(tag, index) in tags"
 				:key="index"
 				class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
-				:title="tagUse[tag]?.length ? `Puts this device in ${tagUse[tag]!.join(', ')}` : undefined"
+				:title="tagUse[tag]?.length ? t('Puts this device in {groups}', { groups: tagUse[tag]!.join(', ') }) : undefined"
 			>
 				<Tag
 					class="h-3 w-3 flex-none text-app-text-3"
@@ -44,7 +44,7 @@
 			v-else
 			class="text-[13px] text-app-text-3"
 		>
-			No tags or labels yet.
+			{{ t('No tags or labels yet.') }}
 		</p>
 		<ul
 			v-if="usedLines.length"
@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, tn } from '~/utils/i18n';
 import { Pencil, Tag } from 'lucide-vue-next';
 import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
 import { isClientOnline } from '~/components/device/deviceHelpers';
@@ -93,9 +94,9 @@ const labels = computed(() => {
 });
 
 const tags = computed(() => {
-	const t = internalClient.value?.tags;
-	if (!t) return [];
-	return t;
+	const list = internalClient.value?.tags;
+	if (!list) return [];
+	return list;
 });
 const needsRequest = computed(() => accessRequests.blocked(props.client?.id));
 const editState = computed(() => tagEditState({
@@ -106,8 +107,12 @@ const editState = computed(() => tagEditState({
 const tagUse = computed(() => tagsUsedBy(access.value?.groups ?? []));
 /** "Tag ci puts it in device group ci-runners." for each tag or label a device group takes it by. */
 const usedLines = computed(() => [
-	...Object.entries(tagUse.value).map(([t, ids]) => `Tag ${t} puts it in device group${ids.length === 1 ? '' : 's'} ${ids.join(', ')}.`),
-	...Object.entries(labelsUsedBy(access.value?.groups ?? [])).map(([k, ids]) => `Label ${k} puts it in device group${ids.length === 1 ? '' : 's'} ${ids.join(', ')}.`),
+	...Object.entries(tagUse.value).map(([tag, ids]) => tn(
+		'Tag {tag} puts it in device group {groups}.', 'Tag {tag} puts it in device groups {groups}.', ids.length, { tag, groups: ids.join(', ') },
+	)),
+	...Object.entries(labelsUsedBy(access.value?.groups ?? [])).map(([k, ids]) => tn(
+		'Label {key} puts it in device group {groups}.', 'Label {key} puts it in device groups {groups}.', ids.length, { key: k, groups: ids.join(', ') },
+	)),
 ]);
 const openTagsLabel = () => {
 	isModalOpen.value = true;

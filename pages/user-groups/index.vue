@@ -1,9 +1,9 @@
 <template>
 	<SettingsLayout
-		heading="User groups"
+		:heading="t('User groups')"
 		:description="operator
-			? 'Groups bundle permissions; a user gets every permission granted by any of their groups.'
-			: 'Groups bundle permissions and device access; a user gets everything any of their groups grants.'"
+			? t('Groups bundle permissions; a user gets every permission granted by any of their groups.')
+			: t('Groups bundle permissions and device access; a user gets everything any of their groups grants.')"
 	>
 		<template #actions>
 			<AppButton to="/user-groups/edit">
@@ -11,7 +11,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add group
+				{{ t('Add group') }}
 			</AppButton>
 		</template>
 
@@ -20,7 +20,7 @@
 				v-if="pending && !userGroups"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading user groups…
+				{{ t('Loading user groups…') }}
 			</div>
 			<div
 				v-else-if="error && !userGroups"
@@ -32,7 +32,7 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					User groups aren’t available
+					{{ t('User groups aren’t available') }}
 				</p>
 				<p class="max-w-md text-[13px] text-app-text-3">
 					{{ apiErrorText(error) }}
@@ -47,10 +47,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					No user groups yet
+					{{ t('No user groups yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					Create a group to grant permissions and device access to several users at once.
+					{{ t('Create a group to grant permissions and device access to several users at once.') }}
 				</p>
 			</div>
 			<template v-else>
@@ -61,31 +61,31 @@
 								scope="col"
 								class="w-48"
 							>
-								Name
+								{{ t('Name') }}
 							</th>
 							<th scope="col">
-								Members
+								{{ t('Members') }}
 							</th>
 							<th scope="col">
-								Permissions
+								{{ t('Permissions') }}
 							</th>
 							<th
 								v-if="showDevices"
 								scope="col"
 							>
-								Device groups
+								{{ t('Device groups') }}
 							</th>
 							<th
 								v-if="deviceAccess && !operator"
 								scope="col"
 							>
-								Reaches
+								{{ t('Reaches') }}
 							</th>
 							<th
 								scope="col"
 								class="w-14"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -104,14 +104,14 @@
 								class="whitespace-nowrap text-[13px] text-app-text-2"
 								:title="row.members?.join(', ')"
 							>
-								{{ row.members === null ? '—' : row.members.length === 1 ? '1 member' : `${row.members.length} members` }}
+								{{ row.members === null ? '—' : tn('{n} member', '{n} members', row.members.length) }}
 							</td>
 							<td>
 								<div class="flex flex-wrap gap-1.5">
 									<span
 										v-if="row.name === ADMINISTRATORS"
 										class="text-[13px] text-app-text-2"
-									>Everything</span>
+									>{{ t('Everything') }}</span>
 									<template v-else>
 										<span
 											v-for="permission in row.permissions"
@@ -121,7 +121,7 @@
 										<span
 											v-if="!row.permissions.length"
 											class="text-app-text-4"
-										>No permissions</span>
+										>{{ t('No permissions') }}</span>
 									</template>
 								</div>
 							</td>
@@ -130,7 +130,7 @@
 									<span
 										v-if="row.name === ADMINISTRATORS"
 										class="text-[13px] text-app-text-2"
-									>All devices</span>
+									>{{ t('All devices') }}</span>
 									<template v-else>
 										<NuxtLink
 											v-for="id in row.clientGroups"
@@ -141,7 +141,7 @@
 										<span
 											v-if="!row.clientGroups.length"
 											class="text-[13px] text-app-text-4"
-										>None</span>
+										>{{ t('None') }}</span>
 									</template>
 								</div>
 							</td>
@@ -154,7 +154,7 @@
 							<td class="text-right">
 								<SettingsRowActions
 									:items="rowActions(row)"
-									:label="`Actions for ${row.name}`"
+									:label="t('Actions for {name}', { name: row.name })"
 								/>
 							</td>
 						</tr>
@@ -176,10 +176,10 @@
 							</NuxtLink>
 							<p class="mt-0.5 text-[13px] text-app-text-3">
 								<template v-if="row.members !== null">
-									{{ row.members.length === 1 ? '1 member' : `${row.members.length} members` }}
+									{{ tn('{n} member', '{n} members', row.members.length) }}
 								</template>
 								<template v-if="deviceAccess && !operator">
-									· reaches {{ reachesText(row.numDevices, row.name).toLowerCase() }}
+									· {{ reachesPhrase(row.numDevices, row.name) }}
 								</template>
 							</p>
 							<div class="mt-1.5 flex flex-wrap gap-1.5">
@@ -193,7 +193,7 @@
 								v-if="showDevices && row.clientGroups.length"
 								class="mt-1.5 flex flex-wrap items-center gap-1.5"
 							>
-								<span class="text-xs text-app-text-3">Device groups:</span>
+								<span class="text-xs text-app-text-3">{{ t('Device groups:') }}</span>
 								<NuxtLink
 									v-for="id in row.clientGroups"
 									:key="id"
@@ -204,7 +204,7 @@
 						</div>
 						<SettingsRowActions
 							:items="rowActions(row)"
-							:label="`Actions for ${row.name}`"
+							:label="t('Actions for {name}', { name: row.name })"
 						/>
 					</li>
 				</ul>
@@ -221,26 +221,30 @@
 				class="h-4 w-4 shrink-0"
 				aria-hidden="true"
 			/>
-			On conflicting permissions, authorization wins over the denial.
+			{{ t('On conflicting permissions, authorization wins over the denial.') }}
 		</p>
 
 		<Modal
 			v-model="deleteConfirmOpen"
-			title="Delete user group?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete user group?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			:ok-disabled="deleting"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				Do you want to delete the group <span class="font-semibold text-app-text">{{ activeRow?.name }}</span>?
+				<AppRich :text="t('Do you want to delete the group {group}?')">
+					<template #group>
+						<span class="font-semibold text-app-text">{{ activeRow?.name }}</span>
+					</template>
+				</AppRich>
 			</p>
 			<p
 				v-if="usageLoading"
 				class="mt-2 text-[13px] text-app-text-3"
 			>
-				Checking where it’s used…
+				{{ t('Checking where it’s used…') }}
 			</p>
 			<ul
 				v-else
@@ -259,10 +263,14 @@
 
 <script setup lang="ts">
 import { CircleAlert, Info, Pencil, Plus, Trash2, UsersRound } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import type { ClientGroup, User, UserGroup } from '~/types';
 import type { UserGroupAccess } from '~/repository/modules/groupAccess';
+import { t, tn } from '~/utils/i18n';
 import { hashTarget } from '~/utils/renamedPages';
-import { ADMINISTRATORS, clientGroupsAllowing, deleteConsequences, membersOf, permissionLabel, reachesText, type UserGroupUsage } from '~/utils/userGroupAccess';
+import {
+	ADMINISTRATORS, clientGroupsAllowing, deleteConsequences, membersOf, permissionLabel, reachesPhrase, reachesText, type UserGroupUsage,
+} from '~/utils/userGroupAccess';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -356,12 +364,12 @@ const confirmDelete = async () => {
 	deleting.value = true;
 	try {
 		await $api.userGroups.delete(activeRow.value.name);
-		snackbar.add({ type: 'success', text: 'User group deleted' });
+		snackbar.add({ type: 'success', text: t('User group deleted') });
 		deleteConfirmOpen.value = false;
 		await refresh();
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t delete the user group: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t delete the user group: {error}', { error: apiErrorMessage(e) }) });
 	}
 	finally {
 		deleting.value = false;
@@ -369,8 +377,8 @@ const confirmDelete = async () => {
 };
 
 const rowActions = (row: Row) => [
-	{ label: 'Edit', icon: Pencil, action: () => navigateTo(editLink(row.name)) },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(row) },
+	{ label: t('Edit'), icon: Pencil, action: () => navigateTo(editLink(row.name)) },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => triggerDelete(row) },
 ];
 
 interface ApiErrorLike {
@@ -381,6 +389,6 @@ interface ApiErrorLike {
 const apiErrorText = (err: unknown): string => {
 	const e = err as ApiErrorLike | null;
 	const first = (e?.data?.errors ?? e?.response?.data?.errors ?? e?.cause?.data?.errors ?? e?.cause?.response?.data?.errors)?.[0];
-	return first?.title || first?.detail || 'The server returned an error.';
+	return first?.title || first?.detail || t('The server returned an error.');
 };
 </script>

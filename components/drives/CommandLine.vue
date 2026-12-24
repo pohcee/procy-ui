@@ -15,15 +15,16 @@
 				class="h-3.5 w-3.5"
 				aria-hidden="true"
 			/>
-			{{ copied ? 'Copied' : 'Copy' }}<span
+			{{ copied ? t('Copied') : t('Copy') }}<span
 				v-if="label"
 				class="sr-only"
-			> {{ label }}</span>
+			><!-- "Copy the procy command"; a colon keeps it right where grammar differs -->{{ language() === 'en' ? ' ' : ': ' }}{{ label }}</span>
 		</button>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { language, t } from '~/utils/i18n';
 import { Check, Copy } from 'lucide-vue-next';
 import { copyText } from '~/utils/clipboard';
 
@@ -39,7 +40,7 @@ watch(() => props.command, () => {
 });
 const copy = async () => {
 	if (!await copyText(props.command)) {
-		snackbar.add({ type: 'error', text: 'Could not copy to the clipboard' });
+		snackbar.add({ type: 'error', text: t('Could not copy to the clipboard') });
 		return;
 	}
 	copied.value = true;

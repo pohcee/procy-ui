@@ -59,6 +59,7 @@
 <script setup lang="ts">
 import { Cloud, Cpu, Lock, LogIn, LogOut, Server } from 'lucide-vue-next';
 import { devicesOf, doorPath, type Door, type DoorRole } from '~/utils/doors';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{ door: Door }>();
 
@@ -69,7 +70,9 @@ const ends = (role: DoorRole, icon: typeof LogIn) => {
 	return {
 		key: role, icon, mono: true,
 		title: one ? (role === 'entry' ? props.door.entryName : props.door.exitName) : names.join(', '),
-		sub: one ? (role === 'entry' ? 'Entry device' : 'Exit device') : role === 'entry' ? `${names.length} entry devices` : `${names.length} exit devices, in this order`,
+		sub: one
+			? (role === 'entry' ? t('Entry device') : t('Exit device'))
+			: role === 'entry' ? t('{n} entry devices', { n: names.length }) : t('{n} exit devices, in this order', { n: names.length }),
 	};
 };
 
@@ -77,18 +80,18 @@ const path = computed(() => doorPath(props.door));
 const nodes = computed(() => [
 	{
 		key: 'from', icon: Cpu, mono: false,
-		title: path.value.local ? 'Program on the entry device' : 'Machine on the network',
-		sub: `Connects to ${props.door.listen}`,
+		title: path.value.local ? t('Program on the entry device') : t('Machine on the network'),
+		sub: t('Connects to {address}', { address: props.door.listen }),
 	},
 	ends('entry', LogIn),
-	{ key: 'procy', icon: Cloud, mono: false, title: 'Procy', sub: 'Relays the encrypted traffic' },
+	{ key: 'procy', icon: Cloud, mono: false, title: 'Procy', sub: t('Relays the encrypted traffic') },
 	ends('exit', LogOut),
-	{ key: 'target', icon: Server, mono: true, title: props.door.target.replace(/:\d+$/, ''), port: props.door.target.match(/:\d+$/)?.[0], sub: 'Target' },
+	{ key: 'target', icon: Server, mono: true, title: props.door.target.replace(/:\d+$/, ''), port: props.door.target.match(/:\d+$/)?.[0], sub: t('Target') },
 ]);
 const links = computed(() => [
 	{ encrypted: false, text: path.value.before },
-	{ encrypted: true, text: 'Encrypted, device to device' },
-	{ encrypted: true, text: 'Encrypted, device to device' },
+	{ encrypted: true, text: t('Encrypted, device to device') },
+	{ encrypted: true, text: t('Encrypted, device to device') },
 	{ encrypted: false, text: path.value.after },
 ]);
 </script>

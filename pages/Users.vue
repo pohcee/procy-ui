@@ -1,11 +1,11 @@
 <template>
 	<SettingsLayout
-		:heading="systemOrg ? 'Operators' : 'Users'"
+		:heading="systemOrg ? 'Operators' : t('Users')"
 		:description="systemOrg
 			? `Platform operators of this server. They manage every organization, sign in with ${signInProviders.ssoName.value} only and are always administrators here.`
 			: organizations
-				? 'Members of this organization, and the groups that grant their permissions here.'
-				: 'People who can sign in to this server, and the groups that grant their permissions.'"
+				? t('Members of this organization, and the groups that grant their permissions here.')
+				: t('People who can sign in to this server, and the groups that grant their permissions.')"
 	>
 		<template #actions>
 			<AppButton
@@ -17,7 +17,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add service account
+				{{ t('Add service account') }}
 			</AppButton>
 			<!-- Operators are added through the operator API: the organization routes aren't served to them. -->
 			<AppButton
@@ -38,7 +38,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Invite member
+				{{ t('Invite member') }}
 			</AppButton>
 			<AppButton
 				v-else
@@ -48,7 +48,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add user
+				{{ t('Add user') }}
 			</AppButton>
 		</template>
 
@@ -62,9 +62,7 @@
 				aria-hidden="true"
 			/>
 			<span>
-				An account can be a member of several organizations. For a member who also belongs to another one, only its
-				owner changes the password, two-factor settings and login name; here you change its groups or remove it from
-				this organization.
+				{{ t('An account can be a member of several organizations. For a member who also belongs to another one, only its owner changes the password, two-factor settings and login name; here you change its groups or remove it from this organization.') }}
 			</span>
 		</div>
 
@@ -73,7 +71,7 @@
 				v-if="pending && !users"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading users…
+				{{ t('Loading users…') }}
 			</div>
 			<div
 				v-else-if="error && !users"
@@ -85,7 +83,7 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					User management isn’t available
+					{{ t('User management isn’t available') }}
 				</p>
 				<p class="max-w-md text-[13px] text-app-text-3">
 					{{ apiErrorText(error) }}
@@ -100,10 +98,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					No users yet
+					{{ t('No users yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					Add a user to let someone sign in.
+					{{ t('Add a user to let someone sign in.') }}
 				</p>
 			</div>
 			<template v-else>
@@ -112,22 +110,22 @@
 					<thead>
 						<tr>
 							<th scope="col">
-								User
+								{{ t('User') }}
 							</th>
 							<th scope="col">
-								Groups
+								{{ t('Groups') }}
 							</th>
 							<th
 								v-if="signInSupported"
 								scope="col"
 							>
-								Sign-in
+								{{ t('Sign-in') }}
 							</th>
 							<th
 								scope="col"
 								class="w-14"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -152,8 +150,8 @@
 										<span
 											v-if="sharedLogins.has(user.username)"
 											class="st-chip"
-											title="Also a member of other organizations: only its owner changes its password, 2FA and login name."
-										>Also in other organizations</span>
+											:title="t('Also a member of other organizations: only its owner changes its password, 2FA and login name.')"
+										>{{ t('Also in other organizations') }}</span>
 									</div>
 								</div>
 							</td>
@@ -176,7 +174,7 @@
 									<span
 										v-if="user.oidc_linked"
 										class="st-chip"
-										:title="`${linkedTitle} is linked to this login.`"
+										:title="linkedTitle"
 									>{{ linkedChip(user) }}</span>
 									<span
 										v-else-if="notLinkedYet(user)"
@@ -187,7 +185,7 @@
 							<td class="text-right">
 								<SettingsRowActions
 									:items="rowActions(user)"
-									:label="`Actions for ${user.username}`"
+									:label="t('Actions for {user}', { user: user.username })"
 								/>
 							</td>
 						</tr>
@@ -220,7 +218,7 @@
 								v-if="sharedLogins.has(user.username)"
 								class="text-[13px] text-app-text-3"
 							>
-								Also in other organizations
+								{{ t('Also in other organizations') }}
 							</p>
 							<p
 								v-if="signInSupported"
@@ -245,12 +243,12 @@
 								<span
 									v-if="!user.groups?.length"
 									class="text-[13px] text-app-text-4"
-								>No groups</span>
+								>{{ t('No groups') }}</span>
 							</div>
 						</div>
 						<SettingsRowActions
 							:items="rowActions(user)"
-							:label="`Actions for ${user.username}`"
+							:label="t('Actions for {user}', { user: user.username })"
 						/>
 					</li>
 				</ul>
@@ -280,7 +278,7 @@
 			:system-org="systemOrg"
 			:org-requires-oidc="orgSignIn?.requireOidc ?? false"
 			:oidc-enabled="oidcEnabled"
-			:account-note="organizations ? 'For a member who also belongs to other organizations, only its owner can change the password or login name: change its groups here.' : undefined"
+			:account-note="organizations ? t('For a member who also belongs to other organizations, only its owner can change the password or login name: change its groups here.') : undefined"
 			@save="handleUserSave"
 		/>
 		<AddOperatorDialog
@@ -300,7 +298,7 @@
 			v-model="delConfirm"
 			:title="lastOperator ? 'This is the only operator' : 'Remove this operator?'"
 			:ok-text="lastOperator ? 'OK' : 'Remove operator'"
-			cancel-text="Cancel"
+			:cancel-text="t('Cancel')"
 			:show-cancel="!lastOperator"
 			@ok="lastOperator ? (delConfirm = false) : activeUser && deleteUser(activeUser.username)"
 		>
@@ -327,9 +325,9 @@
 		<Modal
 			v-else
 			v-model="delConfirm"
-			:title="organizations ? 'Remove from the organization?' : 'Delete user?'"
-			:ok-text="organizations ? 'Remove' : 'Delete'"
-			cancel-text="Cancel"
+			:title="organizations ? t('Remove from the organization?') : t('Delete user?')"
+			:ok-text="organizations ? t('Remove') : t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="activeUser && deleteUser(activeUser.username)"
 		>
@@ -337,15 +335,21 @@
 				v-if="organizations"
 				class="text-sm text-app-text-2"
 			>
-				Remove <span class="font-semibold text-app-text">{{ activeUser?.username }}</span> from this organization?
-				They can no longer sign in to it. If the account belongs to other organizations, it stays a member there.
+				<AppRich :text="t('Remove {user} from this organization? They can no longer sign in to it. If the account belongs to other organizations, it stays a member there.')">
+					<template #user>
+						<span class="font-semibold text-app-text">{{ activeUser?.username }}</span>
+					</template>
+				</AppRich>
 			</p>
 			<p
 				v-else
 				class="text-sm text-app-text-2"
 			>
-				Do you want to delete the user <span class="font-semibold text-app-text">{{ activeUser?.username }}</span>?
-				They will no longer be able to sign in.
+				<AppRich :text="t('Do you want to delete the user {user}? They will no longer be able to sign in.')">
+					<template #user>
+						<span class="font-semibold text-app-text">{{ activeUser?.username }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</Modal>
 		<LinkedIdentitiesDialog
@@ -375,7 +379,8 @@ import PendingInvitations from '~/components/users/PendingInvitations.vue';
 import {
 	canRemoveOperator, isMemberNow, isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, operatorRemovedNote, type InviteOutcome,
 } from '~/utils/membership';
-import { isServiceAccount, isSystemOrg, SYSTEM_ORG, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
+import { t } from '~/utils/i18n';
+import { isServiceAccount, isSystemOrg, SYSTEM_ORG, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, shownProviderName, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
 import ManageSessionModal from '~/components/users/ManageSessionModal.vue';
@@ -445,13 +450,15 @@ watch([users, severalProviders], async ([list, several]) => {
 	}
 }, { immediate: true });
 const linkedChip = (user: User) => {
-	if (severalProviders.value) return linkedNames.value[user.username] || 'Sign-in linked';
+	if (severalProviders.value) return linkedNames.value[user.username] || t('Sign-in linked');
 	const name = signInProviders.ssoName.value;
-	return `${name.charAt(0).toUpperCase()}${name.slice(1)} linked`;
+	return t('{name} linked', { name: `${name.charAt(0).toUpperCase()}${name.slice(1)}` });
 };
 /** Several providers: a member who may sign in with one but has none linked yet says so, neutrally. */
 const notLinkedYet = (user: User) => severalProviders.value && (user.sign_in === 'oidc' || user.sign_in === 'both');
-const linkedTitle = computed(() => (severalProviders.value ? 'A sign-in account' : `A ${signInProviders.ssoName.value} account`));
+const linkedTitle = computed(() => (severalProviders.value
+	? t('A sign-in account is linked to this login.')
+	: t('A {name} account is linked to this login.', { name: shownProviderName(signInProviders.ssoName.value) })));
 const identitiesDialog = ref<InstanceType<typeof LinkedIdentitiesDialog> | null>(null);
 const onIdentitiesChanged = async () => {
 	linkedNames.value = {};
@@ -497,7 +504,7 @@ const openManageSessionModal = async (active: User) => {
 	catch {
 		snackbar.add({
 			type: 'error',
-			text: 'Failed to fetch user sessions',
+			text: t('Failed to fetch user sessions'),
 		});
 	}
 };
@@ -509,7 +516,7 @@ const refreshSessions = async () => {
 	catch {
 		snackbar.add({
 			type: 'error',
-			text: 'Failed to refresh user sessions',
+			text: t('Failed to refresh user sessions'),
 		});
 	}
 };
@@ -523,16 +530,16 @@ const handleUserSave = async (data: UserPayload & { originalUsername?: string; a
 				updatePayload.password = payload.password;
 			}
 			await $api.users.update(updatePayload, originalUsername);
-			snackbar.add({ type: 'success', text: 'User updated successfully' });
+			snackbar.add({ type: 'success', text: t('User updated successfully') });
 		}
 		else {
 			await $api.users.create(payload);
 			if (isServiceAccount(payload.sign_in)) {
-				snackbar.add({ type: 'success', text: `Service account ${payload.username} created: now give it a token` });
+				snackbar.add({ type: 'success', text: t('Service account {name} created: now give it a token', { name: payload.username }) });
 				serviceTokens.value?.open(payload.username, true);
 			}
 			else {
-				snackbar.add({ type: 'success', text: 'User created successfully' });
+				snackbar.add({ type: 'success', text: t('User created successfully') });
 			}
 		}
 		await refresh();
@@ -543,13 +550,15 @@ const handleUserSave = async (data: UserPayload & { originalUsername?: string; a
 			sharedLogins.value = new Set([...sharedLogins.value, originalUsername]);
 			snackbar.add({
 				type: 'error',
-				text: `${originalUsername} also belongs to other organizations: only they can change their password or login name. Change only the groups here.`,
+				text: t('{user} also belongs to other organizations: only they can change their password or login name. Change only the groups here.', { user: originalUsername }),
 			});
 			return;
 		}
 		snackbar.add({
 			type: 'error',
-			text: `${action === 'edit' ? 'Failed to update user' : 'Failed to create user'}${message ? `: ${message}` : ''}`,
+			text: action === 'edit'
+				? message ? t('Failed to update user: {message}', { message }) : t('Failed to update user')
+				: message ? t('Failed to create user: {message}', { message }) : t('Failed to create user'),
 		});
 	}
 };
@@ -571,32 +580,34 @@ const deleteUser = async (activeUsername: string) => {
 			type: 'success',
 			text: systemOrg.value
 				? `${activeUsername} is no longer an operator`
-				: organizations.value ? `Removed ${activeUsername} from the organization` : 'User deleted successfully',
+				: organizations.value ? t('Removed {user} from the organization', { user: activeUsername }) : t('User deleted successfully'),
 		});
 	}
 	catch (e) {
 		const message = apiErrorTitle(e);
 		snackbar.add({
 			type: 'error',
-			text: organizations.value ? `Couldn't remove ${activeUsername}${message ? `: ${message}` : ''}` : 'Something went wrong user not deleted',
+			text: organizations.value
+				? message ? t('Couldn\'t remove {user}: {message}', { user: activeUsername, message }) : t('Couldn\'t remove {user}', { user: activeUsername })
+				: t('Something went wrong user not deleted'),
 		});
 	}
 };
 
 const rowActions = (user: User) => [
-	...(isServiceAccount(user.sign_in) ? [{ label: 'API tokens', icon: KeyRound, action: () => serviceTokens.value?.open(user.username) }] : []),
+	...(isServiceAccount(user.sign_in) ? [{ label: t('API tokens'), icon: KeyRound, action: () => serviceTokens.value?.open(user.username) }] : []),
 	// Operators are always administrators here: nothing to edit.
-	...(systemOrg.value ? [] : [{ label: 'Edit', icon: Pencil, action: () => addUserModal.value?.openForEdit(user, sharedLogins.value.has(user.username)) }]),
-	{ label: 'Copy username', icon: Copy, action: () => copy(user.username) },
+	...(systemOrg.value ? [] : [{ label: t('Edit'), icon: Pencil, action: () => addUserModal.value?.openForEdit(user, sharedLogins.value.has(user.username)) }]),
+	{ label: t('Copy username'), icon: Copy, action: () => copy(user.username) },
 	// a service account has no sessions and no sign-in account
-	...(isServiceAccount(user.sign_in) ? [] : [{ label: 'Manage sessions', icon: Laptop, action: () => openManageSessionModal(user) }]),
+	...(isServiceAccount(user.sign_in) ? [] : [{ label: t('Manage sessions'), icon: Laptop, action: () => openManageSessionModal(user) }]),
 	...(sshKeys.value && !systemOrg.value && !isServiceAccount(user.sign_in)
-		? [{ label: 'SSH keys', icon: FileKey, action: () => userSshKeys.value?.open(user.username) }]
+		? [{ label: t('SSH keys'), icon: FileKey, action: () => userSshKeys.value?.open(user.username) }]
 		: []),
 	// Newer servers list the linked accounts, one per provider; older ones unlink at once, as before.
 	...(user.oidc_linked && !isServiceAccount(user.sign_in)
 		? [{
-				label: severalProviders.value ? 'Ways to sign in' : `Unlink ${signInProviders.ssoName.value} account`,
+				label: severalProviders.value ? t('Ways to sign in') : t('Unlink {name} account', { name: shownProviderName(signInProviders.ssoName.value) }),
 				icon: Link2Off,
 				action: () => identitiesDialog.value?.open(user.username),
 			}]
@@ -604,8 +615,8 @@ const rowActions = (user: User) => [
 	systemOrg.value
 		? { label: 'Remove operator', icon: UserMinus, danger: true, action: () => triggerDelete(user) }
 		: organizations.value
-			? { label: 'Remove from organization', icon: UserMinus, danger: true, action: () => triggerDelete(user) }
-			: { label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(user) },
+			? { label: t('Remove from organization'), icon: UserMinus, danger: true, action: () => triggerDelete(user) }
+			: { label: t('Delete'), icon: Trash2, danger: true, action: () => triggerDelete(user) },
 ];
 
 interface ApiErrorLike {
@@ -616,6 +627,6 @@ interface ApiErrorLike {
 const apiErrorText = (err: unknown): string => {
 	const e = err as ApiErrorLike | null;
 	const first = (e?.data?.errors ?? e?.response?.data?.errors ?? e?.cause?.data?.errors ?? e?.cause?.response?.data?.errors)?.[0];
-	return first?.title || first?.detail || 'The server returned an error.';
+	return first?.title || first?.detail || t('The server returned an error.');
 };
 </script>

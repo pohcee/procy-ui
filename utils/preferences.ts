@@ -4,8 +4,11 @@
  * stores/preferences.ts puts them together.
  */
 import { isDesktopKeyboard } from './desktopKeyboards.ts';
+import { type LanguageCode, parseLanguage } from './i18n.ts';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
+/** 'auto' follows the browser. */
+export type LanguagePreference = 'auto' | LanguageCode;
 
 export interface TerminalPreferences {
 	font_size: number;
@@ -36,6 +39,8 @@ export interface DesktopPreferences {
 
 export interface Preferences {
 	theme: ThemePreference;
+	/** Also the language of the emails the server sends. */
+	language: LanguagePreference;
 	command_history: number;
 	terminal: TerminalPreferences;
 	desktop: DesktopPreferences;
@@ -43,6 +48,7 @@ export interface Preferences {
 
 export interface PreferencesPatch {
 	theme?: ThemePreference;
+	language?: LanguagePreference;
 	command_history?: number;
 	terminal?: Partial<TerminalPreferences>;
 	desktop?: Partial<DesktopPreferences>;
@@ -123,6 +129,7 @@ export const parsePreferences = (raw: unknown): Preferences => {
 	const doc = record(raw);
 	return {
 		theme: parseTheme(doc.theme) ?? 'auto',
+		language: parseLanguage(doc.language) ?? 'auto',
 		command_history: parseCommandHistory(doc.command_history) ?? DEFAULT_COMMAND_HISTORY,
 		terminal: parseTerminal(doc.terminal),
 		desktop: parseDesktop(doc.desktop),
@@ -158,6 +165,7 @@ export const localValuesToCopy = (
 	const has = record(doc);
 	const patch: PreferencesPatch = {};
 	if (has.theme === undefined && local.theme !== 'auto') patch.theme = local.theme;
+	if (has.language === undefined && local.language !== 'auto') patch.language = local.language;
 	if (has.command_history === undefined && local.command_history !== DEFAULT_COMMAND_HISTORY) patch.command_history = local.command_history;
 	if (has.terminal === undefined && (Object.keys(DEFAULT_TERMINAL) as (keyof TerminalPreferences)[]).some(k => local.terminal[k] !== DEFAULT_TERMINAL[k])) {
 		patch.terminal = { ...local.terminal };

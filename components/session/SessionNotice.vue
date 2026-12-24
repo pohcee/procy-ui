@@ -23,7 +23,7 @@
 		<CommandLine
 			v-if="message.command"
 			:command="message.command"
-			label="the procy command"
+			:label="t('the procy command')"
 			:class="strip ? 'min-w-0 flex-1 basis-56' : 'mt-4'"
 		/>
 		<div :class="['flex flex-wrap gap-2.5', strip ? '' : 'mt-5']">
@@ -39,13 +39,13 @@
 				:variant="message.retry ? 'secondary' : 'primary'"
 				@click="emit('other')"
 			>
-				Other connection…
+				{{ t('Other connection…') }}
 			</AppButton>
 			<AppButton
 				:to="`/dashboard/${encodeURIComponent(deviceId)}${message.requestAccess ? '#access-request' : ''}`"
 				:variant="message.requestAccess ? 'primary' : 'secondary'"
 			>
-				{{ message.requestAccess ? 'Ask for access' : 'Device page' }}
+				{{ message.requestAccess ? t('Ask for access') : t('Device page') }}
 			</AppButton>
 		</div>
 	</component>
@@ -54,6 +54,7 @@
 <script setup lang="ts">
 import CommandLine from '~/components/drives/CommandLine.vue';
 import SessionCard from '~/components/session/SessionCard.vue';
+import { t } from '~/utils/i18n';
 import type { SessionMessage } from '~/utils/sessionMessages';
 
 defineProps<{ message: SessionMessage; deviceId: string; strip: boolean }>();

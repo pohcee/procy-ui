@@ -4,7 +4,7 @@
 		v-if="identities.length === 0"
 		class="text-sm text-app-text-3"
 	>
-		{{ emptyText }}
+		{{ empty }}
 	</p>
 	<ul
 		v-else
@@ -22,26 +22,26 @@
 					<span
 						v-if="current && identity.provider === current"
 						class="st-chip"
-					>This session</span>
+					>{{ t('This session') }}</span>
 				</p>
 				<p class="break-words text-[13px] text-app-text-3">
-					<span v-if="identity.email">{{ identity.email }} · </span>linked {{ timeAgo(identity.linkedAt) }}<template v-if="identity.lastLoginAt">
-						· last sign-in {{ timeAgo(identity.lastLoginAt) }}
+					<span v-if="identity.email">{{ identity.email }} · </span>{{ t('linked {when}', { when: ago(identity.linkedAt) }) }}<template v-if="identity.lastLoginAt">
+						· {{ t('last sign-in {when}', { when: ago(identity.lastLoginAt) }) }}
 					</template>
 				</p>
 			</div>
 			<span
 				v-if="canUnlink && !identity.provider"
 				class="text-xs text-app-text-4"
-				title="This provider is no longer configured on the server."
-			>no longer offered</span>
+				:title="t('This provider is no longer configured on the server.')"
+			>{{ t('no longer offered') }}</span>
 			<AppButton
 				v-else-if="canUnlink"
 				variant="secondary"
 				:disabled="busy === identity.provider"
 				@click="emit('unlink', identity)"
 			>
-				Unlink
+				{{ t('Unlink') }}
 			</AppButton>
 		</li>
 	</ul>
@@ -49,10 +49,11 @@
 
 <script setup lang="ts">
 import ProviderLogo from '~/components/ProviderLogo.vue';
-import { timeAgo } from '~/utils/operatorConsole';
+import { ago } from '~/utils/ago';
+import { t } from '~/utils/i18n';
 import type { OidcIdentity, OidcProviderType } from '~/utils/oidc';
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
 	identities: OidcIdentity[];
 	/** Administrators unlink an identity; its next sign-in with that provider links one again. */
 	canUnlink?: boolean;
@@ -61,7 +62,8 @@ withDefaults(defineProps<{
 	emptyText?: string;
 	/** The provider id the viewer's own session signed in with: its row says so. */
 	current?: string;
-}>(), { canUnlink: false, busy: '', emptyText: 'No sign-in account is linked yet.', current: '' });
+}>(), { canUnlink: false, busy: '', current: '' });
+const empty = computed(() => props.emptyText ?? t('No sign-in account is linked yet.'));
 
 const emit = defineEmits<{ (e: 'unlink', identity: OidcIdentity): void }>();
 

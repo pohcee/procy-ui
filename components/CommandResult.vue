@@ -5,20 +5,20 @@
 		websocket results merged with what the server lists for the run (useRunTracker).
 	-->
 	<section
-		aria-label="Results"
+		:aria-label="t('Results')"
 		class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 	>
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-4 py-3.5 sm:px-[18px]">
 			<div class="min-w-0">
 				<h2 class="text-[15px] font-semibold text-app-text">
-					{{ title }}
+					{{ title || t('Results') }}
 				</h2>
 				<p
 					class="mt-1 text-[13px] text-app-text-3"
 					aria-live="polite"
 				>
 					<template v-if="startedAt">
-						Started {{ startedAgo }} ·
+						{{ t('Started {ago}', { ago: startedAgo }) }} ·
 					</template>
 					{{ summary }}
 				</p>
@@ -82,7 +82,7 @@
 					type="button"
 					class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text disabled:opacity-30"
 					:aria-expanded="isExpanded(row.key)"
-					:aria-label="`${isExpanded(row.key) ? 'Hide' : 'Show'} output for ${row.name}`"
+					:aria-label="isExpanded(row.key) ? t('Hide output for {name}', { name: row.name }) : t('Show output for {name}', { name: row.name })"
 					:disabled="!row.expandable"
 					@click="toggle(row.key)"
 				>
@@ -104,7 +104,7 @@
 					:stderr="row.stderr"
 					:error="row.error"
 					:meta="row.pid ? `PID ${row.pid}` : ''"
-					:empty-text="row.state === 'running' ? 'No output yet. The device sends its output as it runs (or when it finishes, for older clients).' : 'No output.'"
+					:empty-text="row.state === 'running' ? t('No output yet. The device sends its output as it runs (or when it finishes, for older clients).') : t('No output.')"
 				/>
 			</div>
 		</div>
@@ -113,7 +113,8 @@
 
 <script setup lang="ts">
 import { Check, ChevronDown, CircleAlert, CircleHelp, Clock, Loader2, SkipForward, X } from 'lucide-vue-next';
-import { useTimeAgo } from '@vueuse/core';
+import { useIntervalFn, useTimeAgo } from '@vueuse/core';
+import { intlLocale, language as uiLanguage, t, tn } from '~/utils/i18n';
 import RunOutput from '~/components/run/RunOutput.vue';
 import type { CommandResult } from '~/types';
 import { LIBRARY_OS_LABELS, toLibraryOs } from '~/composables/useRunLibrary';
@@ -127,7 +128,7 @@ const props = defineProps({
 	// Kept for backwards compatibility with older call sites (output is plain text now).
 	language: { type: String, default: 'vim' },
 	code: { type: String, default: undefined },
-	title: { type: String, default: 'Results' },
+	title: { type: String, default: '' },
 	/** Still waiting for (some) devices. */
 	running: { type: Boolean, default: false },
 	/** Name of the library entry when this is a library run (shown on each result). */
@@ -159,10 +160,10 @@ const rows = computed(() => jobs.value.map((result) => {
 	const state = runState(result, clock.value);
 	const parts: string[] = [];
 	const exitCode = exitCodeOf(result);
-	if (exitCode !== null) parts.push(`exit ${exitCode}`);
+	if (exitCode !== null) parts.push(t('exit {code}', { code: String(exitCode) }));
 	else if (result.pid && state === 'running') parts.push(`PID ${result.pid}`);
 	const duration = formatDuration(jobDurationMs(result, clock.value));
-	if (duration) parts.push(state === 'running' ? `${duration} so far` : duration);
+	if (duration) parts.push(state === 'running' ? t('{duration} so far', { duration }) : duration);
 	const stdout = result.result?.stdout ?? '';
 	const stderr = result.result?.stderr ?? '';
 	const libOs = toLibraryOs(result.os);
@@ -173,7 +174,7 @@ const rows = computed(() => jobs.value.map((result) => {
 	// A skipped device carries the reason ("no macOS implementation") as its summary.
 	const note = state === 'skipped'
 		? (result.result?.summary || result.error || '')
-		: (state === 'lost' ? 'The server never received a result' : '');
+		: (state === 'lost' ? t('The server never received a result') : '');
 	return {
 		key,
 		state,
@@ -181,7 +182,7 @@ const rows = computed(() => jobs.value.map((result) => {
 		entry,
 		note,
 		name: result.client_name || result.client_id,
-		meta: parts.join(' · ') || (state === 'running' ? 'starting' : ''),
+		meta: parts.join(' · ') || (state === 'running' ? t('starting') : ''),
 		stdout,
 		stderr,
 		error: result.error ?? '',
@@ -196,21 +197,33 @@ const summary = computed(() => {
 	const parts: string[] = [];
 	const ok = s.counts.successful;
 	const failed = s.counts.failed;
-	if (ok) parts.push(`${ok} succeeded`);
-	if (failed) parts.push(`${failed} failed`);
-	if (s.counts.timed_out) parts.push(`${s.counts.timed_out} timed out`);
-	if (s.counts.running) parts.push(`${s.counts.running} running`);
-	if (s.counts.lost) parts.push(`${s.counts.lost} without result`);
-	if (s.counts.skipped) parts.push(`${s.counts.skipped} skipped`);
-	if (s.counts.unknown) parts.push(`${s.counts.unknown} unknown`);
-	if (!parts.length) return props.running ? 'Waiting for the devices' : 'No results';
+	if (ok) parts.push(tn('{n} succeeded', '{n} succeeded', ok));
+	if (failed) parts.push(tn('{n} failed', '{n} failed', failed));
+	if (s.counts.timed_out) parts.push(tn('{n} timed out', '{n} timed out', s.counts.timed_out));
+	if (s.counts.running) parts.push(tn('{n} running', '{n} running', s.counts.running));
+	if (s.counts.lost) parts.push(tn('{n} without result', '{n} without result', s.counts.lost));
+	if (s.counts.skipped) parts.push(tn('{n} skipped', '{n} skipped', s.counts.skipped));
+	if (s.counts.unknown) parts.push(tn('{n} unknown', '{n} unknown', s.counts.unknown));
+	if (!parts.length) return props.running ? t('Waiting for the devices') : t('No results');
 	return parts.join(' · ');
 });
 
 const emptyText = computed(() => props.emptyMessage
-	|| (props.running ? 'Starting the run… Results appear as each device finishes.' : 'No device reported a result.'));
+	|| (props.running ? t('Starting the run… Results appear as each device finishes.') : t('No device reported a result.')));
 
-const startedAgo = useTimeAgo(computed(() => props.startedAt ?? new Date()));
+const englishAgo = useTimeAgo(computed(() => props.startedAt ?? new Date()));
+const nowTick = ref(Date.now());
+useIntervalFn(() => {
+	nowTick.value = Date.now();
+}, 30_000);
+const AGO_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3600], ['minute', 60], ['second', 1]];
+/** English as before (vueuse); another language through Intl. */
+const startedAgo = computed(() => {
+	if (uiLanguage() === 'en') return englishAgo.value;
+	const seconds = Math.round(((props.startedAt ?? new Date()).getTime() - nowTick.value) / 1000);
+	const [unit, size] = AGO_UNITS.find(([, size]) => Math.abs(seconds) >= size) ?? ['second', 1];
+	return new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' }).format(Math.round(seconds / size), unit);
+});
 
 const expanded = ref<Set<string>>(new Set());
 const manuallyToggled = new Set<string>();

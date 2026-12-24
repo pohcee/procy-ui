@@ -1,13 +1,22 @@
 /** Colours of the terminal. The ids are what the `terminal.colors` preference stores. */
 import type { ITheme } from '@xterm/xterm';
+import { t } from './i18n.ts';
+
+/** A colour scheme, named in the language shown now. */
+const colors = <Id extends string>(id: Id, label: () => string): { id: Id; label: string } => ({
+	id,
+	get label() {
+		return label();
+	},
+});
 
 export const TERMINAL_COLORS = [
-	{ id: 'match', label: 'Match Procy' },
-	{ id: 'dark', label: 'Dark' },
-	{ id: 'light', label: 'Light' },
-	{ id: 'black', label: 'Black' },
-	{ id: 'solarized-dark', label: 'Solarized dark' },
-	{ id: 'solarized-light', label: 'Solarized light' },
+	colors('match', () => t('Match Procy')),
+	colors('dark', () => t('Dark')),
+	colors('light', () => t('Light')),
+	colors('black', () => t('Black')),
+	colors('solarized-dark', () => t('Solarized dark')),
+	colors('solarized-light', () => t('Solarized light')),
 ] as const;
 
 /** Smallest and largest font size, also for a pinch. */

@@ -5,7 +5,7 @@
 			:model-value="code ?? ''"
 			class="op-install-editor"
 			:language="language"
-			aria-label="Installation command"
+			:aria-label="t('Installation command')"
 			readonly
 			line-wrapping
 		/>
@@ -14,6 +14,7 @@
 
 <script setup lang="ts">
 import CodeEditor from '~/components/CodeEditor.vue';
+import { t } from '~/utils/i18n';
 
 defineProps<{
 	code?: string;

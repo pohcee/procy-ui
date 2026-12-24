@@ -8,6 +8,8 @@
  * keeps an emptied rule as `[]` and never drops a key the administrator didn't remove.
  */
 
+import { t, tc, tn } from './i18n.ts';
+
 /** The rules of a group as the server stores them: kept as raw JSON, so nothing the form doesn't know is lost. */
 export type RawParams = Record<string, unknown>;
 
@@ -19,21 +21,21 @@ export const RULE_FIELDS = [
 export type RuleField = typeof RULE_FIELDS[number];
 
 export const RULE_LABELS: Record<RuleField, string> = {
-	tag: 'Tag',
-	label: 'Label',
-	client_id: 'Device ID',
-	name: 'Name',
-	hostname: 'Hostname',
-	os_family: 'OS family',
-	os: 'OS',
-	os_kernel: 'OS kernel',
-	os_arch: 'Architecture',
-	ipv4: 'IPv4 address',
-	ipv6: 'IPv6 address',
-	address: 'Connected from',
-	version: 'Client version',
-	client_auth_id: 'Device credential',
-	connection_state: 'Connection state',
+	get tag() { return t('Tag'); },
+	get label() { return tc('rule', 'Label'); },
+	get client_id() { return t('Device ID'); },
+	get name() { return t('Name'); },
+	get hostname() { return t('Hostname'); },
+	get os_family() { return t('OS family'); },
+	get os() { return t('OS'); },
+	get os_kernel() { return t('OS kernel'); },
+	get os_arch() { return t('Architecture'); },
+	get ipv4() { return t('IPv4 address'); },
+	get ipv6() { return t('IPv6 address'); },
+	get address() { return t('Connected from'); },
+	get version() { return t('Client version'); },
+	get client_auth_id() { return t('Device credential'); },
+	get connection_state() { return t('Connection state'); },
 };
 
 /**
@@ -118,14 +120,14 @@ const parseLabelRule = (v: unknown): [string, string[]][] | null => {
 /** Why the form can't show these rules ('' when it can). */
 export const unsupportedReason = (params: RawParams | null | undefined): string => {
 	for (const [k, v] of presentRules(params)) {
-		if (!(RULE_FIELDS as readonly string[]).includes(k)) return `The rule “${k}” isn’t one this page knows.`;
+		if (!(RULE_FIELDS as readonly string[]).includes(k)) return t('The rule “{rule}” isn’t one this page knows.', { rule: k });
 		if (k === 'tag') {
-			if (!parseTagRule(v)) return 'The tag rule combines “and” and “or”.';
+			if (!parseTagRule(v)) return t('The tag rule combines “and” and “or”.');
 		}
 		else if (k === 'label') {
-			if (!parseLabelRule(v)) return 'The label rule isn’t a list of patterns per key.';
+			if (!parseLabelRule(v)) return t('The label rule isn’t a list of patterns per key.');
 		}
-		else if (!isStringList(v)) return `The rule “${k}” isn’t a list of values.`;
+		else if (!isStringList(v)) return t('The rule “{rule}” isn’t a list of values.', { rule: k });
 	}
 	return '';
 };
@@ -146,8 +148,8 @@ export function formFromParams(params: RawParams | null | undefined): RulesForm 
 	}
 	for (const [k, v] of present) {
 		if (k === 'tag') {
-			const t = parseTagRule(v)!;
-			form.rows.push(newRow('tag', t.values, '', t.operator));
+			const rule = parseTagRule(v)!;
+			form.rows.push(newRow('tag', rule.values, '', rule.operator));
 		}
 		else if (k === 'label') {
 			for (const [key, patterns] of parseLabelRule(v)!) form.rows.push(newRow('label', patterns, key));
@@ -206,9 +208,9 @@ export function paramsFromForm(form: RulesForm, original?: RawParams | null): Ra
 				parsed = JSON.parse(form.json.trim() || '{}');
 			}
 			catch (e) {
-				throw new RulesJsonError(`The rules aren’t valid JSON: ${(e as Error).message}`);
+				throw new RulesJsonError(t('The rules aren’t valid JSON: {error}', { error: (e as Error).message }));
 			}
-			if (!isObject(parsed)) throw new RulesJsonError('The rules must be a JSON object, e.g. {"tag": ["ci"]}.');
+			if (!isObject(parsed)) throw new RulesJsonError(t('The rules must be a JSON object, e.g. {example}.', { example: '{"tag": ["ci"]}' }));
 			return parsed;
 		}
 		case 'custom': {
@@ -244,14 +246,16 @@ export const formProblem = (form: RulesForm): string => {
 		return '';
 	}
 	// The server refuses a tag rule without tags.
-	if (form.mode === 'tags') return form.tags.length ? '' : 'Add at least one tag.';
+	if (form.mode === 'tags') return form.tags.length ? '' : t('Add at least one tag.');
 	if (form.mode !== 'custom') return '';
-	if (form.rows.some(r => r.field === 'tag' && !r.values.length)) return 'Add at least one tag to the tag rule, or remove it.';
-	if (form.rows.some(r => r.field === 'label' && !r.key.trim())) return 'Enter the label key of each label rule.';
+	if (form.rows.some(r => r.field === 'tag' && !r.values.length)) return t('Add at least one tag to the tag rule, or remove it.');
+	if (form.rows.some(r => r.field === 'label' && !r.key.trim())) return t('Enter the label key of each label rule.');
 	const seen = new Set<string>();
 	for (const r of form.rows) {
 		const id = r.field === 'label' ? `label:${r.key.trim()}` : r.field;
-		if (seen.has(id)) return r.field === 'label' ? `The label “${r.key.trim()}” has two rules: combine them.` : `${RULE_LABELS[r.field]} has two rules: combine them.`;
+		if (seen.has(id)) return r.field === 'label'
+			? t('The label “{key}” has two rules: combine them.', { key: r.key.trim() })
+			: t('{rule} has two rules: combine them.', { rule: RULE_LABELS[r.field] });
 		seen.add(id);
 	}
 	return '';
@@ -298,10 +302,10 @@ export function switchMode(form: RulesForm, mode: RulesMode, original?: RawParam
 	}
 	if (mode === 'devices' && !next.clientIds.length && isStringList(current?.client_id)) next.clientIds = [...current.client_id];
 	if (mode === 'tags' && !next.tags.length && current?.tag) {
-		const t = parseTagRule(current.tag);
-		if (t) {
-			next.tags = [...t.values];
-			next.tagOperator = t.operator;
+		const rule = parseTagRule(current.tag);
+		if (rule) {
+			next.tags = [...rule.values];
+			next.tagOperator = rule.operator;
 		}
 	}
 	if (mode === 'json') {
@@ -311,8 +315,13 @@ export function switchMode(form: RulesForm, mode: RulesMode, original?: RawParam
 	return next;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const joinWith = (values: string[], word: string) => values.length <= 2 ? values.join(` ${word} `) : `${values.slice(0, -1).join(', ')} ${word} ${values.at(-1)}`;
+/** `a or b`, `a, b or c` (values are data, the words are translated). */
+const joinWith = (values: string[], word: 'and' | 'or'): string => {
+	if (values.length <= 1) return values[0] ?? '';
+	const list = values.slice(0, -1).reduce((a, b) => t('{list}, {item}', { list: a, item: b }));
+	const last = values.at(-1)!;
+	return word === 'and' ? t('{list} and {last}', { list, last }) : t('{list} or {last}', { list, last });
+};
 
 export interface RulesSummary {
 	text: string;
@@ -323,40 +332,44 @@ export interface RulesSummary {
 /** One rule in words, e.g. "OS family linux*", "Tagged ci or web". */
 const ruleInWords = (k: string, v: unknown): { text: string; empty: boolean } => {
 	if (k === 'tag') {
-		const t = parseTagRule(v);
-		if (!t) return { text: 'a tag rule (see JSON)', empty: false };
-		if (!t.values.length) return { text: 'Tagged (no tags)', empty: t.operator === 'or' };
-		if (t.operator === 'and' && t.values.length > 1) return { text: `Tagged all of ${t.values.join(', ')}`, empty: false };
-		return { text: `Tagged ${joinWith(t.values, 'or')}`, empty: false };
+		const tags = parseTagRule(v);
+		if (!tags) return { text: t('a tag rule (see JSON)'), empty: false };
+		if (!tags.values.length) return { text: t('Tagged (no tags)'), empty: tags.operator === 'or' };
+		if (tags.operator === 'and' && tags.values.length > 1) return { text: t('Tagged all of {tags}', { tags: tags.values.join(', ') }), empty: false };
+		return { text: t('Tagged {tags}', { tags: joinWith(tags.values, 'or') }), empty: false };
 	}
 	if (k === 'label') {
 		const labels = parseLabelRule(v);
-		if (!labels) return { text: 'a label rule (see JSON)', empty: false };
-		const parts = labels.map(([key, p]) => (p.length ? `Label ${key} = ${joinWith(p, 'or')}` : `Label ${key} (no values)`));
-		return { text: parts.join(' and '), empty: labels.some(([, p]) => !p.length) };
+		if (!labels) return { text: t('a label rule (see JSON)'), empty: false };
+		const parts = labels.map(([key, p]) => (p.length
+			? t('Label {key} = {values}', { key, values: joinWith(p, 'or') })
+			: t('Label {key} (no values)', { key })));
+		return { text: parts.reduce((a, b) => t('{rules} and {rule}', { rules: a, rule: b })), empty: labels.some(([, p]) => !p.length) };
 	}
 	const label = (RULE_LABELS as Record<string, string>)[k] ?? k;
-	if (!isStringList(v)) return { text: `a rule on ${label} (see JSON)`, empty: false };
-	if (!v.length) return { text: `${label} (no values)`, empty: true };
-	if (k === 'client_id' && v.some(hasWildcard)) return { text: `Device ID ${joinWith(v, 'or')}`, empty: false };
-	if (k === 'client_id') return { text: v.length === 1 ? `Device ${v[0]}` : `one of ${plural(v.length, 'chosen device')}`, empty: false };
-	return { text: `${label} ${joinWith(v, 'or')}`, empty: false };
+	if (!isStringList(v)) return { text: t('a rule on {rule} (see JSON)', { rule: label }), empty: false };
+	if (!v.length) return { text: t('{rule} (no values)', { rule: label }), empty: true };
+	if (k === 'client_id' && v.some(hasWildcard)) return { text: t('Device ID {values}', { values: joinWith(v, 'or') }), empty: false };
+	if (k === 'client_id') {
+		return { text: v.length === 1 ? t('Device {id}', { id: v[0]! }) : tn('one of {n} chosen device', 'one of {n} chosen devices', v.length), empty: false };
+	}
+	return { text: t('{rule} {values}', { rule: label, values: joinWith(v, 'or') }), empty: false };
 };
 
 /** A group's rules in words, for the list of groups and the editor. */
 export function describeRules(params: RawParams | null | undefined): RulesSummary {
 	const present = presentRules(params);
-	if (!present.length) return { text: 'No rules — matches no device', matchesNothing: true };
+	if (!present.length) return { text: t('No rules — matches no device'), matchesNothing: true };
 	if (present.length === 1 && present[0]![0] === 'client_id' && isStringList(present[0]![1]) && !present[0]![1].some(hasWildcard)) {
 		const n = present[0]![1].length;
-		if (!n) return { text: 'No devices chosen — matches no device', matchesNothing: true };
-		return { text: plural(n, 'chosen device'), matchesNothing: false };
+		if (!n) return { text: t('No devices chosen — matches no device'), matchesNothing: true };
+		return { text: tn('{n} chosen device', '{n} chosen devices', n), matchesNothing: false };
 	}
 	const parts = present.map(([k, v]) => ruleInWords(k, v));
 	const empty = parts.some(p => p.empty);
-	let text = parts.map(p => p.text).join(' and ');
+	let text = parts.map(p => p.text).reduce((a, b) => t('{rules} and {rule}', { rules: a, rule: b }));
 	text = text.charAt(0).toUpperCase() + text.slice(1);
-	return { text: empty ? `${text} — matches no device` : text, matchesNothing: empty };
+	return { text: empty ? t('{rules} — matches no device', { rules: text }) : text, matchesNothing: empty };
 }
 
 /**
@@ -371,9 +384,7 @@ export const reportedFieldsOnly = (params: RawParams | null | undefined): boolea
 	return present.every(([k]) => DEVICE_REPORTED_FIELDS.has(k));
 };
 
-export const REPORTED_FIELDS_ONLY = 'This group picks devices only by what they report about themselves (name, hostname, OS, '
-	+ 'addresses or version), so whoever controls a device can bring it into the group. For a group that needs approval, '
-	+ 'choose the devices, or match on tags, labels or device credentials, which only people with access set.';
+export const reportedFieldsOnlyText = (): string => t('This group picks devices only by what they report about themselves (name, hostname, OS, addresses or version), so whoever controls a device can bring it into the group. For a group that needs approval, choose the devices, or match on tags, labels or device credentials, which only people with access set.');
 
 export interface ClientGroupSaveInput {
 	id: string;
@@ -407,7 +418,7 @@ export function clientGroupSavePayload(input: ClientGroupSaveInput, isEditing: b
 }
 
 /** Who can reach the group's devices, in words: an empty list allows administrators only. */
-export const reachText = (allowed: string[] | null | undefined): string => (allowed?.length ? allowed.join(', ') : 'Administrators only');
+export const reachText = (allowed: string[] | null | undefined): string => (allowed?.length ? allowed.join(', ') : t('Administrators only'));
 
 /** What suggestions are taken from: a device as the device list has it. */
 export interface DeviceValues {

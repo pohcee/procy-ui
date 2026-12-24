@@ -4,7 +4,7 @@
 		<a
 			href="#main"
 			class="sr-only rounded-lg bg-app-surface px-3 py-2 text-sm font-medium text-app-text focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:outline focus:outline-2 focus:outline-app-accent"
-		>Skip to content</a>
+		>{{ t('Skip to content') }}</a>
 		<HomeHeader />
 		<main
 			id="main"
@@ -19,4 +19,5 @@
 <script setup lang="ts">
 import HomeFooter from '~/components/home/HomeFooter.vue';
 import HomeHeader from '~/components/home/HomeHeader.vue';
+import { t } from '~/utils/i18n';
 </script>

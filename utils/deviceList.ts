@@ -3,6 +3,7 @@
  * the filters live in. Pure functions with no Vue or Nuxt imports, so they run under
  * `node --test` (see tests/deviceList.test.ts).
  */
+import { t } from './i18n.ts';
 
 /** The client fields the device list works with (a subset of `Client`). */
 export interface DeviceLike {
@@ -142,7 +143,7 @@ export function matchesFilters(client: DeviceLike, f: DeviceFilters, ctx: MatchC
 		else if (f.updates === 'security' && !(status.security_updates_available ?? 0)) return false;
 		else if (f.updates === 'reboot' && status.reboot_pending !== true) return false;
 	}
-	if (f.tags.length && !f.tags.every(t => (client.tags ?? []).includes(t))) return false;
+	if (f.tags.length && !f.tags.every(tag => (client.tags ?? []).includes(tag))) return false;
 	const q = f.q.trim().toLowerCase();
 	if (q) {
 		const haystack = [
@@ -168,8 +169,8 @@ function ipValue(c: DeviceLike): number | null {
 }
 
 function lastSeen(c: DeviceLike): number {
-	const t = c.disconnected_at ? new Date(c.disconnected_at).getTime() : Number.NaN;
-	return Number.isNaN(t) ? 0 : t;
+	const ms = c.disconnected_at ? new Date(c.disconnected_at).getTime() : Number.NaN;
+	return Number.isNaN(ms) ? 0 : ms;
 }
 
 /**
@@ -273,23 +274,23 @@ export interface FilterChip {
 	value: string;
 }
 
-const UPDATES_LABELS: Record<UpdatesFilter, string> = {
+const updatesLabel = (u: UpdatesFilter): string => ({
 	any: '',
-	pending: 'Updates pending',
-	security: 'Security updates',
-	reboot: 'Reboot pending',
-	unreported: 'Updates not reported',
-};
+	pending: t('Updates pending'),
+	security: t('Security updates'),
+	reboot: t('Reboot pending'),
+	unreported: t('Updates not reported'),
+})[u];
 
 /** One removable chip per active filter (the search text is shown by the search box instead). */
 export function activeFilterChips(f: DeviceFilters, opts: { platformLabel?: (p: string) => string } = {}): FilterChip[] {
 	const chips: FilterChip[] = [];
-	if (f.status !== 'any') chips.push({ key: 'status', label: f.status === 'online' ? 'Online' : 'Offline', field: 'status', value: f.status });
-	if (f.group !== 'all') chips.push({ key: 'group', label: f.group === 'favorites' ? 'Favorites' : `Group: ${f.group}`, field: 'group', value: f.group });
+	if (f.status !== 'any') chips.push({ key: 'status', label: f.status === 'online' ? t('Online') : t('Offline'), field: 'status', value: f.status });
+	if (f.group !== 'all') chips.push({ key: 'group', label: f.group === 'favorites' ? t('Favorites') : t('Group: {group}', { group: f.group }), field: 'group', value: f.group });
 	for (const p of f.platforms) chips.push({ key: `os:${p}`, label: opts.platformLabel?.(p) ?? p, field: 'platforms', value: p });
-	if (f.version) chips.push({ key: 'version', label: f.version === 'outdated' ? 'Outdated client' : `Client ${f.version}`, field: 'version', value: f.version });
-	if (f.updates !== 'any') chips.push({ key: 'updates', label: UPDATES_LABELS[f.updates], field: 'updates', value: f.updates });
-	for (const t of f.tags) chips.push({ key: `tag:${t}`, label: `Tag: ${t}`, field: 'tags', value: t });
+	if (f.version) chips.push({ key: 'version', label: f.version === 'outdated' ? t('Outdated client') : t('Client {version}', { version: f.version }), field: 'version', value: f.version });
+	if (f.updates !== 'any') chips.push({ key: 'updates', label: updatesLabel(f.updates), field: 'updates', value: f.updates });
+	for (const tag of f.tags) chips.push({ key: `tag:${tag}`, label: t('Tag: {tag}', { tag }), field: 'tags', value: tag });
 	return chips;
 }
 

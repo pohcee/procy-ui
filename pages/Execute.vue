@@ -1,8 +1,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Execute"
-			description="Run a command or script on one or many devices and watch results arrive live."
+			:title="t('Execute')"
+			:description="t('Run a command or script on one or many devices and watch results arrive live.')"
 		>
 			<div class="flex flex-col gap-5">
 				<RunWorkspace
@@ -13,7 +13,7 @@
 				/>
 				<RunHistory
 					ref="runHistory"
-					title="Recent runs"
+					:title="t('Recent runs')"
 				/>
 			</div>
 		</AppPage>
@@ -23,6 +23,7 @@
 <script setup lang="ts">
 import RunWorkspace from '~/components/run/RunWorkspace.vue';
 import RunHistory from '~/components/run/RunHistory.vue';
+import { t } from '~/utils/i18n';
 
 const runHistory = ref<InstanceType<typeof RunHistory> | null>(null);
 const refreshHistorySoon = () => setTimeout(() => runHistory.value?.refresh(), 3000);

@@ -7,7 +7,7 @@
 <template>
 	<fieldset class="flex flex-col gap-3 border-t border-app-border pt-4">
 		<legend class="st-group-title pb-1">
-			Access requests
+			{{ t('Access requests') }}
 		</legend>
 		<div class="flex items-start justify-between gap-4">
 			<div class="min-w-0">
@@ -15,14 +15,14 @@
 					:id="`${uid}-label`"
 					class="text-sm font-medium text-app-text"
 				>
-					People who aren’t administrators need an approved request to use these devices
+					{{ t('People who aren’t administrators need an approved request to use these devices') }}
 				</p>
 				<p
 					:id="`${uid}-help`"
 					class="mt-0.5 text-[13px] text-app-text-3"
 				>
-					They ask for a time, and an approver allows it. Open sessions end when the approval ends.
-					Administrators keep their access.
+					{{ t('They ask for a time, and an approver allows it. Open sessions end when the approval ends.') }}
+					{{ t('Administrators keep their access.') }}
 				</p>
 			</div>
 			<button
@@ -50,7 +50,7 @@
 				<label
 					class="st-label"
 					:for="`${uid}-approvers`"
-				>Who approves</label>
+				>{{ t('Who approves') }}</label>
 				<select
 					:id="`${uid}-approvers`"
 					v-model="approverGroup"
@@ -58,23 +58,23 @@
 					:disabled="disabled"
 				>
 					<option value="">
-						Administrators only
+						{{ t('Administrators only') }}
 					</option>
 					<option
 						v-for="g in groupNames"
 						:key="g"
 						:value="g"
 					>
-						Administrators and {{ g }}
+						{{ t('Administrators and {group}', { group: g }) }}
 					</option>
 				</select>
-				<span class="st-help">Nobody approves their own request.</span>
+				<span class="st-help">{{ t('Nobody approves their own request.') }}</span>
 			</div>
 			<div class="st-field">
 				<span
 					:id="`${uid}-max-label`"
 					class="st-label"
-				>Longest approval</span>
+				>{{ t('Longest approval') }}</span>
 				<div
 					class="flex items-center gap-2"
 					role="group"
@@ -88,11 +88,11 @@
 						min="0"
 						:max="MAX_POLICY_MINUTES / 60"
 						inputmode="numeric"
-						aria-label="Hours"
+						:aria-label="t('Hours')"
 						:disabled="disabled"
 						@input="setHours(($event.target as HTMLInputElement).value)"
 					>
-					<span class="text-sm text-app-text-3">h</span>
+					<span class="text-sm text-app-text-3">{{ tc('hours, after a number', 'h') }}</span>
 					<input
 						:id="`${uid}-minutes`"
 						:value="minutes"
@@ -101,16 +101,16 @@
 						min="0"
 						max="59"
 						inputmode="numeric"
-						aria-label="Minutes"
+						:aria-label="t('Minutes')"
 						:disabled="disabled"
 						@input="setMinutes(($event.target as HTMLInputElement).value)"
 					>
-					<span class="text-sm text-app-text-3">min</span>
+					<span class="text-sm text-app-text-3">{{ tc('minutes, after a number', 'min') }}</span>
 				</div>
 				<span
 					:class="['st-help', maxProblem ? 'text-app-danger' : '']"
 					:role="maxProblem ? 'alert' : undefined"
-				>{{ maxProblem || `From ${MIN_MINUTES} minutes to a week. People ask for this long or less.` }}</span>
+				>{{ maxProblem || t('From {n} minutes to a week. People ask for this long or less.', { n: MIN_MINUTES }) }}</span>
 			</div>
 			<div
 				v-if="recordedAvailable"
@@ -128,24 +128,24 @@
 					<label
 						:for="`${uid}-recorded`"
 						class="text-sm font-medium text-app-text"
-					>{{ desktopAvailable ? 'Recorded sessions only' : 'Recorded terminal only' }}</label>
+					>{{ desktopAvailable ? t('Recorded sessions only') : t('Recorded terminal only') }}</label>
 					<p
 						:id="`${uid}-recorded-help`"
 						class="mt-0.5 text-[13px] text-app-text-3"
 					>
 						<template v-if="desktopAvailable">
-							Approvals allow only what you choose below, on this website, always recorded, and nothing else.
-							{{ RECORDED_SESSION_LIMITS }}
+							{{ t('Approvals allow only what you choose below, on this website, always recorded, and nothing else.') }}
+							{{ recordedSessionLimits() }}
 						</template>
 						<template v-else>
-							Approvals allow a terminal in the browser and nothing else, always recorded. {{ RECORDED_TERMINAL_LIMITS }}
+							{{ t('Approvals allow a terminal in the browser and nothing else, always recorded.') }} {{ recordedTerminalLimits() }}
 						</template>
-						Administrators keep their access.
+						{{ t('Administrators keep their access.') }}
 					</p>
 					<div
 						v-if="desktopAvailable && recordedOnly"
 						role="radiogroup"
-						:aria-label="'Which recorded sessions'"
+						:aria-label="t('Which recorded sessions')"
 						class="mt-2 flex flex-col gap-1"
 					>
 						<label
@@ -163,7 +163,7 @@
 								:aria-describedby="unavailable(k) ? `${uid}-kind-${k}` : undefined"
 							>
 							<span class="min-w-0">
-								<span :class="['block text-sm', unavailable(k) ? 'text-app-text-3' : 'text-app-text']">{{ POLICY_KIND_LABELS[k] }}</span>
+								<span :class="['block text-sm', unavailable(k) ? 'text-app-text-3' : 'text-app-text']">{{ policyKindLabel(k) }}</span>
 								<span
 									v-if="unavailable(k)"
 									:id="`${uid}-kind-${k}`"
@@ -180,9 +180,10 @@
 
 <script setup lang="ts">
 import {
-	MAX_POLICY_MINUTES, MIN_MINUTES, RECORDED_KINDS, RECORDED_SESSION_LIMITS, RECORDED_TERMINAL_LIMITS, durationProblem, joinMinutes, kindUnavailable,
+	MAX_POLICY_MINUTES, MIN_MINUTES, RECORDED_KINDS, durationProblem, joinMinutes, kindUnavailable, recordedSessionLimits, recordedTerminalLimits,
 	splitMinutes, type KindChoice, type RecordedKind,
 } from '~/utils/accessRequests';
+import { t, tc } from '~/utils/i18n';
 
 /**
  * recordedAvailable: the server takes recorded_terminal_only (its capability); desktopAvailable: also recorded_kind.
@@ -195,11 +196,11 @@ const maxMinutes = defineModel<number>('maxMinutes', { required: true });
 const recordedOnly = defineModel<boolean>('recordedOnly', { default: false });
 const recordedKind = defineModel<RecordedKind>('recordedKind', { default: 'recorded_terminal' });
 
-const POLICY_KIND_LABELS: Record<RecordedKind, string> = {
-	recorded_terminal: 'A recorded terminal in the browser',
-	recorded_desktop: 'A recorded remote desktop on the website',
-	recorded_session: 'Both',
-};
+const policyKindLabel = (k: RecordedKind): string => ({
+	recorded_terminal: () => t('A recorded terminal in the browser'),
+	recorded_desktop: () => t('A recorded remote desktop on the website'),
+	recorded_session: () => tc('a recorded terminal and a recorded remote desktop', 'Both'),
+}[k])();
 /** Why a kind can't be chosen now; the kind the group has stays shown as chosen. */
 const unavailable = (k: RecordedKind) => (k === recordedKind.value ? '' : kindUnavailable(props.kindChoices ?? null, k));
 

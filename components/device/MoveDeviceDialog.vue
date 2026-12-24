@@ -6,7 +6,7 @@
 	-->
 	<OpDialog
 		:model-value="modelValue"
-		:title="moved ? 'Device moved' : `Move ${deviceName} to another organization`"
+		:title="moved ? t('Device moved') : t('Move {device} to another organization', { device: deviceName })"
 		size="md"
 		@update:model-value="close"
 	>
@@ -15,13 +15,19 @@
 			class="flex flex-col gap-3 text-sm text-app-text-2"
 		>
 			<p>
-				{{ deviceName }} is now in <span class="font-medium text-app-text">{{ targetName }}</span>.
-				<template v-if="online">
-					It reconnects there by itself within about half a minute.
-				</template>
+				<AppRich
+					:text="online
+						? t('{device} is now in {organization}. It reconnects there by itself within about half a minute.')
+						: t('{device} is now in {organization}.')"
+					:params="{ device: deviceName }"
+				>
+					<template #organization>
+						<span class="font-medium text-app-text">{{ targetName }}</span>
+					</template>
+				</AppRich>
 			</p>
 			<p class="text-[13px] text-app-text-3">
-				To see it, switch to {{ targetName }}.
+				{{ t('To see it, switch to {organization}.', { organization: targetName }) }}
 			</p>
 		</div>
 		<div
@@ -30,7 +36,7 @@
 		>
 			<fieldset class="flex max-h-56 flex-col gap-2 overflow-y-auto">
 				<legend class="mb-2 text-[13px] font-medium text-app-text">
-					Move to
+					{{ t('Move to') }}
 				</legend>
 				<label
 					v-for="org in targets"
@@ -58,17 +64,16 @@
 				</label>
 			</fieldset>
 			<p class="text-[13px] text-app-text-3">
-				You must be an administrator of the organization you pick. It must be active and have room under its
-				device limit.
+				{{ t('You must be an administrator of the organization you pick. It must be active and have room under its device limit.') }}
 			</p>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<div>
 					<h4 class="mb-1.5 text-[13px] font-semibold text-app-text">
-						Moves with the device
+						{{ t('Moves with the device') }}
 					</h4>
 					<ul class="list-disc space-y-1 pl-4 text-[13px]">
 						<li
-							v-for="item in MOVES_WITH_DEVICE"
+							v-for="item in movesWithDevice()"
 							:key="item"
 						>
 							{{ item }}
@@ -77,11 +82,11 @@
 				</div>
 				<div>
 					<h4 class="mb-1.5 text-[13px] font-semibold text-app-text">
-						Stays here as history
+						{{ t('Stays here as history') }}
 					</h4>
 					<ul class="list-disc space-y-1 pl-4 text-[13px]">
 						<li
-							v-for="item in STAYS_AS_HISTORY"
+							v-for="item in staysAsHistory()"
 							:key="item"
 						>
 							{{ item }}
@@ -118,14 +123,14 @@
 						:disabled="switching"
 						@click="stay"
 					>
-						Stay here
+						{{ t('Stay here') }}
 					</AppButton>
 					<AppButton
 						size="sm"
 						:disabled="switching"
 						@click="goToTarget"
 					>
-						{{ switching ? 'Switching…' : `Go to ${targetName}` }}
+						{{ switching ? t('Switching…') : t('Go to {organization}', { organization: targetName }) }}
 					</AppButton>
 				</template>
 				<template v-else>
@@ -135,7 +140,7 @@
 						:disabled="busy"
 						@click="close"
 					>
-						Cancel
+						{{ t('Cancel') }}
 					</AppButton>
 					<AppButton
 						size="sm"
@@ -146,7 +151,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						{{ busy ? 'Moving…' : 'Move device' }}
+						{{ busy ? t('Moving…') : t('Move device') }}
 					</AppButton>
 				</template>
 			</div>
@@ -155,11 +160,12 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { ArrowRightLeft, CircleAlert } from 'lucide-vue-next';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { isOnline } from '~/utils/deviceList';
-import { MOVES_WITH_DEVICE, STAYS_AS_HISTORY, moveNotes, moveTargets, movedMessage, parseMovedClient } from '~/utils/deviceMove';
+import { moveNotes, moveTargets, movedMessage, movesWithDevice, parseMovedClient, staysAsHistory } from '~/utils/deviceMove';
 import type { Client } from '~/types';
 
 const props = defineProps<{
@@ -234,7 +240,7 @@ async function goToTarget() {
 		await switchTo(moved.value, `/dashboard/${encodeURIComponent(props.device.id)}`);
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t switch to ${targetName.value}: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t switch to {organization}: {error}', { organization: targetName.value, error: apiErrorMessage(e) }) });
 	}
 }
 </script>

@@ -25,7 +25,7 @@
 				class="h-4 w-4 animate-spin"
 				aria-hidden="true"
 			/>
-			Loading output…
+			{{ t('Loading output…') }}
 		</p>
 		<template
 			v-for="block in blocks"
@@ -37,7 +37,7 @@
 					<button
 						type="button"
 						class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text"
-						:aria-label="`Copy ${block.label}`"
+						:aria-label="block.copyLabel"
 						@click="copyBlock(block)"
 					>
 						<component
@@ -45,7 +45,7 @@
 							class="h-3.5 w-3.5"
 							aria-hidden="true"
 						/>
-						{{ copied === block.key ? 'Copied' : 'Copy' }}
+						{{ copied === block.key ? t('Copied') : t('Copy') }}
 					</button>
 				</div>
 				<pre
@@ -60,7 +60,7 @@
 			v-if="!loading && !blocks.length"
 			class="text-[13px] text-app-text-3"
 		>
-			{{ emptyText }}
+			{{ emptyText ?? t('No output.') }}
 		</p>
 	</div>
 </template>
@@ -68,6 +68,7 @@
 <script setup lang="ts">
 import { Check, Copy, Loader2 } from 'lucide-vue-next';
 import { useClipboard } from '@vueuse/core';
+import { t } from '~/utils/i18n';
 
 const props = withDefaults(defineProps<{
 	stdout?: string;
@@ -83,7 +84,6 @@ const props = withDefaults(defineProps<{
 	error: '',
 	meta: '',
 	loading: false,
-	emptyText: 'No output.',
 });
 
 const { copy } = useClipboard({ legacy: true });
@@ -91,8 +91,8 @@ const copied = ref<string | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const blocks = computed(() => [
-	{ key: 'stdout', label: 'Output', text: props.stdout },
-	{ key: 'stderr', label: 'Errors (stderr)', text: props.stderr },
+	{ key: 'stdout', label: t('Output'), copyLabel: t('Copy Output'), text: props.stdout },
+	{ key: 'stderr', label: t('Errors (stderr)'), copyLabel: t('Copy Errors (stderr)'), text: props.stderr },
 ].filter(b => b.text));
 
 const copyBlock = async (block: { key: string; text: string }) => {

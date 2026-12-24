@@ -10,8 +10,8 @@
 	-->
 	<NewPageWrapper>
 		<AppPage
-			title="Settings"
-			description="Your profile and preferences, plus server-wide administration."
+			:title="t('Settings')"
+			:description="t('Your profile and preferences, plus server-wide administration.')"
 		>
 			<div class="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
 				<NewSettingsSidebar />
@@ -46,6 +46,8 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
+
 defineProps<{
 	heading?: string;
 	description?: string;

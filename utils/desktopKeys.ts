@@ -1,3 +1,5 @@
+import { t } from './i18n.ts';
+
 /** Keys of a remote desktop as X11 keysyms, which is what guacd takes. Tested in tests/desktopKeys.test.ts. */
 
 export const KEY = {
@@ -21,7 +23,12 @@ export const keysymOf = (char: string): number => {
 export interface Chord { label: string; keys: number[] }
 
 export const CTRL_ALT_DEL: Chord = { label: 'Ctrl+Alt+Del', keys: [KEY.Ctrl, KEY.Alt, KEY.Delete] };
-export const WINDOWS_KEY: Chord = { label: 'Windows key', keys: [KEY.Windows] };
+export const WINDOWS_KEY: Chord = {
+	get label() {
+		return t('Windows key');
+	},
+	keys: [KEY.Windows],
+};
 /** What a browser or the computer keeps for itself. */
 export const CHORDS: Chord[] = [
 	CTRL_ALT_DEL,
@@ -34,7 +41,12 @@ export const CHORDS: Chord[] = [
 	{ label: 'Ctrl+T', keys: [KEY.Ctrl, keysymOf('t')] },
 	{ label: 'Ctrl+N', keys: [KEY.Ctrl, keysymOf('n')] },
 	{ label: 'F11', keys: [functionKey(11)] },
-	{ label: 'Print screen', keys: [KEY.Print] },
+	{
+		get label() {
+			return t('Print screen');
+		},
+		keys: [KEY.Print],
+	},
 ];
 
 export const isMeta = (keysym: number): boolean => keysym === 0xFFE7 || keysym === 0xFFE8 || keysym === 0xFFEB || keysym === 0xFFEC;

@@ -6,7 +6,7 @@
 	<div
 		:role="tabs ? 'tablist' : 'group'"
 		:aria-label="label"
-		:class="['inline-flex max-w-full rounded-[10px] bg-app-muted p-[3px]', block ? 'flex w-full' : '']"
+		:class="['inline-flex max-w-full overflow-x-auto rounded-[10px] bg-app-muted p-[3px]', block ? 'flex w-full' : '']"
 	>
 		<button
 			v-for="option in options"
@@ -16,8 +16,8 @@
 			:aria-selected="tabs ? option.value === modelValue : undefined"
 			:aria-pressed="tabs ? undefined : option.value === modelValue"
 			:class="[
-				'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-app-accent',
-				size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-[38px]',
+				'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-app-accent',
+				size === 'sm' ? 'h-8 px-2 text-[13px] sm:px-3' : 'h-[38px] px-3 sm:px-4',
 				block ? 'flex-1' : '',
 				option.value === modelValue
 					? 'bg-app-raised font-semibold text-app-text shadow-[0_1px_2px_rgba(16,22,31,0.12)]'

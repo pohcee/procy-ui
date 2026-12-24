@@ -3,7 +3,7 @@
 		<!-- Phone: compact usage bars (PhoneDevice mockup) -->
 		<section
 			v-if="hasMetrics || rootDisk"
-			aria-label="Resource usage"
+			:aria-label="t('Resource usage')"
 			class="flex flex-col gap-3 rounded-xl border border-app-border bg-app-surface p-3.5 md:hidden"
 		>
 			<div
@@ -44,11 +44,11 @@
 				class="h-5 w-5 text-app-warn"
 				aria-hidden="true"
 			/>
-			<span class="flex-1 text-sm"><strong class="font-semibold">{{ updates.pending }} update{{ updates.pending === 1 ? '' : 's' }}</strong>
+			<span class="flex-1 text-sm"><strong class="font-semibold">{{ tn('{n} update', '{n} updates', updates.pending) }}</strong>
 				<span
 					v-if="updates.security"
 					class="font-semibold text-app-warn"
-				> · {{ updates.security }} security</span></span>
+				> · {{ tn('{n} security', '{n} security', updates.security) }}</span></span>
 			<ChevronRight
 				class="h-4 w-4 text-app-text-3"
 				aria-hidden="true"
@@ -57,7 +57,7 @@
 
 		<!-- Phone: section list -->
 		<nav
-			aria-label="Device sections"
+			:aria-label="t('Device sections')"
 			class="overflow-hidden rounded-xl border border-app-border bg-app-surface md:hidden"
 		>
 			<button
@@ -87,7 +87,7 @@
 					<h2 class="text-[13px] font-semibold text-app-text-3">
 						CPU
 					</h2>
-					<span class="truncate text-xs text-app-text-3">{{ device?.num_cpus ? `${device.num_cpus} cores` : '' }}{{ hasMetrics ? ` · last ${metricsSpan}` : '' }}</span>
+					<span class="truncate text-xs text-app-text-3">{{ device?.num_cpus ? tn('{n} cores', '{n} cores', device.num_cpus) : '' }}{{ hasMetrics ? ` · ${t('last {span}', { span: metricsSpan })}` : '' }}</span>
 				</div>
 				<div class="mt-2 text-[28px] font-bold tracking-tight text-app-text">
 					{{ hasMetrics ? `${latest.cpu}%` : '—' }}
@@ -99,7 +99,7 @@
 					height="48"
 					preserveAspectRatio="none"
 					role="img"
-					:aria-label="`CPU usage over the last ${metricsSpan}, between ${cpuMin} and ${cpuMax} percent, currently ${latest.cpu} percent`"
+					:aria-label="t('CPU usage over the last {span}, between {min} and {max} percent, currently {current} percent', { span: metricsSpan, min: cpuMin, max: cpuMax, current: latest.cpu })"
 					class="mt-2 block"
 				>
 					<path
@@ -115,53 +115,53 @@
 					v-else
 					class="mt-6 text-xs text-app-text-3"
 				>
-					No monitoring data yet.
+					{{ t('No monitoring data yet.') }}
 				</p>
 			</section>
 
 			<section
-				aria-label="Memory"
+				:aria-label="t('Memory')"
 				class="rounded-xl border border-app-border bg-app-surface p-[18px]"
 			>
 				<div class="flex items-baseline justify-between gap-2">
 					<h2 class="text-[13px] font-semibold text-app-text-3">
-						Memory
+						{{ t('Memory') }}
 					</h2>
 					<span
 						v-if="device?.mem_total"
 						class="truncate text-xs text-app-text-3"
-					>{{ hasMetrics ? `${bytesToSize(device.mem_total * latest.mem / 100)} of ` : '' }}{{ bytesToSize(device.mem_total) }}</span>
+					>{{ hasMetrics ? t('{used} of {total}', { used: bytesToSize(device.mem_total * latest.mem / 100), total: bytesToSize(device.mem_total) }) : bytesToSize(device.mem_total) }}</span>
 				</div>
 				<div class="mt-2 text-[28px] font-bold tracking-tight text-app-text">
 					{{ hasMetrics ? `${latest.mem}%` : '—' }}
 				</div>
 				<UsageMeter
 					v-if="hasMetrics"
-					label="Memory used"
+					:label="t('Memory used')"
 					:value="latest.mem"
 					class="mt-[26px]"
 				/>
 			</section>
 
 			<section
-				aria-label="Disk"
+				:aria-label="t('Disk')"
 				class="rounded-xl border border-app-border bg-app-surface p-[18px]"
 			>
 				<div class="flex items-baseline justify-between gap-2">
 					<h2 class="text-[13px] font-semibold text-app-text-3">
-						Disk
+						{{ t('Disk') }}
 					</h2>
 					<span
 						v-if="rootDisk"
 						class="truncate text-xs text-app-text-3"
-					><span class="font-mono">{{ rootDisk.mount }}</span> · {{ bytesToSize(rootDisk.total - rootDisk.free) }} of {{ bytesToSize(rootDisk.total) }}</span>
+					><span class="font-mono">{{ rootDisk.mount }}</span> · {{ t('{used} of {total}', { used: bytesToSize(rootDisk.total - rootDisk.free), total: bytesToSize(rootDisk.total) }) }}</span>
 				</div>
 				<div class="mt-2 text-[28px] font-bold tracking-tight text-app-text">
 					{{ rootDisk ? `${Math.round(rootDisk.usedPercent)}%` : '—' }}
 				</div>
 				<UsageMeter
 					v-if="rootDisk"
-					:label="`${rootDisk.mount} used`"
+					:label="t('{mount} used', { mount: rootDisk.mount })"
 					:value="Math.round(rootDisk.usedPercent)"
 					class="mt-[26px]"
 				/>
@@ -169,17 +169,17 @@
 					v-if="otherDisk"
 					class="mt-2 truncate text-xs text-app-text-3"
 				>
-					<span class="font-mono">{{ otherDisk.mount }}</span> {{ bytesToSize(otherDisk.total - otherDisk.free) }} of {{ bytesToSize(otherDisk.total) }} · {{ Math.round(otherDisk.usedPercent) }}%
+					<span class="font-mono">{{ otherDisk.mount }}</span> {{ t('{used} of {total}', { used: bytesToSize(otherDisk.total - otherDisk.free), total: bytesToSize(otherDisk.total) }) }} · {{ Math.round(otherDisk.usedPercent) }}%
 				</div>
 			</section>
 
 			<section
-				aria-label="IO usage"
+				:aria-label="t('IO usage')"
 				class="rounded-xl border border-app-border bg-app-surface p-[18px]"
 			>
 				<div class="flex items-baseline justify-between gap-2">
 					<h2 class="text-[13px] font-semibold text-app-text-3">
-						IO usage
+						{{ t('IO usage') }}
 					</h2>
 					<span
 						v-if="lastSample"
@@ -191,7 +191,7 @@
 				</div>
 				<UsageMeter
 					v-if="hasMetrics"
-					label="IO usage"
+					:label="t('IO usage')"
 					:value="latest.io"
 					class="mt-[26px]"
 				/>
@@ -200,22 +200,22 @@
 					class="mt-2 text-xs font-medium text-app-link hover:underline"
 					@click="emit('select-tab', 'monitoring')"
 				>
-					View monitoring
+					{{ t('View monitoring') }}
 				</button>
 			</section>
 		</div>
 
 		<!-- System + network -->
 		<div class="grid gap-4 lg:grid-cols-2">
-			<AppCard title="System">
+			<AppCard :title="t('System')">
 				<dl class="kv">
-					<dt>Hostname</dt>
+					<dt>{{ t('Hostname') }}</dt>
 					<dd class="font-mono">
 						{{ device?.hostname || '—' }}
 					</dd>
-					<dt>Operating system</dt>
+					<dt>{{ t('Operating system') }}</dt>
 					<dd>{{ device?.os_full_name || '—' }}<span v-if="device?.os_version && !device?.os_full_name?.includes(device.os_version)"> {{ device.os_version }}</span></dd>
-					<dt>Kernel</dt>
+					<dt>{{ t('Kernel') }}</dt>
 					<dd class="font-mono">
 						{{ device?.os_kernel || '—' }}<span v-if="device?.os_arch"> · {{ device.os_arch }}</span>
 					</dd>
@@ -224,31 +224,31 @@
 						<dd>{{ device?.cpu_model_name }}<span v-if="device?.num_cpus"> · {{ device.num_cpus }} vCPU</span></dd>
 					</template>
 					<template v-if="device?.mem_total">
-						<dt>Memory</dt>
+						<dt>{{ t('Memory') }}</dt>
 						<dd>{{ bytesToSize(device.mem_total) }}</dd>
 					</template>
 					<template v-if="virtualization">
-						<dt>Virtualization</dt>
+						<dt>{{ t('Virtualization') }}</dt>
 						<dd>{{ virtualization }}</dd>
 					</template>
 					<template v-if="device?.timezone">
-						<dt>Timezone</dt>
+						<dt>{{ t('Timezone') }}</dt>
 						<dd>{{ device.timezone }}</dd>
 					</template>
-					<dt>rport client</dt>
+					<dt>{{ t('rport client') }}</dt>
 					<dd class="font-mono">
 						{{ device?.version || '—' }}
 					</dd>
 					<template v-if="device?.last_heartbeat_at">
-						<dt>Last heartbeat</dt>
+						<dt>{{ t('Last heartbeat') }}</dt>
 						<dd>{{ formatedDate(String(device.last_heartbeat_at)) }}</dd>
 					</template>
 					<template v-else-if="device?.disconnected_at">
-						<dt>Disconnected since</dt>
+						<dt>{{ t('Disconnected since') }}</dt>
 						<dd>{{ formatedDate(String(device.disconnected_at)) }}</dd>
 					</template>
 					<template v-if="device?.client_auth_id">
-						<dt>Auth ID</dt>
+						<dt>{{ t('Auth ID') }}</dt>
 						<dd class="font-mono">
 							<NuxtLink
 								:to="`/device-credentials#${device.client_auth_id}`"
@@ -258,27 +258,27 @@
 							</NuxtLink>
 						</dd>
 					</template>
-					<dt>Client ID</dt>
+					<dt>{{ t('Client ID') }}</dt>
 					<dd class="font-mono text-xs">
 						{{ device?.id }}
 					</dd>
 				</dl>
 			</AppCard>
 
-			<AppCard title="Network">
+			<AppCard :title="t('Network')">
 				<div class="flex flex-col">
 					<div
 						v-if="device?.connected_host"
 						class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
 					>
-						<span class="flex-none text-[13px] text-app-text-3">Connected via</span>
+						<span class="flex-none text-[13px] text-app-text-3">{{ t('Connected via') }}</span>
 						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.connected_host }}</span>
 					</div>
 					<div
 						v-if="device?.address"
 						class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
 					>
-						<span class="flex-none text-[13px] text-app-text-3">Connected from</span>
+						<span class="flex-none text-[13px] text-app-text-3">{{ t('Connected from') }}</span>
 						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.address }}</span>
 					</div>
 					<div
@@ -296,13 +296,13 @@
 						:aria-expanded="showAllIps"
 						@click="showAllIps = !showAllIps"
 					>
-						{{ showAllIps ? 'Show fewer addresses' : `Show ${hiddenIpCount} more address${hiddenIpCount === 1 ? '' : 'es'}` }}
+						{{ showAllIps ? t('Show fewer addresses') : tn('Show {n} more address', 'Show {n} more addresses', hiddenIpCount) }}
 					</button>
 					<p
 						v-if="!allIps.length && !device?.address"
 						class="text-[13px] text-app-text-3"
 					>
-						No IP addresses reported.
+						{{ t('No IP addresses reported.') }}
 					</p>
 				</div>
 
@@ -312,14 +312,14 @@
 				/>
 
 				<h3 class="mb-2.5 mt-[18px] text-[13px] font-semibold text-app-text-3">
-					Tags &amp; labels
+					{{ t('Tags & labels') }}
 				</h3>
 				<div class="flex flex-wrap gap-1.5">
 					<span
 						v-for="tag in device?.tags ?? []"
 						:key="`t-${tag}`"
 						class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
-						:title="tagUse[tag]?.length ? `Puts this device in ${tagUse[tag]!.join(', ')}` : undefined"
+						:title="tagUse[tag]?.length ? t('Puts this device in {groups}', { groups: tagUse[tag]!.join(', ') }) : undefined"
 					>
 						<Tag
 							class="h-3 w-3 flex-none text-app-text-3"
@@ -339,7 +339,7 @@
 						:title="tagEdit.reason || undefined"
 						@click="emit('edit-tags', [])"
 					>
-						+ Edit tags &amp; labels
+						{{ t('+ Edit tags & labels') }}
 					</button>
 				</div>
 				<p
@@ -372,20 +372,20 @@
 				<div class="mb-3.5 flex items-center justify-between gap-3">
 					<div class="min-w-0">
 						<h2 class="text-[15px] font-semibold text-app-text">
-							Updates
+							{{ t('Updates') }}
 						</h2>
 						<p
 							v-if="device?.updates_status"
 							class="mt-1 text-[13px] text-app-text-3"
 						>
-							{{ updates.pending }} pending
+							{{ tn('{n} pending', '{n} pending', updates.pending) }}
 							<template v-if="updates.security">
-								· <span class="font-semibold text-app-warn">{{ updates.security }} security</span>
+								· <span class="font-semibold text-app-warn">{{ tn('{n} security', '{n} security', updates.security) }}</span>
 							</template>
 							<template v-if="device.updates_status.reboot_pending">
-								· <span class="font-semibold text-app-warn">reboot pending</span>
+								· <span class="font-semibold text-app-warn">{{ t('reboot pending') }}</span>
 							</template>
-							· checked {{ relativeTime(device.updates_status.refreshed) }}
+							· {{ t('checked {time}', { time: relativeTime(device.updates_status.refreshed) }) }}
 						</p>
 					</div>
 					<AppButton
@@ -393,14 +393,14 @@
 						variant="secondary"
 						size="sm"
 						:disabled="isRefreshing"
-						title="Ask the device to check for updates again"
+						:title="t('Ask the device to check for updates again')"
 						@click="refreshUpdates"
 					>
 						<RefreshCw
 							:class="['h-3.5 w-3.5', isRefreshing ? 'animate-spin' : '']"
 							aria-hidden="true"
 						/>
-						{{ isRefreshing ? 'Refreshing…' : 'Refresh' }}
+						{{ isRefreshing ? t('Refreshing…') : t('Refresh') }}
 					</AppButton>
 				</div>
 				<template v-if="device?.updates_status">
@@ -417,7 +417,7 @@
 							<span
 								v-if="update.is_security_update"
 								class="h-fit flex-none rounded px-1.5 py-0.5 text-[11px] font-bold text-app-warn bg-app-warn-bg"
-							>SECURITY</span>
+							>{{ t('SECURITY') }}</span>
 						</div>
 						<button
 							v-if="summaries.length > 5"
@@ -426,35 +426,35 @@
 							:aria-expanded="showAllUpdates"
 							@click="showAllUpdates = !showAllUpdates"
 						>
-							{{ showAllUpdates ? 'Show fewer' : `Show all ${summaries.length} updates` }}
+							{{ showAllUpdates ? t('Show fewer') : t('Show all {n} updates', { n: summaries.length }) }}
 						</button>
 					</div>
 					<p
 						v-else
 						class="border-t border-app-border-subtle pt-3 text-[13px] text-app-text-3"
 					>
-						Everything is up to date.
+						{{ t('Everything is up to date.') }}
 					</p>
 				</template>
 				<p
 					v-else
 					class="rounded-lg bg-app-warn-bg px-4 py-3 text-[13px] text-app-warn"
 				>
-					The client version does not support update supervision, or update supervision is disabled.
+					{{ t('The client version does not support update supervision, or update supervision is disabled.') }}
 				</p>
 			</section>
 
 			<section class="rounded-xl border border-app-border bg-app-surface p-5">
 				<div class="mb-3.5 flex items-center justify-between gap-3">
 					<h2 class="text-[15px] font-semibold text-app-text">
-						Recent activity
+						{{ t('Recent activity') }}
 					</h2>
 					<button
 						type="button"
 						class="text-[13px] font-medium text-app-link hover:underline"
 						@click="emit('select-tab', 'audit')"
 					>
-						View audit log
+						{{ t('View audit log') }}
 					</button>
 				</div>
 				<ol
@@ -472,12 +472,12 @@
 						/>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-[13px] text-app-text">
-								<strong class="font-semibold">{{ entry.username || 'system' }}</strong>
+								<strong class="font-semibold">{{ entry.username || t('system') }}</strong>
 								{{ entry.action }}
 								<code class="rounded bg-app-muted px-1.5 py-px font-mono text-xs">{{ entry.application }}</code>
 							</div>
 							<div class="mt-0.5 text-xs text-app-text-3">
-								{{ relativeTime(entry.timestamp) }}<span v-if="entry.remote_ip"> · from <span class="font-mono">{{ entry.remote_ip }}</span></span>
+								{{ relativeTime(entry.timestamp) }}<span v-if="entry.remote_ip"> · <AppRich :text="t('from {ip}')"><template #ip><span class="font-mono">{{ entry.remote_ip }}</span></template></AppRich></span>
 							</div>
 						</div>
 					</li>
@@ -486,7 +486,7 @@
 					v-else
 					class="border-t border-app-border-subtle pt-3 text-[13px] text-app-text-3"
 				>
-					{{ activityLoaded ? 'No recorded activity for this device yet.' : 'Loading…' }}
+					{{ activityLoaded ? t('No recorded activity for this device yet.') : t('Loading…') }}
 				</p>
 			</section>
 		</div>
@@ -494,6 +494,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, tn } from '~/utils/i18n';
 import { ChevronRight, RefreshCw, ShieldAlert, Tag } from 'lucide-vue-next';
 import UsageMeter from '~/components/device/UsageMeter.vue';
 import DeviceConnections from '~/components/device/DeviceConnections.vue';
@@ -532,10 +533,10 @@ const lastSample = computed(() => sorted.value[sorted.value.length - 1]?.timesta
 const metricsSpan = computed(() => {
 	const first = sorted.value[0];
 	const last = sorted.value[sorted.value.length - 1];
-	if (sorted.value.length < 2 || !first || !last) return 'sample';
+	if (sorted.value.length < 2 || !first || !last) return t('sample');
 	const ms = new Date(last.timestamp).getTime() - new Date(first.timestamp).getTime();
 	const minutes = Math.max(1, Math.round(ms / 60000));
-	return minutes < 120 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+	return minutes < 120 ? tn('{n} min', '{n} min', minutes) : tn('{n} h', '{n} h', Math.round(minutes / 60));
 });
 const cpuValues = computed(() => sorted.value.map(m => Number(m.cpu_usage_percent) || 0));
 const cpuMin = computed(() => round(Math.min(...cpuValues.value)));
@@ -556,14 +557,14 @@ const phoneBars = computed(() => {
 	if (hasMetrics.value) {
 		bars.push({ label: 'CPU', value: latest.value.cpu });
 		bars.push({
-			label: 'Memory',
+			label: t('Memory'),
 			value: latest.value.mem,
 			detail: props.device?.mem_total ? `${bytesToSize(props.device.mem_total * latest.value.mem / 100)} / ${bytesToSize(props.device.mem_total)}` : undefined,
 		});
 	}
 	if (rootDisk.value) {
 		bars.push({
-			label: `Disk ${rootDisk.value.mount}`,
+			label: t('Disk {mount}', { mount: rootDisk.value.mount }),
 			value: Math.round(rootDisk.value.usedPercent),
 			detail: `${bytesToSize(rootDisk.value.total - rootDisk.value.free)} / ${bytesToSize(rootDisk.value.total)}`,
 		});

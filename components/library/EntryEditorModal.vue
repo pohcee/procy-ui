@@ -2,26 +2,26 @@
 	<OpDialog
 		v-model="isOpen"
 		:title="title"
-		:description="isBuiltin ? 'Built-in entries can’t be changed. Duplicate it to make your own copy.' : 'Saved entries can be inserted on the Execute page and on devices. Each OS has its own code.'"
+		:description="isBuiltin ? t('Built-in entries can’t be changed. Duplicate it to make your own copy.') : t('Saved entries can be inserted on the Execute page and on devices. Each OS has its own code.')"
 		size="xl"
 		as-form
 		@submit="save"
 	>
 		<div class="flex flex-col gap-4">
 			<OpField
-				label="Name"
+				:label="t('Name')"
 				for-id="libEntryName"
 			>
 				<OpInput
 					id="libEntryName"
 					v-model="name"
-					placeholder="e.g. Restart nginx"
+					:placeholder="t('e.g. Restart nginx')"
 					:readonly="isBuiltin"
 				/>
 			</OpField>
 			<OpField
-				label="Description"
-				hint="(optional)"
+				:label="t('Description')"
+				:hint="t('(optional)')"
 				for-id="libEntryDescription"
 			>
 				<OpInput
@@ -48,7 +48,7 @@
 			<div class="flex flex-col gap-3">
 				<div
 					role="tablist"
-					aria-label="Operating system"
+					:aria-label="t('Operating system')"
 					class="flex gap-1 border-b border-app-border"
 					@keydown.right.prevent="moveTab(1)"
 					@keydown.left.prevent="moveTab(-1)"
@@ -77,7 +77,7 @@
 						<span
 							v-if="drafts[os].code.trim()"
 							class="sr-only"
-						>(implemented)</span>
+						>{{ t('(implemented)') }}</span>
 					</button>
 				</div>
 				<div
@@ -101,13 +101,13 @@
 			<section
 				v-if="usedBy.length"
 				class="flex flex-col gap-1.5 rounded-xl border border-app-border p-3.5"
-				aria-label="Used by"
+				:aria-label="t('Used by')"
 			>
 				<h4 class="text-sm font-semibold text-app-text">
-					Used by
+					{{ t('Used by') }}
 				</h4>
 				<p class="text-[13px] text-app-text-3">
-					These schedules run this entry, so it can’t be deleted while they exist.
+					{{ t('These schedules run this entry, so it can’t be deleted while they exist.') }}
 				</p>
 				<ul class="flex flex-wrap gap-1.5">
 					<li
@@ -126,21 +126,21 @@
 
 			<OpField
 				v-if="!isBuiltin"
-				label="What changed"
-				hint="(optional)"
+				:label="t('What changed')"
+				:hint="t('(optional)')"
 				for-id="libEntryMessage"
 			>
 				<OpInput
 					id="libEntryMessage"
 					v-model="message"
-					placeholder="Shown in the entry’s history"
+					:placeholder="t('Shown in the entry’s history')"
 				/>
 			</OpField>
 		</div>
 
 		<LibraryLoadModal
 			v-model="isInsertOpen"
-			title="Insert from library"
+			:title="t('Insert from library')"
 			:items="pickItems"
 			:default-os="activeOs"
 			@select="insertFromLibrary"
@@ -165,21 +165,21 @@
 				variant="secondary"
 				@click="close"
 			>
-				{{ isBuiltin ? 'Close' : 'Cancel' }}
+				{{ isBuiltin ? t('Close') : t('Cancel') }}
 			</AppButton>
 			<AppButton
 				v-if="editing"
 				variant="secondary"
 				@click="historyOpen = true"
 			>
-				History
+				{{ t('History') }}
 			</AppButton>
 			<AppButton
 				v-if="isBuiltin"
 				class="ml-auto"
 				@click="duplicate"
 			>
-				Duplicate
+				{{ t('Duplicate') }}
 			</AppButton>
 			<AppButton
 				v-else
@@ -187,7 +187,7 @@
 				class="ml-auto"
 				:disabled="!canSave || isSaving"
 			>
-				{{ editing ? 'Save changes' : 'Save to library' }}
+				{{ editing ? t('Save changes') : t('Save to library') }}
 			</AppButton>
 		</template>
 	</OpDialog>
@@ -206,6 +206,7 @@ import OpInput from '~/components/operate/OpInput.vue';
 import { LIBRARY_OS_LABELS, LIBRARY_OS_ORDER, implementationFor, isConflict, primaryOs, useRunLibrary, type LibraryEntry } from '~/composables/useRunLibrary';
 import type { EntryImplementations, EntryUsedBy, LibraryOS } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
+import { t } from '~/utils/i18n';
 import type { LibraryPickItem } from '~/utils/runKind';
 
 const emit = defineEmits(['saved']);
@@ -230,8 +231,8 @@ const usedBy = ref<EntryUsedBy[]>([]);
 
 const isBuiltin = computed(() => !!editing.value?.builtinKey);
 const title = computed(() => {
-	if (isBuiltin.value) return 'Built-in library entry';
-	return editing.value ? 'Edit library entry' : 'New library entry';
+	if (isBuiltin.value) return t('Built-in library entry');
+	return editing.value ? t('Edit library entry') : t('New library entry');
 });
 
 const hasCode = computed(() => LIBRARY_OS_ORDER.some(os => drafts.value[os].code.trim()));
@@ -274,12 +275,13 @@ const openForEdit = async (entry: Pick<LibraryEntry, 'id' | 'name'>) => {
 		}).catch(() => {});
 	}
 	catch {
-		snackbar.add({ type: 'error', text: `Failed to open ${entry.name}` });
+		snackbar.add({ type: 'error', text: t('Failed to open {name}', { name: entry.name }) });
 	}
 };
 
 /** A new-entry editor holding a copy of the open entry. */
 const duplicate = () => {
+	// The suggested name is data the user saves, not UI text. i18n-ignore
 	const copy = { name: `${name.value} (copy)`, description: description.value, tags: [...tags.value], drafts: drafts.value, os: activeOs.value };
 	reset();
 	name.value = copy.name;
@@ -319,7 +321,7 @@ const openInsert = async () => {
 		isInsertOpen.value = true;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to load the library' });
+		snackbar.add({ type: 'error', text: t('Failed to load the library') });
 	}
 };
 
@@ -327,14 +329,14 @@ const insertFromLibrary = async (item: LibraryPickItem, os?: LibraryOS) => {
 	try {
 		const picked = implementationFor(await library.load(item.id), os ?? activeOs.value);
 		if (!picked) {
-			snackbar.add({ type: 'error', text: `${item.name} has no implementation to insert` });
+			snackbar.add({ type: 'error', text: t('{name} has no implementation to insert', { name: item.name }) });
 			return;
 		}
 		drafts.value[activeOs.value] = draftFrom(picked.implementation);
 		isInsertOpen.value = false;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: `Failed to insert ${item.name}` });
+		snackbar.add({ type: 'error', text: t('Failed to insert {name}', { name: item.name }) });
 	}
 };
 
@@ -374,17 +376,17 @@ const reloadTheirs = async () => {
 		emit('saved');
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to reload the entry' });
+		snackbar.add({ type: 'error', text: t('Failed to reload the entry') });
 	}
 };
 
 const copyMine = async () => {
 	try {
 		await navigator.clipboard.writeText(drafts.value[activeOs.value].code);
-		snackbar.add({ type: 'success', text: `Copied your ${LIBRARY_OS_LABELS[activeOs.value]} code (only the ${LIBRARY_OS_LABELS[activeOs.value]} tab)` });
+		snackbar.add({ type: 'success', text: t('Copied your {os} code (only the {os} tab)', { os: LIBRARY_OS_LABELS[activeOs.value] }) });
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Couldn’t copy to the clipboard' });
+		snackbar.add({ type: 'error', text: t('Couldn’t copy to the clipboard') });
 	}
 };
 
@@ -397,7 +399,7 @@ const restoreVersion = async (version: number): Promise<boolean> => {
 	try {
 		const restored = await library.restore(editing.value.id, version, editing.value.activeVersion);
 		fill(restored);
-		snackbar.add({ type: 'success', text: `Restored version ${version} as version ${restored.activeVersion}` });
+		snackbar.add({ type: 'success', text: t('Restored version {from} as version {to}', { from: String(version), to: String(restored.activeVersion) }) });
 		emit('saved');
 		return true;
 	}
@@ -421,7 +423,7 @@ const save = async () => {
 			tags: tags.value,
 			implementations: currentImplementations(),
 		}, editing.value, message.value.trim());
-		snackbar.add({ type: 'success', text: editing.value ? 'Library entry updated' : 'Saved to library' });
+		snackbar.add({ type: 'success', text: editing.value ? t('Library entry updated') : t('Saved to library') });
 		emit('saved');
 		close();
 	}

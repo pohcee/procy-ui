@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		heading="Server info"
-		description="How this Procy server is configured, and which versions are running."
+		:heading="t('Server info')"
+		:description="t('How this Procy server is configured, and which versions are running.')"
 	>
 		<template #actions>
 			<AppButton
@@ -13,13 +13,13 @@
 					:class="['h-4 w-4', { 'animate-spin': pending }]"
 					aria-hidden="true"
 				/>
-				Reload
+				{{ t('Reload') }}
 			</AppButton>
 		</template>
 
 		<AppCard
 			flush
-			title="Server API"
+			:title="t('Server API')"
 		>
 			<dl class="divide-y divide-app-border-subtle">
 				<div
@@ -56,12 +56,12 @@
 
 		<AppCard
 			flush
-			title="Frontend"
+			:title="t('Frontend')"
 		>
 			<dl class="divide-y divide-app-border-subtle">
 				<div class="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-4">
 					<dt class="text-[13px] font-medium text-app-text-3 sm:text-sm">
-						Version
+						{{ t('Version') }}
 					</dt>
 					<dd class="break-all font-mono text-[13px] text-app-text">
 						procy-ui-{{ appVersion }}
@@ -78,12 +78,12 @@
 							target="_blank"
 							class="inline-flex items-center gap-1 text-app-link underline-offset-2 hover:underline"
 						>
-							Download the latest version
+							{{ t('Download the latest version') }}
 							<ExternalLink
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							<span class="sr-only">(opens in a new tab)</span>
+							<span class="sr-only">{{ t('(opens in a new tab)') }}</span>
 						</a>
 					</dd>
 				</div>
@@ -95,6 +95,7 @@
 <script setup lang="ts">
 import { ExternalLink, RotateCw } from 'lucide-vue-next';
 import type { Status } from '~/types';
+import { language, t, tc } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const config = useRuntimeConfig();
@@ -113,16 +114,18 @@ type InfoRow = { label: string; value: string | number; kind?: 'text' | 'mono' |
 const serverRows = computed<InfoRow[]>(() => {
 	const s = serverStatus.value;
 	const show = (value: unknown) => (value === undefined || value === null || value === '' ? '—' : String(value));
+	// The server's own names for them
+	const named = (value?: string) => (language() === 'en' ? undefined : { 'Read Only': t('Read only'), 'Read Write': t('Read and write'), 'Static Credentials': t('Static credentials') }[value ?? '']) ?? show(value);
 	return [
-		{ label: 'Clients auth mode', value: show(s?.clients_auth_mode), kind: 'chip' },
-		{ label: 'Clients auth source', value: show(s?.clients_auth_source) },
-		{ label: 'Clients connected', value: show(s?.clients_connected) },
-		{ label: 'Clients disconnected', value: show(s?.clients_disconnected) },
-		{ label: 'Users auth source', value: show(s?.users_auth_source), kind: 'chip' },
-		{ label: 'Two-factor authentication', value: s?.two_fa_enabled ? 'Enabled' : 'Disabled', kind: 'status', on: !!s?.two_fa_enabled },
-		{ label: 'Two-factor delivery method', value: show(s?.two_fa_delivery_method) },
-		{ label: 'Fingerprint', value: show(s?.fingerprint), kind: 'mono' },
-		{ label: 'Version', value: show(s?.version), kind: 'mono' },
+		{ label: t('Clients auth mode'), value: named(s?.clients_auth_mode), kind: 'chip' },
+		{ label: t('Clients auth source'), value: named(s?.clients_auth_source) },
+		{ label: t('Clients connected'), value: show(s?.clients_connected) },
+		{ label: t('Clients disconnected'), value: show(s?.clients_disconnected) },
+		{ label: t('Users auth source'), value: named(s?.users_auth_source), kind: 'chip' },
+		{ label: t('Two-factor authentication'), value: s?.two_fa_enabled ? tc('two-factor', 'Enabled') : tc('two-factor', 'Disabled'), kind: 'status', on: !!s?.two_fa_enabled },
+		{ label: t('Two-factor delivery method'), value: show(s?.two_fa_delivery_method) },
+		{ label: t('Fingerprint'), value: show(s?.fingerprint), kind: 'mono' },
+		{ label: t('Version'), value: show(s?.version), kind: 'mono' },
 	];
 });
 </script>

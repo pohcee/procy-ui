@@ -7,14 +7,15 @@
 import { apiErrorMessage } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
 import type { Door } from './doors.ts';
+import { t } from './i18n.ts';
 
 export type TunnelStart = 'device' | 'between';
 export type TunnelFilter = 'all' | TunnelStart;
 
-export const TUNNEL_FILTERS: { value: TunnelFilter; label: string }[] = [
-	{ value: 'all', label: 'All' },
-	{ value: 'device', label: 'To a device' },
-	{ value: 'between', label: 'Between devices' },
+export const tunnelFilters = (): { value: TunnelFilter; label: string }[] => [
+	{ value: 'all', label: t('All') },
+	{ value: 'device', label: t('To a device') },
+	{ value: 'between', label: t('Between devices') },
 ];
 
 // ---- Loading ----
@@ -40,8 +41,11 @@ export const loadPart = async <T>(kind: TunnelStart, list: () => Promise<T[]>, b
 		const status = httpStatusOf(e);
 		if (status === 403) return { state: 'forbidden', items: [], error: '' };
 		if (status === 404 && kind === 'between') return { state: 'absent', items: [], error: '' };
-		const what = kind === 'device' ? 'the tunnels to a device' : 'the tunnels between devices';
-		return { state: 'failed', items: [...before], error: `Couldn’t load ${what}: ${apiErrorMessage(e).replace(/[.\s]+$/, '')}.` };
+		const reason = apiErrorMessage(e).replace(/[.\s]+$/, '');
+		const error = kind === 'device'
+			? t('Couldn’t load the tunnels to a device: {reason}.', { reason })
+			: t('Couldn’t load the tunnels between devices: {reason}.', { reason });
+		return { state: 'failed', items: [...before], error };
 	}
 };
 

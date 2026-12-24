@@ -14,25 +14,25 @@
 			v-if="touch && selected"
 			:class="['absolute left-1/2 z-10 flex -translate-x-1/2 overflow-hidden rounded-xl border border-app-border bg-app-surface text-app-text shadow-lg', selectedAbove ? 'bottom-3' : 'top-3']"
 			role="toolbar"
-			aria-label="Selection"
+			:aria-label="t('Selection')"
 		>
 			<button
 				type="button"
 				class="h-11 px-4 text-sm font-semibold"
 				@click="copySelection"
 			>
-				Copy
+				{{ t('Copy') }}
 			</button>
 			<button
 				type="button"
 				class="h-11 border-l border-app-border px-4 text-sm font-medium"
 				@click="pasteFromClipboard"
 			>
-				Paste
+				{{ t('Paste') }}
 			</button>
 			<button
 				type="button"
-				aria-label="Clear the selection"
+				:aria-label="t('Clear the selection')"
 				class="inline-flex h-11 w-11 items-center justify-center border-l border-app-border text-app-text-3"
 				@click="term?.clearSelection()"
 			>
@@ -55,6 +55,7 @@ import { Terminal } from '@xterm/xterm';
 import { X } from 'lucide-vue-next';
 import type { TerminalPreferences } from '~/utils/preferences';
 import { copyText } from '~/utils/clipboard';
+import { t } from '~/utils/i18n';
 import { PhoneInput } from '~/utils/phoneInput';
 import { guardTerminal, TerminalInput } from '~/utils/terminalGuard';
 import { applySticky, isTerminalReply, keySequence, preparePaste, type KeyName, type Modifiers } from '~/utils/terminalKeys';
@@ -162,7 +163,7 @@ function paste(text: string) {
 
 // ---- Setup ----
 
-function useWebgl(t: Terminal) {
+function useWebgl(xt: Terminal) {
 	let addon: WebglAddon | null = null;
 	// Without the addon, xterm draws with page elements: slower, works everywhere.
 	const drop = () => {
@@ -177,19 +178,19 @@ function useWebgl(t: Terminal) {
 	try {
 		addon = new WebglAddon();
 		addon.onContextLoss(drop);
-		t.loadAddon(addon);
+		xt.loadAddon(addon);
 	}
 	catch {
 		drop();
 	}
 }
 
-function followFont(t: Terminal) {
+function followFont(xt: Terminal) {
 	const apply = () => {
-		if (t.options.fontFamily === FONT || ![...document.fonts].some(f => /JetBrains Mono/.test(f.family) && f.status === 'loaded')) return;
+		if (xt.options.fontFamily === FONT || ![...document.fonts].some(f => /JetBrains Mono/.test(f.family) && f.status === 'loaded')) return;
 		// A changed family makes xterm measure its cells again.
-		t.options.fontFamily = FONT;
-		t.clearTextureAtlas();
+		xt.options.fontFamily = FONT;
+		xt.clearTextureAtlas();
 		fit();
 	};
 	document.fonts.addEventListener('loadingdone', apply);
@@ -204,7 +205,7 @@ async function setup() {
 	if (!element) return;
 
 	const s = props.settings;
-	const t = new Terminal({
+	const xt = new Terminal({
 		allowProposedApi: true,
 		cursorBlink: s.cursor_blink,
 		cursorStyle: s.cursor,
@@ -220,34 +221,34 @@ async function setup() {
 		// Links a program marks itself can say one thing and open another: the page shows the real address first.
 		linkHandler: { activate: (_event, uri) => emit('link', uri) },
 	});
-	term = t;
-	guardTerminal(t);
+	term = xt;
+	guardTerminal(xt);
 	fitAddon = new FitAddon();
 	search = new SearchAddon();
-	t.loadAddon(fitAddon);
-	t.loadAddon(search);
-	t.loadAddon(new WebLinksAddon((_event, uri) => {
+	xt.loadAddon(fitAddon);
+	xt.loadAddon(search);
+	xt.loadAddon(new WebLinksAddon((_event, uri) => {
 		if (/^https?:\/\//i.test(uri)) window.open(uri, '_blank', 'noopener,noreferrer');
 	}));
-	t.open(element);
-	useWebgl(t);
-	followFont(t);
+	xt.open(element);
+	useWebgl(xt);
+	followFont(xt);
 	fit();
 
-	t.onData(typed);
-	t.onBinary(data => emit('data', Uint8Array.from(data, c => c.charCodeAt(0))));
-	t.onResize(() => emit('resized'));
-	t.onTitleChange(title => emit('title', title));
-	t.onSelectionChange(() => {
-		selected.value = t.hasSelection();
-		const from = t.getSelectionPosition()?.start.y ?? 0;
-		selectedAbove.value = from - t.buffer.active.viewportY < t.rows / 2;
+	xt.onData(typed);
+	xt.onBinary(data => emit('data', Uint8Array.from(data, c => c.charCodeAt(0))));
+	xt.onResize(() => emit('resized'));
+	xt.onTitleChange(title => emit('title', title));
+	xt.onSelectionChange(() => {
+		selected.value = xt.hasSelection();
+		const from = xt.getSelectionPosition()?.start.y ?? 0;
+		selectedAbove.value = from - xt.buffer.active.viewportY < xt.rows / 2;
 		copySelectedSoon();
 	});
 	search.onDidChangeResults((r) => {
 		searchResult.value = { index: r.resultIndex, count: r.resultCount };
 	});
-	t.parser.registerOscHandler(52, (data) => {
+	xt.parser.registerOscHandler(52, (data) => {
 		const body = data.slice(data.indexOf(';') + 1);
 		// "?" asks for the clipboard's content, which is never given away.
 		if (body && body !== '?' && replaying === 0) {
@@ -260,7 +261,7 @@ async function setup() {
 		}
 		return true;
 	});
-	t.attachCustomKeyEventHandler(keyEvent);
+	xt.attachCustomKeyEventHandler(keyEvent);
 
 	const listen = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) => {
 		element.addEventListener(type, fn, { capture: true, ...options });
@@ -273,12 +274,12 @@ async function setup() {
 		const text = e.clipboardData?.getData('text/plain');
 		if (text) emit('paste', text);
 	});
-	listenToTouch(t, listen);
+	listenToTouch(xt, listen);
 
-	if (props.touch && t.textarea) {
-		phoneInput = new PhoneInput(element, t.textarea, {
+	if (props.touch && xt.textarea) {
+		phoneInput = new PhoneInput(element, xt.textarea, {
 			send: (data) => {
-				t.scrollToBottom();
+				xt.scrollToBottom();
 				typed(data);
 			},
 			paste: text => emit('paste', text),
@@ -325,16 +326,16 @@ function copySelectedSoon() {
 
 type Listen = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) => void;
 
-function listenToTouch(t: Terminal, listen: Listen) {
+function listenToTouch(xt: Terminal, listen: Listen) {
 	const screen = host.value!.querySelector<HTMLElement>('.xterm-screen')!;
-	const lineHeight = () => screen.offsetHeight / t.rows;
+	const lineHeight = () => screen.offsetHeight / xt.rows;
 	const cellAt = (p: Point): Cell => {
 		const box = screen.getBoundingClientRect();
-		const col = Math.floor((p.x - box.left) / (box.width / t.cols));
-		const row = Math.floor((p.y - box.top) / (box.height / t.rows));
+		const col = Math.floor((p.x - box.left) / (box.width / xt.cols));
+		const row = Math.floor((p.y - box.top) / (box.height / xt.rows));
 		return {
-			col: Math.min(t.cols - 1, Math.max(0, col)),
-			row: t.buffer.active.viewportY + Math.min(t.rows - 1, Math.max(0, row)),
+			col: Math.min(xt.cols - 1, Math.max(0, col)),
+			row: xt.buffer.active.viewportY + Math.min(xt.rows - 1, Math.max(0, row)),
 		};
 	};
 
@@ -343,9 +344,9 @@ function listenToTouch(t: Terminal, listen: Listen) {
 	/** Full-screen programs scroll by themselves: give them what a desktop's wheel would. */
 	const wheel = (count: number, at: Point) => {
 		// A program that reads the mouse moves about three lines for each step of a wheel.
-		const n = t.modes.mouseTrackingMode === 'none' ? count : steps.lines(count, 3);
+		const n = xt.modes.mouseTrackingMode === 'none' ? count : steps.lines(count, 3);
 		for (let i = 0; i < Math.min(Math.abs(n), 12); i++) {
-			t.element?.dispatchEvent(new WheelEvent('wheel', {
+			xt.element?.dispatchEvent(new WheelEvent('wheel', {
 				deltaY: Math.sign(n), deltaMode: WheelEvent.DOM_DELTA_LINE, clientX: at.x, clientY: at.y, cancelable: true,
 			}));
 		}
@@ -358,38 +359,38 @@ function listenToTouch(t: Terminal, listen: Listen) {
 	const extend = () => {
 		const at = cellAt(finger);
 		const before = at.row < anchor.from.row || (at.row === anchor.from.row && at.col < anchor.from.col);
-		const s = selectionBetween(before ? anchor.to : anchor.from, at, t.cols);
-		t.select(s.col, s.row, s.length);
+		const s = selectionBetween(before ? anchor.to : anchor.from, at, xt.cols);
+		xt.select(s.col, s.row, s.length);
 	};
 
 	const gestures = new TouchGestures({
 		scroll(pixels, at) {
 			const n = lines.lines(pixels, lineHeight());
 			if (!n) return;
-			if (t.buffer.active.type === 'alternate' || t.modes.mouseTrackingMode !== 'none') wheel(n, at);
-			else t.scrollLines(n);
+			if (xt.buffer.active.type === 'alternate' || xt.modes.mouseTrackingMode !== 'none') wheel(n, at);
+			else xt.scrollLines(n);
 		},
 		pinchStart() {
-			startSize = t.options.fontSize ?? props.settings.font_size;
+			startSize = xt.options.fontSize ?? props.settings.font_size;
 		},
 		pinch(scale) {
 			const size = Math.min(MAX_FONT, Math.max(MIN_FONT, Math.round(startSize * scale)));
-			if (size !== t.options.fontSize) emit('fontSize', size);
+			if (size !== xt.options.fontSize) emit('fontSize', size);
 		},
 		pinchEnd() {},
 		selectStart(at) {
 			finger = at;
 			const cell = cellAt(at);
-			const word = wordAt(t.buffer.active.getLine(cell.row)?.translateToString() ?? '', cell.col);
+			const word = wordAt(xt.buffer.active.getLine(cell.row)?.translateToString() ?? '', cell.col);
 			anchor = { from: { col: word.from, row: cell.row }, to: { col: word.to, row: cell.row } };
-			t.select(word.from, cell.row, word.to - word.from + 1);
+			xt.select(word.from, cell.row, word.to - word.from + 1);
 			navigator.vibrate?.(10);
 			// At the top or bottom edge the selection goes on beyond the screen.
 			edgeTimer = setInterval(() => {
 				const box = screen.getBoundingClientRect();
 				const by = finger.y < box.top + 12 ? -1 : finger.y > box.bottom - 12 ? 1 : 0;
 				if (!by || distanceFrom(at, finger) < 24) return;
-				t.scrollLines(by);
+				xt.scrollLines(by);
 				extend();
 			}, 70);
 		},
@@ -429,9 +430,9 @@ function listenToTouch(t: Terminal, listen: Listen) {
 	});
 	// The field keeps the focus when the keyboard is put away, and then a tap alone doesn't bring it back.
 	listen('click', () => {
-		if (!props.touch || props.keyboardOpen || document.activeElement !== t.textarea) return;
-		t.textarea?.blur();
-		t.textarea?.focus({ preventScroll: true });
+		if (!props.touch || props.keyboardOpen || document.activeElement !== xt.textarea) return;
+		xt.textarea?.blur();
+		xt.textarea?.focus({ preventScroll: true });
 	});
 	cleanups.push(() => {
 		gestures.cancel();

@@ -5,7 +5,7 @@
 		<button
 			v-if="phone"
 			type="button"
-			aria-label="Back to the device"
+			:aria-label="t('Back to the device')"
 			class="inline-flex h-11 w-11 flex-none items-center justify-center"
 			@click="emit('back')"
 		>
@@ -24,7 +24,7 @@
 		<span
 			v-if="username"
 			class="ml-2 min-w-0 flex-none truncate text-[13px] text-app-text-3"
-			:title="keyName ? `Signed in with your key “${keyName}”` : credentialLabel ? `Signed in with “${credentialLabel}”` : undefined"
+			:title="keyName ? t('Signed in with your key “{name}”', { name: keyName }) : credentialLabel ? t('Signed in with “{name}”', { name: credentialLabel }) : undefined"
 		>{{ username }}</span>
 		<span
 			v-if="badge"
@@ -48,8 +48,8 @@
 			v-if="hasFiles"
 			type="button"
 			:class="phone ? 'inline-flex h-11 w-11 flex-none items-center justify-center text-app-text-2' : 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text'"
-			:aria-label="phone ? (filesBusy ? 'Files, uploading' : 'Files') : undefined"
-			title="Files of the device"
+			:aria-label="phone ? (filesBusy ? t('Files, uploading') : t('Files')) : undefined"
+			:title="t('Files of the device')"
 			:aria-expanded="filesOpen"
 			@click="emit('files')"
 		>
@@ -59,7 +59,7 @@
 				aria-hidden="true"
 			/>
 			<template v-if="!phone">
-				Files
+				{{ t('Files') }}
 			</template>
 		</button>
 		<template v-if="!phone">
@@ -67,8 +67,8 @@
 				v-if="!desktop"
 				type="button"
 				:class="iconButton"
-				aria-label="Search"
-				title="Search (Ctrl+Shift+F)"
+				:aria-label="t('Search')"
+				:title="t('Search ({keys})', { keys: 'Ctrl+Shift+F' })"
 				@click="emit('search')"
 			>
 				<Search
@@ -81,8 +81,8 @@
 					<button
 						type="button"
 						:class="iconButton"
-						aria-label="Send a key"
-						title="Send a key the browser keeps for itself"
+						:aria-label="t('Send a key')"
+						:title="t('Send a key the browser keeps for itself')"
 					>
 						<Keyboard
 							class="h-4 w-4"
@@ -96,7 +96,7 @@
 					@close-auto-focus="refocus"
 				>
 					<div class="px-2.5 pb-1 pt-1.5 text-xs text-app-text-3">
-						Send to the device
+						{{ t('Send to the device') }}
 					</div>
 					<template v-if="desktop">
 						<DropdownMenuItem
@@ -123,8 +123,8 @@
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="Settings"
-				title="Settings"
+				:aria-label="t('Settings')"
+				:title="t('Settings')"
 				:aria-expanded="settingsOpen"
 				@click="emit('settings')"
 			>
@@ -137,8 +137,8 @@
 				v-if="canFullscreen"
 				type="button"
 				:class="iconButton"
-				:aria-label="fullscreen ? 'Leave full screen' : 'Full screen'"
-				:title="fullscreen ? 'Leave full screen' : 'Full screen'"
+				:aria-label="fullscreen ? t('Leave full screen') : t('Full screen')"
+				:title="fullscreen ? t('Leave full screen') : t('Full screen')"
 				@click="emit('fullscreen')"
 			>
 				<component
@@ -153,12 +153,12 @@
 				target="_blank"
 				rel="noopener"
 				class="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text"
-				title="Another terminal on this device"
+				:title="t('Another terminal on this device')"
 			>
 				<Plus
 					class="h-4 w-4"
 					aria-hidden="true"
-				/>New
+				/>{{ tc('another terminal', 'New') }}
 			</a>
 			<button
 				v-if="live"
@@ -166,7 +166,7 @@
 				class="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-app-danger hover:bg-app-danger-bg"
 				@click="emit('disconnect')"
 			>
-				Disconnect
+				{{ t('Disconnect') }}
 			</button>
 		</template>
 
@@ -175,7 +175,7 @@
 				<button
 					type="button"
 					:class="phone ? 'inline-flex h-11 w-11 flex-none items-center justify-center' : iconButton"
-					aria-label="More"
+					:aria-label="t('More')"
 				>
 					<EllipsisVertical
 						:class="phone ? 'h-5 w-5' : 'h-4 w-4'"
@@ -212,6 +212,7 @@ import {
 	ChevronLeft, ClipboardPaste, Copy, Download, EllipsisVertical, Folder, Keyboard, KeyRound, LoaderCircle, Maximize, Minimize, Plus, Scaling, Search, Settings, SlidersHorizontal, Unplug,
 } from 'lucide-vue-next';
 import { CHORDS } from '~/utils/desktopKeys';
+import { t, tc } from '~/utils/i18n';
 import { recordingBadge, type SessionRecording } from '~/utils/recordings';
 import type { SessionState } from '~/utils/remoteSessionProtocol';
 import type { KeyName, Modifiers } from '~/utils/terminalKeys';
@@ -252,8 +253,9 @@ const emit = defineEmits<{
 const live = computed(() => props.state.kind === 'ready' || props.state.kind === 'reconnecting');
 const badge = computed(() => recordingBadge(props.recording ?? '', !!props.desktop));
 const status = computed(() => ({
-	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer', passphrase: 'Waiting for a passphrase',
-	host_key: 'Identity changed', ready: 'Connected', reconnecting: 'Reconnecting', ended: 'Disconnected', error: 'Not connected',
+	idle: t('Not connected'), connecting: t('Connecting'), signing_in: t('Signing in'), auth: t('Waiting for a sign-in'), prompt: t('Waiting for an answer'),
+	passphrase: t('Waiting for a passphrase'), host_key: t('Identity changed'), ready: t('Connected'), reconnecting: t('Reconnecting'), ended: t('Disconnected'),
+	error: t('Not connected'),
 }[props.state.kind]));
 const dot = computed(() => {
 	if (props.state.kind === 'ready') return 'bg-[#22C55E]';
@@ -278,16 +280,16 @@ const browserKeys: { label: string; key: KeyName | { text: string }; mods: Modif
 
 const items = computed(() => {
 	const list: { id: BarAction; label: string; icon: Component; danger?: boolean; when?: boolean }[] = [
-		{ id: 'copy', label: props.desktop ? 'Copy the desktop’s clipboard' : 'Copy selection', icon: Copy, when: props.desktop ? props.desktop.copy : !props.phone },
-		{ id: 'paste', label: 'Paste', icon: ClipboardPaste, when: live.value && !props.desktop?.noClipboard },
-		{ id: 'search', label: 'Search', icon: Search, when: props.phone && !props.desktop },
-		{ id: 'scale', label: props.desktop?.scale === 'actual' ? 'Fit to the window' : 'Actual size', icon: Scaling, when: !!props.desktop },
-		{ id: 'settings', label: 'Settings', icon: Settings, when: props.phone },
-		{ id: 'keybar', label: props.keyBar ? 'Hide the key bar' : 'Show the key bar', icon: Keyboard },
-		{ id: 'download', label: 'Download the output', icon: Download, when: !props.desktop },
-		{ id: 'add-key', label: 'Add my key to this device…', icon: KeyRound, when: props.canAddKey },
-		{ id: 'other', label: 'Other connection…', icon: SlidersHorizontal },
-		{ id: 'disconnect', label: 'Disconnect', icon: Unplug, danger: true, when: props.phone && live.value },
+		{ id: 'copy', label: props.desktop ? t('Copy the desktop’s clipboard') : t('Copy selection'), icon: Copy, when: props.desktop ? props.desktop.copy : !props.phone },
+		{ id: 'paste', label: t('Paste'), icon: ClipboardPaste, when: live.value && !props.desktop?.noClipboard },
+		{ id: 'search', label: t('Search'), icon: Search, when: props.phone && !props.desktop },
+		{ id: 'scale', label: props.desktop?.scale === 'actual' ? t('Fit to the window') : t('Actual size'), icon: Scaling, when: !!props.desktop },
+		{ id: 'settings', label: t('Settings'), icon: Settings, when: props.phone },
+		{ id: 'keybar', label: props.keyBar ? t('Hide the key bar') : t('Show the key bar'), icon: Keyboard },
+		{ id: 'download', label: t('Download the output'), icon: Download, when: !props.desktop },
+		{ id: 'add-key', label: t('Add my key to this device…'), icon: KeyRound, when: props.canAddKey },
+		{ id: 'other', label: t('Other connection…'), icon: SlidersHorizontal },
+		{ id: 'disconnect', label: t('Disconnect'), icon: Unplug, danger: true, when: props.phone && live.value },
 	];
 	return list.filter(i => i.when !== false);
 });

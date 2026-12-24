@@ -23,7 +23,7 @@
 				aria-hidden="true"
 			/>
 			<template v-if="variant !== 'row'">
-				{{ variant === 'phone' && session.kind === 'rdp' ? 'Desktop' : label }}
+				{{ variant === 'phone' && session.kind === 'rdp' ? t('Desktop') : label }}
 			</template>
 		</component>
 		<DropdownMenu
@@ -33,7 +33,7 @@
 			<DropdownMenuTrigger as-child>
 				<button
 					type="button"
-					aria-label="More ways to connect"
+					:aria-label="t('More ways to connect')"
 					:disabled="!usable || needsRequest"
 					class="inline-flex h-11 w-9 items-center justify-center rounded-r-[10px] border-l border-white/25 bg-app-accent text-white transition-colors hover:bg-app-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent disabled:cursor-not-allowed disabled:opacity-50"
 					@pointerenter="checkSaved"
@@ -82,13 +82,13 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { ChevronDown, Lock, Monitor, SquareTerminal } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import { useOwnApp, useSavedSessions, useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
-import { NEEDS_REQUEST } from '~/utils/accessRequests';
+import { needsRequestText } from '~/utils/accessRequests';
 import { connectPath, mainSessionKind, otherConnection } from '~/utils/connectSession';
-import { appName } from '~/utils/ownApp';
 import { refusesServer, refusesServerText } from '~/utils/publicPorts';
 
 const props = defineProps<{
@@ -109,7 +109,7 @@ const refused = computed(() => (refusesServer(props.device)
 	: ''));
 const usable = computed(() => online.value && !refused.value);
 const session = computed(() => mainSession(props.device));
-const label = computed(() => (session.value?.kind === 'rdp' ? 'Remote desktop' : 'Terminal'));
+const label = computed(() => (session.value?.kind === 'rdp' ? t('Remote desktop') : t('Terminal')));
 const deviceName = computed(() => props.device.name || props.device.id);
 /** The device needs an approved access request, and none runs: the button leads to the form on the device page. */
 const accessRequests = useAccessRequests();
@@ -123,8 +123,9 @@ const mainProps = computed(() => {
 		return {
 			'role': method === 'browser' ? 'link' : 'button',
 			'aria-disabled': 'true',
-			'aria-label': row ? `${label.value}: ${deviceName.value} is offline` : undefined,
-			'title': 'The device is offline',
+			// i18n-ignore -- the button's name, then the sentence
+			'aria-label': row ? `${label.value}: ${t('{device} is offline', { device: deviceName.value })}` : undefined,
+			'title': t('The device is offline'),
 		};
 	}
 	// The website's terminal and desktop, and the tunnel for an own app, are connections the server makes.
@@ -139,12 +140,18 @@ const mainProps = computed(() => {
 	if (needsRequest.value) {
 		return {
 			'to': `/dashboard/${encodeURIComponent(props.device.id)}#access-request`,
-			'aria-label': row ? `${label.value}: ${deviceName.value} needs an approved access request` : undefined,
-			'title': row ? 'Needs an approved access request. Ask on the device page.' : NEEDS_REQUEST,
+			// i18n-ignore -- the button's name, then the sentence
+			'aria-label': row ? `${label.value}: ${t('{device} needs an approved access request', { device: deviceName.value })}` : undefined,
+			'title': row ? t('Needs an approved access request. Ask on the device page.') : needsRequestText(),
 		};
 	}
 	const name = row
-		? { 'aria-label': `Open a ${kind === 'rdp' ? 'remote desktop' : 'terminal'} on ${deviceName.value}`, 'title': label.value }
+		? {
+				'aria-label': kind === 'rdp'
+					? t('Open a remote desktop on {device}', { device: deviceName.value })
+					: t('Open a terminal on {device}', { device: deviceName.value }),
+				'title': label.value,
+			}
 		: {};
 	if (method === 'browser') {
 		return {
@@ -155,7 +162,7 @@ const mainProps = computed(() => {
 			noPrefetch: true,
 		};
 	}
-	return { ...name, type: 'button', title: `Opens in your ${appName(kind)}`, onClick: () => ownApp.open(props.device, kind) };
+	return { ...name, type: 'button', title: kind === 'rdp' ? t('Opens in your remote desktop app') : t('Opens in your SSH app'), onClick: () => ownApp.open(props.device, kind) };
 });
 
 // SSH on Windows, where few devices run an SSH server, and a remote desktop elsewhere: only with a credential for it.
@@ -172,11 +179,11 @@ const menu = computed<{ label: string; to?: string }[]>(() => {
 	const { id } = props.device;
 	const other = canConnect.value ? otherConnection(kind, has(id, 'ssh'), offered('rdp').browser) : null;
 	return [
-		...(browser && method === 'app' ? [{ label: 'Open in the browser', to: connectPath(id, {}, kind) }] : []),
-		...(app ? [{ label: `Open in my ${appName(kind)}` }] : []),
-		...(canConnect.value && kind === 'rdp' && has(id, 'ssh') ? [{ label: 'Terminal', to: connectPath(id) }] : []),
-		...(kind === 'ssh' && has(id, 'rdp') && offered('rdp').browser ? [{ label: 'Remote desktop', to: connectPath(id, {}, 'rdp') }] : []),
-		...(other ? [{ label: 'Other connection…', to: connectPath(id, { other: true }, other) }] : []),
+		...(browser && method === 'app' ? [{ label: t('Open in the browser'), to: connectPath(id, {}, kind) }] : []),
+		...(app ? [{ label: kind === 'rdp' ? t('Open in my remote desktop app') : t('Open in my SSH app') }] : []),
+		...(canConnect.value && kind === 'rdp' && has(id, 'ssh') ? [{ label: t('Terminal'), to: connectPath(id) }] : []),
+		...(kind === 'ssh' && has(id, 'rdp') && offered('rdp').browser ? [{ label: t('Remote desktop'), to: connectPath(id, {}, 'rdp') }] : []),
+		...(other ? [{ label: t('Other connection…'), to: connectPath(id, { other: true }, other) }] : []),
 	];
 });
 

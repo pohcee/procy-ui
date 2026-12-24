@@ -18,6 +18,7 @@
 import AddClientModal from '~/components/clients/AddClientModal.vue';
 import InstallClientModal from '~/components/clients/InstallClientModal.vue';
 import type { ClientAuth } from '~/types';
+import { t } from '~/utils/i18n';
 
 const emit = defineEmits<{ created: [id: string] }>();
 
@@ -39,11 +40,11 @@ const create = async (data: ClientAuth) => {
 	}
 	catch (e) {
 		console.error('Error creating client access:', e);
-		snackbar.add({ type: 'error', text: 'Could not create the device credential' });
+		snackbar.add({ type: 'error', text: t('Could not create the device credential') });
 		return;
 	}
 	addClientModal.value?.close();
-	snackbar.add({ type: 'success', text: `Device credential ${client.id} created` });
+	snackbar.add({ type: 'success', text: t('Device credential {id} created', { id: client.id }) });
 	emit('created', client.id);
 	if (!statusStore.status?.connect_url) {
 		await statusStore.loadStatus();

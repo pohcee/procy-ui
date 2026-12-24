@@ -1,4 +1,5 @@
 import type { LibraryOS } from '~/types';
+import { t } from './i18n.ts';
 
 /**
  * The rport server runs code in one of two ways:
@@ -33,7 +34,7 @@ export const detectRunKind = (code: string, interpreter = ''): RunKind => {
 /** The device refused a command because of its [remote-commands] filters. */
 export const isCommandNotAllowed = (message?: string | null) => /command is not allowed/i.test(message ?? '');
 
-export const runKindLabel = (kind: RunKind) => (kind === 'script' ? 'Script' : 'Command');
+export const runKindLabel = (kind: RunKind) => (kind === 'script' ? t('Script') : t('Command'));
 
 /** An entry offered in the "insert from library" picker. */
 export interface LibraryPickItem {

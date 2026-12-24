@@ -1,8 +1,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Script library"
-			description="Saved commands and scripts you can insert on the Execute page and on devices."
+			:title="t('Script library')"
+			:description="t('Saved commands and scripts you can insert on the Execute page and on devices.')"
 		>
 			<template #actions>
 				<AppButton @click="itemModal?.openForCreate()">
@@ -10,7 +10,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					New entry
+					{{ t('New entry') }}
 				</AppButton>
 			</template>
 
@@ -24,43 +24,43 @@
 						id="librarySearch"
 						v-model="search"
 						type="search"
-						aria-label="Search the library"
-						placeholder="Search by name, tag or type…"
+						:aria-label="t('Search the library')"
+						:placeholder="t('Search by name, tag or type…')"
 						class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface pl-9 pr-3 text-sm text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25"
 					>
 				</div>
 				<OpCheckbox v-model="showDeleted">
-					Show deleted
+					{{ t('Show deleted') }}
 				</OpCheckbox>
 			</div>
 
 			<section
-				aria-label="Saved commands and scripts"
+				:aria-label="t('Saved commands and scripts')"
 				class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 			>
 				<OpEmpty
 					v-if="pending && !items.length"
 					loading
-					title="Loading…"
+					:title="t('Loading…')"
 				/>
 				<OpEmpty
 					v-else-if="loadError"
 					:icon="BookOpen"
-					title="Couldn’t load the library"
+					:title="t('Couldn’t load the library')"
 					:description="loadError"
 				>
 					<AppButton
 						variant="secondary"
 						@click="refresh"
 					>
-						Try again
+						{{ t('Try again') }}
 					</AppButton>
 				</OpEmpty>
 				<OpEmpty
 					v-else-if="items.length === 0"
 					:icon="BookOpen"
-					:title="showDeleted ? 'No deleted entries' : 'Nothing saved yet'"
-					:description="showDeleted ? 'Deleted entries show up here so you can undelete them.' : 'Save commands and scripts here, or with “Save to library” on the Execute page.'"
+					:title="showDeleted ? t('No deleted entries') : t('Nothing saved yet')"
+					:description="showDeleted ? t('Deleted entries show up here so you can undelete them.') : t('Save commands and scripts here, or with “Save to library” on the Execute page.')"
 				>
 					<AppButton
 						v-if="!showDeleted"
@@ -70,33 +70,33 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						New entry
+						{{ t('New entry') }}
 					</AppButton>
 				</OpEmpty>
 				<OpEmpty
 					v-else-if="filteredItems.length === 0"
 					:icon="Search"
-					title="No matches"
-					:description="`Nothing matches “${search}”.`"
+					:title="t('No matches')"
+					:description="t('Nothing matches “{search}”.', { search })"
 				/>
 				<template v-else>
-					<div class="hidden overflow-x-auto md:block">
+					<div class="hidden overflow-x-auto xl:block">
 						<table class="w-full min-w-[760px] border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
 									<th
-										v-for="col in ['Name', 'OS', 'Tags', 'Version', 'Updated']"
-										:key="col"
+										v-for="col in columns"
+										:key="col.key"
 										scope="col"
 										class="whitespace-nowrap border-b border-app-border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4"
 									>
-										{{ col }}
+										{{ col.label }}
 									</th>
 									<th
 										scope="col"
 										class="border-b border-app-border px-3 py-2.5 pr-4"
 									>
-										<span class="sr-only">Actions</span>
+										<span class="sr-only">{{ t('Actions') }}</span>
 									</th>
 								</tr>
 							</thead>
@@ -107,16 +107,16 @@
 									class="hover:bg-app-hover"
 								>
 									<td class="w-full max-w-0 border-b border-app-border-subtle py-3.5 pl-4 pr-3 align-middle text-[13px]">
-										<div class="flex items-center gap-2">
+										<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 											<span class="truncate font-medium text-app-text">{{ item.name }}</span>
 											<span
 												v-if="item.builtinKey"
 												class="shrink-0 rounded-md bg-app-blue-bg px-2 py-0.5 text-xs font-medium text-app-blue"
-											>Built-in</span>
+											>{{ t('Built-in') }}</span>
 											<span
 												v-if="showDeleted"
 												class="shrink-0 rounded-md bg-app-warn-bg px-2 py-0.5 text-xs font-medium text-app-warn"
-											>Deleted</span>
+											>{{ t('Deleted') }}</span>
 										</div>
 										<div
 											v-if="item.description"
@@ -157,7 +157,7 @@
 											v-if="item.updatedBy"
 											class="text-xs text-app-text-3"
 										>
-											by {{ item.updatedBy }}
+											{{ t('by {user}', { user: item.updatedBy }) }}
 										</div>
 									</td>
 									<td class="whitespace-nowrap border-b border-app-border-subtle py-3.5 pl-3 pr-4 text-right align-middle">
@@ -165,33 +165,33 @@
 											v-if="showDeleted"
 											variant="secondary"
 											size="sm"
-											:aria-label="`Undelete ${item.name}`"
+											:aria-label="t('Undelete {name}', { name: item.name })"
 											@click="undelete(item)"
 										>
 											<Undo2
 												class="h-4 w-4"
 												aria-hidden="true"
 											/>
-											Undelete
+											{{ t('Undelete') }}
 										</AppButton>
 										<template v-else>
 											<AppButton
 												variant="ghost"
 												size="sm"
-												:aria-label="`${item.builtinKey ? 'View' : 'Edit'} ${item.name}`"
+												:aria-label="item.builtinKey ? t('View {name}', { name: item.name }) : t('Edit {name}', { name: item.name })"
 												@click="itemModal?.openForEdit(item)"
 											>
 												<Pencil
 													class="h-4 w-4"
 													aria-hidden="true"
 												/>
-												{{ item.builtinKey ? 'View' : 'Edit' }}
+												{{ item.builtinKey ? t('View') : t('Edit') }}
 											</AppButton>
 											<AppButton
 												v-if="!item.builtinKey"
 												variant="danger"
 												size="sm"
-												:aria-label="`Delete ${item.name}`"
+												:aria-label="t('Delete {name}', { name: item.name })"
 												@click="triggerDelete(item)"
 											>
 												<Trash2
@@ -206,7 +206,7 @@
 						</table>
 					</div>
 
-					<ul class="divide-y divide-app-border-subtle md:hidden">
+					<ul class="divide-y divide-app-border-subtle xl:hidden">
 						<li
 							v-for="item in filteredItems"
 							:key="item.id"
@@ -225,7 +225,7 @@
 									<span
 										v-if="item.builtinKey"
 										class="shrink-0 rounded-md bg-app-blue-bg px-2 py-0.5 text-xs font-medium text-app-blue"
-									>Built-in</span>
+									>{{ t('Built-in') }}</span>
 								</div>
 								<p
 									v-if="item.description"
@@ -246,35 +246,35 @@
 							</div>
 							<div class="flex items-center justify-between gap-2">
 								<span class="text-xs text-app-text-3">
-									v{{ item.activeVersion }} · Updated {{ formatDate(item.updatedAt, 'YYYY-MM-DD') }}
+									v{{ item.activeVersion }} · {{ t('Updated {date}', { date: formatDate(item.updatedAt, 'YYYY-MM-DD') }) }}
 								</span>
 								<div class="flex gap-1">
 									<AppButton
 										v-if="showDeleted"
 										variant="secondary"
 										size="sm"
-										:aria-label="`Undelete ${item.name}`"
+										:aria-label="t('Undelete {name}', { name: item.name })"
 										@click="undelete(item)"
 									>
-										Undelete
+										{{ t('Undelete') }}
 									</AppButton>
 									<template v-else>
 										<AppButton
 											variant="secondary"
 											size="sm"
-											:aria-label="`${item.builtinKey ? 'View' : 'Edit'} ${item.name}`"
+											:aria-label="item.builtinKey ? t('View {name}', { name: item.name }) : t('Edit {name}', { name: item.name })"
 											@click="itemModal?.openForEdit(item)"
 										>
-											{{ item.builtinKey ? 'View' : 'Edit' }}
+											{{ item.builtinKey ? t('View') : t('Edit') }}
 										</AppButton>
 										<AppButton
 											v-if="!item.builtinKey"
 											variant="danger"
 											size="sm"
-											:aria-label="`Delete ${item.name}`"
+											:aria-label="t('Delete {name}', { name: item.name })"
 											@click="triggerDelete(item)"
 										>
-											Delete
+											{{ t('Delete') }}
 										</AppButton>
 									</template>
 								</div>
@@ -290,14 +290,18 @@
 		/>
 		<Modal
 			v-model="deleteConfirmOpen"
-			:title="'Delete entry?'"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete entry?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				“<span class="font-medium text-app-text">{{ activeItem?.name }}</span>” will be removed from the library.
+				<AppRich :text="t('“{name}” will be removed from the library.')">
+					<template #name>
+						<span class="font-medium text-app-text">{{ activeItem?.name }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</Modal>
 	</new-page-wrapper>
@@ -310,6 +314,7 @@ import EntryEditorModal from '~/components/library/EntryEditorModal.vue';
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { apiErrorMessage } from '~/utils/apiError';
+import { t } from '~/utils/i18n';
 import { LIBRARY_OS_LABELS, isConflict, useRunLibrary, type LibraryEntry } from '~/composables/useRunLibrary';
 
 const snackbar = useSnackbar();
@@ -322,6 +327,13 @@ const deleteConfirmOpen = ref(false);
 const activeItem = ref<LibraryEntry | null>(null);
 
 const items = ref<LibraryEntry[]>([]);
+const columns = computed(() => [
+	{ key: 'name', label: t('Name') },
+	{ key: 'os', label: t('OS') },
+	{ key: 'tags', label: t('Tags') },
+	{ key: 'version', label: t('Version') },
+	{ key: 'updated', label: t('Updated') },
+]);
 const pending = ref(false);
 const loadError = ref('');
 
@@ -332,7 +344,7 @@ const refresh = async () => {
 		items.value = await library.listAll(showDeleted.value);
 	}
 	catch {
-		loadError.value = 'The server didn’t return the saved commands and scripts.';
+		loadError.value = t('The server didn’t return the saved commands and scripts.');
 	}
 	finally {
 		pending.value = false;
@@ -358,7 +370,7 @@ const formatDate = (value: Date | string | undefined, format: string) => {
 const undelete = async (item: LibraryEntry) => {
 	try {
 		await library.undelete(item.id);
-		snackbar.add({ type: 'success', text: `Restored ${item.name}` });
+		snackbar.add({ type: 'success', text: t('Restored {name}', { name: item.name }) });
 		await refresh();
 	}
 	catch (e) {
@@ -375,7 +387,7 @@ const confirmDelete = async () => {
 	if (!activeItem.value) return;
 	try {
 		await library.remove(activeItem.value.id);
-		snackbar.add({ type: 'success', text: 'Deleted from library' });
+		snackbar.add({ type: 'success', text: t('Deleted from library') });
 		deleteConfirmOpen.value = false;
 		await refresh();
 	}
@@ -386,10 +398,10 @@ const confirmDelete = async () => {
 			deleteConfirmOpen.value = false;
 			const schedules = await library.usedBy(item.id).catch(() => []);
 			const names = schedules.map(s => s.name).join(', ');
-			snackbar.add({ type: 'error', text: names ? `${item.name} is used by schedules: ${names}. Remove it from them first.` : apiErrorMessage(e) });
+			snackbar.add({ type: 'error', text: names ? t('{name} is used by schedules: {schedules}. Remove it from them first.', { name: item.name, schedules: names }) : apiErrorMessage(e) });
 			return;
 		}
-		snackbar.add({ type: 'error', text: `Failed to delete ${item.name}` });
+		snackbar.add({ type: 'error', text: t('Failed to delete {name}', { name: item.name }) });
 	}
 };
 </script>

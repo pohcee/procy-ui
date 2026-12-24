@@ -6,7 +6,7 @@
 				<label
 					class="st-label"
 					for="pref-rdp-size"
-				>Screen size</label>
+				>{{ t('Screen size') }}</label>
 				<select
 					id="pref-rdp-size"
 					:value="desktop.size"
@@ -19,21 +19,21 @@
 						:key="option.value"
 						:value="option.value"
 					>
-						{{ option.value === 'window' && !browser ? 'Default' : option.label }}
+						{{ option.value === 'window' && !browser ? t('Default') : option.label }}
 					</option>
 				</select>
 				<span
 					v-if="!browser"
 					id="pref-rdp-size-help"
 					class="st-help"
-				>For your own remote desktop app.</span>
+				>{{ t('For your own remote desktop app.') }}</span>
 			</div>
 			<template v-if="browser">
 				<div class="st-field">
 					<label
 						class="st-label"
 						for="pref-rdp-kb"
-					>Keyboard</label>
+					>{{ t('Keyboard') }}</label>
 					<select
 						id="pref-rdp-kb"
 						:value="desktop.keyboard"
@@ -53,7 +53,7 @@
 					<label
 						class="st-label"
 						for="pref-rdp-quality"
-					>Quality</label>
+					>{{ t('Quality') }}</label>
 					<select
 						id="pref-rdp-quality"
 						:value="desktop.quality"
@@ -73,7 +73,7 @@
 					<label
 						class="st-label"
 						for="pref-rdp-touch"
-					>On a touch screen</label>
+					>{{ t('On a touch screen') }}</label>
 					<select
 						id="pref-rdp-touch"
 						:value="desktop.touch"
@@ -101,12 +101,13 @@
 				class="st-check"
 				@change="save({ sound: ($event.target as HTMLInputElement).checked })"
 			>
-			Play sound
+			{{ t('Play sound') }}
 		</label>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { keyboardOptions, QUALITY_OPTIONS, sizeOptions, TOUCH_OPTIONS } from '~/utils/desktopOptions';
 import type { DesktopPreferences } from '~/utils/preferences';
 

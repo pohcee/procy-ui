@@ -6,10 +6,10 @@
 	>
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Sign in
+				{{ t('Sign in') }}
 			</h1>
 			<p class="mt-1.5 text-sm text-app-text-3">
-				Use your Procy server account.
+				{{ t('Use your Procy server account.') }}
 			</p>
 		</div>
 
@@ -18,7 +18,7 @@
 			<label
 				for="rememberMe"
 				class="text-[13px] font-medium text-app-text-2"
-			>Remember me for</label>
+			>{{ t('Remember me for') }}</label>
 			<div class="relative">
 				<select
 					id="rememberMe"
@@ -44,7 +44,7 @@
 				id="rememberMeHint"
 				class="text-xs text-app-text-3"
 			>
-				Applies to “{{ buttons.length === 1 ? buttons[0]!.provider.buttonLabel : `Sign in with ${ssoNames(buttons.map(b => b.provider))}` }}” and to signing in with your username and password.
+				{{ t('Applies to “{button}” and to signing in with your username and password.', { button: buttons.length === 1 ? shownButtonLabel(buttons[0]!.provider.buttonLabel) : signInWithText(buttons.map(b => b.provider)) }) }}
 			</p>
 		</div>
 
@@ -67,7 +67,7 @@
 				@click="rememberLifetime"
 			>
 				<ProviderLogo :type="b.provider.type" />
-				{{ b.provider.buttonLabel }}
+				{{ shownButtonLabel(b.provider.buttonLabel) }}
 			</a>
 			<div
 				v-if="oidcRequired"
@@ -85,7 +85,7 @@
 				aria-hidden="true"
 			>
 				<span class="h-px flex-1 bg-app-border" />
-				or
+				{{ t('or') }}
 				<span class="h-px flex-1 bg-app-border" />
 			</div>
 		</div>
@@ -95,7 +95,7 @@
 				<label
 					for="username"
 					class="text-[13px] font-medium text-app-text-2"
-				>Username</label>
+				>{{ t('Username') }}</label>
 				<input
 					id="username"
 					v-model="user.username"
@@ -112,7 +112,7 @@
 				<label
 					for="password"
 					class="text-[13px] font-medium text-app-text-2"
-				>Password</label>
+				>{{ t('Password') }}</label>
 				<input
 					id="password"
 					v-model="user.password"
@@ -134,7 +134,7 @@
 				class="mt-px h-[18px] w-[18px] shrink-0"
 				aria-hidden="true"
 			/>
-			<span class="block first-letter:uppercase">{{ errors[0] || 'Unauthorized' }}</span>
+			<span class="block first-letter:uppercase">{{ errors[0] || t('Unauthorized') }}</span>
 		</div>
 
 		<button
@@ -150,29 +150,30 @@
 			<span
 				v-if="loading"
 				class="sr-only"
-			>Signing in…</span>
-			Sign in
+			>{{ t('Signing in…') }}</span>
+			{{ t('Sign in') }}
 		</button>
 
 		<p
 			v-if="signupOpen"
 			class="-mt-2 text-center text-sm text-app-text-3"
 		>
-			New to Procy?
+			{{ t('New to Procy?') }}
 			<NuxtLink
 				to="/signup"
 				class="font-medium text-app-accent underline-offset-2 hover:underline"
-			>Create an organization</NuxtLink>
+			>{{ t('Create an organization') }}</NuxtLink>
 		</p>
 	</form>
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { ChevronDown, CircleAlert, Info, LoaderCircle } from 'lucide-vue-next';
 import ProviderLogo from '~/components/ProviderLogo.vue';
 import type { ILoginInput } from '~/types';
-import { OIDC_LIFETIME_KEY, oidcRequiredMessage, ssoNames, type OidcProviderEntry } from '~/utils/oidc';
+import { t, tn } from '~/utils/i18n';
+import { OIDC_LIFETIME_KEY, oidcRequiredMessage, shownButtonLabel, signInWithText, type OidcProviderEntry } from '~/utils/oidc';
 
 const props = withDefaults(defineProps<{
 	initialUsername?: string;
@@ -193,13 +194,13 @@ const user = ref<ILoginInput>({
 	password: '',
 	remember_me: '3600',
 });
-const rememberMeOptions = [
-	{ value: '3600', label: '1 hour' },
-	{ value: String(3600 * 24), label: '24 hours' },
-	{ value: String(3600 * 24 * 7), label: '7 days' },
-	{ value: String(3600 * 24 * 14), label: '14 days' },
-	{ value: String(3600 * 24 * 30), label: '30 days' },
-];
+const rememberMeOptions = computed(() => [
+	{ value: '3600', label: tn('{n} hour', '{n} hours', 1) },
+	{ value: String(3600 * 24), label: tn('{n} hour', '{n} hours', 24) },
+	{ value: String(3600 * 24 * 7), label: tn('{n} day', '{n} days', 7) },
+	{ value: String(3600 * 24 * 14), label: tn('{n} day', '{n} days', 14) },
+	{ value: String(3600 * 24 * 30), label: tn('{n} day', '{n} days', 30) },
+]);
 const inputClass = 'h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface-2 px-3 text-[15px] text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25 sm:text-sm';
 
 // Servers with self-service signup ([signup] enabled) get a link to it; others answer 404 and nothing changes.

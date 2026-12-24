@@ -25,7 +25,7 @@
 				<Link2 class="h-6 w-6" />
 			</span>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Add this way to sign in?
+				{{ t('Add this way to sign in?') }}
 			</h1>
 			<p
 				class="mt-1.5 text-sm text-app-text-2"
@@ -34,7 +34,7 @@
 				{{ connectQuestion(pendingAccount, connectUsername) }}
 			</p>
 			<p class="mt-1.5 text-sm text-app-text-3">
-				Once added, signing in with that account opens {{ connectUsername || 'this Procy user' }}. Add it only if it is yours.
+				{{ connectUsername ? t('Once added, signing in with that account opens {user}. Add it only if it is yours.', { user: connectUsername }) : t('Once added, signing in with that account opens this Procy user. Add it only if it is yours.') }}
 			</p>
 		</div>
 		<!-- Another address than the login: it may be someone else's user here (or another person's account). -->
@@ -44,9 +44,17 @@
 			role="note"
 		>
 			<span>
-				This account’s address is <span class="font-semibold">{{ otherAddress }}</span>, not
-				<span class="font-semibold">{{ connectUsername }}</span>. Signing in with it will open {{ connectUsername }},
-				not a Procy user of {{ otherAddress }}.
+				<AppRich
+					:text="t('This account’s address is {address}, not {login}. Signing in with it will open {user}, not a Procy user of {other}.')"
+					:params="{ user: connectUsername, other: otherAddress }"
+				>
+					<template #address>
+						<span class="font-semibold">{{ otherAddress }}</span>
+					</template>
+					<template #login>
+						<span class="font-semibold">{{ connectUsername }}</span>
+					</template>
+				</AppRich>
 			</span>
 			<label class="flex cursor-pointer items-start gap-2.5 text-app-text">
 				<input
@@ -54,7 +62,7 @@
 					type="checkbox"
 					class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
 				>
-				<span>Both addresses are mine, and I want this account to open {{ connectUsername }}.</span>
+				<span>{{ t('Both addresses are mine, and I want this account to open {user}.', { user: connectUsername }) }}</span>
 			</label>
 		</div>
 		<div class="flex flex-col gap-3">
@@ -62,22 +70,22 @@
 				:disabled="connectBusy || (!!otherAddress && !otherAddressOk)"
 				@click="confirmConnect"
 			>
-				{{ connectBusy ? 'Adding…' : 'Add' }}
+				{{ connectBusy ? t('Adding…') : t('Add') }}
 			</AppButton>
 			<AppButton
 				variant="ghost"
 				:disabled="connectBusy"
 				@click="cancelConnect"
 			>
-				Cancel
+				{{ t('Cancel') }}
 			</AppButton>
 		</div>
 	</div>
 	<SignupLinkResult
 		v-else-if="connecting"
 		:state="connectFailure ? 'error' : 'working'"
-		:title="`Adding your ${providerLabel} account didn’t work`"
-		working-text="Checking the account…"
+		:title="t('Adding your {provider} account didn’t work', { provider: shownProvider })"
+		:working-text="t('Checking the account…')"
 	>
 		{{ connectFailure }}
 		<template #actions>
@@ -85,13 +93,13 @@
 				v-if="connectNeedsSignIn"
 				@click="signInAgain"
 			>
-				Sign in again
+				{{ t('Sign in again') }}
 			</AppButton>
 			<AppButton
 				:variant="connectNeedsSignIn ? 'ghost' : 'primary'"
 				:to="connectReturnTo"
 			>
-				Back to your profile
+				{{ t('Back to your profile') }}
 			</AppButton>
 		</template>
 	</SignupLinkResult>
@@ -106,27 +114,26 @@
 	<SignupLinkResult
 		v-else-if="consent"
 		:state="consent.granted ? 'done' : 'error'"
-		:title="consent.granted ? 'Procy is approved' : 'Procy wasn’t approved'"
+		:title="consent.granted ? t('Procy is approved') : t('Procy wasn’t approved')"
 		working-text=""
 	>
 		<template v-if="consent.granted">
-			Your organization approved Procy in Microsoft Entra. Everyone in it can sign in with {{ providerLabel }} now.
+			{{ t('Your organization approved Procy in Microsoft Entra. Everyone in it can sign in with {provider} now.', { provider: shownProvider }) }}
 		</template>
 		<template v-else>
-			The approval in Microsoft Entra didn’t finish, so people in your organization can’t sign in with
-			{{ providerLabel }} yet. An administrator of your organization can try again.
+			{{ t('The approval in Microsoft Entra didn’t finish, so people in your organization can’t sign in with {provider} yet. An administrator of your organization can try again.', { provider: shownProvider }) }}
 		</template>
 		<template #actions>
 			<AppButton to="/auth">
-				{{ consent.granted ? 'Sign in' : 'Back to sign in' }}
+				{{ consent.granted ? t('Sign in') : t('Back to sign in') }}
 			</AppButton>
 		</template>
 	</SignupLinkResult>
 	<SignupLinkResult
 		v-else
 		:state="failure ? 'error' : 'working'"
-		:title="`Signing in with ${providerLabel} didn’t work`"
-		working-text="Signing you in…"
+		:title="t('Signing in with {provider} didn’t work', { provider: shownProvider })"
+		:working-text="t('Signing you in…')"
 	>
 		{{ failure }}
 		<template #actions>
@@ -135,7 +142,7 @@
 				:href="consentHref"
 			/>
 			<AppButton to="/auth">
-				Back to sign in
+				{{ t('Back to sign in') }}
 			</AppButton>
 		</template>
 	</SignupLinkResult>
@@ -147,17 +154,19 @@ import LoginOrgPicker from '~/components/LoginOrgPicker.vue';
 import AdminConsentLink from '~/components/signup/AdminConsentLink.vue';
 import OidcEmailConfirm from '~/components/signup/OidcEmailConfirm.vue';
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
+import AppRich from '~/components/app/AppRich.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { readAuthToken } from '~/utils/authToken';
 import {
 	adminConsentHref, adminConsentProvider, CONNECT_RETURN_TO, connectedMessage, lifetimeParam, OIDC_LIFETIME_KEY, oidcConnectErrorMessage,
-	oidcErrorMessage, parseOidcFragment, type OidcFragment,
+	oidcErrorMessage, oidcFailedMessage, parseOidcFragment, shownProviderName, type OidcFragment,
 } from '~/utils/oidc';
+import { t } from '~/utils/i18n';
 import { connectAddressMismatch, connectQuestion, finishConnect, loadPendingConnect, type ConnectFailure, type ProviderAccount } from '~/utils/oidcAccount';
 
 definePageMeta({ layout: 'auth' });
 // The sign-in code is in the fragment (never sent to a server); still, no referrer for the pages linked from here.
-useHead({ title: 'Signing in', meta: [{ name: 'referrer', content: 'no-referrer' }] });
+useHead({ title: () => t('Signing in'), meta: [{ name: 'referrer', content: 'no-referrer' }] });
 
 const store = useTokenStore();
 const { orgChoices, loading, errors } = storeToRefs(store);
@@ -179,6 +188,8 @@ let lifetime: string | null = null;
  */
 const providerId = computed(() => (fragment.value.kind === 'none' || fragment.value.kind === 'confirm' ? '' : fragment.value.provider));
 const providerLabel = computed(() => signInProviders.nameFor(providerId.value));
+/** The provider's name in the texts ("single sign-on" in the language). */
+const shownProvider = computed(() => shownProviderName(providerLabel.value));
 const consent = computed(() => (fragment.value.kind === 'admin_consent' ? fragment.value : null));
 const confirm = computed(() => (fragment.value.kind === 'confirm' ? fragment.value : null));
 const connecting = computed(() => fragment.value.kind === 'connect' || fragment.value.kind === 'connect_error');
@@ -225,7 +236,7 @@ const exchange = async (organization?: string) => {
 		return;
 	}
 	// Several organizations: the picker shows (and shows a refused pick's error itself).
-	if (!store.orgChoices) failure.value = errors.value[0] || `Signing in with ${providerLabel.value} failed. Please try again.`;
+	if (!store.orgChoices) failure.value = errors.value[0] || oidcFailedMessage(providerLabel.value);
 };
 
 const pickOrg = (organization: string) => exchange(organization);
@@ -238,7 +249,7 @@ const connectRefused = (failure: ConnectFailure) => {
 /** Asks the server which account the connection would add (POST /me/oidc-connect/pending). Connects nothing. */
 const reviewConnect = async () => {
 	if (!readAuthToken()) {
-		connectRefused({ message: 'Sign in, then connect the account from your profile.', signIn: true });
+		connectRefused({ message: t('Sign in, then connect the account from your profile.'), signIn: true });
 		return;
 	}
 	const profile = useProfile();
@@ -312,7 +323,7 @@ onMounted(async () => {
 		return;
 	}
 	if (f.kind === 'none') {
-		failure.value = 'This page finishes a sign-in, but no sign-in code came with it. Please sign in again.';
+		failure.value = t('This page finishes a sign-in, but no sign-in code came with it. Please sign in again.');
 	}
 });
 </script>

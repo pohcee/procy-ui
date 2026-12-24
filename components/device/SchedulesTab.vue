@@ -1,8 +1,8 @@
 <template>
 	<div class="flex flex-col gap-4">
 		<AppCard
-			title="Schedules"
-			description="Scheduled commands and scripts that target this client."
+			:title="t('Schedules')"
+			:description="t('Scheduled commands and scripts that target this client.')"
 			flush
 		>
 			<template #actions>
@@ -14,20 +14,20 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					New schedule
+					{{ t('New schedule') }}
 				</AppButton>
 			</template>
 			<div
 				v-if="pending"
 				class="py-12 text-center text-sm text-app-text-3"
 			>
-				Loading schedules…
+				{{ t('Loading schedules…') }}
 			</div>
 			<div
 				v-else-if="clientSchedules.length === 0"
 				class="py-12 text-center text-sm text-app-text-3"
 			>
-				No schedules target this client.
+				{{ t('No schedules target this client.') }}
 			</div>
 			<div
 				v-else
@@ -37,18 +37,18 @@
 					<thead>
 						<tr class="bg-app-surface-2">
 							<th
-								v-for="col in ['Name', 'Type', 'Cron']"
-								:key="col"
+								v-for="col in [{ id: 'name', label: t('Name') }, { id: 'type', label: t('Type') }, { id: 'cron', label: t('Cron') }]"
+								:key="col.id"
 								scope="col"
 								class="border-b border-app-border whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 							>
-								{{ col }}
+								{{ col.label }}
 							</th>
 							<th
 								scope="col"
 								class="border-b border-app-border px-3 py-2.5"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -77,7 +77,7 @@
 										class="h-4 w-4"
 										aria-hidden="true"
 									/>
-									Edit
+									{{ t('Edit') }}
 								</AppButton>
 							</td>
 						</tr>
@@ -93,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Pencil, Plus } from 'lucide-vue-next';
 import ScheduleFormModal from '~/components/schedules/ScheduleFormModal.vue';
 

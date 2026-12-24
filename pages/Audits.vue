@@ -1,12 +1,12 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Audit log"
-			description="Who did what, from where, and on which device."
+			:title="t('Audit log')"
+			:description="t('Who did what, from where, and on which device.')"
 		>
 			<form
 				class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
-				aria-label="Filter the audit log"
+				:aria-label="t('Filter the audit log')"
 				@submit.prevent="applyFilters"
 			>
 				<OpField
@@ -28,13 +28,13 @@
 						class="flex-1 lg:flex-none"
 						@click="clearFilters"
 					>
-						Clear
+						{{ t('Clear') }}
 					</AppButton>
 					<AppButton
 						type="submit"
 						class="flex-1 lg:flex-none"
 					>
-						Apply
+						{{ t('Apply') }}
 					</AppButton>
 				</div>
 			</form>
@@ -43,13 +43,13 @@
 				<OpEmpty
 					v-if="pending && !entries.length"
 					loading
-					title="Loading audit log…"
+					:title="t('Loading audit log…')"
 				/>
 				<OpEmpty
 					v-else-if="entries.length === 0"
 					:icon="ListChecks"
-					:title="hasFilters ? 'No matching entries' : 'No audit entries yet'"
-					:description="hasFilters ? 'Try different filters, or clear them.' : 'Actions taken through the API and UI are recorded here.'"
+					:title="hasFilters ? t('No matching entries') : t('No audit entries yet')"
+					:description="hasFilters ? t('Try different filters, or clear them.') : t('Actions taken through the API and UI are recorded here.')"
 				/>
 				<template v-else>
 					<div class="hidden overflow-x-auto md:block">
@@ -57,7 +57,7 @@
 							<thead>
 								<tr class="bg-app-surface-2">
 									<th
-										v-for="col in ['Time', 'User', 'Remote IP', 'Application', 'Action', 'Device']"
+										v-for="col in [t('Time'), t('User'), t('Remote IP'), t('Application'), t('Action'), t('Device')]"
 										:key="col"
 										scope="col"
 										class="whitespace-nowrap border-b border-app-border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4"
@@ -68,7 +68,7 @@
 										scope="col"
 										class="border-b border-app-border px-3 py-2.5 pr-4"
 									>
-										<span class="sr-only">Details</span>
+										<span class="sr-only">{{ t('Details') }}</span>
 									</th>
 								</tr>
 							</thead>
@@ -101,7 +101,7 @@
 										<button
 											type="button"
 											class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
-											:aria-label="`Show details of ${entry.action} by ${entry.username || 'unknown user'}`"
+											:aria-label="entry.username ? t('Show details of {action} by {user}', { action: entry.action, user: entry.username }) : t('Show details of {action} by unknown user', { action: entry.action })"
 											@click.stop="activeEntry = entry"
 										>
 											<ChevronRight
@@ -136,10 +136,17 @@
 									/>
 								</span>
 								<span class="text-xs text-app-text-3">
-									<span class="font-medium text-app-text-2">{{ entry.username || '—' }}</span>
-									<template v-if="entry.client_hostname || entry.client_id">
-										on <span class="font-mono">{{ entry.client_hostname || entry.client_id }}</span>
-									</template>
+									<AppRich
+										v-if="entry.client_hostname || entry.client_id"
+										:text="t('{user} on {device}')"
+									>
+										<template #user><span class="font-medium text-app-text-2">{{ entry.username || '—' }}</span></template>
+										<template #device><span class="font-mono">{{ entry.client_hostname || entry.client_id }}</span></template>
+									</AppRich>
+									<span
+										v-else
+										class="font-medium text-app-text-2"
+									>{{ entry.username || '—' }}</span>
 								</span>
 								<span class="font-mono text-xs text-app-text-3">
 									{{ useDateFormat(entry.timestamp, 'YYYY-MM-DD HH:mm:ss').value }}<template v-if="entry.remote_ip"> · {{ entry.remote_ip }}</template>
@@ -161,8 +168,8 @@
 		</AppPage>
 		<Modal
 			:model-value="isDetailOpen"
-			title="Audit log entry"
-			ok-text="Close"
+			:title="t('Audit log entry')"
+			:ok-text="t('Close')"
 			:show-cancel="false"
 			@update:model-value="activeEntry = null"
 			@ok="activeEntry = null"
@@ -172,19 +179,19 @@
 				class="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]"
 			>
 				<dt class="text-app-text-3">
-					Time
+					{{ t('Time') }}
 				</dt>
 				<dd class="font-mono text-app-text">
 					{{ useDateFormat(activeEntry.timestamp, 'YYYY-MM-DD HH:mm:ss').value }}
 				</dd>
 				<dt class="text-app-text-3">
-					User
+					{{ t('User') }}
 				</dt>
 				<dd class="text-app-text">
 					{{ activeEntry.username || '—' }}
 				</dd>
 				<dt class="text-app-text-3">
-					Action
+					{{ t('Action') }}
 				</dt>
 				<dd class="text-app-text">
 					{{ activeEntry.application }} · {{ activeEntry.action }}
@@ -204,6 +211,7 @@ import OpInput from '~/components/operate/OpInput.vue';
 import OpPagination from '~/components/operate/OpPagination.vue';
 import type { AuditLog } from '~/types';
 import type { AuditLogFilters } from '~/repository/modules/auditlog';
+import { t } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 
@@ -213,12 +221,13 @@ const filters = reactive<Required<Pick<AuditLogFilters, 'username' | 'applicatio
 const appliedFilters = ref<AuditLogFilters>({});
 const activeEntry = ref<AuditLog | null>(null);
 
-const filterFields: { key: keyof typeof filters; label: string; placeholder: string; mono?: boolean }[] = [
-	{ key: 'username', label: 'User', placeholder: 'e.g. admin' },
-	{ key: 'application', label: 'Application', placeholder: 'e.g. client' },
-	{ key: 'action', label: 'Action', placeholder: 'e.g. create' },
-	{ key: 'client_id', label: 'Device ID', placeholder: 'Client ID', mono: true },
-];
+// The examples are values of the audit log, not texts.
+const filterFields = computed<{ key: keyof typeof filters; label: string; placeholder: string; mono?: boolean }[]>(() => [
+	{ key: 'username', label: t('User'), placeholder: t('e.g. {example}', { example: 'admin' }) },
+	{ key: 'application', label: t('Application'), placeholder: t('e.g. {example}', { example: 'client' }) },
+	{ key: 'action', label: t('Action'), placeholder: t('e.g. {example}', { example: 'create' }) },
+	{ key: 'client_id', label: t('Device ID'), placeholder: t('Client ID'), mono: true },
+]);
 
 const { data: response, pending, refresh } = useLazyAsyncData(
 	'audit-log',

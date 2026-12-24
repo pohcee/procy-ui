@@ -28,7 +28,7 @@
 					</h3>
 					<button
 						type="button"
-						aria-label="Close"
+						:aria-label="t('Close')"
 						class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 						@click="closeModal"
 					>
@@ -41,7 +41,7 @@
 				<div class="relative min-h-[200px] flex-1 overflow-y-auto px-5 py-4">
 					<slot />
 				</div>
-				<div class="flex items-center gap-2.5 border-t border-app-border bg-app-surface-2 px-5 py-3.5">
+				<div class="flex flex-wrap items-center gap-2.5 border-t border-app-border bg-app-surface-2 px-5 py-3.5">
 					<AppButton
 						v-if="showCancel"
 						variant="secondary"
@@ -64,6 +64,7 @@
 
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 defineOptions({ name: 'AppModal' });
 

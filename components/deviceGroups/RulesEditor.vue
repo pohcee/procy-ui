@@ -7,7 +7,7 @@
 		<div
 			v-if="form.mode !== 'json' || !form.jsonReason"
 			role="radiogroup"
-			aria-label="How the group chooses its devices"
+			:aria-label="t('How the group chooses its devices')"
 			class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2"
 		>
 			<label
@@ -29,8 +29,8 @@
 					@change="setMode(m.value)"
 				>
 				<span class="min-w-0">
-					<span class="block text-sm font-medium text-app-text">{{ m.label }}</span>
-					<span class="block text-[13px] text-app-text-3">{{ m.line }}</span>
+					<span class="block text-sm font-medium text-app-text">{{ m.label() }}</span>
+					<span class="block text-[13px] text-app-text-3">{{ m.line() }}</span>
 				</span>
 			</label>
 		</div>
@@ -54,20 +54,20 @@
 				<label
 					class="st-label"
 					:for="`${uid}-tags`"
-				>Tags</label>
+				>{{ t('Tags') }}</label>
 				<ChipInput
 					:id="`${uid}-tags`"
 					:model-value="form.tags"
 					:suggestions="tagSuggestions"
 					:disabled="disabled"
-					placeholder="Type a tag and press Enter, e.g. ci"
+					:placeholder="t('Type a tag and press Enter, e.g. {example}', { example: 'ci' })"
 					:describedby="`${uid}-tags-help`"
 					@update:model-value="update({ tags: $event })"
 				/>
 				<span
 					:id="`${uid}-tags-help`"
 					class="st-help"
-				>Tags are set on each device’s page. <code class="font-mono">*</code> matches any text; case doesn’t matter.</span>
+				>{{ t('Tags are set on each device’s page.') }} <AppRich :text="t('{wildcard} matches any text; case doesn’t matter.')"><template #wildcard><code class="font-mono">*</code></template></AppRich></span>
 			</div>
 			<OperatorChoice
 				v-if="form.tags.length > 1"
@@ -80,7 +80,7 @@
 				v-if="!form.tags.length"
 				class="text-[13px] text-app-warn"
 			>
-				Add at least one tag: without one, the group matches no device.
+				{{ t('Add at least one tag: without one, the group matches no device.') }}
 			</p>
 		</div>
 
@@ -90,8 +90,12 @@
 			class="flex flex-col gap-3"
 		>
 			<p class="text-[13px] font-medium text-app-text-2">
-				Devices that match <strong class="text-app-text">all</strong> of these rules
-				<span class="font-normal text-app-text-3">— within a rule, any one value is enough. <code class="font-mono">*</code> matches any text; case doesn’t matter.</span>
+				<AppRich :text="t('Devices that match {all} of these rules')">
+					<template #all>
+						<strong class="text-app-text">{{ tc('all of the rules', 'all') }}</strong>
+					</template>
+				</AppRich>
+				{{ ' ' }}<span class="font-normal text-app-text-3">— {{ t('within a rule, any one value is enough.') }} <AppRich :text="t('{wildcard} matches any text; case doesn’t matter.')"><template #wildcard><code class="font-mono">*</code></template></AppRich></span>
 			</p>
 			<ul class="flex flex-col gap-2">
 				<li
@@ -104,7 +108,7 @@
 							<label
 								:for="`${uid}-field-${row.uid}`"
 								class="sr-only"
-							>Rule {{ i + 1 }}: what to match</label>
+							>{{ t('Rule {n}: what to match', { n: i + 1 }) }}</label>
 							<select
 								:id="`${uid}-field-${row.uid}`"
 								class="st-ctl"
@@ -128,13 +132,13 @@
 							<label
 								:for="`${uid}-key-${row.uid}`"
 								class="sr-only"
-							>Label key</label>
+							>{{ t('Label key') }}</label>
 							<input
 								:id="`${uid}-key-${row.uid}`"
 								:value="row.key"
 								class="st-ctl font-mono"
 								:list="`${uid}-labelkeys`"
-								placeholder="Label key, e.g. site"
+								:placeholder="t('Label key, e.g. {example}', { example: 'site' })"
 								autocomplete="off"
 								:disabled="disabled"
 								@input="setRow(i, { key: ($event.target as HTMLInputElement).value })"
@@ -147,7 +151,7 @@
 							<label
 								:for="`${uid}-op-${row.uid}`"
 								class="sr-only"
-							>Which tags</label>
+							>{{ t('Which tags') }}</label>
 							<select
 								:id="`${uid}-op-${row.uid}`"
 								class="st-ctl"
@@ -156,10 +160,10 @@
 								@change="setRow(i, { operator: ($event.target as HTMLSelectElement).value as TagOperator })"
 							>
 								<option value="or">
-									Any of
+									{{ t('Any of') }}
 								</option>
 								<option value="and">
-									All of
+									{{ t('All of') }}
 								</option>
 							</select>
 						</div>
@@ -167,7 +171,7 @@
 							<ChipInput
 								:model-value="row.values"
 								:suggestions="suggestionsFor(row.field, devices, row.key.trim())"
-								:aria-label="`Values of rule ${i + 1} (${RULE_LABELS[row.field]})`"
+								:aria-label="t('Values of rule {n} ({rule})', { n: i + 1, rule: RULE_LABELS[row.field] })"
 								:placeholder="placeholderFor(row.field)"
 								:disabled="disabled"
 								:invalid="!row.values.length"
@@ -176,7 +180,7 @@
 						</div>
 						<button
 							type="button"
-							:aria-label="`Remove rule ${i + 1} (${RULE_LABELS[row.field]})`"
+							:aria-label="t('Remove rule {n} ({rule})', { n: i + 1, rule: RULE_LABELS[row.field] })"
 							:disabled="disabled"
 							class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-danger"
 							@click="removeRow(i)"
@@ -191,13 +195,13 @@
 						v-if="!row.values.length"
 						class="text-[13px] text-app-warn"
 					>
-						No values: this rule matches no device. Add a value, or remove the rule.
+						{{ t('No values: this rule matches no device. Add a value, or remove the rule.') }}
 					</p>
 					<p
 						v-else-if="row.field === 'connection_state'"
 						class="text-[13px] text-app-text-3"
 					>
-						Devices join and leave the group as they go online and offline, and so does who can reach them.
+						{{ t('Devices join and leave the group as they go online and offline, and so does who can reach them.') }}
 					</p>
 				</li>
 			</ul>
@@ -219,13 +223,13 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Add rule
+					{{ t('Add rule') }}
 				</AppButton>
 				<p
 					v-if="!form.rows.length"
 					class="text-[13px] text-app-warn"
 				>
-					A group without rules matches no device.
+					{{ t('A group without rules matches no device.') }}
 				</p>
 			</div>
 		</div>
@@ -239,12 +243,12 @@
 				v-if="form.jsonReason"
 				class="rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2"
 			>
-				{{ form.jsonReason }} The rules are shown as they are stored{{ jsonEditing ? '' : ', and saving other changes keeps them' }}.
+				{{ form.jsonReason }} {{ jsonEditing ? t('The rules are shown as they are stored.') : t('The rules are shown as they are stored, and saving other changes keeps them.') }}
 			</p>
 			<label
 				:for="`${uid}-json`"
 				class="st-label"
-			>Rules (JSON)</label>
+			>{{ t('Rules (JSON)') }}</label>
 			<textarea
 				:id="`${uid}-json`"
 				:value="form.json"
@@ -270,7 +274,7 @@
 					:disabled="disabled"
 					@click="jsonEditing = true"
 				>
-					Edit as JSON
+					{{ t('Edit as JSON') }}
 				</AppButton>
 				<AppButton
 					v-if="backToForm"
@@ -279,7 +283,7 @@
 					:disabled="disabled"
 					@click="useForm"
 				>
-					Use the form
+					{{ t('Use the form') }}
 				</AppButton>
 			</div>
 		</div>
@@ -294,7 +298,7 @@
 				:disabled="disabled"
 				@click="setMode('json')"
 			>
-				Edit as JSON
+				{{ t('Edit as JSON') }}
 			</button>
 		</div>
 	</div>
@@ -303,12 +307,14 @@
 <script setup lang="ts">
 import { Plus, Trash2 } from 'lucide-vue-next';
 import ChipInput from './ChipInput.vue';
+import AppRich from '~/components/app/AppRich.vue';
 import DevicePicker from './DevicePicker.vue';
 import OperatorChoice from './OperatorChoice.vue';
 import {
 	RULE_FIELDS, RULE_LABELS, formFromParams, formProblem, labelKeysOf, newRow, paramsFromForm, suggestionsFor, switchMode, unsupportedReason,
 	type DeviceValues, type RawParams, type RuleField, type RuleRow, type RulesForm, type RulesMode, type TagOperator,
 } from '~/utils/clientGroup';
+import { t, tc } from '~/utils/i18n';
 
 const props = withDefaults(defineProps<{
 	devices: (DeviceValues & { connection_state?: string })[];
@@ -324,10 +330,10 @@ const props = withDefaults(defineProps<{
 const form = defineModel<RulesForm>({ required: true });
 
 const uid = useId();
-const MODES: { value: RulesMode; label: string; line: string }[] = [
-	{ value: 'devices', label: 'Chosen devices', line: 'Pick them one by one.' },
-	{ value: 'tags', label: 'Devices with tags', line: 'Now and later.' },
-	{ value: 'custom', label: 'Custom rules', line: 'OS, labels, hostname…' },
+const MODES: { value: RulesMode; label: () => string; line: () => string }[] = [
+	{ value: 'devices', label: () => t('Chosen devices'), line: () => t('Pick them one by one.') },
+	{ value: 'tags', label: () => t('Devices with tags'), line: () => t('Now and later.') },
+	{ value: 'custom', label: () => t('Custom rules'), line: () => t('OS, labels, hostname…') },
 ];
 
 const update = (patch: Partial<RulesForm>) => {
@@ -374,10 +380,15 @@ const addRow = () => {
 	update({ rows: [...form.value.rows, newRow(field)] });
 };
 
-const PLACEHOLDERS: Partial<Record<RuleField, string>> = {
-	tag: 'e.g. ci', label: 'e.g. lab-*', client_id: 'e.g. web-01', name: 'e.g. web-*', hostname: 'e.g. web-*.example.com',
-	os_family: 'e.g. linux*', os: 'e.g. *ubuntu*', os_kernel: 'e.g. linux', os_arch: 'e.g. amd64', ipv4: 'e.g. 10.0.*',
-	ipv6: 'e.g. fd00:*', address: 'e.g. 203.0.113.*', version: 'e.g. 1.*', client_auth_id: 'e.g. ci-*', connection_state: 'connected',
+/** Examples of values (data, the same in every language). */
+const EXAMPLES: Partial<Record<RuleField, string>> = {
+	tag: 'ci', label: 'lab-*', client_id: 'web-01', name: 'web-*', hostname: 'web-*.example.com',
+	os_family: 'linux*', os: '*ubuntu*', os_kernel: 'linux', os_arch: 'amd64', ipv4: '10.0.*',
+	ipv6: 'fd00:*', address: '203.0.113.*', version: '1.*', client_auth_id: 'ci-*',
 };
-const placeholderFor = (field: RuleField) => `${PLACEHOLDERS[field] ?? ''}, then Enter`;
+const placeholderFor = (field: RuleField) => {
+	const example = EXAMPLES[field];
+	if (example) return t('e.g. {example}, then Enter', { example });
+	return t('{example}, then Enter', { example: field === 'connection_state' ? 'connected' : '' });
+};
 </script>

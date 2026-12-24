@@ -1,29 +1,39 @@
 /** Keyboard layouts a remote desktop can have: the ones guacd knows, as the server does (server/remotedesktop). */
 
+import { t } from './i18n.ts';
+
+/** A layout, named in the language shown now. */
+const layout = (value: string, label: () => string): { value: string; label: string } => ({
+	value,
+	get label() {
+		return label();
+	},
+});
+
 export const DESKTOP_KEYBOARDS: { value: string; label: string }[] = [
-	{ value: 'cs-cz-qwertz', label: 'Czech' },
-	{ value: 'da-dk-qwerty', label: 'Danish' },
-	{ value: 'en-gb-qwerty', label: 'English (UK)' },
-	{ value: 'en-us-qwerty', label: 'English (US)' },
-	{ value: 'fr-fr-azerty', label: 'French' },
-	{ value: 'fr-be-azerty', label: 'French (Belgian)' },
-	{ value: 'fr-ca-qwerty', label: 'French (Canadian)' },
-	{ value: 'fr-ch-qwertz', label: 'French (Swiss)' },
-	{ value: 'de-de-qwertz', label: 'German' },
-	{ value: 'de-ch-qwertz', label: 'German (Swiss)' },
-	{ value: 'hu-hu-qwertz', label: 'Hungarian' },
-	{ value: 'it-it-qwerty', label: 'Italian' },
-	{ value: 'ja-jp-qwerty', label: 'Japanese' },
-	{ value: 'no-no-qwerty', label: 'Norwegian' },
-	{ value: 'pl-pl-qwerty', label: 'Polish' },
-	{ value: 'pt-pt-qwerty', label: 'Portuguese' },
-	{ value: 'pt-br-qwerty', label: 'Portuguese (Brazilian)' },
-	{ value: 'ro-ro-qwerty', label: 'Romanian' },
-	{ value: 'es-es-qwerty', label: 'Spanish' },
-	{ value: 'es-latam-qwerty', label: 'Spanish (Latin American)' },
-	{ value: 'sv-se-qwerty', label: 'Swedish' },
-	{ value: 'tr-tr-qwerty', label: 'Turkish-Q' },
-	{ value: 'failsafe', label: 'Another layout (Unicode)' },
+	layout('cs-cz-qwertz', () => t('Czech')),
+	layout('da-dk-qwerty', () => t('Danish')),
+	layout('en-gb-qwerty', () => t('English (UK)')),
+	layout('en-us-qwerty', () => t('English (US)')),
+	layout('fr-fr-azerty', () => t('French')),
+	layout('fr-be-azerty', () => t('French (Belgian)')),
+	layout('fr-ca-qwerty', () => t('French (Canadian)')),
+	layout('fr-ch-qwertz', () => t('French (Swiss)')),
+	layout('de-de-qwertz', () => t('German')),
+	layout('de-ch-qwertz', () => t('German (Swiss)')),
+	layout('hu-hu-qwertz', () => t('Hungarian')),
+	layout('it-it-qwerty', () => t('Italian')),
+	layout('ja-jp-qwerty', () => t('Japanese')),
+	layout('no-no-qwerty', () => t('Norwegian')),
+	layout('pl-pl-qwerty', () => t('Polish')),
+	layout('pt-pt-qwerty', () => t('Portuguese')),
+	layout('pt-br-qwerty', () => t('Portuguese (Brazilian)')),
+	layout('ro-ro-qwerty', () => t('Romanian')),
+	layout('es-es-qwerty', () => t('Spanish')),
+	layout('es-latam-qwerty', () => t('Spanish (Latin American)')),
+	layout('sv-se-qwerty', () => t('Swedish')),
+	layout('tr-tr-qwerty', () => t('Turkish-Q')),
+	layout('failsafe', () => t('Another layout (Unicode)')),
 ];
 
 export const DEFAULT_KEYBOARD = 'en-us-qwerty';

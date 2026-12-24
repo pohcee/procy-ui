@@ -1,17 +1,17 @@
 <template>
 	<SettingsLayout
-		heading="Organization"
+		:heading="t('Organization')"
 		:description="description"
 	>
 		<AppCard
-			v-if="!available && !signIn && !publicPorts.setting.value"
+			v-if="!available && !signIn && orgLanguage === null && !publicPorts.setting.value"
 			flush
 		>
 			<OpEmpty
 				:icon="Building2"
 				:loading="!statusReady || signInLoading || !publicPorts.loaded.value"
-				:title="statusReady && !signInLoading && publicPorts.loaded.value ? 'Not available' : 'Loading…'"
-				:description="statusReady && !signInLoading && publicPorts.loaded.value ? 'Export and deletion are for administrators, on servers with self-service signup.' : undefined"
+				:title="statusReady && !signInLoading && publicPorts.loaded.value ? t('Not available') : t('Loading…')"
+				:description="statusReady && !signInLoading && publicPorts.loaded.value ? t('Export and deletion are for administrators, on servers with self-service signup.') : undefined"
 			/>
 		</AppCard>
 
@@ -30,8 +30,8 @@
 		<!-- Sign-in: whether members must sign in with a provider (servers with organizations; 404 standalone). -->
 		<AppCard
 			v-if="signIn"
-			title="Sign-in"
-			description="How the members of this organization sign in."
+			:title="t('Sign-in')"
+			:description="t('How the members of this organization sign in.')"
 		>
 			<div class="flex flex-col gap-3">
 				<div class="flex items-start justify-between gap-4">
@@ -47,13 +47,13 @@
 							class="mt-0.5 text-[13px] text-app-text-3"
 						>
 							<template v-if="!signIn.oidcEnabled && !signIn.requireOidc">
-								{{ capitalize(ssoSignIn) }} isn’t enabled on this server, so it can’t be required.
+								{{ !ssoNamed ? t('Single sign-on isn’t enabled on this server, so it can’t be required.') : t('{provider} sign-in isn’t enabled on this server, so it can’t be required.', { provider: ssoAccount }) }}
 							</template>
 							<template v-else-if="signIn.requireOidc">
-								Members sign in with their {{ ssoAccount }} account only; passwords don’t work here.
+								{{ !ssoNamed ? t('Members sign in with their single sign-on account only; passwords don’t work here.') : t('Members sign in with their {provider} account only; passwords don’t work here.', { provider: ssoAccount }) }}
 							</template>
 							<template v-else>
-								Members can sign in with a password or with {{ ssoAccount }}, as each member’s sign-in setting allows.
+								{{ !ssoNamed ? t('Members can sign in with a password or with single sign-on, as each member’s sign-in setting allows.') : t('Members can sign in with a password or with {provider}, as each member’s sign-in setting allows.', { provider: ssoAccount }) }}
 							</template>
 						</p>
 					</div>
@@ -89,26 +89,67 @@
 			v-model="confirmRequireOidc"
 			:title="`${requireTitle}?`"
 			:ok-text="requireTitle"
-			cancel-text="Cancel"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="saveRequireOidc(true)"
 		>
 			<p class="text-sm text-app-text-2">
-				Members with only a password will no longer be able to sign in. Their password sessions end, and they must
-				sign in with the {{ ssoAccount }} account of their email address. API tokens keep working.
+				{{ !ssoNamed
+					? t('Members with only a password will no longer be able to sign in. Their password sessions end, and they must sign in with the single sign-on account of their email address. API tokens keep working.')
+					: t('Members with only a password will no longer be able to sign in. Their password sessions end, and they must sign in with the {provider} account of their email address. API tokens keep working.', { provider: ssoAccount }) }}
 			</p>
 		</Modal>
+
+		<!-- Default language: for emails to members who chose none (administrators; 403/404: hidden). -->
+		<AppCard
+			v-if="orgLanguage !== null"
+			:title="t('Default language')"
+		>
+			<div class="flex flex-col gap-3">
+				<div class="st-field">
+					<select
+						id="org-language"
+						class="st-ctl"
+						:value="orgLanguage"
+						:aria-label="t('Default language')"
+						aria-describedby="org-language-help"
+						:disabled="savingLanguage"
+						@change="saveLanguage(($event.target as HTMLSelectElement).value)"
+					>
+						<option
+							v-for="l in LANGUAGES"
+							:key="l.code"
+							:value="l.code === 'en' ? '' : l.code"
+							:lang="l.code"
+						>
+							{{ l.name }}{{ l.beta ? ` (${t('beta')})` : '' }}
+						</option>
+					</select>
+					<span
+						id="org-language-help"
+						class="st-help"
+					>{{ t('Emails to members who haven’t chosen a language use it.') }}</span>
+				</div>
+				<p
+					v-if="languageError"
+					role="alert"
+					class="rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
+				>
+					{{ languageError }}
+				</p>
+			</div>
+		</AppCard>
 
 		<template v-if="available">
 			<!-- Export -->
 			<AppCard
-				title="Export"
-				description="Users and their groups, user groups, devices, device groups, stored tunnels, schedules and the script library, as JSON."
+				:title="t('Export')"
+				:description="t('Users and their groups, user groups, devices, device groups, stored tunnels, schedules and the script library, as JSON.')"
 			>
 				<div class="flex flex-col gap-3 text-sm text-app-text-2">
 					<p>
-						No secrets are included: no passwords, two-factor secrets, API tokens, device credentials or vault values.
-						The export is written to the platform’s audit log.
+						{{ t('No secrets are included: no passwords, two-factor secrets, API tokens, device credentials or vault values.') }}
+						{{ t('The export is written to the platform’s audit log.') }}
 					</p>
 					<p
 						v-if="exportError"
@@ -127,7 +168,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							{{ exporting ? 'Preparing…' : 'Download export' }}
+							{{ exporting ? t('Preparing…') : t('Download export') }}
 						</AppButton>
 					</div>
 				</div>
@@ -140,20 +181,25 @@
 				class="flex flex-col gap-3 rounded-xl border border-app-danger/40 bg-app-danger-bg p-5"
 			>
 				<h3 class="text-[15px] font-semibold text-app-text">
-					Deletion requested
+					{{ t('Deletion requested') }}
 				</h3>
 				<p class="text-sm text-app-text-2">
-					<span class="font-medium text-app-text">{{ deletion.organizationName }}</span> is suspended now and will be
-					deleted on <span class="font-medium text-app-text">{{ formatDay(deletion.deleteAfter) }}</span>.
+					<AppRich :text="t('{name} is suspended now and will be deleted on {date}.')">
+						<template #name>
+							<span class="font-medium text-app-text">{{ deletion.organizationName }}</span>
+						</template>
+						<template #date>
+							<span class="font-medium text-app-text">{{ formatDay(deletion.deleteAfter) }}</span>
+						</template>
+					</AppRich>
 					<template v-if="deletion.cancelLinksSent">
-						{{ deletion.cancelLinksSent === 1 ? 'Its administrator was' : `Its ${deletion.cancelLinksSent} administrators were` }}
-						emailed a link to cancel until then.
+						{{ tn('Its administrator was emailed a link to cancel until then.', 'Its {n} administrators were emailed a link to cancel until then.', deletion.cancelLinksSent) }}
 					</template>
-					Your session has ended.
+					{{ t('Your session has ended.') }}
 				</p>
 				<div>
 					<AppButton @click="signOut">
-						Sign out
+						{{ t('Sign out') }}
 					</AppButton>
 				</div>
 			</section>
@@ -169,16 +215,16 @@
 						id="org-delete-title"
 						class="text-[15px] font-semibold text-app-danger"
 					>
-						Delete this organization
+						{{ t('Delete this organization') }}
 					</h3>
 					<ul class="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-app-text-2">
-						<li>It is suspended at once: nobody can sign in, and its devices stop connecting.</li>
-						<li>Billing stops; a subscription is canceled.</li>
-						<li>Every administrator with an email address gets a link to cancel within 30 days.</li>
-						<li>After 30 days everything is deleted for good and the vault key is destroyed. The ID is never given out again.</li>
+						<li>{{ t('It is suspended at once: nobody can sign in, and its devices stop connecting.') }}</li>
+						<li>{{ t('Billing stops; a subscription is canceled.') }}</li>
+						<li>{{ t('Every administrator with an email address gets a link to cancel within 30 days.') }}</li>
+						<li>{{ t('After 30 days everything is deleted for good and the vault key is destroyed.') }} {{ t('The ID is never given out again.') }}</li>
 					</ul>
 					<p class="mt-2 text-[13px] text-app-text-3">
-						Download an export first if you want to keep the configuration.
+						{{ t('Download an export first if you want to keep the configuration.') }}
 					</p>
 				</div>
 				<form
@@ -186,21 +232,21 @@
 					@submit.prevent="requestDeletion"
 				>
 					<OpField
-						label="Reason"
-						hint="(optional)"
+						:label="t('Reason')"
+						:hint="t('(optional)')"
 						for-id="org-delete-reason"
 					>
 						<OpInput
 							id="org-delete-reason"
 							v-model="reason"
 							maxlength="1000"
-							placeholder="What made you leave?"
+							:placeholder="t('What made you leave?')"
 						/>
 					</OpField>
 					<OpField
-						:label="orgId ? `Type the organization ID “${orgId}” to confirm` : 'Type the organization ID to confirm'"
+						:label="orgId ? t('Type the organization ID “{id}” to confirm', { id: orgId }) : t('Type the organization ID to confirm')"
 						for-id="org-delete-confirm"
-						:help="orgId ? undefined : 'The ID is the short name in your sign-in link and the organization switcher.'"
+						:help="orgId ? undefined : t('The ID is the short name in your sign-in link and the organization switcher.')"
 					>
 						<OpInput
 							id="org-delete-confirm"
@@ -228,7 +274,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							{{ deleting ? 'Requesting…' : 'Delete organization' }}
+							{{ deleting ? t('Requesting…') : t('Delete organization') }}
 						</AppButton>
 					</div>
 				</form>
@@ -245,14 +291,16 @@ import OpInput from '~/components/operate/OpInput.vue';
 import { formatDay } from '~/utils/billing';
 import { downloadJson } from '~/utils/download';
 import { exportFileName, type OrgDeletion } from '~/utils/signup';
-import { requiredProviderNames, requireOidcTitle, SSO_FALLBACK_NAME, type OrgSignIn } from '~/utils/oidc';
+import { requiredProviderNames, requiredProvidersNamed, requireOidcTitle, type OrgSignIn } from '~/utils/oidc';
 import Modal from '~/components/Modal.vue';
 import PublicPortsCard from '~/components/settings/PublicPortsCard.vue';
 import RecordingsCard from '~/components/settings/RecordingsCard.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import { organizationDescription } from '~/utils/organizationPage';
+import AppRich from '~/components/app/AppRich.vue';
+import { LANGUAGES, parseLanguage, t, tn, type LanguageCode } from '~/utils/i18n';
 
-useHead({ title: 'Organization' });
+useHead({ title: () => t('Organization') });
 
 const { $api } = useNuxtApp();
 const router = useRouter();
@@ -280,8 +328,8 @@ const confirmRequireOidc = ref(false);
 const signInProviders = useSignInProviders();
 const requireTitle = computed(() => requireOidcTitle(signIn.value?.providers ?? [], signInProviders.providers.value));
 const ssoAccount = computed(() => requiredProviderNames(signIn.value?.providers ?? [], signInProviders.providers.value));
-const ssoSignIn = computed(() => (ssoAccount.value === SSO_FALLBACK_NAME ? SSO_FALLBACK_NAME : `${ssoAccount.value} sign-in`));
-const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+/** Whether ssoAccount names providers (else it is "single sign-on"). */
+const ssoNamed = computed(() => requiredProvidersNamed(signIn.value?.providers ?? [], signInProviders.providers.value));
 let signInRequested = false;
 watch([isAdmin, operator], async ([admin, op]) => {
 	if (!admin || op || signInRequested) return;
@@ -298,6 +346,41 @@ watch([isAdmin, operator], async ([admin, op]) => {
 	}
 }, { immediate: true });
 
+// ---- Default language (GET/PUT /organization/language; null: not shown to this user or not on this server) ----
+const orgLanguage = ref<LanguageCode | '' | null>(null);
+const savingLanguage = ref(false);
+const languageError = ref('');
+let languageRequested = false;
+watch([isAdmin, operator], async ([admin, op]) => {
+	if (!admin || op || languageRequested) return;
+	languageRequested = true;
+	try {
+		orgLanguage.value = await $api.account.orgLanguage();
+	}
+	catch {
+		orgLanguage.value = null;
+	}
+}, { immediate: true });
+
+const saveLanguage = async (value: string) => {
+	const code = parseLanguage(value);
+	const wanted = code && code !== 'en' ? code : '';
+	const before = orgLanguage.value;
+	orgLanguage.value = wanted;
+	savingLanguage.value = true;
+	languageError.value = '';
+	try {
+		orgLanguage.value = await $api.account.setOrgLanguage(wanted);
+	}
+	catch (e) {
+		orgLanguage.value = before;
+		languageError.value = t('Couldn\'t change the default language: {error}', { error: apiErrorMessage(e) });
+	}
+	finally {
+		savingLanguage.value = false;
+	}
+};
+
 const saveRequireOidc = async (value: boolean) => {
 	confirmRequireOidc.value = false;
 	savingSignIn.value = true;
@@ -308,7 +391,7 @@ const saveRequireOidc = async (value: boolean) => {
 		signIn.value = updated && !updated.providers.length ? { ...updated, providers: signIn.value?.providers ?? [] } : updated;
 	}
 	catch (e) {
-		signInError.value = `Couldn't change the sign-in setting: ${apiErrorMessage(e)}`;
+		signInError.value = t('Couldn\'t change the sign-in setting: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		savingSignIn.value = false;
@@ -333,7 +416,7 @@ const doExport = async () => {
 		downloadJson(data, exportFileName(id));
 	}
 	catch (e) {
-		exportError.value = `Couldn't export the organization: ${apiErrorMessage(e)}`;
+		exportError.value = t('Couldn\'t export the organization: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		exporting.value = false;
@@ -356,9 +439,9 @@ const requestDeletion = async () => {
 	}
 	catch (e) {
 		const status = httpStatusOf(e);
-		if (status === 400) deleteError.value = 'That is not this organization’s ID.';
-		else if (status === 409) deleteError.value = apiErrorTitle(e) || 'A deletion is pending already, or no administrator has an email address for the cancel link.';
-		else deleteError.value = `Couldn't request the deletion: ${apiErrorMessage(e)}`;
+		if (status === 400) deleteError.value = t('That is not this organization’s ID.');
+		else if (status === 409) deleteError.value = apiErrorTitle(e) || t('A deletion is pending already, or no administrator has an email address for the cancel link.');
+		else deleteError.value = t('Couldn\'t request the deletion: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		deleting.value = false;

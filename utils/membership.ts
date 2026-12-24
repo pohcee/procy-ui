@@ -2,8 +2,10 @@
  * Organization membership (a login that belongs to several organizations, Postgres servers): the org list of a
  * login response and of GET /me/organizations, invitations, members and the session lifetime kept across a
  * switch. Shapes follow the server's OpenAPI (api-doc/openapi/paths/me_*.yaml, organization_*.yaml). Pure
- * functions, tested in tests/membership.test.ts.
+ * functions, tested in tests/membership.test.ts. What only platform operators see (the operator API, the operators'
+ * organization) stays English, like the operator console.
  */
+import { t } from './i18n.ts';
 
 export interface OrgRef {
 	id: string;
@@ -148,13 +150,13 @@ const accessNoticeOf = (raw: unknown): AccessNotice | undefined => {
  */
 export const operatorMemberHint = (u: { operator?: boolean; added_by_operator?: boolean; operator_notice?: boolean }): string =>
 	u.operator_notice === true
-		? 'The audit log shows when and by whom. Administrators are emailed about it when the server can send email. Remove them if you did not expect it.'
-		: 'The audit log shows when and by whom, if it happened since the server tells administrators about it. Remove them if you did not expect it.';
+		? t('The audit log shows when and by whom. Administrators are emailed about it when the server can send email. Remove them if you did not expect it.')
+		: t('The audit log shows when and by whom, if it happened since the server tells administrators about it. Remove them if you did not expect it.');
 
 /** The member list's mark at a member of a server with operators ("" for none). */
 export const operatorMemberMark = (u: { operator?: boolean; added_by_operator?: boolean }): string => {
-	if (u.operator === true) return 'Platform operator';
-	if (u.added_by_operator === true) return 'Added by an operator';
+	if (u.operator === true) return t('Platform operator');
+	if (u.added_by_operator === true) return t('Added by an operator');
 	return '';
 };
 
@@ -215,10 +217,10 @@ export const inviteEmailNote = (o: InviteOutcome): string => {
 	const admins = adminsNote(o);
 	if (o.kind === 'joined') return admins;
 	let login: string;
-	if (!o.notified) login = 'No email was sent: let them know yourself.';
-	else if (o.kind === 'pending') login = `We emailed ${o.username} a link to accept the invitation.`;
-	else if (o.kind === 'new-account') login = `We emailed ${o.username} how to sign in. The email doesn't hold the password: give it to them yourself.`;
-	else login = `We emailed ${o.username} how to sign in.`;
+	if (!o.notified) login = t('No email was sent: let them know yourself.');
+	else if (o.kind === 'pending') login = t('We emailed {user} a link to accept the invitation.', { user: o.username });
+	else if (o.kind === 'new-account') login = t('We emailed {user} how to sign in. The email doesn\'t hold the password: give it to them yourself.', { user: o.username });
+	else login = t('We emailed {user} how to sign in.', { user: o.username });
 	return admins ? `${login} ${admins}` : login;
 };
 
@@ -261,9 +263,9 @@ export const showAdminTwoFa = ({ requireOidc, twoFaOn }: { requireOidc?: boolean
 /** A login to invite: normally an email address; no spaces, at most 200 characters. Null when acceptable. */
 export const inviteLoginError = (login: string): string | null => {
 	const v = login.trim();
-	if (!v) return 'Enter the email address or login to invite.';
-	if (/\s/.test(v)) return 'A login has no spaces.';
-	if (v.length > 200) return 'At most 200 characters.';
+	if (!v) return t('Enter the email address or login to invite.');
+	if (/\s/.test(v)) return t('A login has no spaces.');
+	if (v.length > 200) return t('At most 200 characters.');
 	return null;
 };
 

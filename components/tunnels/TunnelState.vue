@@ -10,17 +10,17 @@
 				:stroke-width="2.4"
 				aria-hidden="true"
 			/>
-			<span class="sr-only">Status:</span>
-			Open
+			<span class="sr-only">{{ t('Status:') }}</span>
+			{{ tc('state', 'Open') }}
 		</span>
 		<span :class="row.tunnel.closes.never ? 'font-semibold text-app-warn' : 'text-app-text-2'">
-			{{ row.tunnel.closes.never ? 'Never closes' : `Closes ${row.tunnel.closes.label}` }}
+			{{ row.tunnel.closes.text }}
 		</span>
-		<span class="[overflow-wrap:anywhere]">Opened {{ row.tunnel.createdAgo }}</span>
+		<span class="[overflow-wrap:anywhere]">{{ row.tunnel.opened }}</span>
 		<span
 			v-if="bytes"
 			:title="split"
-		>{{ bytes.total }} transferred<span class="sr-only"> ({{ split }})</span></span>
+		>{{ t('{bytes} transferred', { bytes: bytes.total }) }}<span class="sr-only"> ({{ split }})</span></span>
 	</div>
 	<div
 		v-else
@@ -39,6 +39,7 @@ import { CircleCheck } from 'lucide-vue-next';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import { doorStatus } from '~/utils/doors';
+import { t, tc } from '~/utils/i18n';
 import type { TunnelListRow } from '~/utils/tunnelList';
 import { tunnelBytesLabel } from '~/utils/usage';
 
@@ -46,6 +47,6 @@ const props = defineProps<{ row: TunnelListRow<TunnelRow> }>();
 
 // Bytes a metered tunnel carried: total, with the split by direction.
 const bytes = computed(() => (props.row.kind === 'device' ? tunnelBytesLabel(props.row.tunnel.bytes) : null));
-const split = computed(() => (bytes.value ? `${bytes.value.toUser} to the user, ${bytes.value.toDevice} to the device` : ''));
+const split = computed(() => (bytes.value ? t('{toUser} to the user, {toDevice} to the device', { toUser: bytes.value.toUser, toDevice: bytes.value.toDevice }) : ''));
 const detail = computed(() => (props.row.kind === 'between' ? doorStatus(props.row.door).detail : ''));
 </script>

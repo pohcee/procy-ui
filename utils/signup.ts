@@ -3,6 +3,8 @@
  * checks, the captcha providers and what a verification answer means. Shapes follow the server's OpenAPI
  * (api-doc/openapi/paths/signup*.yaml). Pure functions, tested in tests/signup.test.ts.
  */
+import { HOME_PATHS } from './homePath.ts';
+import { type LanguageCode, t, tn } from './i18n.ts';
 import { LEGAL_PATHS } from './legal.ts';
 
 export type CaptchaProvider = 'turnstile' | 'hcaptcha';
@@ -27,6 +29,11 @@ export interface SignupConfig {
 	oidcSignupProviders: SignupProvider[];
 	/** The email form ("Work email", a mailed link, a password). Off with `[signup] oidc_only`: providers only. */
 	emailSignup: boolean;
+	/**
+	 * The server takes the language of the signup (`language` in POST /signup, for the emails it sends). Only set
+	 * (true) by servers that say so: older ones refuse unknown fields.
+	 */
+	languages?: true;
 }
 
 /** A provider to sign up with: a full-page navigation to signupUrl&organization=. */
@@ -40,7 +47,7 @@ export interface SignupProvider {
 }
 
 export const DEFAULT_GOOGLE_SIGNUP_URL = '/api/v1/oidc/signup';
-export const DEFAULT_GOOGLE_BUTTON_LABEL = 'Continue with Google';
+export const DEFAULT_GOOGLE_BUTTON_LABEL = 'Continue with Google'; // i18n-ignore: compared; shownSignupLabel shows it
 
 /** Used when the server doesn't say (the server checks the password anyway). */
 export const DEFAULT_PASSWORD_MIN_LENGTH = 8;
@@ -69,13 +76,37 @@ export const parseSignupConfig = (raw: unknown): SignupConfig | null => {
 		oidcSignupProviders: parseSignupProviders(o.oidc_signup_providers),
 		// Older servers don't say: they offer it.
 		emailSignup: o.email_signup !== false,
+		...(o.languages === true ? { languages: true as const } : {}),
 	};
 };
 
+/** The `language` field of POST /signup: only for a language other than English, and only to servers that take it. */
+export const signupLanguageField = (c: SignupConfig | null | undefined, code: LanguageCode): { language?: LanguageCode } =>
+	(c?.languages && code !== 'en' ? { language: code } : {});
+
 const SIGNUP_LABELS: Record<SignupProvider['type'], string> = {
 	google: DEFAULT_GOOGLE_BUTTON_LABEL,
-	microsoft: 'Continue with Microsoft',
-	generic: 'Continue with single sign-on',
+	microsoft: 'Continue with Microsoft', // i18n-ignore: compared; shownSignupLabel shows it
+	generic: 'Continue with single sign-on', // i18n-ignore
+};
+
+/**
+ * A provider signup link with the language of the signup (`language=`, not for English). Servers that don't know it
+ * ignore it.
+ */
+export const withSignupLanguage = (href: string, code: LanguageCode): string => {
+	if (code === 'en') return href;
+	const url = new URL(href);
+	url.searchParams.set('language', code);
+	return url.toString();
+};
+
+/** Our default labels of the signup buttons in the current language; a label the server chose is shown as it is. */
+export const shownSignupLabel = (label: string): string => {
+	if (label === DEFAULT_GOOGLE_BUTTON_LABEL) return t('Continue with Google');
+	if (label === SIGNUP_LABELS.microsoft) return t('Continue with Microsoft');
+	if (label === SIGNUP_LABELS.generic) return t('Continue with single sign-on');
+	return label;
 };
 
 const parseSignupProviders = (v: unknown): SignupProvider[] => {
@@ -113,10 +144,10 @@ export const signupProviders = (c: SignupConfig | null | undefined): SignupProvi
  */
 export const signupProviderHelp = (names: string, list: readonly SignupProvider[]): string[] => {
 	if (!names) return [];
-	if (list.every(p => p.type === 'google')) return [`${names} confirms your email address, so no link is mailed.`];
-	const out = [`${names} confirms your email address, so usually nothing is mailed. If it can’t, we email you a code.`];
+	if (list.every(p => p.type === 'google')) return [t('{names} confirms your email address, so no link is mailed.', { names })];
+	const out = [t('{names} confirms your email address, so usually nothing is mailed. If it can’t, we email you a code.', { names })];
 	if (list.some(p => p.type === 'microsoft')) {
-		out.push('With Microsoft, use a work or school account (personal accounts aren’t accepted). Your organization’s Microsoft administrator may have to approve Procy first.');
+		out.push(t('With Microsoft, use a work or school account (personal accounts aren’t accepted). Your organization’s Microsoft administrator may have to approve Procy first.'));
 	}
 	return out;
 };
@@ -151,11 +182,11 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/;
 export const validateSignup = (f: SignupForm): SignupErrors => {
 	const e: SignupErrors = {};
 	const email = f.email.trim();
-	if (!email) e.email = 'Enter your email address.';
-	else if (!EMAIL.test(email) || email.length > 254) e.email = 'Enter a valid email address, like you@example.com.';
+	if (!email) e.email = t('Enter your email address.');
+	else if (!EMAIL.test(email) || email.length > 254) e.email = t('Enter a valid email address, like you@example.com.');
 	const org = f.organization.trim();
-	if (!org) e.organization = 'Enter the name of your organization.';
-	else if (org.length > 200) e.organization = 'At most 200 characters.';
+	if (!org) e.organization = t('Enter the name of your organization.');
+	else if (org.length > 200) e.organization = t('At most 200 characters.');
 	return e;
 };
 
@@ -167,9 +198,10 @@ export interface PasswordForm {
 /** Errors of the password chosen on the verification link (the server also rejects guessable ones). */
 export const validatePassword = (f: PasswordForm, minLength = DEFAULT_PASSWORD_MIN_LENGTH): Partial<Record<keyof PasswordForm, string>> => {
 	const e: Partial<Record<keyof PasswordForm, string>> = {};
-	if (!f.password) e.password = 'Choose a password.';
-	else if ([...f.password].length < minLength) e.password = `At least ${minLength} characters.`;
-	if (f.password && f.confirm !== f.password) e.confirm = 'Passwords do not match.';
+	if (!f.password) e.password = t('Choose a password.');
+	// The same English for one: a minimum of 1 isn't used.
+	else if ([...f.password].length < minLength) e.password = tn('At least {n} characters.', 'At least {n} characters.', minLength);
+	if (f.password && f.confirm !== f.password) e.confirm = t('Passwords do not match.');
 	return e;
 };
 
@@ -185,7 +217,7 @@ export const verifyErrorKind = (status: number | undefined, serverMessage: strin
 /** The server's reason a password was refused, without its "invalid input:" prefix. */
 export const passwordRefusal = (serverMessage: string): string => {
 	const m = serverMessage.replace(/^invalid input:\s*/i, '').trim();
-	return m ? m.charAt(0).toUpperCase() + m.slice(1) + (/[.!]$/.test(m) ? '' : '.') : 'This password was not accepted.';
+	return m ? m.charAt(0).toUpperCase() + m.slice(1) + (/[.!]$/.test(m) ? '' : '.') : t('This password was not accepted.');
 };
 
 export type VerifyOutcome
@@ -221,22 +253,22 @@ export const verifyOutcome = (raw: unknown, httpStatus?: number): VerifyOutcome 
 
 /** A message for a failed verification (or deletion-cancel link). */
 export const linkErrorMessage = (status: number | undefined, serverMessage: string, what: 'verify' | 'cancel'): string => {
-	if (status === 404) return 'Signup is not available on this server.';
-	if (status === 409) return 'This email address has an account already. Sign in instead.';
+	if (status === 404) return t('Signup is not available on this server.');
+	if (status === 409) return t('This email address has an account already. Sign in instead.');
 	if (status === 400) {
 		return what === 'verify'
-			? 'This link is invalid, was already used or has expired. Sign up again to get a new one.'
-			: 'This link is invalid, was already used, or the deletion is no longer pending.';
+			? t('This link is invalid, was already used or has expired. Sign up again to get a new one.')
+			: t('This link is invalid, was already used, or the deletion is no longer pending.');
 	}
-	return serverMessage ? `Something went wrong: ${serverMessage}` : 'Something went wrong. Try again later.';
+	return serverMessage ? t('Something went wrong: {message}', { message: serverMessage }) : t('Something went wrong. Try again later.');
 };
 
 /** A message for a refused signup request. */
 export const signupErrorMessage = (status: number | undefined, serverMessage: string): string => {
-	if (status === 429) return 'Too many signups from here today. Try again tomorrow.';
-	if (status === 503) return 'The email could not be sent. Try again in a few minutes.';
-	if (status === 404) return 'Signup is not available on this server.';
-	return serverMessage || 'Something went wrong. Try again later.';
+	if (status === 429) return t('Too many signups from here today. Try again tomorrow.');
+	if (status === 503) return t('The email could not be sent. Try again in a few minutes.');
+	if (status === 404) return t('Signup is not available on this server.');
+	return serverMessage || t('Something went wrong. Try again later.');
 };
 
 /**
@@ -263,7 +295,7 @@ export const checkoutPlanFromQuery = (value: unknown): string | null => {
  * sign in itself, then comes back; /auth/oidc finishes a sign-in with a provider, /auth/signup/google a signup with one), and
  * the legal pages (terms, privacy, security).
  */
-const PUBLIC_PATHS: readonly string[] = ['/', '/auth', '/auth/oidc', '/auth/signup/google', '/signup', '/signup/verify', '/auth/signup/verify', '/auth/signup/cancel-deletion', '/auth/confirm-email', ...LEGAL_PATHS];
+const PUBLIC_PATHS: readonly string[] = [...HOME_PATHS, '/auth', '/auth/oidc', '/auth/signup/google', '/signup', '/signup/verify', '/auth/signup/verify', '/auth/signup/cancel-deletion', '/auth/confirm-email', ...LEGAL_PATHS];
 
 /**
  * Where to go after signing in (`?next=`): only a path of this site (no scheme, no host, no `//`, no backslash),
@@ -339,14 +371,14 @@ export const isUnconfirmedEmailError = (message: string): boolean => /not confir
 
 /** A message for a refused confirmation request or link. */
 export const emailConfirmErrorMessage = (status: number | undefined, serverMessage: string, what: 'send' | 'confirm'): string => {
-	if (status === 404) return 'Email confirmation is not available on this server.';
-	if (status === 429) return 'Too many confirmation links today. Try again tomorrow.';
+	if (status === 404) return t('Email confirmation is not available on this server.');
+	if (status === 429) return t('Too many confirmation links today. Try again tomorrow.');
 	if (status === 400) {
 		return what === 'send'
-			? 'Your login is not an email address, so it can’t be confirmed. Ask an administrator to rename it to your email address.'
-			: 'This link is invalid, was already used, expired, or belongs to another account. Sign in as the account that asked for it, or send a new link from your profile.';
+			? t('Your login is not an email address, so it can’t be confirmed. Ask an administrator to rename it to your email address.')
+			: t('This link is invalid, was already used, expired, or belongs to another account. Sign in as the account that asked for it, or send a new link from your profile.');
 	}
-	return serverMessage ? `Something went wrong: ${serverMessage}` : 'Something went wrong. Try again later.';
+	return serverMessage ? t('Something went wrong: {message}', { message: serverMessage }) : t('Something went wrong. Try again later.');
 };
 
 // ---- Organization export and deletion ----
@@ -445,22 +477,24 @@ export const parseSignups = (raw: unknown): SignupRow[] => listOf(raw).flatMap((
 	}];
 });
 
+// The queue of signups, its facts and the states below are for platform operators only: not translated.
+
 /** How long a confirmed signup has waited: "waiting 12 min", "waiting 3 h", "waiting 2 d"; "" without a time. */
 export const formatWaiting = (verifiedAt: string, now: Date = new Date()): string => {
 	const t = verifiedAt ? Date.parse(verifiedAt) : Number.NaN;
 	if (!Number.isFinite(t)) return '';
 	const min = Math.floor(Math.max(0, now.getTime() - t) / 60_000);
-	if (min < 1) return 'waiting under a minute';
-	if (min < 60) return `waiting ${min} min`;
+	if (min < 1) return 'waiting under a minute'; // i18n-ignore
+	if (min < 60) return `waiting ${min} min`; // i18n-ignore
 	const h = Math.floor(min / 60);
-	if (h < 48) return `waiting ${h} h`;
-	return `waiting ${Math.floor(h / 24)} d`;
+	if (h < 48) return `waiting ${h} h`; // i18n-ignore
+	return `waiting ${Math.floor(h / 24)} d`; // i18n-ignore
 };
 
 const SIGNUP_VIA: Record<Exclude<SignupRow['method'], 'email'>, string> = {
 	google: 'via Google',
 	microsoft: 'via Microsoft',
-	oidc: 'via single sign-on',
+	oidc: 'via single sign-on', // i18n-ignore
 };
 
 export interface SignupFact {
@@ -474,44 +508,44 @@ export const signupFacts = (r: SignupRow, now: Date = new Date()): SignupFact[] 
 	const out: SignupFact[] = [];
 	const domain = r.domain || r.email.split('@')[1] || '';
 	if (domain) out.push({ text: domain, tone: 'neutral' });
-	if (r.freeMail) out.push({ text: 'free mail', tone: 'info' });
-	if (r.mxFound === true) out.push({ text: 'MX ✓', tone: 'ok', title: 'The domain has mail servers' });
-	else if (r.mxFound === false) out.push({ text: 'MX ✗', tone: 'danger', title: 'The domain has no mail servers' });
-	else out.push({ text: 'MX ?', tone: 'neutral', title: 'Mail servers not looked up' });
+	if (r.freeMail) out.push({ text: 'free mail', tone: 'info' }); // i18n-ignore
+	if (r.mxFound === true) out.push({ text: 'MX ✓', tone: 'ok', title: 'The domain has mail servers' }); // i18n-ignore
+	else if (r.mxFound === false) out.push({ text: 'MX ✗', tone: 'danger', title: 'The domain has no mail servers' }); // i18n-ignore
+	else out.push({ text: 'MX ?', tone: 'neutral', title: 'Mail servers not looked up' }); // i18n-ignore
 	if (r.method !== 'email') out.push({ text: SIGNUP_VIA[r.method], tone: 'info' });
 	if (r.status === 'awaiting_approval') {
 		const w = formatWaiting(r.verifiedAt, now);
 		if (w) out.push({ text: w, tone: 'warn' });
 	}
-	if (r.domainCustomers > 0) out.push({ text: `domain already a customer (${r.domainCustomers})`, tone: 'warn' });
-	if (r.emailDeniedBefore > 0) out.push({ text: `this email was rejected before (${r.emailDeniedBefore})`, tone: 'danger' });
-	if (r.domainDeniedBefore > 0) out.push({ text: `domain rejected before (${r.domainDeniedBefore})`, tone: 'danger' });
+	if (r.domainCustomers > 0) out.push({ text: `domain already a customer (${r.domainCustomers})`, tone: 'warn' }); // i18n-ignore
+	if (r.emailDeniedBefore > 0) out.push({ text: `this email was rejected before (${r.emailDeniedBefore})`, tone: 'danger' }); // i18n-ignore
+	if (r.domainDeniedBefore > 0) out.push({ text: `domain rejected before (${r.domainDeniedBefore})`, tone: 'danger' }); // i18n-ignore
 	return out;
 };
 
 /** A signup's status for operators: label, tone and whether it can be approved or denied. */
 export const signupStatusInfo = (status: string): { label: string; tone: 'ok' | 'warn' | 'danger' | 'info' | 'neutral'; approve: boolean; deny: boolean } => {
 	switch (status) {
-		case 'awaiting_approval': return { label: 'Awaiting approval', tone: 'warn', approve: true, deny: true };
-		case 'pending': return { label: 'Email not confirmed', tone: 'info', approve: false, deny: true };
-		case 'existing': return { label: 'Has an account', tone: 'neutral', approve: false, deny: false };
-		case 'verify_email': return { label: 'Taking over an account', tone: 'info', approve: false, deny: false };
-		case 'verified': case 'creating': return { label: 'Creating', tone: 'info', approve: false, deny: false };
-		case 'completed': return { label: 'Completed', tone: 'ok', approve: false, deny: false };
-		case 'denied': return { label: 'Denied', tone: 'danger', approve: false, deny: false };
-		case 'expired': return { label: 'Expired', tone: 'neutral', approve: false, deny: false };
+		case 'awaiting_approval': return { label: 'Awaiting approval', tone: 'warn', approve: true, deny: true }; // i18n-ignore
+		case 'pending': return { label: 'Email not confirmed', tone: 'info', approve: false, deny: true }; // i18n-ignore
+		case 'existing': return { label: 'Has an account', tone: 'neutral', approve: false, deny: false }; // i18n-ignore
+		case 'verify_email': return { label: 'Taking over an account', tone: 'info', approve: false, deny: false }; // i18n-ignore
+		case 'verified': case 'creating': return { label: 'Creating', tone: 'info', approve: false, deny: false }; // i18n-ignore
+		case 'completed': return { label: 'Completed', tone: 'ok', approve: false, deny: false }; // i18n-ignore
+		case 'denied': return { label: 'Denied', tone: 'danger', approve: false, deny: false }; // i18n-ignore
+		case 'expired': return { label: 'Expired', tone: 'neutral', approve: false, deny: false }; // i18n-ignore
 	}
-	return { label: status || 'Unknown', tone: 'neutral', approve: false, deny: false };
+	return { label: status || 'Unknown', tone: 'neutral', approve: false, deny: false }; // i18n-ignore
 };
 
 /** A deletion's state for operators. */
 export const deletionStateInfo = (state: string): { label: string; tone: 'ok' | 'warn' | 'danger' | 'neutral' } => {
 	switch (state) {
-		case 'pending': return { label: 'Pending', tone: 'warn' };
-		case 'canceled': return { label: 'Canceled', tone: 'neutral' };
-		case 'done': return { label: 'Deleted', tone: 'danger' };
+		case 'pending': return { label: 'Pending', tone: 'warn' }; // i18n-ignore
+		case 'canceled': return { label: 'Canceled', tone: 'neutral' }; // i18n-ignore
+		case 'done': return { label: 'Deleted', tone: 'danger' }; // i18n-ignore
 	}
-	return { label: state || 'Unknown', tone: 'neutral' };
+	return { label: state || 'Unknown', tone: 'neutral' }; // i18n-ignore
 };
 
 export const isPublicPath = (path: string): boolean => {

@@ -46,7 +46,7 @@ export const controlChar = (ch: string): string => {
 // eslint-disable-next-line no-control-regex
 const CURSOR_KEY = /^\x1b[[O]([ABCDHF])$/;
 const CURSOR_NAMES: Record<string, KeyName> = {
-	A: 'ArrowUp', B: 'ArrowDown', C: 'ArrowRight', D: 'ArrowLeft', H: 'Home', F: 'End',
+	A: 'ArrowUp', B: 'ArrowDown', C: 'ArrowRight', D: 'ArrowLeft', H: 'Home', F: 'End', // i18n-ignore: key names
 };
 
 /**

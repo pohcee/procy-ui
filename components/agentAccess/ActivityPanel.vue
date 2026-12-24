@@ -6,14 +6,14 @@
 				<label
 					class="st-label"
 					for="calls-agent"
-				>Agent</label>
+				>{{ t('Agent') }}</label>
 				<select
 					id="calls-agent"
 					v-model="filter.agent_id"
 					class="st-ctl"
 				>
 					<option value="">
-						All agents
+						{{ t('All agents') }}
 					</option>
 					<option
 						v-for="a in agents"
@@ -28,21 +28,21 @@
 				<label
 					class="st-label"
 					for="calls-tool"
-				>Tool</label>
+				>{{ t('Tool') }}</label>
 				<select
 					id="calls-tool"
 					v-model="filter.tool_id"
 					class="st-ctl"
 				>
 					<option value="">
-						All tools
+						{{ t('All tools') }}
 					</option>
 					<option
-						v-for="t in tools"
-						:key="t.id"
-						:value="t.id"
+						v-for="tl in tools"
+						:key="tl.id"
+						:value="tl.id"
 					>
-						{{ t.name }}
+						{{ tl.name }}
 					</option>
 				</select>
 			</div>
@@ -50,14 +50,14 @@
 				<label
 					class="st-label"
 					for="calls-state"
-				>State</label>
+				>{{ t('State') }}</label>
 				<select
 					id="calls-state"
 					v-model="filter.state"
 					class="st-ctl"
 				>
 					<option value="">
-						Any state
+						{{ t('Any state') }}
 					</option>
 					<option
 						v-for="s in CALL_STATES"
@@ -73,7 +73,7 @@
 				:disabled="loading"
 				@click="load"
 			>
-				Refresh
+				{{ t('Refresh') }}
 			</AppButton>
 		</div>
 
@@ -82,7 +82,7 @@
 			role="alert"
 			class="rounded-[10px] bg-app-danger-bg px-3 py-2 text-sm text-app-danger"
 		>
-			Couldn’t load the activity: {{ error }}
+			{{ t('Couldn’t load the activity: {error}', { error }) }}
 		</p>
 		<AppCard flush>
 			<p
@@ -90,13 +90,13 @@
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 				role="status"
 			>
-				Loading calls…
+				{{ t('Loading calls…') }}
 			</p>
 			<p
 				v-else-if="!calls?.length"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				No calls{{ filtered ? ' match' : ' yet' }}.
+				{{ filtered ? t('No calls match.') : t('No calls yet.') }}
 			</p>
 			<div
 				v-else
@@ -106,22 +106,22 @@
 					<thead>
 						<tr>
 							<th scope="col">
-								When
+								{{ t('When') }}
 							</th>
 							<th scope="col">
-								Agent
+								{{ t('Agent') }}
 							</th>
 							<th scope="col">
-								Tool
+								{{ t('Tool') }}
 							</th>
 							<th scope="col">
-								Device
+								{{ t('Device') }}
 							</th>
 							<th scope="col">
-								State
+								{{ t('State') }}
 							</th>
 							<th scope="col">
-								Details
+								{{ t('Details') }}
 							</th>
 						</tr>
 					</thead>
@@ -174,6 +174,7 @@
 
 <script setup lang="ts">
 import { CALL_STATES, callOutcomeText, callStateLabel, type Agent, type AgentCall, type CallState, type Tool } from '~/utils/agentAccess';
+import { intlLocale, t } from '~/utils/i18n';
 
 defineProps<{ agents: Agent[]; tools: Tool[] }>();
 const { $api } = useNuxtApp();
@@ -185,7 +186,7 @@ const calls = ref<AgentCall[] | null>(null);
 const loading = ref(false);
 const error = ref('');
 
-const when = (iso: string) => (iso ? new Date(iso).toLocaleString() : '');
+const when = (iso: string) => (iso ? new Date(iso).toLocaleString(intlLocale()) : '');
 
 const toneClass = (s: CallState) => ({
 	pending: 'bg-app-warn-bg text-app-warn',

@@ -252,3 +252,26 @@ describe('signup queue facts', () => {
 		assert.deepEqual(signupFacts(n, now)[1], { text: 'MX ✗', tone: 'danger', title: 'The domain has no mail servers' });
 	});
 });
+
+describe('the language of a signup', async () => {
+	const { signupLanguageField, withSignupLanguage, shownSignupLabel } = await import('../utils/signup.ts');
+	it('sends `language` only to servers that say languages: true, and never for English', () => {
+		const old = parseSignupConfig({ enabled: true });
+		const known = parseSignupConfig({ enabled: true, languages: true });
+		assert.equal(old?.languages, undefined);
+		assert.equal(known?.languages, true);
+		assert.deepEqual(signupLanguageField(old, 'de'), {});
+		assert.deepEqual(signupLanguageField(known, 'en'), {});
+		assert.deepEqual(signupLanguageField(known, 'pt-BR'), { language: 'pt-BR' });
+		assert.deepEqual(signupLanguageField(null, 'de'), {});
+	});
+	it('adds language= to a provider signup link, not for English', () => {
+		const href = 'https://ui.example.com/api/v1/oidc/signup?provider=microsoft&organization=Acme';
+		assert.equal(withSignupLanguage(href, 'en'), href);
+		assert.equal(withSignupLanguage(href, 'ja'), `${href}&language=ja`);
+	});
+	it('shows our default button labels, and a server’s own label as it is', () => {
+		assert.equal(shownSignupLabel(DEFAULT_GOOGLE_BUTTON_LABEL), 'Continue with Google');
+		assert.equal(shownSignupLabel('Sign up with Okta'), 'Sign up with Okta');
+	});
+});

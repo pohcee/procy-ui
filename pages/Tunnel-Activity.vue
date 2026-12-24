@@ -1,8 +1,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Tunnel activity"
-			description="Who connected to your tunnels, from which address, and through which server. Kept for 30 days; only addresses, ports, counts and timing."
+			:title="t('Tunnel activity')"
+			:description="t('Who connected to your tunnels, from which address, and through which server. Kept for 30 days; only addresses, ports, counts and timing.')"
 		>
 			<template
 				v-if="tunnelActivity"
@@ -11,14 +11,14 @@
 				<AppButton
 					variant="secondary"
 					:disabled="loading"
-					aria-label="Reload tunnel activity"
+					:aria-label="t('Reload tunnel activity')"
 					@click="reload"
 				>
 					<RefreshCw
 						:class="['h-4 w-4', loading ? 'animate-spin' : '']"
 						aria-hidden="true"
 					/>
-					<span class="hidden sm:inline">Reload</span>
+					<span class="hidden sm:inline">{{ t('Reload') }}</span>
 				</AppButton>
 			</template>
 
@@ -28,8 +28,8 @@
 			>
 				<OpEmpty
 					:icon="ArrowLeftRight"
-					title="Tunnel activity isn’t recorded on this server"
-					description="This server doesn't record tunnel connections. It is available on Procy servers from the release that added tunnel activity."
+					:title="t('Tunnel activity isn’t recorded on this server')"
+					:description="t('This server doesn\'t record tunnel connections. It is available on Procy servers from the release that added tunnel activity.')"
 				/>
 			</AppCard>
 
@@ -39,8 +39,8 @@
 			>
 				<OpEmpty
 					:icon="Lock"
-					title="You can’t see tunnel activity"
-					description="Tunnel activity needs the audit log permission. Ask an administrator to add you to a user group that grants it."
+					:title="t('You can’t see tunnel activity')"
+					:description="t('Tunnel activity needs the audit log permission. Ask an administrator to add you to a user group that grants it.')"
 				/>
 			</AppCard>
 
@@ -54,7 +54,7 @@
 						id="ta-summary"
 						class="text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 					>
-						Last 24 hours
+						{{ t('Last 24 hours') }}
 					</h2>
 					<div
 						v-if="summaryError"
@@ -67,7 +67,7 @@
 						<component
 							:is="tile.to ? NuxtLink : 'div'"
 							v-for="tile in tiles"
-							:key="tile.label"
+							:key="tile.id"
 							:to="tile.to"
 							:class="['block rounded-xl', tile.to ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent' : '', tile.alert ? 'ring-1 ring-inset ring-app-warn/40' : '']"
 						>
@@ -86,18 +86,18 @@
 					<AppCard
 						v-if="summary && summary.byNode.length"
 						flush
-						title="Connections per server"
-						description="Which servers carried your tunnels in the last 24 hours."
+						:title="t('Connections per server')"
+						:description="t('Which servers carried your tunnels in the last 24 hours.')"
 					>
 						<table class="w-full border-collapse text-left">
 							<caption class="sr-only">
-								Tunnel connections per server, last 24 hours
+								{{ t('Tunnel connections per server, last 24 hours') }}
 							</caption>
 							<thead>
 								<tr class="bg-app-surface-2">
 									<th
-										v-for="h in ['Server', 'Allowed', 'Denied', 'Failed']"
-										:key="h"
+										v-for="(h, i) in [t('Server'), tc('connection', 'Allowed'), t('Denied'), t('Failed')]"
+										:key="i"
 										scope="col"
 										class="whitespace-nowrap border-b border-app-border px-3 py-2 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4 [&:not(:first-child)]:text-right"
 									>
@@ -157,61 +157,61 @@
 				<!-- Filters -->
 				<form
 					class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]"
-					aria-label="Filter tunnel activity"
+					:aria-label="t('Filter tunnel activity')"
 					@submit.prevent="apply"
 				>
 					<CustomThemedSelect
 						id="ta-status"
 						v-model="draft.status"
-						label="Status"
+						:label="t('Status')"
 						:options="STATUS_OPTIONS"
 					/>
 					<CustomThemedSelect
 						id="ta-state"
 						v-model="draft.state"
-						label="State"
+						:label="t('State')"
 						:options="STATE_OPTIONS"
 					/>
 					<CustomThemedSelect
 						id="ta-device"
 						v-model="draft.clientId"
-						label="Device"
+						:label="t('Device')"
 						mono
 						:options="deviceOptions"
 					/>
 					<CustomThemedSelect
 						id="ta-server"
 						v-model="draft.nodeId"
-						label="Server"
+						:label="t('Server')"
 						mono
 						:options="serverOptions"
 					/>
 					<OpField
-						label="Source IP"
+						:label="t('Source IP')"
 						for-id="ta-source"
 					>
 						<OpInput
 							id="ta-source"
 							v-model="draft.sourceIp"
 							mono
-							placeholder="e.g. 203.0.113.7"
+							:placeholder="t('e.g. 203.0.113.7')"
 						/>
 					</OpField>
 					<OpField
-						label="Person"
+						:label="t('Person')"
 						for-id="ta-person"
 					>
 						<OpInput
 							id="ta-person"
 							v-model="draft.username"
 							mono
-							placeholder="Username"
+							:placeholder="t('Username')"
 						/>
 					</OpField>
 					<CustomThemedSelect
 						id="ta-range"
 						v-model="draft.range"
-						label="Time"
+						:label="tc('period', 'Time')"
 						:options="ACTIVITY_RANGES.map(r => ({ value: r.value, label: r.label }))"
 					/>
 					<div class="flex items-end gap-2 sm:col-span-2 lg:col-span-3 lg:justify-end 2xl:col-span-1">
@@ -220,25 +220,25 @@
 							class="flex-1 lg:flex-none"
 							@click="clear"
 						>
-							Clear
+							{{ t('Clear') }}
 						</AppButton>
 						<AppButton
 							type="submit"
 							class="flex-1 lg:flex-none"
 						>
-							Apply
+							{{ t('Apply') }}
 						</AppButton>
 					</div>
 				</form>
 
 				<!-- Connections -->
 				<section
-					aria-label="Tunnel connections"
+					:aria-label="t('Tunnel connections')"
 					class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 				>
 					<div class="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-4 py-3.5">
 						<h2 class="text-[15px] font-semibold text-app-text">
-							Connections <span
+							{{ t('Connections') }} <span
 								v-if="page"
 								class="font-medium text-app-text-3"
 							>· {{ formatCount(page.count) }}</span>
@@ -247,19 +247,25 @@
 							v-if="filters.tunnelId"
 							class="inline-flex items-center gap-1 rounded-md bg-app-chip py-0.5 pl-2 pr-0.5 text-xs font-medium text-app-text-2"
 						>
-							<template v-if="doorNames[filters.tunnelId]">
-								Tunnel <span class="[overflow-wrap:anywhere]">{{ doorNames[filters.tunnelId] }}</span>
-							</template>
-							<template v-else>
-								Tunnel <span class="font-mono">{{ filters.tunnelId }}</span>
-							</template>
-							<template v-if="filters.clientId">
-								on <span class="font-mono">{{ deviceName(filters.clientId) }}</span>
-							</template>
+							<AppRich :text="filters.clientId ? t('Tunnel {tunnel} on {device}') : t('Tunnel {tunnel}')">
+								<template #tunnel>
+									<span
+										v-if="doorNames[filters.tunnelId]"
+										class="[overflow-wrap:anywhere]"
+									>{{ doorNames[filters.tunnelId] }}</span>
+									<span
+										v-else
+										class="font-mono"
+									>{{ filters.tunnelId }}</span>
+								</template>
+								<template #device>
+									<span class="font-mono">{{ deviceName(filters.clientId) }}</span>
+								</template>
+							</AppRich>
 							<button
 								type="button"
 								class="inline-flex h-6 w-6 items-center justify-center rounded text-app-text-3 hover:bg-app-hover hover:text-app-text"
-								aria-label="Show every tunnel"
+								:aria-label="t('Show every tunnel')"
 								@click="go({ ...filters, tunnelId: '', page: 0 })"
 							>
 								<X
@@ -279,20 +285,20 @@
 					<OpEmpty
 						v-if="!page && !listError"
 						loading
-						title="Loading tunnel activity…"
+						:title="t('Loading tunnel activity…')"
 					/>
 					<OpEmpty
 						v-else-if="page && !page.rows.length"
 						:icon="ArrowLeftRight"
-						:title="hasActivityFilters(filters) ? 'No matching connections' : 'No tunnel connections yet'"
-						:description="hasActivityFilters(filters) ? 'Try different filters, or clear them.' : 'Connections to your tunnels show here, allowed or turned away by the IP allow-list.'"
+						:title="hasActivityFilters(filters) ? t('No matching connections') : t('No tunnel connections yet')"
+						:description="hasActivityFilters(filters) ? t('Try different filters, or clear them.') : t('Connections to your tunnels show here, allowed or turned away by the IP allow-list.')"
 					>
 						<AppButton
 							v-if="hasActivityFilters(filters)"
 							variant="secondary"
 							@click="clear"
 						>
-							Clear filters
+							{{ t('Clear filters') }}
 						</AppButton>
 					</OpEmpty>
 					<template v-else-if="page">
@@ -301,7 +307,7 @@
 							:now="now"
 							:door-names="doorNames"
 							:class="loading ? 'opacity-60' : ''"
-							caption="Tunnel connections, newest first"
+							:caption="t('Tunnel connections, newest first')"
 						/>
 						<OpPagination
 							:page="filters.page"
@@ -334,26 +340,27 @@ import {
 	type ActivityFilters, type ActivityRange, type ActivitySummary, type ConnectionPage, type ConnectionState,
 } from '~/utils/tunnelActivity';
 import { formatCount } from '~/utils/usage';
+import { t, tc, tn } from '~/utils/i18n';
 
-useHead({ title: 'Tunnel activity' });
+useHead({ title: () => t('Tunnel activity') });
 
 const PER_PAGE = 50;
 /** Select values can't be empty: "any" stands for no filter. */
 const ANY = 'any';
 
-const STATUS_OPTIONS = [
-	{ value: ANY, label: 'Any status' },
-	{ value: 'allowed', label: 'Allowed' },
-	{ value: 'denied', label: 'Denied' },
-	{ value: 'failed', label: 'Failed' },
-	{ value: 'denied,failed', label: 'Denied or failed' },
-];
-const STATE_OPTIONS = [
-	{ value: ANY, label: 'Any state' },
-	{ value: 'active', label: 'Active' },
-	{ value: 'closed', label: 'Closed' },
-	{ value: 'lost', label: 'Lost' },
-];
+const STATUS_OPTIONS = computed(() => [
+	{ value: ANY, label: t('Any status') },
+	{ value: 'allowed', label: tc('connection', 'Allowed') },
+	{ value: 'denied', label: t('Denied') },
+	{ value: 'failed', label: t('Failed') },
+	{ value: 'denied,failed', label: t('Denied or failed') },
+]);
+const STATE_OPTIONS = computed(() => [
+	{ value: ANY, label: tc('connection', 'Any state') },
+	{ value: 'active', label: tc('connection', 'Active') },
+	{ value: 'closed', label: tc('connection', 'Closed') },
+	{ value: 'lost', label: tc('connection', 'Lost') },
+]);
 
 const { $api } = useNuxtApp();
 const route = useRoute();
@@ -415,12 +422,12 @@ const deviceOptions = computed(() => {
 	const list = devices.value.map(d => ({ value: d.id, label: d.name }));
 	const current = filters.value.clientId;
 	if (current && !list.some(o => o.value === current)) list.unshift({ value: current, label: deviceName(current) });
-	return [{ value: ANY, label: 'Any device' }, ...list];
+	return [{ value: ANY, label: t('Any device') }, ...list];
 });
 const serverOptions = computed(() => {
 	const ids = new Set((summary.value?.byNode ?? []).map(n => n.nodeId).filter(Boolean));
 	if (filters.value.nodeId) ids.add(filters.value.nodeId);
-	return [{ value: ANY, label: 'Any server' }, ...[...ids].sort().map(id => ({ value: id, label: id }))];
+	return [{ value: ANY, label: t('Any server') }, ...[...ids].sort().map(id => ({ value: id, label: id }))];
 });
 
 // ---- loading ----
@@ -432,9 +439,10 @@ const listError = ref<string | null>(null);
 const loading = ref(false);
 const forbidden = ref(false);
 
-const failure = (e: unknown, what: string) => {
+/** Notes a refusal; the message of the error. */
+const failure = (e: unknown) => {
 	if (httpStatusOf(e) === 403) forbidden.value = true;
-	return `Couldn't load ${what}: ${apiErrorMessage(e)}`;
+	return apiErrorMessage(e);
 };
 
 const loadSummary = async () => {
@@ -443,7 +451,7 @@ const loadSummary = async () => {
 		summary.value = await $api.tunnelActivity.summary(24);
 	}
 	catch (e) {
-		summaryError.value = failure(e, 'the summary');
+		summaryError.value = t('Couldn\'t load the summary: {error}', { error: failure(e) });
 	}
 };
 
@@ -459,7 +467,7 @@ const loadList = async () => {
 	catch (e) {
 		if (mine !== seq) return;
 		page.value = null;
-		listError.value = failure(e, 'tunnel activity');
+		listError.value = t('Couldn\'t load tunnel activity: {error}', { error: failure(e) });
 	}
 	finally {
 		if (mine === seq) loading.value = false;
@@ -504,43 +512,48 @@ const linkTo = (over: Partial<ActivityFilters>) => ({ query: activityQuery({ ...
 
 const tiles = computed(() => {
 	const s = summary.value;
-	const list: { label: string; icon: Component; value: string; detail?: string; to?: ReturnType<typeof linkTo>; alert?: boolean }[] = [
+	const list: { id: string; label: string; icon: Component; value: string; detail?: string; to?: ReturnType<typeof linkTo>; alert?: boolean }[] = [
 		{
-			label: 'Connections',
+			id: 'connections',
+			label: t('Connections'),
 			icon: Waypoints,
 			value: formatCount(s?.allowed),
-			detail: s ? `From ${formatCount(s.distinctSources)} ${s.distinctSources === 1 ? 'address' : 'addresses'}` : undefined,
+			detail: s ? tn('From {n} address', 'From {n} addresses', s.distinctSources, { n: formatCount(s.distinctSources) }) : undefined,
 			to: linkTo({ status: ['allowed'] }),
 		},
 		{
-			label: 'Denied attempts',
+			id: 'denied',
+			label: t('Denied attempts'),
 			icon: Ban,
 			value: formatCount(s?.deniedAttempts),
-			detail: 'Turned away by the IP allow-list',
+			detail: t('Turned away by the IP allow-list'),
 			to: linkTo({ status: ['denied'] }),
 			alert: !!s?.deniedAttempts,
 		},
 		{
-			label: 'Failed',
+			id: 'failed',
+			label: t('Failed'),
 			icon: CircleAlert,
 			value: formatCount(s?.failed),
-			detail: 'Allowed, but the device didn’t answer',
+			detail: t('Allowed, but the device didn’t answer'),
 			to: linkTo({ status: ['failed'] }),
 		},
 		{
-			label: 'Active now',
+			id: 'active',
+			label: t('Active now'),
 			icon: Activity,
 			value: formatCount(s?.active),
-			detail: 'Connections still open',
+			detail: t('Connections still open'),
 			to: { query: activityQuery({ ...emptyFilters(), state: 'active' }) },
 		},
 	];
 	if (s?.unfamiliarSources !== null) {
 		list.push({
-			label: 'Unfamiliar sources',
+			id: 'unfamiliar',
+			label: t('Unfamiliar sources'),
 			icon: UserX,
 			value: formatCount(s?.unfamiliarSources),
-			detail: 'Addresses with no API session here in 30 days',
+			detail: t('Addresses with no API session here in 30 days'),
 			alert: !!s?.unfamiliarSources,
 		});
 	}

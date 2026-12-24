@@ -11,9 +11,9 @@
 		<div class="text-[22px] font-bold tracking-tight text-app-text">
 			{{ value }}
 			<span
-				v-if="of"
+				v-if="of || unlimited"
 				class="text-[15px] font-medium text-app-text-3"
-			>of {{ of }}</span>
+			>{{ unlimited ? t('of no limit') : t('of {total}', { total: of ?? '' }) }}</span>
 		</div>
 		<div
 			v-if="meter.ratio !== null"
@@ -23,7 +23,7 @@
 			:aria-valuenow="Number.isFinite(meter.ratio) ? Math.round((meter.ratio ?? 0) * 100) : 100"
 			aria-valuemin="0"
 			aria-valuemax="100"
-			:aria-valuetext="of ? `${value} of ${of}` : value"
+			:aria-valuetext="unlimited ? `${value} ${t('of no limit')}` : of ? t('{value} of {total}', { value, total: of }) : value"
 		>
 			<span
 				:class="['block h-full rounded-full transition-[width]', toneBar[meter.tone]]"
@@ -53,12 +53,15 @@
 
 <script setup lang="ts">
 import type { Meter } from '~/utils/billing';
+import { t } from '~/utils/i18n';
 
 defineProps<{
 	label: string;
 	meter: Meter;
 	value: string;
 	of?: string;
+	/** "of no limit" instead of "of" a limit. */
+	unlimited?: boolean;
 	detail?: string;
 }>();
 

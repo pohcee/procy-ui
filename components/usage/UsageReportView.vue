@@ -18,38 +18,38 @@
 
 		<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 			<UsageTile
-				label="Transfer"
+				:label="t('Transfer')"
 				:icon="ArrowLeftRight"
-				:value="formatBytes(transferOf(t))"
-				:detail="`${formatBytes(t.tunnel_bytes_to_user)} to users · ${formatBytes(t.tunnel_bytes_to_device)} to devices`"
+				:value="formatBytes(transferOf(totals))"
+				:detail="t('{toUsers} to users · {toDevices} to devices', { toUsers: formatBytes(totals.tunnel_bytes_to_user), toDevices: formatBytes(totals.tunnel_bytes_to_device) })"
 				:loading="loading"
 			/>
 			<UsageTile
-				label="Billable devices"
+				:label="t('Billable devices')"
 				:icon="Monitor"
-				:value="formatCount(t.devices_billable)"
-				:detail="`Peak day ${formatCount(t.devices_peak_day)} · at once ${formatCount(t.devices_peak)}`"
+				:value="formatCount(totals.devices_billable)"
+				:detail="t('Peak day {day} · at once {once}', { day: formatCount(totals.devices_peak_day), once: formatCount(totals.devices_peak) })"
 				:loading="loading"
 			/>
 			<UsageTile
-				label="Jobs run"
+				:label="t('Jobs run')"
 				:icon="Terminal"
-				:value="formatCount(t.jobs_run)"
-				:detail="`${formatCount(t.jobs_command)} commands · ${formatCount(t.jobs_script)} scripts · ${formatCount(t.jobs_library)} library`"
+				:value="formatCount(totals.jobs_run)"
+				:detail="t('{commands} commands · {scripts} scripts · {library} library', { commands: formatCount(totals.jobs_command), scripts: formatCount(totals.jobs_script), library: formatCount(totals.jobs_library) })"
 				:loading="loading"
 			/>
 			<UsageTile
-				label="Uploads to devices"
+				:label="t('Uploads to devices')"
 				:icon="Upload"
-				:value="formatBytes(t.upload_bytes_to_devices)"
-				detail="Each device's copy counts"
+				:value="formatBytes(totals.upload_bytes_to_devices)"
+				:detail="t('Each device\'s copy counts')"
 				:loading="loading"
 			/>
 		</div>
 
 		<AppCard
-			title="Daily transfer"
-			description="Payload bytes per UTC day. Transfer is what tunnels carried both ways plus the uploads the devices read."
+			:title="t('Daily transfer')"
+			:description="t('Payload bytes per UTC day. Transfer is what tunnels carried both ways plus the uploads the devices read.')"
 		>
 			<div
 				v-if="loading && !report"
@@ -59,7 +59,7 @@
 					class="h-6 w-6 animate-spin rounded-full border-2 border-app-border-strong border-t-app-accent"
 					aria-hidden="true"
 				/>
-				<span class="sr-only">Loading usage…</span>
+				<span class="sr-only">{{ t('Loading usage…') }}</span>
 			</div>
 			<UsageTransferChart
 				v-else
@@ -70,15 +70,15 @@
 
 		<div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
 			<AppCard
-				title="Top devices by transfer"
-				:description="`The ${topDevices.length === 10 ? '10 ' : ''}devices that moved the most in ${monthLabel(month)}.`"
+				:title="t('Top devices by transfer')"
+				:description="topDevices.length === 10 ? t('The 10 devices that moved the most in {month}.', { month: monthLabel(month) }) : t('The devices that moved the most in {month}.', { month: monthLabel(month) })"
 				flush
 			>
 				<OpEmpty
 					v-if="!topDevices.length"
 					:icon="Monitor"
 					:loading="loading && !report"
-					:title="loading && !report ? 'Loading…' : 'No device transfer this month'"
+					:title="loading && !report ? t('Loading…') : t('No device transfer this month')"
 				/>
 				<template v-else>
 					<div class="hidden overflow-x-auto md:block">
@@ -86,7 +86,7 @@
 							<thead>
 								<tr class="bg-app-surface-2">
 									<th
-										v-for="(h, i) in ['Device', 'To users', 'To devices', 'Uploads', 'Transfer']"
+										v-for="(h, i) in [t('Device'), t('To users'), t('To devices'), t('Uploads'), t('Transfer')]"
 										:key="h"
 										scope="col"
 										:class="['whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4', i ? 'text-right' : 'text-left']"
@@ -150,8 +150,11 @@
 								<span class="shrink-0 text-sm font-semibold text-app-text">{{ formatBytes(transferOf(d)) }}</span>
 							</div>
 							<p class="text-xs text-app-text-3">
-								{{ formatBytes(d.tunnel_bytes_to_user) }} to users · {{ formatBytes(d.tunnel_bytes_to_device) }} to devices<template v-if="d.upload_bytes_to_devices">
-									· {{ formatBytes(d.upload_bytes_to_devices) }} uploads
+								<template v-if="d.upload_bytes_to_devices">
+									{{ t('{toUsers} to users · {toDevices} to devices · {uploads} uploads', { toUsers: formatBytes(d.tunnel_bytes_to_user), toDevices: formatBytes(d.tunnel_bytes_to_device), uploads: formatBytes(d.upload_bytes_to_devices) }) }}
+								</template>
+								<template v-else>
+									{{ t('{toUsers} to users · {toDevices} to devices', { toUsers: formatBytes(d.tunnel_bytes_to_user), toDevices: formatBytes(d.tunnel_bytes_to_device) }) }}
 								</template>
 							</p>
 						</li>
@@ -159,41 +162,41 @@
 				</template>
 			</AppCard>
 
-			<AppCard title="Also metered">
+			<AppCard :title="t('Also metered')">
 				<dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 text-[13px]">
 					<dt class="text-app-text-3">
-						API and UI responses
+						{{ t('API and UI responses') }}
 					</dt>
 					<dd class="text-right font-medium text-app-text">
-						{{ loading ? '–' : formatBytes(t.api_bytes_out) }}
+						{{ loading ? '–' : formatBytes(totals.api_bytes_out) }}
 					</dd>
 					<dt class="text-app-text-3">
-						Average devices connected
+						{{ t('Average devices connected') }}
 					</dt>
 					<dd class="text-right font-medium text-app-text">
-						{{ loading ? '–' : formatCount(t.devices_avg) }}
+						{{ loading ? '–' : formatCount(totals.devices_avg) }}
 					</dd>
 					<dt class="text-app-text-3">
-						Device-days
+						{{ t('Device-days') }}
 					</dt>
 					<dd class="text-right font-medium text-app-text">
-						{{ loading ? '–' : formatCount(t.device_days) }}
+						{{ loading ? '–' : formatCount(totals.device_days) }}
 					</dd>
 					<dt class="text-app-text-3">
-						Connected device-hours
+						{{ t('Connected device-hours') }}
 					</dt>
 					<dd class="text-right font-medium text-app-text">
-						{{ loading ? '–' : formatCount(Math.round(t.device_hours ?? 0)) }}
+						{{ loading ? '–' : formatCount(Math.round(totals.device_hours ?? 0)) }}
 					</dd>
 					<dt class="text-app-text-3">
-						Monitoring measurements
+						{{ t('Monitoring measurements') }}
 					</dt>
 					<dd class="text-right font-medium text-app-text">
-						{{ loading ? '–' : formatCount(t.monitoring_rows) }}
+						{{ loading ? '–' : formatCount(totals.monitoring_rows) }}
 					</dd>
 				</dl>
 				<p class="mt-4 text-xs text-app-text-3">
-					Billable devices is the average of the daily device counts so far, rounded up. Days are UTC.
+					{{ t('Billable devices is the average of the daily device counts so far, rounded up. Days are UTC.') }}
 				</p>
 			</AppCard>
 		</div>
@@ -205,6 +208,7 @@ import { ArrowLeftRight, CircleAlert, Monitor, Terminal, Upload } from 'lucide-v
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import UsageTile from '~/components/usage/UsageTile.vue';
 import UsageTransferChart from '~/components/usage/UsageTransferChart.vue';
+import { t } from '~/utils/i18n';
 import {
 	dailyTransferSeries,
 	formatBytes,
@@ -227,7 +231,7 @@ const props = defineProps<{
 	linkDevices?: boolean;
 }>();
 
-const t = computed<UsageTotals>(() => props.report?.totals ?? {});
+const totals = computed<UsageTotals>(() => props.report?.totals ?? {});
 const series = computed(() => dailyTransferSeries(props.report?.periods, props.month));
 const topDevices = computed(() => props.report?.top_devices ?? []);
 const topMax = computed(() => Math.max(1, ...topDevices.value.map(transferOf)));

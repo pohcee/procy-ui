@@ -1,8 +1,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Invitations"
-			description="Organizations that invited your account. Accepting makes you a member with the groups of the invitation; how you sign in stays the same."
+			:title="t('Invitations')"
+			:description="t('Organizations that invited your account. Accepting makes you a member with the groups of the invitation; how you sign in stays the same.')"
 		>
 			<AppCard
 				v-if="!available || invitations === null"
@@ -11,15 +11,15 @@
 				<OpEmpty
 					:icon="MailPlus"
 					:loading="!statusReady || (available && invitations === null && !failed)"
-					:title="!statusReady ? 'Loading…' : !available ? 'No invitations on this server' : failed ? 'Couldn’t load your invitations' : 'Loading…'"
-					:description="statusReady && !available ? 'This server has one organization per account.' : undefined"
+					:title="!statusReady ? t('Loading…') : !available ? t('No invitations on this server') : failed ? t('Couldn’t load your invitations') : t('Loading…')"
+					:description="statusReady && !available ? t('This server has one organization per account.') : undefined"
 				>
 					<AppButton
 						v-if="failed"
 						variant="secondary"
 						@click="retry"
 					>
-						Try again
+						{{ t('Try again') }}
 					</AppButton>
 				</OpEmpty>
 			</AppCard>
@@ -41,14 +41,14 @@
 						class="h-[18px] w-[18px] shrink-0"
 						aria-hidden="true"
 					/>
-					<span class="min-w-0 flex-1">You are now a member of <span class="font-semibold">{{ org.name }}</span>. It’s in your organization menu.</span>
+					<span class="min-w-0 flex-1"><AppRich :text="t('You are now a member of {name}.')"><template #name><span class="font-semibold">{{ org.name }}</span></template></AppRich> {{ t('It’s in your organization menu.') }}</span>
 					<AppButton
 						size="sm"
 						variant="secondary"
 						:disabled="switching"
 						@click="switchTo(org.id)"
 					>
-						Switch to {{ org.name }}
+						{{ t('Switch to {name}', { name: org.name }) }}
 					</AppButton>
 				</div>
 
@@ -56,8 +56,8 @@
 					<OpEmpty
 						v-if="!invitations.length"
 						:icon="MailPlus"
-						title="No pending invitations"
-						description="When an administrator of another organization invites you, it shows up here."
+						:title="t('No pending invitations')"
+						:description="t('When an administrator of another organization invites you, it shows up here.')"
 					/>
 					<ul
 						v-else
@@ -90,7 +90,7 @@
 									v-if="inv.id === SYSTEM_ORG"
 									class="mt-1.5 text-[13px] text-app-warn"
 								>
-									Accepting makes you a platform operator. {{ OPERATOR_POWERS }}
+									{{ t('Accepting makes you a platform operator.') }} {{ OPERATOR_POWERS }}
 								</p>
 							</div>
 							<div class="flex shrink-0 gap-2">
@@ -99,13 +99,13 @@
 									:disabled="!!busy"
 									@click="decline(inv)"
 								>
-									{{ busy === `decline-${inv.id}` ? 'Declining…' : 'Decline' }}
+									{{ busy === `decline-${inv.id}` ? t('Declining…') : t('Decline') }}
 								</AppButton>
 								<AppButton
 									:disabled="!!busy"
 									@click="accept(inv)"
 								>
-									{{ busy === `accept-${inv.id}` ? 'Accepting…' : 'Accept' }}
+									{{ busy === `accept-${inv.id}` ? t('Accepting…') : t('Accept') }}
 								</AppButton>
 							</div>
 						</li>
@@ -124,8 +124,10 @@ import { OPERATOR_POWERS, type MyInvitation } from '~/utils/membership';
 import { SYSTEM_ORG } from '~/utils/oidc';
 import { invitedByLabel } from '~/utils/operatorConsole';
 import { isUnconfirmedEmailError } from '~/utils/signup';
+import AppRich from '~/components/app/AppRich.vue';
+import { intlLocale, t } from '~/utils/i18n';
 
-useHead({ title: 'Invitations' });
+useHead({ title: () => t('Invitations') });
 
 const statusStore = useStatusStore();
 const statusReady = computed(() => !!statusStore.status?.version);
@@ -150,9 +152,9 @@ const accept = async (inv: MyInvitation) => {
 	catch (e) {
 		if (isUnconfirmedEmailError(apiErrorTitle(e))) {
 			unconfirmed.value = true;
-			snackbar.add({ type: 'error', text: 'Confirm your email address first: use the button above, then open the link we email you.' });
+			snackbar.add({ type: 'error', text: t('Confirm your email address first: use the button above, then open the link we email you.') });
 		}
-		else snackbar.add({ type: 'error', text: `Couldn't accept the invitation: ${apiErrorMessage(e)}` });
+		else snackbar.add({ type: 'error', text: t('Couldn\'t accept the invitation: {error}', { error: apiErrorMessage(e) }) });
 	}
 	finally {
 		busy.value = null;
@@ -163,10 +165,10 @@ const decline = async (inv: MyInvitation) => {
 	busy.value = `decline-${inv.id}`;
 	try {
 		await declineInv(inv.id);
-		snackbar.add({ type: 'success', text: `Declined the invitation of ${inv.name}` });
+		snackbar.add({ type: 'success', text: t('Declined the invitation of {name}', { name: inv.name }) });
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn't decline the invitation: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn\'t decline the invitation: {error}', { error: apiErrorMessage(e) }) });
 	}
 	finally {
 		busy.value = null;
@@ -178,20 +180,22 @@ const switchTo = async (id: string) => {
 		await switchOrg(id);
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn't switch the organization: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn\'t switch the organization: {error}', { error: apiErrorMessage(e) }) });
 	}
 };
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const formatDate = (value: string) => {
 	if (!value) return '';
 	const d = new Date(value);
-	return Number.isNaN(d.getTime()) ? '' : dateFmt.format(d);
+	return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' }).format(d);
 };
 /** "Invited by x on <date>", with whichever parts are known. */
 const invitedLine = (inv: { invitedBy: string; createdAt: string }) => {
 	const date = formatDate(inv.createdAt);
-	if (inv.invitedBy) return `Invited by ${invitedByLabel(inv.invitedBy)}${date ? ` on ${date}` : ''}`;
-	return date ? `Invited ${date}` : '';
+	if (inv.invitedBy) {
+		const name = invitedByLabel(inv.invitedBy);
+		return date ? t('Invited by {name} on {date}', { name, date }) : t('Invited by {name}', { name });
+	}
+	return date ? t('Invited {date}', { date }) : '';
 };
 </script>

@@ -4,6 +4,7 @@
  */
 import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
+import { t, tc } from './i18n.ts';
 import { parseShareAddress, shareProblem, shareTitle, SMB_PORT } from './shareAddress.ts';
 import type {
 	ConvertedCredential, ConvertLegacyResult, Credential, CredentialInput, CredentialSecretKind, CredentialSettings, CredentialType,
@@ -140,12 +141,12 @@ export const defaultInput = (c: Credential): CredentialInput => ({
 /** What is wrong with a pasted private key, or ''. Whether it can be read is checked by the server. */
 export const privateKeyProblem = (key: string): string => {
 	if (/^\s*PuTTY-User-Key-File/.test(key)) {
-		return 'PuTTY keys (.ppk) can’t be used. In PuTTYgen, choose Conversions, then Export OpenSSH key.';
+		return t('PuTTY keys (.ppk) can’t be used. In PuTTYgen, choose Conversions, then Export OpenSSH key.');
 	}
 	if (/^\s*(ssh-|ecdsa-|sk-)/.test(key) || /BEGIN [A-Z0-9 ]*PUBLIC KEY/.test(key)) {
-		return 'This is the public key. Use the private one, the file without .pub.';
+		return t('This is the public key. Use the private one, the file without .pub.');
 	}
-	if (!/BEGIN [A-Z0-9 ]*PRIVATE KEY/.test(key)) return 'This doesn’t look like a private key.';
+	if (!/BEGIN [A-Z0-9 ]*PRIVATE KEY/.test(key)) return t('This doesn’t look like a private key.');
 	return '';
 };
 
@@ -155,24 +156,24 @@ export const credentialProblems = (form: CredentialForm, existing?: Credential |
 	const problems: CredentialProblems = {};
 	const address = form.type === 'smb' ? shareProblem(form.address) : '';
 	if (address) problems.address = address;
-	if (!form.username.trim()) problems.username = 'Enter a username.';
+	if (!form.username.trim()) problems.username = t('Enter a username.');
 
 	if (!keepsSecret(form, existing)) {
-		if (form.secretKind === 'password' && !form.password) problems.password = 'Enter the password.';
+		if (form.secretKind === 'password' && !form.password) problems.password = t('Enter the password.');
 		if (form.secretKind === 'private_key') {
-			const problem = form.privateKey.trim() ? privateKeyProblem(form.privateKey) : 'Paste the private key or choose its file.';
+			const problem = form.privateKey.trim() ? privateKeyProblem(form.privateKey) : t('Paste the private key or choose its file.');
 			if (problem) problems.privateKey = problem;
 		}
 	}
 	else if (form.secretKind === 'private_key' && form.passphrase) {
-		problems.privateKey = 'To change the passphrase, add the key again too.';
+		problems.privateKey = t('To change the passphrase, add the key again too.');
 	}
 
 	if (form.type === 'smb') return problems;
 	const host = form.host.trim();
-	if (/[\s/@]/.test(host) || /^[^:]+:\d+$/.test(host)) problems.host = 'Enter only a host name or IP address.';
+	if (/[\s/@]/.test(host) || /^[^:]+:\d+$/.test(host)) problems.host = t('Enter only a host name or IP address.');
 	if (form.port !== '' && (!Number.isInteger(form.port) || form.port < 1 || form.port > 65535)) {
-		problems.port = 'Enter a port from 1 to 65535.';
+		problems.port = t('Enter a port from 1 to 65535.');
 	}
 	return problems;
 };
@@ -195,24 +196,28 @@ export const addressText = (c: Pick<Credential, 'type' | 'settings'>): string =>
 	const host = c.settings?.host ?? '';
 	if (c.type === 'smb' && c.settings?.share) return shareTitle({ ...c.settings, host, share: c.settings.share });
 	const port = c.settings?.port || DEFAULT_PORT[c.type];
-	if (!host || host === 'localhost' || host === '127.0.0.1') return port === DEFAULT_PORT[c.type] ? '' : `port ${port}`;
+	if (!host || host === 'localhost' || host === '127.0.0.1') return port === DEFAULT_PORT[c.type] ? '' : t('port {port}', { port: String(port) });
 	return `${host.includes(':') ? `[${host}]` : host}:${port}`;
 };
 
 export const secretSummary = (c: Pick<Credential, 'secret_kind' | 'has_passphrase'>): string => {
-	if (c.secret_kind === 'password') return 'password';
-	if (c.secret_kind === 'private_key') return c.has_passphrase ? 'key with passphrase' : 'key';
-	return 'asks for the password';
+	if (c.secret_kind === 'password') return t('password');
+	if (c.secret_kind === 'private_key') return c.has_passphrase ? t('key with passphrase') : tc('private key', 'key');
+	return t('asks for the password');
 };
 
 /** `saving`: while adding or editing, where saving without a secret works with a locked vault too. */
 export const credentialErrorMessage = (err: unknown, { saving = false } = {}): string => {
 	const title = apiErrorTitle(err);
 	if (httpStatusOf(err) === 409 && /vault/i.test(title)) {
-		const problem = /lock/i.test(title)
-			? 'The vault is locked. Unlock it to use saved passwords and keys'
-			: 'The vault isn’t set up. Set it up to use saved passwords and keys';
-		return saving ? `${problem}, or choose “Ask each time” to save only the username.` : `${problem}.`;
+		if (/lock/i.test(title)) {
+			return saving
+				? t('The vault is locked. Unlock it to use saved passwords and keys, or choose “Ask each time” to save only the username.')
+				: t('The vault is locked. Unlock it to use saved passwords and keys.');
+		}
+		return saving
+			? t('The vault isn’t set up. Set it up to use saved passwords and keys, or choose “Ask each time” to save only the username.')
+			: t('The vault isn’t set up. Set it up to use saved passwords and keys.');
 	}
 	const message = apiErrorMessage(err);
 	return message.charAt(0).toUpperCase() + message.slice(1);
@@ -220,15 +225,16 @@ export const credentialErrorMessage = (err: unknown, { saving = false } = {}): s
 
 // ---- Moving ssh-user and ssh-pass ----
 
-const SKIP_REASONS: Record<string, string> = {
-	has_credential: 'This device already has an SSH credential.',
-	no_username: 'This device has no ssh-user entry to move.',
-	groups_differ: 'The ssh-user and ssh-pass entries belong to different user groups. Give them the same group first.',
-	not_readable: 'You aren’t in the user group that may read these entries.',
-	device_not_found: 'This device wasn’t found, or you don’t have access to it.',
+const SKIP_REASONS: Record<string, () => string> = {
+	has_credential: () => t('This device already has an SSH credential.'),
+	no_username: () => t('This device has no ssh-user entry to move.'),
+	groups_differ: () => t('The ssh-user and ssh-pass entries belong to different user groups. Give them the same group first.'),
+	not_readable: () => t('You aren’t in the user group that may read these entries.'),
+	device_not_found: () => t('This device wasn’t found, or you don’t have access to it.'),
 };
 
-export const skipReasonText = (reason: string): string => SKIP_REASONS[reason] ?? `The server skipped this device (${reason}).`;
+export const skipReasonText = (reason: string): string =>
+	(Object.hasOwn(SKIP_REASONS, reason) ? SKIP_REASONS[reason]!() : t('The server skipped this device ({reason}).', { reason }));
 
 /** What a conversion result says about one device. */
 export const conversionFor = (result: ConvertLegacyResult, clientId: string): { converted: ConvertedCredential } | { skipped: string } => {
@@ -239,8 +245,13 @@ export const conversionFor = (result: ConvertLegacyResult, clientId: string): { 
 
 /** Who gains what by the conversion. */
 export const conversionNote = (c: ConvertedCredential): string => {
-	const who = c.required_group ? `Members of ${c.required_group} who can open tunnels` : 'Anyone who can open tunnels';
+	const group = c.required_group;
+	if (group) {
+		return c.has_password
+			? t('Members of {group} who can open tunnels to this device will be able to use this password, but not see it. Today only people with the vault permission can.', { group })
+			: t('Members of {group} who can open tunnels to this device will be able to use this sign-in. There is no password, so Procy asks for it when connecting.', { group });
+	}
 	return c.has_password
-		? `${who} to this device will be able to use this password, but not see it. Today only people with the vault permission can.`
-		: `${who} to this device will be able to use this sign-in. There is no password, so Procy asks for it when connecting.`;
+		? t('Anyone who can open tunnels to this device will be able to use this password, but not see it. Today only people with the vault permission can.')
+		: t('Anyone who can open tunnels to this device will be able to use this sign-in. There is no password, so Procy asks for it when connecting.');
 };

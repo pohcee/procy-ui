@@ -5,8 +5,8 @@
 <template>
 	<AppCard
 		v-if="setting"
-		title="Public ports"
-		description="Whether tunnels may open a port on the server that anyone on the internet can try to reach."
+		:title="t('Public ports')"
+		:description="t('Whether tunnels may open a port on the server that anyone on the internet can try to reach.')"
 	>
 		<div class="flex flex-col gap-3">
 			<div
@@ -18,7 +18,7 @@
 				<span
 					:id="`${uid}-label`"
 					class="sr-only"
-				>Public ports</span>
+				>{{ t('Public ports') }}</span>
 				<label
 					v-for="m in PORTS_MODES"
 					:key="m"
@@ -59,14 +59,14 @@
 				v-if="setting.mode === 'list'"
 				class="text-[13px] text-app-text-3"
 			>
-				An IP list allows by address: everyone behind an allowed address, such as an office’s NAT, can connect.
+				{{ t('An IP list allows by address: everyone behind an allowed address, such as an office’s NAT, can connect.') }}
 			</p>
 			<ul
 				v-if="setting.effective === 'off'"
 				class="flex list-disc flex-col gap-1 pl-5 text-[13px] text-app-text-3"
 			>
 				<li
-					v-for="note in PORTS_OFF_NOTES"
+					v-for="note in portsOffNotes()"
 					:key="note"
 				>
 					{{ note }}
@@ -76,18 +76,18 @@
 				v-else
 				class="rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2"
 			>
-				{{ PORTS_HINT }}
+				{{ portsHint() }}
 				<template v-if="noOpeners">
-					{{ NO_OPENERS_HINT }}
+					{{ noOpenersHint() }}
 				</template>
 			</p>
 
 			<p class="text-[13px] text-app-text-3">
 				<template v-if="!canChange">
-					Only administrators can change it.
+					{{ t('Only administrators can change it.') }}
 				</template>
 				<template v-if="setting.updatedBy && setting.updatedAt">
-					Changed by {{ setting.updatedBy }} {{ relativeTime(setting.updatedAt) }}.
+					{{ t('Changed by {person} {when}.', { person: setting.updatedBy, when: relativeTime(setting.updatedAt) }) }}
 				</template>
 			</p>
 			<p
@@ -117,10 +117,11 @@ import PublicPortsConfirm from '~/components/settings/PublicPortsConfirm.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import { relativeTime } from '~/components/device/deviceHelpers';
 import {
-	choiceNote, effectiveNote, ERR_PORTS_CONFIRM, impactOfConflict, lowers, MODE_TEXT, NO_OPENERS_HINT, PORTS_HINT, PORTS_MODES,
-	PORTS_OFF_NOTES, portsErrorMessage, type PortsImpact, type PortsMode,
+	choiceNote, effectiveNote, ERR_PORTS_CONFIRM, impactOfConflict, lowers, MODE_TEXT, noOpenersHint, portsHint, PORTS_MODES,
+	portsOffNotes, portsErrorMessage, type PortsImpact, type PortsMode,
 } from '~/utils/publicPorts';
 import { apiErrorCode } from '~/utils/billing';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{ isAdmin: boolean }>();
 
@@ -168,7 +169,7 @@ const save = async (mode: PortsMode, confirm?: string) => {
 		if (now) ports.set(now);
 		else await ports.refresh();
 		confirmOpen.value = false;
-		snackbar.add({ type: 'success', text: `Public ports: ${MODE_TEXT[mode].label}` });
+		snackbar.add({ type: 'success', text: t('Public ports: {mode}', { mode: MODE_TEXT[mode].label }) });
 	}
 	catch (e) {
 		const fresh = impactOfConflict(e);
@@ -183,7 +184,7 @@ const save = async (mode: PortsMode, confirm?: string) => {
 			await loadImpact(mode);
 		}
 		else {
-			error.value = portsErrorMessage(e) ?? `Couldn't change public ports: ${apiErrorMessage(e)}`;
+			error.value = portsErrorMessage(e) ?? t('Couldn\'t change public ports: {error}', { error: apiErrorMessage(e) });
 		}
 	}
 	finally {
@@ -198,7 +199,7 @@ const loadImpact = async (mode: PortsMode) => {
 		impact.value = await $api.account.publicPortsImpact(mode);
 	}
 	catch (e) {
-		error.value = portsErrorMessage(e) ?? `Couldn't find what this changes: ${apiErrorMessage(e)}`;
+		error.value = portsErrorMessage(e) ?? t('Couldn\'t find what this changes: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		impactLoading.value = false;

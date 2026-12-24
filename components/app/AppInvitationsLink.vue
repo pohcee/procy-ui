@@ -14,16 +14,17 @@
 			class="h-4 w-4 shrink-0 text-[#8C96A5]"
 			aria-hidden="true"
 		/>
-		<span class="min-w-0 flex-1 truncate">{{ count === 1 ? 'Invitation' : 'Invitations' }}</span>
+		<span class="min-w-0 flex-1 truncate">{{ count === 1 ? t('Invitation') : t('Invitations') }}</span>
 		<span
 			class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-app-accent px-1.5 text-[11px] font-semibold text-white"
-			:aria-label="`${count} pending`"
+			:aria-label="t('{count} pending', { count: String(count) })"
 		>{{ count }}</span>
 	</NuxtLink>
 </template>
 
 <script setup lang="ts">
 import { MailPlus } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 const emit = defineEmits<{ (e: 'navigate'): void }>();
 const { count } = useInvitations();

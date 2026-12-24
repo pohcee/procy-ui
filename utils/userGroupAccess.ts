@@ -3,22 +3,35 @@
  * what deleting it changes. Pure helpers (tested in tests/userGroupAccess.test.ts).
  */
 
-export const ADMINISTRATORS = 'Administrators';
+import { t, tn } from './i18n.ts';
+
+/** The name of the built-in group: data, the same in every language. */
+export const ADMINISTRATORS = 'Administrators'; // i18n-ignore
+
+/** A label and help that are looked up in the current language each time they are read. */
+const info = (label: () => string, help: () => string): { label: string; help: string } => ({
+	get label() {
+		return label();
+	},
+	get help() {
+		return help();
+	},
+});
 
 /** What each permission lets members do, in words: a short label and a line of help. */
 export const PERMISSION_INFO: Record<string, { label: string; help: string }> = {
-	tunnels: { label: 'Connect', help: 'Open tunnels and remote desktops.' },
-	commands: { label: 'Run commands and scripts', help: 'Run commands and scripts on the devices.' },
-	uploads: { label: 'Upload files', help: 'Send files to the devices.' },
-	monitoring: { label: 'View monitoring', help: 'See the devices\' monitoring data.' },
-	scheduler: { label: 'Manage schedules', help: 'Create and change scheduled commands.' },
-	vault: { label: 'Use the vault', help: 'Read and store secrets in the vault.' },
-	auditlog: { label: 'View the audit log', help: 'See who did what.' },
-	recordings: { label: 'View recordings', help: 'List and replay recorded sessions.' },
+	tunnels: info(() => t('Connect'), () => t('Open tunnels and remote desktops.')),
+	commands: info(() => t('Run commands and scripts'), () => t('Run commands and scripts on the devices.')),
+	uploads: info(() => t('Upload files'), () => t('Send files to the devices.')),
+	monitoring: info(() => t('View monitoring'), () => t('See the devices\' monitoring data.')),
+	scheduler: info(() => t('Manage schedules'), () => t('Create and change scheduled commands.')),
+	vault: info(() => t('Use the vault'), () => t('Read and store secrets in the vault.')),
+	auditlog: info(() => t('View the audit log'), () => t('See who did what.')),
+	recordings: info(() => t('View recordings'), () => t('List and replay recorded sessions.')),
 };
 
 /** A permission's label, or its key for one this UI doesn't know. */
-export const permissionLabel = (key: string): string => PERMISSION_INFO[key]?.label ?? key;
+export const permissionLabel = (key: string): string => (Object.hasOwn(PERMISSION_INFO, key) ? PERMISSION_INFO[key]!.label : key);
 
 /** Usernames in the group, sorted. */
 export const membersOf = (users: { username: string; groups?: string[] | null }[], group: string): string[] =>
@@ -35,8 +48,6 @@ export const sameSet = (a: string[], b: string[]): boolean => {
 	return sa.size === sb.size && [...sa].every(v => sb.has(v));
 };
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 export interface UserGroupUsage {
 	members: string[];
 	clientGroups: string[];
@@ -51,24 +62,44 @@ export interface UserGroupUsage {
  */
 export function deleteConsequences(usage: UserGroupUsage, removesReferences: boolean): string[] {
 	const lines: string[] = [];
-	if (usage.members.length) lines.push(`${plural(usage.members.length, 'member loses', 'members lose')} the permissions it grants.`);
+	if (usage.members.length) lines.push(tn('{n} member loses the permissions it grants.', '{n} members lose the permissions it grants.', usage.members.length));
 	if (usage.clientGroups.length) {
+		const groups = usage.clientGroups.join(', ');
 		lines.push(removesReferences
-			? `It’s removed from ${plural(usage.clientGroups.length, 'device group')}: ${usage.clientGroups.join(', ')}.`
-			: `${plural(usage.clientGroups.length, 'device group')} still name it: ${usage.clientGroups.join(', ')}. Remove it there, or a new group with this name gets their access.`);
+			? tn('It’s removed from {n} device group: {groups}.', 'It’s removed from {n} device groups: {groups}.', usage.clientGroups.length, { groups })
+			: tn(
+					'{n} device group still name it: {groups}. Remove it there, or a new group with this name gets their access.',
+					'{n} device groups still name it: {groups}. Remove it there, or a new group with this name gets their access.',
+					usage.clientGroups.length, { groups },
+				));
 	}
 	if (usage.devices.length) {
 		const names = usage.devices.map(d => d.name || d.id);
-		const shown = names.length > 5 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ');
-		lines.push(`It’s removed from the own list of ${plural(usage.devices.length, 'device')}: ${shown}.`);
+		const shown = names.length > 5
+			? tn('{names} and {n} more', '{names} and {n} more', names.length - 5, { names: names.slice(0, 5).join(', ') })
+			: names.join(', ');
+		lines.push(tn('It’s removed from the own list of {n} device: {devices}.', 'It’s removed from the own list of {n} devices: {devices}.', usage.devices.length, { devices: shown }));
 	}
-	if (!lines.length) lines.push('It has no members and no device access.');
+	if (!lines.length) lines.push(t('It has no members and no device access.'));
 	return lines;
 }
 
 /** How many devices a user group reaches, in words. */
 export const reachesText = (n: number | null | undefined, name: string): string => {
-	if (name === ADMINISTRATORS) return 'Every device';
+	if (name === ADMINISTRATORS) return t('Every device');
 	if (n === null || n === undefined) return '—';
-	return n ? plural(n, 'device') : 'No devices';
+	return n ? tn('{n} device', '{n} devices', n) : t('No devices');
 };
+
+/** reachesText inside a sentence: "every device", "3 devices", "no devices". */
+const reachesWords = (n: number | null | undefined, name: string): string => {
+	if (name === ADMINISTRATORS) return t('every device');
+	if (n === null || n === undefined) return '—';
+	return n ? tn('{n} device', '{n} devices', n) : t('no devices');
+};
+
+/** "reaches 3 devices", after the members in the list of user groups. */
+export const reachesPhrase = (n: number | null | undefined, name: string): string => t('reaches {devices}', { devices: reachesWords(n, name) });
+
+/** "Reaches 3 devices in all (as saved)." */
+export const reachesInAll = (n: number | null | undefined, name: string): string => t('Reaches {devices} in all (as saved).', { devices: reachesWords(n, name) });

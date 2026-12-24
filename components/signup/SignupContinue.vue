@@ -13,7 +13,7 @@
 			<label
 				for="signup-continue-org"
 				class="text-[13px] font-medium text-app-text-2"
-			>Organization name</label>
+			>{{ t('Organization name') }}</label>
 			<input
 				id="signup-continue-org"
 				v-model="organization"
@@ -46,7 +46,7 @@
 				v-else
 				:type="signupProvider.type"
 			/>
-			{{ buttonText || signupProvider.buttonLabel }}
+			{{ buttonText || shownSignupLabel(signupProvider.buttonLabel) }}
 		</button>
 	</form>
 </template>
@@ -56,8 +56,11 @@ import { useEventListener } from '@vueuse/core';
 import { LoaderCircle } from 'lucide-vue-next';
 import ProviderLogo from '~/components/ProviderLogo.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { language, t } from '~/utils/i18n';
 import { googleSignupHref } from '~/utils/oidc';
-import { readSavedOrganization, saveOrganization, signupProviderFor, signupProviders, validateSignup, type SignupProvider } from '~/utils/signup';
+import {
+	readSavedOrganization, saveOrganization, shownSignupLabel, signupProviderFor, signupProviders, validateSignup, withSignupLanguage, type SignupProvider,
+} from '~/utils/signup';
 
 const props = defineProps<{
 	/** The fragment's provider id ('' from an older server). */
@@ -103,7 +106,7 @@ const go = () => {
 	if (orgError.value || !p || leaving.value) return;
 	saveOrganization(storage(), organization.value);
 	leaving.value = true;
-	window.location.assign(googleSignupHref(apiBaseUrl(runtimeConfig.public.apiUrl), p.signupUrl, organization.value));
+	window.location.assign(withSignupLanguage(googleSignupHref(apiBaseUrl(runtimeConfig.public.apiUrl), p.signupUrl, organization.value), language()));
 };
 
 // Back from the provider with the browser's back button (page cache): the button works again.

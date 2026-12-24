@@ -5,15 +5,15 @@
 <template>
 	<SettingsDialog
 		:model-value="modelValue"
-		:title="`Give access to ${deviceName}`"
-		submit-text="Save"
+		:title="t('Give access to {device}', { device: deviceName })"
+		:submit-text="t('Save')"
 		:submit-disabled="saving || !changed"
 		@update:model-value="emit('update:modelValue', $event)"
 		@submit="emit('save', [...chosen])"
 	>
 		<p class="text-[13px] text-app-text-2">
-			People in the user groups you choose can reach this device. What they can do there is set by each group’s permissions.
-			Administrators can always reach it.
+			{{ t('People in the user groups you choose can reach this device. What they can do there is set by each group’s permissions.') }}
+			{{ t('Administrators can always reach it.') }}
 		</p>
 		<div
 			v-if="choices.length > 8"
@@ -22,14 +22,14 @@
 			<label
 				class="st-label"
 				:for="`${uid}-search`"
-			>Find a user group</label>
+			>{{ t('Find a user group') }}</label>
 			<input
 				:id="`${uid}-search`"
 				v-model="query"
 				class="st-ctl"
 				type="search"
 				autocomplete="off"
-				placeholder="Name"
+				:placeholder="t('Name')"
 			>
 		</div>
 		<p
@@ -37,30 +37,33 @@
 			role="alert"
 			class="rounded-lg bg-app-warn-bg px-3 py-2 text-[13px] text-app-warn"
 		>
-			Couldn’t load the user groups: {{ loadError }}
+			{{ t('Couldn’t load the user groups: {error}', { error: loadError }) }}
 		</p>
 		<p
 			v-else-if="loadingGroups"
 			class="text-[13px] text-app-text-3"
 		>
-			Loading user groups…
+			{{ t('Loading user groups…') }}
 		</p>
 		<p
 			v-else-if="!choices.length"
 			class="text-[13px] text-app-text-2"
 		>
-			There are no user groups yet. Make one on the
-			<NuxtLink
-				:to="USER_GROUPS_PATH"
-				class="text-app-link hover:underline"
-			>User groups</NuxtLink> page, then give it access here.
+			<AppRich :text="t('There are no user groups yet. Make one on the {page} page, then give it access here.')">
+				<template #page>
+					<NuxtLink
+						:to="USER_GROUPS_PATH"
+						class="text-app-link hover:underline"
+					>{{ t('User groups') }}</NuxtLink>
+				</template>
+			</AppRich>
 		</p>
 		<fieldset
 			v-else
 			class="flex flex-col"
 		>
 			<legend class="sr-only">
-				User groups allowed on this device
+				{{ t('User groups allowed on this device') }}
 			</legend>
 			<label
 				v-for="c in visible"
@@ -78,26 +81,28 @@
 					<span
 						v-if="c.missing"
 						class="text-app-text-3"
-					> (no longer exists)</span>
+					> {{ t('(no longer exists)') }}</span>
 					<span
 						v-if="c.through.length"
 						class="block text-xs text-app-text-3"
-					>Already reaches it through device group {{ c.through.join(', ') }}</span>
+					>{{ t('Already reaches it through device group {groups}', { groups: c.through.join(', ') }) }}</span>
 				</span>
 			</label>
 			<p
 				v-if="!visible.length"
 				class="py-2 text-[13px] text-app-text-3"
 			>
-				No user group matches “{{ query }}”.
+				{{ t('No user group matches “{query}”.', { query }) }}
 			</p>
 		</fieldset>
 	</SettingsDialog>
 </template>
 
 <script setup lang="ts">
+import AppRich from '~/components/app/AppRich.vue';
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
 import { apiErrorMessage } from '~/utils/apiError';
+import { t } from '~/utils/i18n';
 import { otherPathsOf, ownListPayload, USER_GROUPS_PATH, type DeviceAccess } from '~/utils/deviceAccess';
 import { ADMINISTRATORS } from '~/utils/userGroupAccess';
 

@@ -17,7 +17,7 @@
 			{{ meta.label }}<template v-if="run?.client_count">
 				<span
 					class="font-normal text-app-text-3"
-					:aria-label="`${run.success_count ?? 0} of ${run.client_count} devices succeeded`"
+					:aria-label="tn('{ok} of {n} device succeeded', '{ok} of {n} devices succeeded', run.client_count, { ok: run.success_count ?? 0 })"
 				>{{ run.success_count ?? 0 }}/{{ run.client_count }}</span>
 			</template>
 		</span>
@@ -35,13 +35,14 @@
 			class="h-2 w-2 shrink-0 rounded-full border border-app-text-4"
 			aria-hidden="true"
 		/>
-		Never run
+		{{ t('Never run') }}
 	</span>
 </template>
 
 <script setup lang="ts">
 import { useDateFormat } from '@vueuse/core';
 import type { Schedule } from '~/types';
+import { t, tn } from '~/utils/i18n';
 import { lastRunState } from '~/utils/runHistory';
 
 const props = defineProps<{ schedule: Schedule }>();
@@ -51,12 +52,12 @@ const state = computed(() => lastRunState(run.value));
 const detail = computed(() => [run.value?.error, run.value?.summary].filter(Boolean).join('\n'));
 const meta = computed(() => {
 	switch (state.value) {
-		case 'successful': return { label: 'Succeeded', dot: 'bg-[#22C55E]', text: 'text-app-ok' };
-		case 'partial': return { label: 'Partly failed', dot: 'bg-app-warn', text: 'text-app-warn' };
-		case 'running': return { label: 'Running', dot: 'bg-app-blue', text: 'text-app-blue' };
-		case 'skipped': return { label: 'Skipped', dot: 'bg-app-text-4', text: 'text-app-text-3' };
-		case 'none': return { label: 'No devices', dot: 'bg-app-text-4', text: 'text-app-text-3' };
-		default: return { label: 'Failed', dot: 'bg-app-danger', text: 'text-app-danger' };
+		case 'successful': return { label: t('Succeeded'), dot: 'bg-[#22C55E]', text: 'text-app-ok' };
+		case 'partial': return { label: t('Partly failed'), dot: 'bg-app-warn', text: 'text-app-warn' };
+		case 'running': return { label: t('Running'), dot: 'bg-app-blue', text: 'text-app-blue' };
+		case 'skipped': return { label: t('Skipped'), dot: 'bg-app-text-4', text: 'text-app-text-3' };
+		case 'none': return { label: t('No devices'), dot: 'bg-app-text-4', text: 'text-app-text-3' };
+		default: return { label: t('Failed'), dot: 'bg-app-danger', text: 'text-app-danger' };
 	}
 });
 </script>

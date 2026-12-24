@@ -8,6 +8,7 @@
 
 import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
 import { apiErrorCode } from './billing.ts';
+import { intlLocale, t, tn } from './i18n.ts';
 
 export const MIN_MINUTES = 5;
 /** A week: the longest approval an administrator may allow. */
@@ -26,13 +27,13 @@ export const ACCESS_NODES_UPDATING_CODES = [ERR_ACCESS_NODES_UPDATING, 'ERR_CODE
 /** What to say when the setting couldn't be saved: the server's words when it is being updated, else its message. */
 export const policyErrorMessage = (err: unknown): string => {
 	if (ACCESS_NODES_UPDATING_CODES.includes(apiErrorCode(err))) {
-		return apiErrorTitle(err) || 'Some servers of this installation are being updated. Try again when the update is finished.';
+		return apiErrorTitle(err) || t('Some servers of this installation are being updated. Try again when the update is finished.');
 	}
 	return apiErrorMessage(err);
 };
 
 /** Why a button that uses the device leads to the request form. */
-export const NEEDS_REQUEST = 'Needs an approved access request. Ask for it on this page.';
+export const needsRequestText = (): string => t('Needs an approved access request. Ask for it on this page.');
 
 /**
  * What an approval allows: the device (or one service on it), or recorded sessions only: a recorded terminal in the
@@ -202,13 +203,14 @@ export const parseDoorsInto = (v: unknown): DoorInto[] => (Array.isArray(v) ? v 
 export const doorWarning = (doors: DoorInto[]): string => {
 	if (!doors.length) return '';
 	const names = doors.map(d => d.name || d.id).join(', ');
-	return `Tunnels between devices keep working on devices that need approval: whoever reaches the entry of ${names} `
-		+ 'reaches the service behind the device without an approved request. Review them.';
+	return t('Tunnels between devices keep working on devices that need approval: whoever reaches the entry of {names} reaches the service behind the device without an approved request. Review them.', { names });
 };
 
 /** The warning on a tunnel between devices whose exit device needs approval. */
-export const DOOR_INTO_GATED = 'Its exit device needs an approved access request, but this tunnel keeps working: whoever reaches its entry '
-	+ 'reaches the service behind the device without an approved request.';
+export const doorIntoGated = (): string => t('Its exit device needs an approved access request, but this tunnel keeps working: whoever reaches its entry reaches the service behind the device without an approved request.');
+/** doorIntoGated() in English, as the tests read it. */
+// i18n-ignore
+export const DOOR_INTO_GATED = 'Its exit device needs an approved access request, but this tunnel keeps working: whoever reaches its entry reaches the service behind the device without an approved request.';
 
 /**
  * Whether a tunnel between devices with these exit devices (one, or all of them in order with failover) leads into a
@@ -301,8 +303,8 @@ export const defaultRequestMinutes = (max: number): number => clampMinutes(60, m
 
 /** Hours and minutes, for the two fields of a duration. */
 export const splitMinutes = (total: number): { hours: number; minutes: number } => {
-	const t = Math.max(0, Math.round(total) || 0);
-	return { hours: Math.floor(t / 60), minutes: t % 60 };
+	const all = Math.max(0, Math.round(total) || 0);
+	return { hours: Math.floor(all / 60), minutes: all % 60 };
 };
 
 export const joinMinutes = (hours: unknown, minutes: unknown): number =>
@@ -310,46 +312,47 @@ export const joinMinutes = (hours: unknown, minutes: unknown): number =>
 
 /** "45 min", "2 h", "1 h 30 min", "3 days 4 h". */
 export const formatAccessDuration = (total: number): string => {
-	const t = Math.max(0, Math.round(total) || 0);
-	const days = Math.floor(t / 1440);
-	const hours = Math.floor((t % 1440) / 60);
-	const minutes = t % 60;
+	const all = Math.max(0, Math.round(total) || 0);
+	const days = Math.floor(all / 1440);
+	const hours = Math.floor((all % 1440) / 60);
+	const minutes = all % 60;
 	const parts: string[] = [];
-	if (days) parts.push(`${days} ${days === 1 ? 'day' : 'days'}`);
-	if (hours) parts.push(`${hours} h`);
-	if (minutes || !parts.length) parts.push(`${minutes} min`);
+	if (days) parts.push(tn('{n} day', '{n} days', days));
+	if (hours) parts.push(t('{n} h', { n: hours }));
+	if (minutes || !parts.length) parts.push(t('{n} min', { n: minutes }));
 	return parts.join(' ');
 };
 
 /** Why a duration can't be asked for, or '' when it can. */
 export const durationProblem = (minutes: number, max: number): string => {
-	if (!Number.isFinite(minutes) || minutes < MIN_MINUTES) return `At least ${MIN_MINUTES} minutes.`;
-	if (minutes > max) return `At most ${formatAccessDuration(max)}.`;
+	if (!Number.isFinite(minutes) || minutes < MIN_MINUTES) return t('At least {n} minutes.', { n: MIN_MINUTES });
+	if (minutes > max) return t('At most {duration}.', { duration: formatAccessDuration(max) });
 	return '';
 };
 
 /** Why a reason can't be sent, or '' when it can. */
 export const reasonProblem = (reason: string): string => {
 	const r = reason.trim();
-	if (!r) return 'Say why you need access.';
-	if (r.length > MAX_REASON_LENGTH) return `At most ${MAX_REASON_LENGTH} characters.`;
+	if (!r) return t('Say why you need access.');
+	if (r.length > MAX_REASON_LENGTH) return t('At most {n} characters.', { n: MAX_REASON_LENGTH });
 	return '';
 };
 
 /** Why a service can't be asked for, or '' when it can. */
 export const serviceProblem = (host: string, port: unknown): string => {
-	if (!host.trim()) return 'Enter the address of the service, as the device sees it (such as 127.0.0.1).';
-	if (/\s/.test(host.trim())) return 'An address has no spaces.';
+	if (!host.trim()) return t('Enter the address of the service, as the device sees it (such as 127.0.0.1).');
+	if (/\s/.test(host.trim())) return t('An address has no spaces.');
 	const p = Number(port);
-	if (!Number.isInteger(p) || p < 1 || p > 65535) return 'A port is a number from 1 to 65535.';
+	if (!Number.isInteger(p) || p < 1 || p > 65535) return t('A port is a number from 1 to 65535.');
 	return '';
 };
 
 /** "for 10 min", and "for 10 min, approved for 5 min" when an approver gave less than asked. */
 export const askedFor = (r: Pick<AccessRequest, 'minutes' | 'asked_minutes' | 'state'>): string => {
 	const asked = r.asked_minutes || r.minutes;
-	const line = `for ${formatAccessDuration(asked)}`;
-	return r.state === 'approved' && r.minutes && r.minutes !== asked ? `${line}, approved for ${formatAccessDuration(r.minutes)}` : line;
+	return r.state === 'approved' && r.minutes && r.minutes !== asked
+		? t('for {asked}, approved for {approved}', { asked: formatAccessDuration(asked), approved: formatAccessDuration(r.minutes) })
+		: t('for {asked}', { asked: formatAccessDuration(asked) });
 };
 
 // ---- Time ----
@@ -378,25 +381,25 @@ export const approvalRunning = (device: Pick<AccessDevice, 'approved_until'> | n
 /** The time of day (and the date when it isn't today) of an ISO time, in the browser's locale. */
 export const formatWhen = (iso: string | null | undefined, now = Date.now()): string => {
 	if (!iso) return '';
-	const t = new Date(iso);
-	if (Number.isNaN(t.getTime())) return '';
-	const sameDay = t.toDateString() === new Date(now).toDateString();
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return '';
+	const sameDay = d.toDateString() === new Date(now).toDateString();
 	return sameDay
-		? t.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-		: t.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+		? d.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' })
+		: d.toLocaleString(intlLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 // ---- Requests ----
 
 export const serviceLabel = (service: AccessService | null): string =>
-	(service ? `${service.host.includes(':') ? `[${service.host}]` : service.host}:${service.port}` : 'Whole device');
+	(service ? `${service.host.includes(':') ? `[${service.host}]` : service.host}:${service.port}` : t('Whole device'));
 
 /** The name of a recorded kind: "Recorded terminal only", "Recorded remote desktop only", "Recorded terminal and desktop only". */
 export const kindName = (kind: RecordedKind): string => ({
-	recorded_terminal: 'Recorded terminal only',
-	recorded_desktop: 'Recorded remote desktop only',
-	recorded_session: 'Recorded terminal and desktop only',
-}[kind]);
+	recorded_terminal: () => t('Recorded terminal only'),
+	recorded_desktop: () => t('Recorded remote desktop only'),
+	recorded_session: () => t('Recorded terminal and desktop only'),
+}[kind])();
 
 /** What a request is for, in a few words: "Whole device", "127.0.0.1:3389", "Recorded terminal only (127.0.0.1:22)". */
 export const scopeLabel = (r: Pick<AccessRequest, 'service' | 'kind'>): string =>
@@ -407,8 +410,8 @@ export const scopeLabel = (r: Pick<AccessRequest, 'service' | 'kind'>): string =
 /** What a running approval of the device allows: "Whole device", "Only 127.0.0.1:3389", "Recorded terminal only". */
 export const deviceScopeLabel = (d: Pick<AccessDevice, 'scope' | 'service'>): string => {
 	if (isRecordedKind(d.scope)) return `${kindName(d.scope)}${d.service ? ` (${serviceLabel(d.service)})` : ''}`;
-	if (d.scope === 'service') return `Only ${serviceLabel(d.service)}`;
-	return 'Whole device';
+	if (d.scope === 'service') return t('Only {service}', { service: serviceLabel(d.service) });
+	return t('Whole device');
 };
 
 /** Whether an approval of this scope lets a way in through: the terminal or the desktop on the website, or another. */
@@ -418,35 +421,39 @@ export const scopeAllows = (scope: AccessDevice['scope'], way?: 'terminal' | 'de
 	return way === (scope === KIND_RECORDED_TERMINAL ? 'terminal' : 'desktop');
 };
 
+/*
+ * The texts below are functions, in the language of the page. The constants in capitals are the same texts in English,
+ * kept as the tests read them; show the functions.
+ */
+
 /** What an approval of a recorded terminal allows, and what it doesn't, for the person asking and the approver. */
-export const RECORDED_TERMINAL_ALLOWS = 'Only a terminal in the browser, always recorded. No files, commands, scripts, '
-	+ 'schedules, uploads, tunnels, procy connect, drives or remote desktop. A password saved for the device can sign the '
-	+ 'terminal in, but can’t be seen or saved.';
+export const recordedTerminalAllows = (): string => t('Only a terminal in the browser, always recorded. No files, commands, scripts, schedules, uploads, tunnels, procy connect, drives or remote desktop. A password saved for the device can sign the terminal in, but can’t be seen or saved.');
+// i18n-ignore
+export const RECORDED_TERMINAL_ALLOWS = 'Only a terminal in the browser, always recorded. No files, commands, scripts, schedules, uploads, tunnels, procy connect, drives or remote desktop. A password saved for the device can sign the terminal in, but can’t be seen or saved.';
 
 /** What an approval of a recorded remote desktop allows, and what it doesn't. */
-export const RECORDED_DESKTOP_ALLOWS = 'Only the remote desktop on this website, always recorded. Copy and paste are off. '
-	+ 'No terminal, files, commands, scripts, tunnels, VNC, procy rdp or drives. A password saved for the device can sign '
-	+ 'the desktop in, but can’t be seen or saved.';
+const recordedDesktopAllows = (): string => t('Only the remote desktop on this website, always recorded. Copy and paste are off. No terminal, files, commands, scripts, tunnels, VNC, procy rdp or drives. A password saved for the device can sign the desktop in, but can’t be seen or saved.');
 
 /** What an approval of both allows, and what it doesn't. */
-export const RECORDED_SESSION_ALLOWS = 'Only a terminal in the browser and the remote desktop on this website, both always '
-	+ 'recorded. Copy and paste with the desktop are off. No files, commands, scripts, tunnels, VNC, procy connect, '
-	+ 'procy rdp or drives.';
+const recordedSessionAllows = (): string => t('Only a terminal in the browser and the remote desktop on this website, both always recorded. Copy and paste with the desktop are off. No files, commands, scripts, tunnels, VNC, procy connect, procy rdp or drives.');
 
 /** What an approval of a recorded kind allows. */
 export const kindAllows = (kind: RecordedKind): string => ({
-	recorded_terminal: RECORDED_TERMINAL_ALLOWS,
-	recorded_desktop: RECORDED_DESKTOP_ALLOWS,
-	recorded_session: RECORDED_SESSION_ALLOWS,
-}[kind]);
+	recorded_terminal: recordedTerminalAllows,
+	recorded_desktop: recordedDesktopAllows,
+	recorded_session: recordedSessionAllows,
+}[kind])();
 
 /** On the device page, when a group of the device requires recorded terminals and the approval runs as one. */
+// i18n-ignore
 export const NARROWED_BY_GROUP = 'This device’s group now allows a recorded terminal only, so your approval covers only that.';
 
 /** The same for any recorded kind. */
-export const narrowedByGroup = (kind: RecordedKind): string => (kind === KIND_RECORDED_TERMINAL
-	? NARROWED_BY_GROUP
-	: `This device’s group now allows ${kind === KIND_RECORDED_DESKTOP ? 'a recorded remote desktop' : 'recorded sessions'} only, so your approval covers only that.`);
+export const narrowedByGroup = (kind: RecordedKind): string => {
+	if (kind === KIND_RECORDED_TERMINAL) return t('This device’s group now allows a recorded terminal only, so your approval covers only that.');
+	if (kind === KIND_RECORDED_DESKTOP) return t('This device’s group now allows a recorded remote desktop only, so your approval covers only that.');
+	return t('This device’s group now allows recorded sessions only, so your approval covers only that.');
+};
 
 /** narrowedByGroup for a device's approval, when its groups allow just what it covers; else ''. An approver may have narrowed it instead. */
 export const groupNarrowed = (d: AccessDevice): string => (d.recorded_terminal_only && isRecordedKind(d.scope) && d.recorded_kind === d.scope
@@ -454,24 +461,26 @@ export const groupNarrowed = (d: AccessDevice): string => (d.recorded_terminal_o
 	: '');
 
 /** Said when a desktop opens on an approval of a recorded desktop. */
-export const RECORDED_DESKTOP_APPROVAL = 'Your approval is for this recorded remote desktop only, and it ends when the approval ends. '
-	+ 'Copy and paste are off, since they aren’t recorded.';
+export const recordedDesktopApproval = (): string => t('Your approval is for this recorded remote desktop only, and it ends when the approval ends. Copy and paste are off, since they aren’t recorded.');
+// i18n-ignore
+export const RECORDED_DESKTOP_APPROVAL = 'Your approval is for this recorded remote desktop only, and it ends when the approval ends. Copy and paste are off, since they aren’t recorded.';
 
 /** When the groups of a device allow different recorded sessions, and so nothing. */
-export const GROUPS_ALLOW_NOTHING = 'The groups of this device allow different recorded sessions, so together they allow '
-	+ 'none, and no request can be approved. Ask an administrator.';
+export const groupsAllowNothing = (): string => t('The groups of this device allow different recorded sessions, so together they allow none, and no request can be approved. Ask an administrator.');
+// i18n-ignore
+export const GROUPS_ALLOW_NOTHING = 'The groups of this device allow different recorded sessions, so together they allow none, and no request can be approved. Ask an administrator.';
 
 /**
  * What the recording does and doesn't show, said plainly: it limits the ways in through Procy, no more.
  */
-export const RECORDED_TERMINAL_LIMITS = 'The recording shows the screen, not everything done: someone with a shell can '
-	+ 'start other programs or open their own way in from the device. This limits the ways in through Procy, no more.';
+export const recordedTerminalLimits = (): string => t('The recording shows the screen, not everything done: someone with a shell can start other programs or open their own way in from the device. This limits the ways in through Procy, no more.');
+// i18n-ignore
+export const RECORDED_TERMINAL_LIMITS = 'The recording shows the screen, not everything done: someone with a shell can start other programs or open their own way in from the device. This limits the ways in through Procy, no more.';
 
 /** The same, for a desktop or both. */
-export const RECORDED_SESSION_LIMITS = 'The recording shows the screen, not everything done: someone on the device can '
-	+ 'start other programs or open their own way in from it. This limits the ways in through Procy, no more.';
+export const recordedSessionLimits = (): string => t('The recording shows the screen, not everything done: someone on the device can start other programs or open their own way in from it. This limits the ways in through Procy, no more.');
 
-export const kindLimits = (kind: RecordedKind): string => (kind === KIND_RECORDED_TERMINAL ? RECORDED_TERMINAL_LIMITS : RECORDED_SESSION_LIMITS);
+export const kindLimits = (kind: RecordedKind): string => (kind === KIND_RECORDED_TERMINAL ? recordedTerminalLimits() : recordedSessionLimits());
 
 /**
  * The kinds a person may ask for on a device, by what its groups require: anything without a requirement, the parts
@@ -513,7 +522,7 @@ export const parseKindChoices = (raw: unknown): KindChoice[] | null => {
 /** Why a kind can't be chosen now ('' when it can, or when the server didn't say). */
 export const kindUnavailable = (choices: KindChoice[] | null, kind: AccessKind): string => {
 	const c = choices?.find(k => k.kind === kind);
-	return c && !c.available ? (c.message || 'It can’t be chosen now.') : '';
+	return c && !c.available ? (c.message || t('It can’t be chosen now.')) : '';
 };
 
 export type StateTone = 'pending' | 'active' | 'ok' | 'muted' | 'danger';
@@ -521,16 +530,16 @@ export type StateTone = 'pending' | 'active' | 'ok' | 'muted' | 'danger';
 /** A short label and a tone for a request's state. */
 export const stateLabel = (r: Pick<AccessRequest, 'state' | 'active' | 'end_reason'>): { label: string; tone: StateTone } => {
 	switch (r.state) {
-		case 'pending': return { label: 'Waiting for approval', tone: 'pending' };
-		case 'denied': return { label: 'Denied', tone: 'danger' };
-		case 'cancelled': return { label: 'Cancelled', tone: 'muted' };
-		case 'expired': return { label: 'No answer in time', tone: 'muted' };
+		case 'pending': return { label: t('Waiting for approval'), tone: 'pending' };
+		case 'denied': return { label: t('Denied'), tone: 'danger' };
+		case 'cancelled': return { label: t('Cancelled'), tone: 'muted' };
+		case 'expired': return { label: t('No answer in time'), tone: 'muted' };
 		case 'approved':
-			if (r.active) return { label: 'Approved, running', tone: 'active' };
-			if (r.end_reason === 'revoked') return { label: 'Ended by an approver', tone: 'muted' };
-			if (r.end_reason === 'ended') return { label: 'Ended early', tone: 'muted' };
-			if (r.end_reason === 'removed') return { label: 'Ended: the user or the device was removed', tone: 'muted' };
-			return { label: 'Ended', tone: 'muted' };
+			if (r.active) return { label: t('Approved, running'), tone: 'active' };
+			if (r.end_reason === 'revoked') return { label: t('Ended by an approver'), tone: 'muted' };
+			if (r.end_reason === 'ended') return { label: t('Ended early'), tone: 'muted' };
+			if (r.end_reason === 'removed') return { label: t('Ended: the user or the device was removed'), tone: 'muted' };
+			return { label: t('Ended'), tone: 'muted' };
 	}
 };
 
@@ -615,16 +624,18 @@ export const parseHeld = (raw: unknown): HeldDevice[] | null => {
 };
 
 /** Why a held device still needs approval. */
-export const heldNote = (groupId: string, viaAuth = false): string =>
-	(viaAuth
-		? `This client ID signs in with the credential of a device held in the device group ${groupId}, so it can be the same machine, and still needs approval under it. `
-		: `This device no longer matches the device group ${groupId} by what it reports about itself, and still needs approval under it. `)
-	+ 'If the change was meant, release it; if not, find out who changed the device.';
+export const heldNote = (groupId: string, viaAuth = false): string => {
+	const why = viaAuth
+		? t('This client ID signs in with the credential of a device held in the device group {group}, so it can be the same machine, and still needs approval under it.', { group: groupId })
+		: t('This device no longer matches the device group {group} by what it reports about itself, and still needs approval under it.', { group: groupId });
+	return `${why} ${t('If the change was meant, release it; if not, find out who changed the device.')}`;
+};
 
 /** The reminder, when approval is on, of what a credential holds. */
-export const SHARED_CREDENTIALS = 'Give each device in this group its own credential (client authentication ID). '
-	+ 'A device added later with the credential of a device in this group is held until an administrator releases it. '
-	+ 'A credential that other devices already used when the device joined holds nobody.';
+export const sharedCredentials = (): string => t('Give each device in this group its own credential (client authentication ID). A device added later with the credential of a device in this group is held until an administrator releases it. A credential that other devices already used when the device joined holds nobody.');
+/** sharedCredentials() in English, as the tests read it. */
+// i18n-ignore
+export const SHARED_CREDENTIALS = 'Give each device in this group its own credential (client authentication ID). A device added later with the credential of a device in this group is held until an administrator releases it. A credential that other devices already used when the device joined holds nobody.';
 
 /** Devices held through one credential in one group, two or more of them: released together. */
 export interface HeldCredential {
@@ -655,5 +666,7 @@ export const connectionStateOnly = (params: Record<string, unknown> | null | und
 };
 
 /** The warning of a group whose only rule is the connection state. */
-export const CONNECTION_STATE_ONLY = 'This group’s only rule is the connection state, which access requests don’t go by, so the setting covers '
-	+ 'every device of the organization. Add a rule that picks the devices.';
+export const connectionStateOnlyText = (): string => t('This group’s only rule is the connection state, which access requests don’t go by, so the setting covers every device of the organization. Add a rule that picks the devices.');
+/** connectionStateOnlyText() in English, as the tests read it. */
+// i18n-ignore
+export const CONNECTION_STATE_ONLY = 'This group’s only rule is the connection state, which access requests don’t go by, so the setting covers every device of the organization. Add a rule that picks the devices.';

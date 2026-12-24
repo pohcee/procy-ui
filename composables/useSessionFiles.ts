@@ -2,20 +2,21 @@ import type { FilesAddress } from '~/repository/modules/sessionFiles';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { readAuthToken } from '~/utils/authToken';
 import { apiErrorCode } from '~/utils/billing';
+import { t } from '~/utils/i18n';
 import {
 	CODE_NO_SFTP, CODE_SESSION_GONE, filesErrorMessage, joinPath, sortEntries, type Folder,
 } from '~/utils/sessionFiles';
 import { UploadQueue, type UploadItem } from '~/utils/uploadQueue';
 
-const ENDED = 'The terminal has ended.';
+const ended = (): string => t('The terminal has ended.');
 const sleep = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 
 /** Sends a file with its progress, which fetch can't tell. It is read from the disk while it is sent. */
 const put = (url: string, file: File, onProgress: (sent: number) => void, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
 	const xhr = new XMLHttpRequest();
 	xhr.open('PUT', url);
-	xhr.setRequestHeader('Authorization', `Bearer ${readAuthToken() ?? ''}`);
-	xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+	xhr.setRequestHeader('Authorization', `Bearer ${readAuthToken() ?? ''}`); // i18n-ignore
+	xhr.setRequestHeader('Content-Type', 'application/octet-stream'); // i18n-ignore
 	xhr.upload.onprogress = e => onProgress(e.loaded);
 	xhr.onload = () => {
 		if (xhr.status >= 200 && xhr.status < 300) {
@@ -46,7 +47,7 @@ export const useSessionFiles = (address: Ref<FilesAddress | null>) => {
 	/** Calls the API. The token changes when the terminal reconnects, which may happen meanwhile. */
 	async function ask<T>(what: (at: FilesAddress) => Promise<T>): Promise<T> {
 		const at = address.value;
-		if (!at) throw apiError(ENDED);
+		if (!at) throw apiError(ended());
 		try {
 			return await what(at);
 		}
@@ -54,7 +55,7 @@ export const useSessionFiles = (address: Ref<FilesAddress | null>) => {
 			if (apiErrorCode(e) !== CODE_SESSION_GONE) throw e;
 			for (let i = 0; i < 10 && address.value?.token === at.token; i++) await sleep(200);
 			const now = address.value;
-			if (!now) throw apiError(ENDED);
+			if (!now) throw apiError(ended());
 			if (now.token === at.token) throw e;
 			return what(now);
 		}
@@ -170,7 +171,7 @@ export const useSessionFiles = (address: Ref<FilesAddress | null>) => {
 	};
 
 	watch(() => address.value?.sessionId, (now, before) => {
-		if (before) queue.end(ENDED);
+		if (before) queue.end(ended());
 		request++;
 		listing?.abort();
 		loading.value = false;

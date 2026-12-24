@@ -60,7 +60,7 @@
 				:no-clipboard="noClipboard"
 				@data="bytes => session.input(bytes)"
 				@clipboard="onClipboard"
-				@cut="say('The text is too long: only the first 256 KB were pasted.')"
+				@cut="say(t('The text is too long: only the first 256 KB were pasted.'))"
 				@leave="leaveDesktop"
 				@typed="releaseHeld"
 				@shown="hasPicture = true"
@@ -96,7 +96,7 @@
 						class="-my-1 -mr-3.5 h-11 flex-none rounded-full px-3.5 text-app-link hover:underline sm:h-9"
 						@click="session.retryNow()"
 					>
-						Try now
+						{{ t('Try now') }}
 					</button>
 				</div>
 				<!-- Before the desktop opens: the organization records desktops. -->
@@ -117,7 +117,7 @@
 					<span class="min-w-0">{{ notice }}</span>
 					<button
 						type="button"
-						aria-label="Dismiss"
+						:aria-label="t('Dismiss')"
 						:class="dismiss"
 						@click="notice = ''"
 					>
@@ -132,25 +132,25 @@
 					class="pointer-events-auto flex max-w-[560px] flex-wrap items-center gap-x-1 rounded-xl border border-app-border bg-app-surface py-1 pl-3.5 pr-2 text-[13px] text-app-text shadow-lg"
 					@mousedown.prevent
 				>
-					<span class="min-w-0 py-1.5 pr-1.5">Text was copied on {{ deviceName }}.</span>
+					<span class="min-w-0 py-1.5 pr-1.5">{{ t('Text was copied on {name}.', { name: deviceName }) }}</span>
 					<button
 						type="button"
 						class="h-11 flex-none rounded-lg px-2 font-medium text-app-link hover:underline sm:h-8"
 						@click="copyHere(false)"
 					>
-						Copy it here
+						{{ t('Copy it here') }}
 					</button>
 					<button
 						type="button"
 						class="h-11 flex-none rounded-lg px-2 font-medium text-app-link hover:underline sm:h-8"
-						title="For the rest of this window"
+						:title="t('For the rest of this window')"
 						@click="copyHere(true)"
 					>
-						Always
+						{{ t('Always') }}
 					</button>
 					<button
 						type="button"
-						aria-label="Dismiss"
+						:aria-label="t('Dismiss')"
 						:class="dismiss"
 						@click="clipboardOffered = false"
 					>
@@ -173,7 +173,7 @@
 					class="mt-5"
 					to="/dashboard"
 				>
-					Back to devices
+					{{ t('Back to devices') }}
 				</AppButton>
 			</SessionCard>
 			<OtherConnection
@@ -197,13 +197,13 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm text-app-text-2">
-					{{ state.kind === 'signing_in' ? `Signing in to ${deviceName}…` : `Connecting to ${deviceName}…` }}
+					{{ state.kind === 'signing_in' ? t('Signing in to {name}…', { name: deviceName }) : t('Connecting to {name}…', { name: deviceName }) }}
 				</p>
 				<AppButton
 					variant="ghost"
 					@click="session.disconnect()"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 			</div>
 			<SignInForm
@@ -281,11 +281,12 @@ import { copyText } from '~/utils/clipboard';
 import { connectPath, mainSessionKind, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
 import { wayInCommand } from '~/utils/publicPorts';
 import { keyboardForLanguages } from '~/utils/desktopKeyboards';
+import { t } from '~/utils/i18n';
 import type { DesktopPreferences } from '~/utils/preferences';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { authReasonText, endMessage, sessionTitle } from '~/utils/sessionMessages';
-import { RECORDED_DESKTOP_APPROVAL, approvalRunning, isRecordedKind, scopeAllows } from '~/utils/accessRequests';
-import { DESKTOP_RECORDED_NOTICE, desktopRecordingNotice, RECORDING_STOPPED, recordingBadge, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
+import { approvalRunning, isRecordedKind, recordedDesktopApproval, scopeAllows } from '~/utils/accessRequests';
+import { desktopRecordedNotice, desktopRecordingNotice, recordingBadge, recordingStopped, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
 
 const props = defineProps<{ deviceId: string }>();
 const deviceId = props.deviceId;
@@ -305,7 +306,7 @@ const withoutNla = ref(false);
 
 const device = ref<Client | null>(null);
 const missing = ref(false);
-const deviceName = computed(() => device.value?.name || (device.value ? deviceId : 'the device'));
+const deviceName = computed(() => device.value?.name || (device.value ? deviceId : t('the device')));
 $api.clients.show(deviceId).then((r) => {
 	device.value = r.data as Client;
 }, (e) => {
@@ -328,10 +329,10 @@ async function saveDefault() {
 	const saved = changes.value;
 	if (await preferences.saveDesktop(saved)) {
 		if (changes.value === saved) changes.value = {};
-		say('Saved');
+		say(t('Saved'));
 	}
 	else {
-		say('Couldn’t save. Check your connection and try again.');
+		say(t('Couldn’t save. Check your connection and try again.'));
 	}
 }
 function closeSettings() {
@@ -369,15 +370,15 @@ const { session, state } = useRemoteSession({
 		if (!(recording.value === 'stopped' && ready.resumed)) recording.value = ready.recording;
 		held.value = [];
 		view.value?.begin();
-		const approval = ready.recordedOnly && !ready.resumed ? RECORDED_DESKTOP_APPROVAL : '';
-		if (ready.replaced) say('The earlier connection had ended. This is a new one.');
+		const approval = ready.recordedOnly && !ready.resumed ? recordedDesktopApproval() : '';
+		if (ready.replaced) say(t('The earlier connection had ended. This is a new one.'));
 		else if (ready.notice || approval) say([ready.notice, approval].filter(Boolean).join(' '), 12_000);
 		focusDesktop();
 	},
 	onRecording(_state, message) {
 		recording.value = 'stopped';
 		// The server's message says why.
-		say(message || RECORDING_STOPPED, 12_000);
+		say(message || recordingStopped(), 12_000);
 	},
 });
 /** Not "Recorded" once the desktop ended because its recording stopped. */
@@ -399,10 +400,10 @@ const { mayConnect, phone } = useConnect();
 const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
 const unavailable = computed(() => {
-	if (missing.value) return { title: 'Device not found', text: 'It may have been removed, or you don’t have access to it.' };
+	if (missing.value) return { title: t('Device not found'), text: t('It may have been removed, or you don’t have access to it.') };
 	// guacd may be away for a moment, or just its answer: an open desktop says itself when it ends.
-	if (state.value.kind === 'idle' && statusStore.status?.version && !remoteDesktop.value) return { title: 'No remote desktops here', text: 'This server doesn’t offer remote desktops in the browser.' };
-	if (profileReady.value && !mayConnect.value) return { title: 'You can’t open remote desktops', text: 'This needs the Tunnels permission. Ask an administrator for it.' };
+	if (state.value.kind === 'idle' && statusStore.status?.version && !remoteDesktop.value) return { title: t('No remote desktops here'), text: t('This server doesn’t offer remote desktops in the browser.') };
+	if (profileReady.value && !mayConnect.value) return { title: t('You can’t open remote desktops'), text: t('This needs the Tunnels permission. Ask an administrator for it.') };
 	return null;
 });
 watch(unavailable, (reason) => {
@@ -432,7 +433,7 @@ const recordedByApproval = computed(() => {
 /** Until the desktop is up; then the bar shows whether it is recorded. */
 const recordedNotice = computed(() => {
 	if (unavailable.value || choosing.value || end.value || live.value) return '';
-	return recordedByApproval.value ? DESKTOP_RECORDED_NOTICE : desktopRecordingNotice(recordingSettings.value);
+	return recordedByApproval.value ? desktopRecordedNotice() : desktopRecordingNotice(recordingSettings.value);
 });
 
 /** Opens a session. `resume`: the page was loaded, so this tab may have had one. */
@@ -483,12 +484,19 @@ const pill = computed(() => {
 	const s = state.value;
 	if (unavailable.value || choosing.value) return '';
 	if (s.kind === 'reconnecting') {
-		if (s.attempt === 0) return 'Connecting again with the new settings…';
-		const why = s.problem === 'device_offline' ? `${deviceName.value} is offline` : s.problem ? `${deviceName.value} doesn’t answer` : 'Connection lost';
+		if (s.attempt === 0) return t('Connecting again with the new settings…');
+		const name = deviceName.value;
 		const seconds = s.retryAt === null ? 0 : Math.ceil((s.retryAt - now.value) / 1000);
-		return seconds > 1 ? `${why}. Next try in ${seconds} s` : `${why}. Reconnecting…`;
+		if (seconds > 1) {
+			return s.problem === 'device_offline'
+				? t('{name} is offline. Next try in {seconds} s', { name, seconds })
+				: s.problem ? t('{name} doesn’t answer. Next try in {seconds} s', { name, seconds }) : t('Connection lost. Next try in {seconds} s', { seconds });
+		}
+		return s.problem === 'device_offline'
+			? t('{name} is offline. Reconnecting…', { name })
+			: s.problem ? t('{name} doesn’t answer. Reconnecting…', { name }) : t('Connection lost. Reconnecting…');
 	}
-	if (waiting.value && hasPicture.value) return s.kind === 'signing_in' ? 'Signing in…' : 'Connecting…';
+	if (waiting.value && hasPicture.value) return s.kind === 'signing_in' ? t('Signing in…') : t('Connecting…');
 	return '';
 });
 
@@ -499,7 +507,7 @@ useEventListener(window, 'beforeunload', (e) => {
 });
 onBeforeRouteLeave((to) => {
 	if (state.value.kind === 'ready' && to.path.startsWith('/dashboard')) {
-		snackbar.add({ type: 'info', text: 'You can go back to this desktop for 5 minutes. Its programs usually keep running.' });
+		snackbar.add({ type: 'info', text: t('You can go back to this desktop for 5 minutes. Its programs usually keep running.') });
 	}
 });
 function goBack() {
@@ -577,7 +585,7 @@ onBeforeUnmount(() => {
 });
 
 useHead({
-	title: computed(() => sessionTitle(device.value?.name || 'Device', '', state.value, 'rdp')),
+	title: computed(() => sessionTitle(device.value?.name || t('Device'), '', state.value, 'rdp')),
 	titleTemplate: title => title ?? '',
 	htmlAttrs: { style: 'overscroll-behavior: none' },
 	// No zooming into the page, and the whole screen on phones with a notch.
@@ -610,7 +618,7 @@ async function pasteFromClipboard() {
 	try {
 		const text = await navigator.clipboard.readText();
 		if (text) view.value?.paste(text);
-		else say('There is no text on your clipboard.');
+		else say(t('There is no text on your clipboard.'));
 		focusDesktop();
 	}
 	catch {
@@ -643,7 +651,7 @@ async function onClipboard(text: string) {
 async function copyHere(always: boolean) {
 	copyAlways ||= always;
 	clipboardOffered.value = false;
-	say(await copyText(remoteText.value) ? 'Copied' : 'The browser didn’t allow copying.');
+	say(await copyText(remoteText.value) ? t('Copied') : t('The browser didn’t allow copying.'));
 	focusDesktop();
 }
 

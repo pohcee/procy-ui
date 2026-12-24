@@ -21,7 +21,7 @@
 		/>
 		<textarea
 			ref="field"
-			:aria-label="`Keyboard of ${name}`"
+			:aria-label="t('Keyboard of {name}', { name })"
 			:aria-describedby="`${uid}-help`"
 			autocomplete="off"
 			autocorrect="off"
@@ -37,7 +37,7 @@
 			:id="`${uid}-help`"
 			class="sr-only"
 		>
-			Keys go to the remote desktop. Press Ctrl, Alt and Shift together to get back to the controls of this page.
+			{{ t('Keys go to the remote desktop. Press Ctrl, Alt and Shift together to get back to the controls of this page.') }}
 		</p>
 	</div>
 </template>
@@ -47,6 +47,7 @@ import { useEventListener, useResizeObserver } from '@vueuse/core';
 import Guacamole, { type GuacKeyboard } from 'guacamole-common-js';
 import type { DesktopPreferences } from '~/utils/preferences';
 import { DesktopClient, resumeSound } from '~/utils/desktopClient';
+import { t } from '~/utils/i18n';
 import { commandAsCtrl, isMeta, KEY, keysymOf, textChange } from '~/utils/desktopKeys';
 import { DesktopGestures, Wheel } from '~/utils/desktopTouch';
 import { clampView, fitScale, overflows, showPoint, toDesktop, wantedSize, zoomTo, type Size, type View } from '~/utils/desktopView';
@@ -298,7 +299,7 @@ const gestures = new DesktopGestures({
 function onTouch(e: TouchEvent) {
 	if (!picture.value.width) return;
 	e.preventDefault();
-	const points = [...e.targetTouches].map(t => ({ x: t.clientX, y: t.clientY }));
+	const points = [...e.targetTouches].map(f => ({ x: f.clientX, y: f.clientY }));
 	if (e.type === 'touchstart') {
 		resumeSound();
 		drawnPointer.value = props.settings.touch === 'touchpad';

@@ -44,7 +44,7 @@
 							to="/signup"
 							class="w-full sm:w-auto"
 						>
-							Start free trial
+							{{ t('Start free trial') }}
 						</AppButton>
 					</div>
 				</div>
@@ -66,7 +66,7 @@
 					<span
 						v-if="p.trial"
 						class="rounded-full bg-app-blue-bg px-2.5 py-0.5 text-xs font-medium text-app-blue"
-					>The trial runs on this plan</span>
+					>{{ t('The trial runs on this plan') }}</span>
 				</div>
 				<p class="mt-3 flex items-baseline gap-1.5">
 					<span class="text-[32px] font-bold leading-none tracking-tight text-app-text">{{ p.price }}</span>
@@ -98,13 +98,13 @@
 					id="plan-self-hosted"
 					class="text-[15px] font-semibold text-app-text"
 				>
-					Self-hosted
+					{{ t('Self-hosted') }}
 				</h3>
 				<p class="mt-3 text-[32px] font-bold leading-none tracking-tight text-app-text">
-					Free
+					{{ t('Free') }}
 				</p>
 				<p class="mt-3 text-[15px] leading-relaxed text-app-text-3">
-					Run the same server on your own machine under the AGPL-3.0. You operate it, and your data stays with you.
+					{{ t('Run the same server on your own machine under the AGPL-3.0. You operate it, and your data stays with you.') }}
 				</p>
 				<ul class="mt-6 flex flex-col gap-2.5 text-[15px] text-app-text-2">
 					<li
@@ -122,44 +122,50 @@
 					<a
 						href="/docs/self-hosting/quick-start/"
 						class="inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-medium text-app-text transition-colors hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent sm:w-auto"
-					>Self-hosting quick start</a>
+					>{{ t('Self-hosting quick start') }}</a>
 				</div>
 			</article>
 		</div>
 
 		<p class="mt-6 max-w-2xl text-[15px] leading-relaxed text-app-text-3">
-			<template v-if="model.fallback">
-				Paid plans are being finalized during the preview. Until then, every new organization starts with the
-				free trial.
-			</template>
-			<template v-else>
-				Prices in US dollars, billed monthly through Stripe. Running Procy on your own server is free under the AGPL.
-			</template>
-			Questions about a larger fleet? Write to
-			<a
-				:href="`mailto:${LEGAL.supportContact}`"
-				class="rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
-			>{{ LEGAL.supportContact }}</a>.
+			<AppRich :text="note">
+				<template #mail>
+					<a
+						:href="`mailto:${LEGAL.supportContact}`"
+						class="rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+					>{{ LEGAL.supportContact }}</a>
+				</template>
+			</AppRich>
 		</p>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
+import { language, t } from '~/utils/i18n';
 import { LEGAL } from '~/utils/legal';
 import type { HomePlans } from '~/utils/plans';
 
 const props = withDefaults(defineProps<{ model: HomePlans; requireApproval?: boolean }>(), { requireApproval: false });
 
 const trialFeatures = computed(() => [
-	'Every feature: devices, commands, tunnels, schedules, vault',
-	'Invite your team from day one',
-	...(props.requireApproval ? ['A person reviews each new organization before it opens'] : []),
+	t('Every feature: devices, commands, tunnels, schedules, vault'),
+	t('Invite your team from day one'),
+	...(props.requireApproval ? [t('A person reviews each new organization before it opens')] : []),
 ]);
 
-const selfHostedFeatures = [
-	'The same features as procy.sh',
-	'SQLite for one server, Postgres for a cluster',
-	'Source on GitHub',
-];
+const selfHostedFeatures = computed(() => [
+	t('The same features as procy.sh'),
+	t('SQLite for one server, Postgres for a cluster'),
+	t('Source on GitHub'),
+]);
+
+/** The note under the plans: two sentences (Japanese puts no space between them). */
+const note = computed(() => [
+	props.model.fallback
+		? t('Paid plans are being finalized during the preview. Until then, every new organization starts with the free trial.')
+		: t('Prices in US dollars, billed monthly through Stripe. Running Procy on your own server is free under the AGPL.'),
+	t('Questions about a larger fleet? Write to {mail}.'),
+].join(language() === 'ja' ? '' : ' '));
 </script>

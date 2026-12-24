@@ -7,6 +7,7 @@
  */
 import { apiErrorCode } from './billing.ts';
 import { apiErrorMessage } from './apiError.ts';
+import { t } from './i18n.ts';
 
 /** 'pair' requests the pairing code with the known password; 'offer-new-password' asks for a new password first. */
 export type InstallPasswordStep = 'pair' | 'offer-new-password';
@@ -29,11 +30,11 @@ export const newPasswordErrorMessage = (err: unknown): string => {
 	const e = err as { status?: number; statusCode?: number } | null;
 	const code = apiErrorCode(err);
 	if (code === 'ERR_CODE_CLIENT_AUTH_NOT_FOUND' || e?.status === 404 || e?.statusCode === 404) {
-		return 'This device credential no longer exists.';
+		return t('This device credential no longer exists.');
 	}
 	if (code === 'ERR_CODE_CLIENT_AUTH_PASSWORD_NOT_SUPPORTED' || code === 'ERR_CODE_CLIENT_AUTH_RO'
 		|| code === 'ERR_CODE_CLIENT_AUTH_SINGLE') {
-		return 'This server does not allow changing client passwords.';
+		return t('This server does not allow changing client passwords.');
 	}
-	return `Could not generate a new password: ${apiErrorMessage(err)}`;
+	return t('Could not generate a new password: {error}', { error: apiErrorMessage(err) });
 };

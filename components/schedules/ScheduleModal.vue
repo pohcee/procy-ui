@@ -1,14 +1,14 @@
 <template>
 	<OpDialog
 		v-model="isOpen"
-		:title="`Schedule ${type === 'script' ? 'script' : 'command'} execution`"
+		:title="type === 'script' ? t('Schedule script execution') : t('Schedule command execution')"
 		size="md"
 		as-form
 		@submit="save"
 	>
 		<div class="flex flex-col gap-4">
 			<OpField
-				label="Schedule name"
+				:label="t('Schedule name')"
 				for-id="scheduleName"
 			>
 				<OpInput
@@ -18,9 +18,9 @@
 				/>
 			</OpField>
 			<OpField
-				label="Cron expression"
+				:label="t('Cron expression')"
 				for-id="scheduleCron"
-				help="minute hour day month weekday, e.g. */15 * * * *"
+				:help="t('minute hour day month weekday, e.g. {example}', { example: '*/15 * * * *' })"
 			>
 				<OpInput
 					id="scheduleCron"
@@ -31,7 +31,9 @@
 				/>
 			</OpField>
 			<p class="text-[13px] text-app-text-3">
-				Runs on {{ clientIds.length }} device{{ clientIds.length === 1 ? '' : 's' }}{{ groupIds.length ? ` and ${groupIds.length} group(s)` : '' }}.
+				{{ groupIds.length
+					? tn('Runs on {n} device and {groups} group(s).', 'Runs on {n} devices and {groups} group(s).', clientIds.length, { groups: groupIds.length })
+					: tn('Runs on {n} device.', 'Runs on {n} devices.', clientIds.length) }}
 			</p>
 		</div>
 		<template #footer>
@@ -39,14 +41,14 @@
 				variant="secondary"
 				@click="close"
 			>
-				Cancel
+				{{ t('Cancel') }}
 			</AppButton>
 			<AppButton
 				type="submit"
 				class="ml-auto"
 				:disabled="!name || !cron || isSaving"
 			>
-				Create schedule
+				{{ t('Create schedule') }}
 			</AppButton>
 		</template>
 	</OpDialog>
@@ -58,6 +60,7 @@ import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import type { JobClientTags, SchedulePayload } from '~/types';
+import { t, tn } from '~/utils/i18n';
 
 const props = defineProps({
 	clientIds: {
@@ -153,12 +156,12 @@ const save = async () => {
 			...pendingDetails,
 		};
 		await $api.schedules.create(payload);
-		snackbar.add({ type: 'success', text: 'Schedule created' });
+		snackbar.add({ type: 'success', text: t('Schedule created') });
 		emit('created');
 		close();
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to create schedule' });
+		snackbar.add({ type: 'error', text: t('Failed to create schedule') });
 	}
 	finally {
 		isSaving.value = false;

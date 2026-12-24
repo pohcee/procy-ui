@@ -6,8 +6,8 @@
 -->
 <template>
 	<AppCard
-		title="Device groups"
-		:description="detailed ? 'The groups this device is in, and why' : undefined"
+		:title="t('Device groups')"
+		:description="detailed ? t('The groups this device is in, and why') : undefined"
 	>
 		<template
 			v-if="canManage && addable.length"
@@ -23,7 +23,7 @@
 					class="h-3.5 w-3.5"
 					aria-hidden="true"
 				/>
-				Add to group
+				{{ t('Add to group') }}
 			</AppButton>
 		</template>
 
@@ -32,7 +32,7 @@
 			role="alert"
 			class="mb-3 rounded-lg bg-app-warn-bg px-3 py-2 text-[13px] text-app-warn"
 		>
-			Couldn’t load why this device is in its groups: {{ error }}
+			{{ t('Couldn’t load why this device is in its groups: {error}', { error }) }}
 		</p>
 
 		<!-- With the server's reasons -->
@@ -59,12 +59,12 @@
 							<span
 								v-if="g.held"
 								class="rounded px-1.5 py-0.5 text-[11px] font-bold uppercase text-app-warn bg-app-warn-bg"
-							>Held</span>
+							>{{ t('Held') }}</span>
 							<span
 								v-if="g.approval"
 								class="rounded bg-app-chip px-1.5 py-0.5 text-[11px] font-semibold text-app-text-2"
 								:title="approvalWords(g.approval)"
-							>Needs approval</span>
+							>{{ t('Needs approval') }}</span>
 						</div>
 						<p
 							v-if="g.description"
@@ -76,19 +76,19 @@
 							v-if="g.held"
 							class="mt-0.5 text-app-text-2"
 						>
-							Held — no longer matches the group, but still needs approval under it until an administrator releases it.
+							{{ t('Held — no longer matches the group, but still needs approval under it until an administrator releases it.') }}
 							<a
 								v-if="isAdmin"
 								href="#access-request"
 								class="font-medium text-app-link hover:underline"
 								@click.prevent="goToRelease"
-							>Release it</a>
+							>{{ t('Release it') }}</a>
 						</p>
 						<p
 							v-else-if="memberReason(g)"
 							class="mt-0.5 text-app-text-2"
 						>
-							Why: {{ memberReason(g) }}
+							{{ t('Why: {reason}', { reason: memberReason(g) }) }}
 						</p>
 						<p class="mt-0.5 text-xs text-app-text-3">
 							{{ capitalize(allowedWords(g)) }}<template v-if="g.approval">
@@ -101,10 +101,10 @@
 						variant="ghost"
 						size="sm"
 						:disabled="busy"
-						:aria-label="`Remove this device from ${g.id}`"
+						:aria-label="t('Remove this device from {group}', { group: g.id })"
 						@click="askRemove(g.id)"
 					>
-						Remove
+						{{ t('Remove') }}
 					</AppButton>
 				</li>
 			</ul>
@@ -112,14 +112,14 @@
 				v-else-if="!otherMemberNames.length"
 				class="text-[13px] text-app-text-3"
 			>
-				This device isn’t in any device group.
+				{{ t('This device isn’t in any device group.') }}
 			</p>
 			<div
 				v-if="otherMemberNames.length"
 				:class="sorted.members.length ? 'mt-3 border-t border-app-border-subtle pt-3' : ''"
 			>
 				<p class="text-xs text-app-text-3">
-					{{ sorted.members.length ? 'Also in these device groups, which don’t let your user groups in:' : 'In these device groups, none of which let your user groups in:' }}
+					{{ sorted.members.length ? t('Also in these device groups, which don’t let your user groups in:') : t('In these device groups, none of which let your user groups in:') }}
 				</p>
 				<div class="mt-1.5 flex flex-wrap gap-1.5">
 					<span
@@ -145,7 +145,7 @@
 						class="h-3.5 w-3.5 transition-transform group-open:rotate-90"
 						aria-hidden="true"
 					/>
-					Why not in other groups? ({{ sorted.others.length }})
+					{{ t('Why not in other groups? ({n})', { n: sorted.others.length }) }}
 				</summary>
 				<ul class="mt-2 flex flex-col">
 					<li
@@ -154,11 +154,14 @@
 						class="flex flex-wrap items-start justify-between gap-2 border-t border-app-border-subtle py-2 first:border-t-0"
 					>
 						<p class="min-w-0 flex-1 text-[13px] text-app-text-2">
-							<NuxtLink
-								:to="deviceGroupLink(g.id)"
-								class="font-medium text-app-text hover:text-app-link hover:underline"
-							>{{ g.id }}</NuxtLink>
-							{{ notMemberReason(g) }}.
+							<AppRich :text="t('{group} {reason}.', { reason: notMemberReason(g) })">
+								<template #group>
+									<NuxtLink
+										:to="deviceGroupLink(g.id)"
+										class="font-medium text-app-text hover:text-app-link hover:underline"
+									>{{ g.id }}</NuxtLink>
+								</template>
+							</AppRich>
 						</p>
 						<AppButton
 							v-if="canManage && g.list_group"
@@ -167,7 +170,7 @@
 							:disabled="busy"
 							@click="openAdd(g.id)"
 						>
-							Add to {{ g.id }}…
+							{{ t('Add to {group}…', { group: g.id }) }}
 						</AppButton>
 						<AppButton
 							v-else-if="joinTags(g) && tagEdit.can"
@@ -179,7 +182,7 @@
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							Add tag {{ joinTags(g)?.join(', ') }}
+							{{ t('Add tag {tags}', { tags: joinTags(g)?.join(', ') ?? '' }) }}
 						</AppButton>
 					</li>
 				</ul>
@@ -197,7 +200,7 @@
 					:key="group"
 					:to="{ path: '/dashboard', query: { group } }"
 					class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2 hover:text-app-link"
-					:title="`Devices in ${group}`"
+					:title="t('Devices in {group}', { group })"
 				>
 					<Boxes
 						class="h-3.5 w-3.5 flex-none text-app-text-3"
@@ -210,20 +213,20 @@
 				v-else
 				class="text-[13px] text-app-text-3"
 			>
-				This device isn’t in any device group.
+				{{ t('This device isn’t in any device group.') }}
 			</p>
 		</template>
 		<p
 			v-else
 			class="text-[13px] text-app-text-3"
 		>
-			Loading…
+			{{ t('Loading…') }}
 		</p>
 
 		<SettingsDialog
 			v-model="addOpen"
-			:title="`Add ${deviceName} to a device group`"
-			submit-text="Add"
+			:title="t('Add {device} to a device group', { device: deviceName })"
+			:submit-text="t('Add')"
 			:submit-disabled="busy || !addChoice"
 			@submit="add(addChoice)"
 		>
@@ -232,14 +235,14 @@
 				role="alert"
 				class="rounded-lg border border-app-warn/40 bg-app-warn-bg/40 p-3 text-[13px] text-app-text-2"
 			>
-				{{ chosenGroup.id }} needs approval: people other than administrators will need an approved request to use this device.
+				{{ t('{group} needs approval: people other than administrators will need an approved request to use this device.', { group: chosenGroup.id }) }}
 			</p>
 			<p class="text-[13px] text-app-text-2">
-				These groups take devices one by one. Groups that take devices by rules (a tag, the OS, …) are explained under “Why not in other groups?”.
+				{{ t('These groups take devices one by one. Groups that take devices by rules (a tag, the OS, …) are explained under “Why not in other groups?”.') }}
 			</p>
 			<fieldset class="flex flex-col">
 				<legend class="sr-only">
-					Device group
+					{{ t('Device group') }}
 				</legend>
 				<label
 					v-for="g in addable"
@@ -267,27 +270,31 @@
 
 		<Modal
 			v-model="removeOpen"
-			title="Remove from device group?"
-			ok-text="Remove"
-			cancel-text="Cancel"
+			:title="t('Remove from device group?')"
+			:ok-text="t('Remove')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			:ok-disabled="busy"
 			@ok="confirmRemove"
 		>
 			<p class="text-sm text-app-text-2">
-				Take {{ deviceName }} out of device group <span class="font-semibold text-app-text">{{ removing }}</span>?
+				<AppRich :text="t('Take {device} out of device group {group}?', { device: deviceName })">
+					<template #group>
+						<span class="font-semibold text-app-text">{{ removing }}</span>
+					</template>
+				</AppRich>
 			</p>
 			<p
 				v-if="losing.length"
 				class="mt-2 text-sm text-app-text-2"
 			>
-				{{ joinWords(losing, 'and') }} reach{{ losing.length === 1 ? 'es' : '' }} the device only through this group and will no longer reach it.
+				{{ tn('{groups} reaches the device only through this group and will no longer reach it.', '{groups} reach the device only through this group and will no longer reach it.', losing.length, { groups: joinWords(losing, 'and') }) }}
 			</p>
 			<p
 				v-if="removingGroup?.approval"
 				class="mt-2 text-sm text-app-text-2"
 			>
-				The device stays held under this group’s approval until an administrator releases it.
+				{{ t('The device stays held under this group’s approval until an administrator releases it.') }}
 			</p>
 		</Modal>
 	</AppCard>
@@ -295,10 +302,12 @@
 
 <script setup lang="ts">
 import { Boxes, ChevronRight, Plus, Tag as TagIcon } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import Modal from '~/components/Modal.vue';
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import { apiErrorMessage } from '~/utils/apiError';
+import { t, tn } from '~/utils/i18n';
 import {
 	addableGroups, allowedWords, approvalWords, canRemoveFromGroup, deviceGroupLink, joinWords, losingWithGroup, memberReason,
 	notMemberReason, sortGroups, tagEditState, tagsToJoin, type DeviceAccessGroup,
@@ -327,7 +336,7 @@ const otherMemberNames = computed(() => {
 	return (props.device?.groups ?? []).filter(n => !known.has(n));
 });
 const addable = computed(() => addableGroups(access.value?.groups ?? []));
-const deviceName = computed(() => props.device?.name || props.device?.id || 'this device');
+const deviceName = computed(() => props.device?.name || props.device?.id || t('this device'));
 const joinTags = (g: DeviceAccessGroup) => tagsToJoin(g, props.device?.tags ?? []);
 const tagEdit = computed(() => tagEditState({
 	serverAttributes: serverAttributes.value,
@@ -344,7 +353,7 @@ const goToRelease = () => {
 };
 
 const busy = ref(false);
-async function change(run: () => Promise<void>, done: string, failed: string) {
+async function change(run: () => Promise<void>, done: string, failed: (error: string) => string) {
 	const id = props.device?.id;
 	if (!id) return false;
 	busy.value = true;
@@ -356,7 +365,7 @@ async function change(run: () => Promise<void>, done: string, failed: string) {
 		return true;
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `${failed}: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: failed(apiErrorMessage(e)) });
 		await reload();
 		return false;
 	}
@@ -374,7 +383,7 @@ const openAdd = (groupId = '') => {
 async function add(groupId: string) {
 	const id = props.device?.id;
 	if (!groupId || !id) return;
-	if (await change(() => $api.deviceAccess.addToGroup(groupId, id), `Added to ${groupId}`, `Couldn’t add the device to ${groupId}`)) {
+	if (await change(() => $api.deviceAccess.addToGroup(groupId, id), t('Added to {group}', { group: groupId }), error => t('Couldn’t add the device to {group}: {error}', { group: groupId, error }))) {
 		addOpen.value = false;
 	}
 }
@@ -393,7 +402,7 @@ async function confirmRemove() {
 	const id = props.device?.id;
 	const groupId = removing.value;
 	if (!id || !groupId) return;
-	if (await change(() => $api.deviceAccess.removeFromGroup(groupId, id), `Removed from ${groupId}`, `Couldn’t remove the device from ${groupId}`)) {
+	if (await change(() => $api.deviceAccess.removeFromGroup(groupId, id), t('Removed from {group}', { group: groupId }), error => t('Couldn’t remove the device from {group}: {error}', { group: groupId, error }))) {
 		removeOpen.value = false;
 	}
 }

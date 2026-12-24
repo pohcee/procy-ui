@@ -1,8 +1,8 @@
 <template>
 	<SettingsDialog
 		v-model="isOpen"
-		:title="isEditing ? 'Edit vault entry' : 'New vault entry'"
-		:submit-text="isEditing ? 'Update' : 'Create'"
+		:title="isEditing ? t('Edit vault entry') : t('New vault entry')"
+		:submit-text="isEditing ? t('Update') : t('Create')"
 		:submit-disabled="!key || !value || isSaving"
 		wide
 		@submit="save"
@@ -12,7 +12,7 @@
 				<label
 					class="st-label"
 					for="vaultItemKey"
-				>Key</label>
+				>{{ t('Key') }}</label>
 				<input
 					id="vaultItemKey"
 					v-model="key"
@@ -26,20 +26,20 @@
 				<label
 					class="st-label"
 					for="vaultItemType"
-				>Type</label>
+				>{{ t('Type') }}</label>
 				<select
 					id="vaultItemType"
 					v-model="type"
 					class="st-ctl"
 				>
 					<option value="secret">
-						Secret
+						{{ t('Secret') }}
 					</option>
 					<option value="text">
-						Text
+						{{ t('Text') }}
 					</option>
 					<option value="string">
-						String
+						{{ t('String') }}
 					</option>
 					<option value="markdown">
 						Markdown
@@ -50,7 +50,7 @@
 				<label
 					class="st-label"
 					for="vaultItemClient"
-				>Client ID <span class="font-normal text-app-text-3">(optional)</span></label>
+				>{{ t('Client ID') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 				<input
 					id="vaultItemClient"
 					v-model="clientId"
@@ -62,13 +62,13 @@
 				<span
 					id="vaultItemClientHelp"
 					class="st-help"
-				>Leave empty for a global entry.</span>
+				>{{ t('Leave empty for a global entry.') }}</span>
 			</div>
 			<div class="st-field">
 				<label
 					class="st-label"
 					for="vaultItemGroup"
-				>Required user group <span class="font-normal text-app-text-3">(optional)</span></label>
+				>{{ t('Required user group') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 				<input
 					id="vaultItemGroup"
 					v-model="requiredGroup"
@@ -82,7 +82,7 @@
 			<label
 				class="st-label"
 				for="vaultItemValue"
-			>Value</label>
+			>{{ t('Value') }}</label>
 			<textarea
 				id="vaultItemValue"
 				v-model="value"
@@ -96,6 +96,7 @@
 
 <script setup lang="ts">
 import type { VaultItem, VaultItemPayload } from '~/types';
+import { t } from '~/utils/i18n';
 
 const emit = defineEmits(['saved']);
 
@@ -164,12 +165,12 @@ const save = async () => {
 		else {
 			await $api.vault.createItem(payload);
 		}
-		snackbar.add({ type: 'success', text: `Vault entry ${isEditing.value ? 'updated' : 'created'}` });
+		snackbar.add({ type: 'success', text: isEditing.value ? t('Vault entry updated') : t('Vault entry created') });
 		emit('saved');
 		close();
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to save vault entry' });
+		snackbar.add({ type: 'error', text: t('Failed to save vault entry') });
 	}
 	finally {
 		isSaving.value = false;

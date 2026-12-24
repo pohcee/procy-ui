@@ -14,7 +14,7 @@
 				class="h-4 w-4 shrink-0 text-app-warn"
 				aria-hidden="true"
 			/>
-			{{ by === 'device' ? 'Devices that no longer match this group and still need approval' : 'No longer matches the group and still needs approval' }}
+			{{ by === 'device' ? t('Devices that no longer match this group and still need approval') : t('No longer matches the group and still needs approval') }}
 		</p>
 		<ul class="flex flex-col gap-2">
 			<li
@@ -24,9 +24,11 @@
 			>
 				<p class="min-w-0 text-[13px] text-app-text-3">
 					<template v-if="by === 'device'">
-						<span class="font-medium text-app-text-2">{{ h.client_name || h.client_id }}</span>
-						<span v-if="!h.client_name"> (no longer exists)</span>
-						· since {{ formatDate(h.left_at) }}.
+						<AppRich :text="heldSince(h)">
+							<template #device>
+								<span class="font-medium text-app-text-2">{{ h.client_name || h.client_id }}</span>
+							</template>
+						</AppRich>
 					</template>
 					<template v-else>
 						{{ heldNote(h.group_id, h.via_auth) }}
@@ -36,10 +38,10 @@
 					variant="secondary"
 					size="sm"
 					:disabled="busy !== ''"
-					:aria-label="`Release ${h.client_name || h.client_id} from ${h.group_id}`"
+					:aria-label="t('Release {device} from {group}', { device: h.client_name || h.client_id, group: h.group_id })"
 					@click="release(h)"
 				>
-					{{ busy === `${h.group_id}/${h.client_id}` ? 'Releasing…' : 'Release' }}
+					{{ busy === `${h.group_id}/${h.client_id}` ? t('Releasing…') : t('Release') }}
 				</AppButton>
 			</li>
 		</ul>
@@ -49,17 +51,20 @@
 			class="flex flex-wrap items-center justify-between gap-3"
 		>
 			<p class="min-w-0 text-[13px] text-app-text-3">
-				{{ c.items.length }} devices held through the credential
-				<span class="font-medium text-app-text-2">{{ c.client_auth_id }}</span>.
+				<AppRich :text="tn('{n} device held through the credential {credential}.', '{n} devices held through the credential {credential}.', c.items.length)">
+					<template #credential>
+						<span class="font-medium text-app-text-2">{{ c.client_auth_id }}</span>
+					</template>
+				</AppRich>
 			</p>
 			<AppButton
 				variant="secondary"
 				size="sm"
 				:disabled="busy !== ''"
-				:aria-label="`Release the ${c.items.length} devices held through ${c.client_auth_id} from ${c.group_id}`"
+				:aria-label="tn('Release the {n} device held through {credential} from {group}', 'Release the {n} devices held through {credential} from {group}', c.items.length, { credential: c.client_auth_id, group: c.group_id })"
 				@click="releaseAll(c)"
 			>
-				{{ busy === `credential:${c.group_id}/${c.client_auth_id}` ? 'Releasing…' : 'Release all' }}
+				{{ busy === `credential:${c.group_id}/${c.client_auth_id}` ? t('Releasing…') : t('Release all') }}
 			</AppButton>
 		</div>
 		<p
@@ -75,6 +80,7 @@
 <script setup lang="ts">
 import { ShieldAlert } from 'lucide-vue-next';
 import { heldByCredential, heldNote, type HeldCredential, type HeldDevice } from '~/utils/accessRequests';
+import { intlLocale, t, tn } from '~/utils/i18n';
 
 const props = defineProps<{ items: HeldDevice[]; by: 'device' | 'group' }>();
 
@@ -85,9 +91,12 @@ const access = useAccessRequests();
 const busy = ref('');
 const error = ref('');
 
-const formatDate = (s: string) => {
-	const d = new Date(s);
-	return Number.isNaN(d.getTime()) ? 'recently' : d.toLocaleString();
+/** "web-1 · since 3/4/2026, 10:00:00." with the device as a slot. */
+const heldSince = (h: HeldDevice): string => {
+	const d = new Date(h.left_at);
+	if (Number.isNaN(d.getTime())) return h.client_name ? t('{device} · since recently.') : t('{device} (no longer exists) · since recently.');
+	const date = d.toLocaleString(intlLocale());
+	return h.client_name ? t('{device} · since {date}.', { date }) : t('{device} (no longer exists) · since {date}.', { date });
 };
 
 const release = async (h: HeldDevice) => {

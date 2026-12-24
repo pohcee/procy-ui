@@ -3,6 +3,7 @@
  * month ranges (UTC, as the server meters) and shaping a usage report into chart series.
  * Pure functions with no Vue or Nuxt imports, so they run under `node --test` (see tests/usage.test.ts).
  */
+import { intlLocale, t } from './i18n.ts';
 
 /** The usage of a period or a whole range (UsageTotals in the server's OpenAPI spec). Missing fields are 0. */
 export interface UsageTotals {
@@ -70,7 +71,7 @@ export interface OrgUsageRow {
 export const DEFAULT_COST_PER_GIB = 0.13;
 
 const GIB = 1024 ** 3;
-const UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
+const UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']; // i18n-ignore
 
 /**
  * Bytes in binary units ("1.5 GiB", "312 MiB", "0 B"). Three significant digits from KiB up,
@@ -108,7 +109,7 @@ export const estimateEgressCost = (bytes: number | null | undefined, costPerGiB:
 export const formatUsd = (amount: number): string => {
 	if (!Number.isFinite(amount) || amount <= 0) return '$0.00';
 	if (amount < 0.005) return '< $0.01';
-	return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+	return `$${amount.toLocaleString(intlLocale('en-US'), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
 /** Parses a $/GiB input; returns null for anything that isn't a non-negative number. */
@@ -123,7 +124,7 @@ export const parseCostPerGiB = (input: string | number | null | undefined): numb
 /** Counts with thousands separators; fractions to one decimal place. */
 export const formatCount = (n: number | null | undefined): string => {
 	const v = typeof n === 'number' && Number.isFinite(n) ? n : 0;
-	return v.toLocaleString('en-US', { maximumFractionDigits: Number.isInteger(v) ? 0 : 1 });
+	return v.toLocaleString(intlLocale('en-US'), { maximumFractionDigits: Number.isInteger(v) ? 0 : 1 });
 };
 
 // ---- Months (UTC, the server's metering calendar) ----
@@ -151,7 +152,7 @@ export const shiftMonth = (month: string, delta: number): string => {
 export const monthLabel = (month: string): string => {
 	const m = MONTH_RE.exec(month);
 	if (!m) return month;
-	return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+	return new Intl.DateTimeFormat(intlLocale('en-US'), { month: 'long', year: 'numeric', timeZone: 'UTC' })
 		.format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)));
 };
 
@@ -201,9 +202,9 @@ export const dailyTransferSeries = (periods: UsagePeriod[] | null | undefined, m
 	const toDevice = days.map(() => 0);
 	const uploads = days.map(() => 0);
 	for (const p of periods ?? []) {
-		const t = new Date(p.start);
-		if (Number.isNaN(t.getTime())) continue;
-		const i = index.get(t.toISOString().slice(0, 10));
+		const at = new Date(p.start);
+		if (Number.isNaN(at.getTime())) continue;
+		const i = index.get(at.toISOString().slice(0, 10));
 		if (i === undefined) continue;
 		// i comes from `days`, and each series has one slot per day.
 		toUser[i]! += p.tunnel_bytes_to_user ?? 0;
@@ -230,8 +231,8 @@ export const sortByTransfer = <T extends OrgUsageRow>(rows: T[]): T[] =>
 		|| (a.name || a.id).localeCompare(b.name || b.id));
 
 /** The transfer of a set of totals: the server's sum, or the parts when an older report lacks it. */
-export const transferOf = (t: UsageTotals | null | undefined): number =>
-	t?.transfer_bytes ?? ((t?.tunnel_bytes_to_user ?? 0) + (t?.tunnel_bytes_to_device ?? 0) + (t?.upload_bytes_to_devices ?? 0));
+export const transferOf = (totals: UsageTotals | null | undefined): number =>
+	totals?.transfer_bytes ?? ((totals?.tunnel_bytes_to_user ?? 0) + (totals?.tunnel_bytes_to_device ?? 0) + (totals?.upload_bytes_to_devices ?? 0));
 
 /** "12.4 MiB ↓ · 1.1 MiB ↑" for a metered tunnel's bytes, null when the tunnel isn't metered. */
 export const tunnelBytesLabel = (bytes: { to_user?: number; to_device?: number } | null | undefined): { toUser: string; toDevice: string; total: string } | null => {
@@ -251,9 +252,9 @@ export const ORG_ID_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
 /** Why an organization id can't be used, or null when it can. */
 export const orgIdError = (id: string): string | null => {
 	const v = id.trim();
-	if (!v) return 'Enter an ID.';
-	if (v === 'default' || v.startsWith('_')) return 'This ID is reserved.';
-	if (!ORG_ID_RE.test(v)) return 'Use 1–63 lower-case letters, digits, “-” or “_”, starting with a letter or digit.';
+	if (!v) return t('Enter an ID.');
+	if (v === 'default' || v.startsWith('_')) return t('This ID is reserved.');
+	if (!ORG_ID_RE.test(v)) return t('Use 1–63 lower-case letters, digits, “-” or “_”, starting with a letter or digit.');
 	return null;
 };
 
@@ -261,15 +262,17 @@ export const orgIdError = (id: string): string | null => {
 export const parseDeviceLimit = (input: string | number | null | undefined): { value: number | null; error: string | null } => {
 	const text = input === null || input === undefined ? '' : String(input).trim();
 	if (text === '') return { value: null, error: null };
-	if (!/^\d+$/.test(text)) return { value: null, error: 'Enter a whole number, or leave it empty for no limit.' };
+	if (!/^\d+$/.test(text)) return { value: null, error: t('Enter a whole number, or leave it empty for no limit.') };
 	const value = Number(text);
-	if (!Number.isSafeInteger(value)) return { value: null, error: 'That number is too large.' };
+	if (!Number.isSafeInteger(value)) return { value: null, error: t('That number is too large.') };
 	return { value, error: null };
 };
 
 /** "12 / 50", "12 / no limit". */
 export const deviceLimitLabel = (count: number | null | undefined, limit: number | null | undefined): string =>
-	`${formatCount(count ?? 0)} / ${limit === null || limit === undefined ? 'no limit' : formatCount(limit)}`;
+	(limit === null || limit === undefined
+		? t('{count} / no limit', { count: formatCount(count ?? 0) })
+		: `${formatCount(count ?? 0)} / ${formatCount(limit)}`);
 
 /** Share of the device limit in use (0–1+), null when unlimited. */
 export const deviceLimitUse = (count: number | null | undefined, limit: number | null | undefined): number | null => {

@@ -24,7 +24,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					New tunnel
+					{{ t('New tunnel') }}
 				</AppButton>
 			</template>
 		</TunnelList>
@@ -36,8 +36,8 @@
 		/>
 
 		<AppCard
-			title="Stored tunnels and service forwarding"
-			description="Saved tunnel definitions for this device."
+			:title="t('Stored tunnels and service forwarding')"
+			:description="t('Saved tunnel definitions for this device.')"
 			flush
 		>
 			<!-- relative: else the hidden "Actions" heading widens the page on phones. -->
@@ -47,17 +47,17 @@
 						<tr class="bg-app-surface-2">
 							<th
 								v-for="col in storedColumns"
-								:key="col"
+								:key="col.id"
 								scope="col"
 								:class="thClass"
 							>
-								{{ col }}
+								{{ col.label }}
 							</th>
 							<th
 								scope="col"
 								:class="thClass"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -67,7 +67,7 @@
 								:colspan="storedColumns.length + 1"
 								class="py-12 text-center text-app-text-3"
 							>
-								No stored tunnels.
+								{{ t('No stored tunnels.') }}
 							</td>
 						</tr>
 						<tr
@@ -76,7 +76,7 @@
 							class="hover:bg-app-hover"
 						>
 							<td :class="[tdClass, 'font-mono']">
-								{{ tun.acl || 'any' }}
+								{{ tun.acl || tc('address', 'any') }}
 							</td>
 							<td :class="tdClass">
 								<span class="rounded-md bg-app-chip px-2 py-0.5 font-mono text-xs font-medium text-app-text-2">{{ tun.scheme }}</span>
@@ -95,14 +95,14 @@
 								>{{ storedTunnelNote(portsMode, tun.acl) }}</span>
 							</td>
 							<td :class="tdClass">
-								{{ tun.further_options?.is_service_forwarding ? 'Yes' : 'No' }}
+								{{ tun.further_options?.is_service_forwarding ? t('Yes') : t('No') }}
 							</td>
 							<td :class="[tdClass, 'w-12 text-right']">
 								<DropdownMenu>
 									<DropdownMenuTrigger as-child>
 										<button
 											type="button"
-											:aria-label="`Actions for stored tunnel ${tun.name}`"
+											:aria-label="t('Actions for stored tunnel {name}', { name: tun.name })"
 											:class="iconBtnClass"
 										>
 											<MoreHorizontal
@@ -116,7 +116,7 @@
 											:class="[menuItemClass, 'text-app-danger']"
 											@click="triggerDeleteStoredTunnel(tun)"
 										>
-											Delete
+											{{ t('Delete') }}
 										</DropdownMenuItem>
 									</DropdownMenuContent>
 								</DropdownMenu>
@@ -134,20 +134,21 @@
 		/>
 		<Modal
 			v-model="deleteStoredTunnelConfirmOpen"
-			title="Please confirm!"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Please confirm!')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDeleteStoredTunnel"
 		>
 			<p class="py-2 text-sm text-app-text-2">
-				Do you want to delete the stored tunnel "{{ activeStoredTunnel?.name }}"?
+				{{ t('Do you want to delete the stored tunnel "{name}"?', { name: activeStoredTunnel?.name ?? '' }) }}
 			</p>
 		</Modal>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { t, tc } from '~/utils/i18n';
 import { MoreHorizontal, Plus } from 'lucide-vue-next';
 import CloseTunnelDialog from '~/components/tunnels/CloseTunnelDialog.vue';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
@@ -187,7 +188,14 @@ const publicPorts = usePublicPorts();
 void publicPorts.load();
 const { mode: portsMode } = publicPorts;
 
-const storedColumns = ['Allowed clients', 'Scheme', 'Destination', 'Port', 'Name', 'Service forwarding'];
+const storedColumns = computed(() => [
+	{ id: 'acl', label: t('Allowed clients') },
+	{ id: 'scheme', label: t('Scheme') },
+	{ id: 'destination', label: t('Destination') },
+	{ id: 'port', label: t('Port') },
+	{ id: 'name', label: t('Name') },
+	{ id: 'forwarding', label: t('Service forwarding') },
+]);
 const thClass = 'whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 border-b border-app-border';
 const tdClass = 'px-3 py-3 border-b border-app-border-subtle text-app-text-2';
 const iconBtnClass = 'inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text';
@@ -214,7 +222,7 @@ const triggerDeleteStoredTunnel = (tun: StoredTunnel) => {
 const confirmDeleteStoredTunnel = async () => {
 	if (!activeStoredTunnel.value) return;
 	await $api.clients.deleteStoredTunnel(props.id, activeStoredTunnel.value.id);
-	snackbar.add({ type: 'success', text: 'Stored tunnel deleted' });
+	snackbar.add({ type: 'success', text: t('Stored tunnel deleted') });
 	deleteStoredTunnelConfirmOpen.value = false;
 	await refreshStoredTunnels();
 };

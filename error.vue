@@ -18,7 +18,7 @@
 					>
 					<div>
 						<p class="font-mono text-sm font-medium text-[#93B8FF]">
-							{{ error?.statusCode ?? 'Error' }}
+							{{ error?.statusCode ?? t('Error') }}
 						</p>
 						<h1 class="mt-2 text-balance text-[30px] font-bold leading-tight tracking-[-0.022em] sm:text-[38px]">
 							{{ heading }}
@@ -29,7 +29,7 @@
 					</div>
 					<div class="flex flex-wrap justify-center gap-3">
 						<AppButton @click="goHome">
-							{{ signedIn ? 'Back to devices' : 'Go to the home page' }}
+							{{ signedIn ? t('Back to devices') : t('Go to the home page') }}
 						</AppButton>
 						<button
 							v-if="!signedIn"
@@ -37,7 +37,7 @@
 							class="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/25 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93B8FF]"
 							@click="signIn"
 						>
-							Sign in
+							{{ t('Sign in') }}
 						</button>
 					</div>
 				</div>
@@ -50,6 +50,8 @@
 import type { NuxtError } from '#app';
 import HomeHeader from '~/components/home/HomeHeader.vue';
 import { readAuthToken } from '~/utils/authToken';
+import { homePath } from '~/utils/homePath';
+import { language, t } from '~/utils/i18n';
 
 const props = defineProps<{ error: NuxtError | null }>();
 
@@ -62,13 +64,13 @@ onMounted(() => {
 });
 
 const notFound = computed(() => props.error?.statusCode === 404);
-const heading = computed(() => (notFound.value ? 'Page not found' : 'Something went wrong'));
+const heading = computed(() => (notFound.value ? t('Page not found') : t('Something went wrong')));
 const detail = computed(() => (notFound.value
-	? 'There’s no page at this address. It may have moved, or the link is out of date.'
-	: (props.error?.message || 'An unexpected error occurred.')));
+	? t('There’s no page at this address. It may have moved, or the link is out of date.')
+	: (props.error?.message || t('An unexpected error occurred.'))));
 
 useHead({ title: computed(() => heading.value) });
 
-const goHome = () => clearError({ redirect: signedIn.value ? '/dashboard' : '/' });
+const goHome = () => clearError({ redirect: signedIn.value ? '/dashboard' : homePath(language()) });
 const signIn = () => clearError({ redirect: '/auth' });
 </script>

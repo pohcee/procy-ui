@@ -6,8 +6,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Recordings"
-			:description="desktops ? 'Terminals and remote desktops opened on the website, as they appeared on screen.' : 'Terminal sessions in the browser, as they appeared on screen.'"
+			:title="t('Recordings')"
+			:description="desktops ? t('Terminals and remote desktops opened on the website, as they appeared on screen.') : t('Terminal sessions in the browser, as they appeared on screen.')"
 		>
 			<template
 				v-if="sessionRecording && !forbidden"
@@ -16,14 +16,14 @@
 				<AppButton
 					variant="secondary"
 					:disabled="loading"
-					aria-label="Reload recordings"
+					:aria-label="t('Reload recordings')"
 					@click="load"
 				>
 					<RefreshCw
 						:class="['h-4 w-4', loading ? 'animate-spin' : '']"
 						aria-hidden="true"
 					/>
-					<span class="hidden sm:inline">Reload</span>
+					<span class="hidden sm:inline">{{ t('Reload') }}</span>
 				</AppButton>
 			</template>
 
@@ -33,8 +33,8 @@
 			>
 				<OpEmpty
 					:icon="CirclePlay"
-					title="This server doesn’t record terminals"
-					description="Recordings are available on Procy servers from the release that added them."
+					:title="t('This server doesn’t record terminals')"
+					:description="t('Recordings are available on Procy servers from the release that added them.')"
 				/>
 			</AppCard>
 
@@ -44,20 +44,20 @@
 			>
 				<OpEmpty
 					:icon="Lock"
-					title="You can’t see recordings"
-					description="Recordings need the “View recordings” permission. Ask an administrator to add you to a user group that grants it."
+					:title="t('You can’t see recordings')"
+					:description="t('Recordings need the “View recordings” permission. Ask an administrator to add you to a user group that grants it.')"
 				/>
 			</AppCard>
 
 			<template v-else>
 				<div class="flex flex-col gap-1 text-[13px] text-app-text-3">
 					<p v-if="desktops">
-						Only terminals and remote desktops opened on the website are recorded, each when the organization turns it on
-						(Settings, Organization). {{ RECORDED_SCREEN }} {{ desktopRecordedText(settings?.desktop?.picturesPerSecond) }}
+						{{ t('Only terminals and remote desktops opened on the website are recorded, each when the organization turns it on (Settings, Organization).') }}
+						{{ recordedScreen() }} {{ desktopRecordedText(settings?.desktop?.picturesPerSecond) }}
 					</p>
 					<p v-else>
-						Only terminal sessions in the browser are recorded, when the organization turns it on (Settings, Organization).
-						{{ RECORDED_SCREEN }}
+						{{ t('Only terminal sessions in the browser are recorded, when the organization turns it on (Settings, Organization).') }}
+						{{ recordedScreen() }}
 					</p>
 					<p>{{ notRecorded(settings) }}</p>
 					<p
@@ -67,48 +67,50 @@
 						{{ desktopsOffText }}
 					</p>
 					<p v-if="filters.accessRequestId">
-						Sessions of the
-						<NuxtLink
-							:to="requestPath(filters.accessRequestId)"
-							class="text-app-link hover:underline"
-						>approved access request</NuxtLink>
-						for a recorded terminal.
+						<AppRich :text="t('Sessions of the {request} for a recorded terminal.')">
+							<template #request>
+								<NuxtLink
+									:to="requestPath(filters.accessRequestId)"
+									class="text-app-link hover:underline"
+								>{{ t('approved access request') }}</NuxtLink>
+							</template>
+						</AppRich>
 					</p>
 				</div>
 
 				<!-- Filters -->
 				<form
 					:class="['grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2', desktops ? 'lg:grid-cols-[repeat(5,minmax(0,1fr))_auto]' : 'lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]']"
-					aria-label="Filter recordings"
+					:aria-label="t('Filter recordings')"
 					@submit.prevent="apply"
 				>
 					<CustomThemedSelect
 						v-if="desktops"
 						id="rec-kind"
 						v-model="draft.kind"
-						label="Kind"
+						:label="t('Kind')"
 						:options="kindOptions"
 					/>
 					<CustomThemedSelect
 						id="rec-device"
 						v-model="draft.clientId"
-						label="Device"
+						:label="t('Device')"
 						mono
 						:options="deviceOptions"
 					/>
 					<OpField
-						label="User"
+						:label="t('User')"
 						for-id="rec-user"
 					>
 						<OpInput
 							id="rec-user"
 							v-model="draft.username"
 							mono
-							placeholder="Username"
+							:placeholder="t('Username')"
 						/>
 					</OpField>
 					<OpField
-						label="From"
+						:label="tc('date', 'From')"
 						for-id="rec-since"
 					>
 						<OpInput
@@ -118,7 +120,7 @@
 						/>
 					</OpField>
 					<OpField
-						label="To"
+						:label="tc('date', 'To')"
 						for-id="rec-until"
 					>
 						<OpInput
@@ -133,25 +135,25 @@
 							class="flex-1 lg:flex-none"
 							@click="clear"
 						>
-							Clear
+							{{ t('Clear') }}
 						</AppButton>
 						<AppButton
 							type="submit"
 							class="flex-1 lg:flex-none"
 						>
-							Apply
+							{{ t('Apply') }}
 						</AppButton>
 					</div>
 				</form>
 
 				<!-- The list -->
 				<section
-					aria-label="Recordings"
+					:aria-label="t('Recordings')"
 					class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 				>
 					<div class="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-4 py-3.5">
 						<h2 class="text-[15px] font-semibold text-app-text">
-							Recordings <span
+							{{ t('Recordings') }} <span
 								v-if="page"
 								class="font-medium text-app-text-3"
 							>· {{ formatCount(page.count) }}</span>
@@ -167,27 +169,27 @@
 					<OpEmpty
 						v-if="!page && !listError"
 						loading
-						title="Loading recordings…"
+						:title="t('Loading recordings…')"
 					/>
 					<OpEmpty
 						v-else-if="page && !page.rows.length"
 						:icon="CirclePlay"
-						:title="hasRecordingFilters(filters) ? 'No matching recordings' : 'No recordings yet'"
-						:description="hasRecordingFilters(filters) ? 'Try different filters, or clear them.' : desktops ? 'When the organization records terminals or remote desktops, they show here.' : 'When the organization records terminals, their sessions show here.'"
+						:title="hasRecordingFilters(filters) ? t('No matching recordings') : t('No recordings yet')"
+						:description="hasRecordingFilters(filters) ? t('Try different filters, or clear them.') : desktops ? t('When the organization records terminals or remote desktops, they show here.') : t('When the organization records terminals, their sessions show here.')"
 					>
 						<AppButton
 							v-if="hasRecordingFilters(filters)"
 							variant="secondary"
 							@click="clear"
 						>
-							Clear filters
+							{{ t('Clear filters') }}
 						</AppButton>
 					</OpEmpty>
 					<template v-else-if="page">
 						<div class="overflow-x-auto">
 							<table :class="['w-full border-collapse text-left', desktops ? 'min-w-[920px]' : 'min-w-[820px]', loading ? 'opacity-60' : '']">
 								<caption class="sr-only">
-									{{ desktops ? 'Recordings of terminals and remote desktops, newest first' : 'Terminal recordings, newest first' }}
+									{{ desktops ? t('Recordings of terminals and remote desktops, newest first') : t('Terminal recordings, newest first') }}
 								</caption>
 								<thead>
 									<tr class="bg-app-surface-2">
@@ -254,7 +256,7 @@
 													class="h-2 w-2 rounded-full bg-app-danger"
 													aria-hidden="true"
 												/>
-												{{ r.state ? RECORDING_STATE_TEXT[r.state].label : 'Unknown' }}
+												{{ r.state ? RECORDING_STATE_TEXT[r.state].label : t('Unknown') }}
 											</span>
 											<span
 												v-if="r.missingParts"
@@ -265,7 +267,7 @@
 													class="h-3.5 w-3.5 flex-none"
 													aria-hidden="true"
 												/>
-												{{ r.missingParts }} {{ r.missingParts === 1 ? 'part' : 'parts' }} missing
+												{{ tn('{n} part missing', '{n} parts missing', r.missingParts) }}
 											</span>
 										</td>
 										<td class="whitespace-nowrap border-b border-app-border-subtle py-2.5 pl-3 pr-4 text-right text-[13px]">
@@ -274,14 +276,14 @@
 													variant="ghost"
 													:to="`/recordings/${encodeURIComponent(r.id)}`"
 												>
-													Play
+													{{ t('Play') }}
 												</AppButton>
 												<AppButton
 													v-if="isAdmin"
 													variant="danger"
 													:disabled="r.state === 'recording'"
-													:title="r.state === 'recording' ? 'It can be deleted once the session ends.' : undefined"
-													:aria-label="`Delete the recording of ${r.clientName || r.clientId}`"
+													:title="r.state === 'recording' ? t('It can be deleted once the session ends.') : undefined"
+													:aria-label="t('Delete the recording of {name}', { name: r.clientName || r.clientId })"
 													@click="deleting = r"
 												>
 													<Trash2
@@ -310,9 +312,9 @@
 
 		<Modal
 			:model-value="!!deleting"
-			title="Delete this recording?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete this recording?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			:ok-disabled="removing"
 			@update:model-value="(open: boolean) => { if (!open) deleting = null }"
@@ -322,9 +324,16 @@
 				v-if="deleting"
 				class="text-sm text-app-text-2"
 			>
-				The recording of <span v-if="isDesktopRecording(deleting)">the remote desktop of </span><span class="font-mono text-app-text">{{ deleting.clientName || deleting.clientId }}</span>
-				by {{ recordingWho(deleting) }}, started {{ deleting.startedAt ? formatStarted(deleting.startedAt) : '' }}, is
-				deleted for good. The deletion is written to the audit log.
+				<AppRich
+					:text="isDesktopRecording(deleting)
+						? t('The recording of the remote desktop of {name} by {who}, started {started}, is deleted for good. The deletion is written to the audit log.')
+						: t('The recording of {name} by {who}, started {started}, is deleted for good. The deletion is written to the audit log.')"
+					:params="{ who: recordingWho(deleting), started: deleting.startedAt ? formatStarted(deleting.startedAt) : '' }"
+				>
+					<template #name>
+						<span class="font-mono text-app-text">{{ deleting.clientName || deleting.clientId }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</Modal>
 	</new-page-wrapper>
@@ -332,6 +341,7 @@
 
 <script setup lang="ts">
 import { CircleAlert, CirclePlay, Lock, Monitor, RefreshCw, SquareTerminal, Trash2 } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import Modal from '~/components/Modal.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpField from '~/components/operate/OpField.vue';
@@ -339,16 +349,17 @@ import OpInput from '~/components/operate/OpInput.vue';
 import OpPagination from '~/components/operate/OpPagination.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
+import { t, tc, tn } from '~/utils/i18n';
 import {
 	desktopRecordedText, desktopsNotRecordedWarning, emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, isDesktopRecording,
-	missingPartsText, notRecorded, parseRecordingQuery, RECORDED_SCREEN, RECORDING_KIND_FILTER_TEXT, RECORDING_KIND_FILTERS, recordingKindLabel,
+	missingPartsText, notRecorded, parseRecordingQuery, recordedScreen, RECORDING_KIND_FILTER_TEXT, RECORDING_KIND_FILTERS, recordingKindLabel,
 	recordingEndLine, recordingQuery, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingKindFilter,
 	type RecordingPage, type RecordingSettings,
 } from '~/utils/recordings';
 import { requestPath } from '~/utils/accessRequests';
 import { formatBytes, formatCount } from '~/utils/usage';
 
-useHead({ title: 'Recordings' });
+useHead({ title: () => t('Recordings') });
 
 const PER_PAGE = 50;
 /** Select values can't be empty: "any" stands for no filter. */
@@ -401,7 +412,7 @@ const deviceOptions = computed(() => {
 	if (current && !list.some(o => o.value === current)) {
 		list.unshift({ value: current, label: page.value?.rows.find(r => r.clientId === current)?.clientName || current });
 	}
-	return [{ value: ANY, label: 'Any device' }, ...list];
+	return [{ value: ANY, label: t('Any device') }, ...list];
 });
 
 // ---- whether the server records remote desktops (`desktop` in the settings) ----
@@ -409,10 +420,10 @@ const deviceOptions = computed(() => {
 const settings = ref<RecordingSettings | null>(null);
 const desktops = computed(() => !!settings.value?.desktop);
 const desktopsOffText = computed(() => desktopsNotRecordedWarning(settings.value));
-const kindOptions = RECORDING_KIND_FILTERS.map(k => ({ value: k || ANY, label: RECORDING_KIND_FILTER_TEXT[k] }));
+const kindOptions = computed(() => RECORDING_KIND_FILTERS.map(k => ({ value: k || ANY, label: RECORDING_KIND_FILTER_TEXT[k] })));
 const columns = computed(() => (desktops.value
-	? ['Device', 'Kind', 'User', 'Started', 'Duration', 'Size', 'State', '']
-	: ['Device', 'User', 'Started', 'Duration', 'Size', 'State', '']));
+	? [t('Device'), t('Kind'), t('User'), t('Started'), tc('recording', 'Duration'), t('Size'), t('State'), '']
+	: [t('Device'), t('User'), t('Started'), tc('recording', 'Duration'), t('Size'), t('State'), '']));
 let settingsLoaded: Promise<void> | null = null;
 const loadSettings = () => settingsLoaded ??= (async () => {
 	try {
@@ -444,7 +455,7 @@ const load = async () => {
 		if (mine !== seq) return;
 		page.value = null;
 		if (httpStatusOf(e) === 403) forbidden.value = true;
-		listError.value = `Couldn't load recordings: ${apiErrorMessage(e)}`;
+		listError.value = t('Couldn\'t load recordings: {reason}', { reason: apiErrorMessage(e) });
 	}
 	finally {
 		if (mine === seq) loading.value = false;
@@ -469,13 +480,13 @@ const remove = async () => {
 		const how = await $api.recordings.remove(r.id);
 		snackbar.add({
 			type: 'success',
-			text: how === 'later' ? 'Recording deleted. Some of its pictures are removed from storage within a few hours.' : 'Recording deleted',
+			text: how === 'later' ? t('Recording deleted. Some of its pictures are removed from storage within a few hours.') : t('Recording deleted'),
 		});
 		deleting.value = null;
 		await load();
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: httpStatusOf(e) === 409 ? 'It can be deleted once the session ends.' : `Couldn't delete: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: httpStatusOf(e) === 409 ? t('It can be deleted once the session ends.') : t('Couldn\'t delete: {reason}', { reason: apiErrorMessage(e) }) });
 	}
 	finally {
 		removing.value = false;

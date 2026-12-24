@@ -23,7 +23,7 @@
 				v-if="!series.max"
 				class="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-app-border text-[13px] text-app-text-3"
 			>
-				No transfer in {{ monthLabel(month) }}{{ series.days.length ? '' : ' yet' }}.
+				{{ series.days.length ? t('No transfer in {month}.', { month: monthLabel(month) }) : t('No transfer in {month} yet.', { month: monthLabel(month) }) }}
 			</p>
 			<Bar
 				v-else
@@ -31,7 +31,7 @@
 				:data="chartData"
 				:options="chartOptions"
 				role="img"
-				:aria-label="`Daily transfer in ${monthLabel(month)}, stacked by direction. The table below lists the values.`"
+				:aria-label="t('Daily transfer in {month}, stacked by direction. The table below lists the values.', { month: monthLabel(month) })"
 			/>
 		</div>
 		<details
@@ -43,14 +43,14 @@
 					class="h-3.5 w-3.5 transition-transform group-open:rotate-90"
 					aria-hidden="true"
 				/>
-				Show as table
+				{{ t('Show as table') }}
 			</summary>
 			<div class="mt-2 max-h-72 overflow-auto rounded-lg border border-app-border">
 				<table class="w-full border-collapse text-left">
 					<thead class="sticky top-0 bg-app-surface-2">
 						<tr>
 							<th
-								v-for="h in ['Day (UTC)', 'To users', 'To devices', 'Uploads', 'Total']"
+								v-for="h in [t('Day (UTC)'), t('To users'), t('To devices'), t('Uploads'), t('Total')]"
 								:key="h"
 								scope="col"
 								class="border-b border-app-border px-3 py-2 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
@@ -93,6 +93,7 @@ import type { TooltipItem } from 'chart.js';
 import { Bar } from 'vue-chartjs';
 import { ChevronRight } from 'lucide-vue-next';
 import { useDeviceChartTheme } from '~/components/device/useDeviceChartTheme';
+import { intlLocale, t } from '~/utils/i18n';
 import { byteAxis, formatBytes, monthLabel, type DailyTransferSeries } from '~/utils/usage';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip);
@@ -113,9 +114,9 @@ const palette = computed(() => (isDark.value ? SERIES.dark : SERIES.light));
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const legend = computed(() => [
-	{ label: 'To users', color: palette.value[0], total: formatBytes(sum(props.series.toUser)) },
-	{ label: 'To devices', color: palette.value[1], total: formatBytes(sum(props.series.toDevice)) },
-	{ label: 'Uploads to devices', color: palette.value[2], total: formatBytes(sum(props.series.uploads)) },
+	{ label: t('To users'), color: palette.value[0], total: formatBytes(sum(props.series.toUser)) },
+	{ label: t('To devices'), color: palette.value[1], total: formatBytes(sum(props.series.toDevice)) },
+	{ label: t('Uploads to devices'), color: palette.value[2], total: formatBytes(sum(props.series.uploads)) },
 ]);
 
 const surface = () => {
@@ -125,6 +126,10 @@ const surface = () => {
 };
 
 const dayLabel = (day: string) => String(Number(day.slice(8, 10)));
+
+/** "November 5" for a YYYY-MM-DD day (UTC). */
+const longDay = (day: string) =>
+	new Intl.DateTimeFormat(intlLocale('en-US'), { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 
 const chartData = computed(() => {
 	const gap = surface();
@@ -145,9 +150,9 @@ const chartData = computed(() => {
 	return {
 		labels: props.series.days.map(dayLabel),
 		datasets: [
-			dataset('To users', props.series.toUser, palette.value[0]!),
-			dataset('To devices', props.series.toDevice, palette.value[1]!),
-			dataset('Uploads to devices', props.series.uploads, palette.value[2]!, true),
+			dataset(t('To users'), props.series.toUser, palette.value[0]!),
+			dataset(t('To devices'), props.series.toDevice, palette.value[1]!),
+			dataset(t('Uploads to devices'), props.series.uploads, palette.value[2]!, true),
 		],
 	};
 });
@@ -190,9 +195,12 @@ const chartOptions = computed(() => {
 				borderWidth: 1,
 				padding: 10,
 				callbacks: {
-					title: (items: TooltipItem<'bar'>[]) => (items[0] ? `${monthLabel(props.month).split(' ')[0]} ${items[0].label} (UTC)` : ''),
+					title: (items: TooltipItem<'bar'>[]) => {
+						const day = items[0] && props.series.days[items[0].dataIndex];
+						return day ? t('{day} (UTC)', { day: longDay(day) }) : '';
+					},
 					label: (ctx: TooltipItem<'bar'>) => ` ${ctx.dataset.label}: ${formatBytes(Number(ctx.parsed.y))}`,
-					footer: (items: TooltipItem<'bar'>[]) => `Total ${formatBytes(items.reduce((a, i) => a + Number(i.parsed.y), 0))}`,
+					footer: (items: TooltipItem<'bar'>[]) => t('Total {size}', { size: formatBytes(items.reduce((a, i) => a + Number(i.parsed.y), 0)) }),
 				},
 			},
 		},

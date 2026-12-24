@@ -1,7 +1,7 @@
 <!-- What the device's SSH server asks for, such as a one-time code. Its words are shown as plain text. -->
 <template>
 	<SessionCard
-		:title="`${deviceName} asks`"
+		:title="t('{name} asks', { name: deviceName })"
 		:text="instruction"
 	>
 		<form
@@ -13,7 +13,7 @@
 				role="alert"
 				class="text-sm font-medium text-app-text"
 			>
-				That wasn’t accepted. Try again.
+				{{ t('That wasn’t accepted. Try again.') }}
 			</p>
 			<div
 				v-for="(p, i) in fields"
@@ -37,13 +37,13 @@
 					variant="secondary"
 					@click="emit('cancel')"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<AppButton
 					type="submit"
 					class="flex-1"
 				>
-					Continue
+					{{ t('Continue') }}
 				</AppButton>
 			</div>
 		</form>
@@ -54,6 +54,7 @@
 import SessionCard from '~/components/session/SessionCard.vue';
 import SessionField from '~/components/session/SessionField.vue';
 import type { PromptField } from '~/utils/remoteSessionProtocol';
+import { t } from '~/utils/i18n';
 import { promptParts } from '~/utils/sessionMessages';
 
 const props = defineProps<{ deviceName: string; instruction: string; prompts: PromptField[]; retry: boolean }>();

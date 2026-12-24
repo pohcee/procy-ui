@@ -1,5 +1,5 @@
 <template>
-	<AppCard title="CPU, memory & disks">
+	<AppCard :title="t('CPU, memory & disks')">
 		<template #actions>
 			<AppButton
 				variant="secondary"
@@ -11,16 +11,16 @@
 					:class="['h-3.5 w-3.5', isLoading ? 'animate-spin' : '']"
 					aria-hidden="true"
 				/>
-				Reload
+				{{ t('Reload') }}
 			</AppButton>
 		</template>
 		<DeviceKv
 			:items="[
-				...(device?.cpu_family ? [{ label: 'CPU family', value: device.cpu_family }] : []),
-				{ label: 'CPU model', value: device?.cpu_model },
-				{ label: 'CPU model name', value: device?.cpu_model_name },
-				{ label: 'Number of CPUs', value: device?.num_cpus },
-				{ label: 'Total memory', value: device?.mem_total ? bytesToSize(device.mem_total) : '' },
+				...(device?.cpu_family ? [{ label: t('CPU family'), value: device.cpu_family }] : []),
+				{ label: t('CPU model'), value: device?.cpu_model },
+				{ label: t('CPU model name'), value: device?.cpu_model_name },
+				{ label: t('Number of CPUs'), value: device?.num_cpus },
+				{ label: t('Total memory'), value: device?.mem_total ? bytesToSize(device.mem_total) : '' },
 			]"
 		/>
 		<div
@@ -47,7 +47,7 @@
 			class="mt-4 border-t border-app-border-subtle pt-4"
 		>
 			<h3 class="mb-2.5 text-[13px] font-semibold text-app-text-3">
-				Disks
+				{{ t('Disks') }}
 			</h3>
 			<DeviceDiskUsageList :disks="disks" />
 		</div>
@@ -55,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { RefreshCw } from 'lucide-vue-next';
 import DeviceKv from '~/components/device/DeviceKv.vue';
 import UsageMeter from '~/components/device/UsageMeter.vue';
@@ -77,9 +78,9 @@ const isLoading = ref(false);
 const latest = computed(() => props.metrics[0]);
 const pct = (n: number | undefined) => parseFloat(String(n ?? 0)).toFixed(2);
 const bars = computed(() => [
-	{ label: 'CPU usage', value: pct(latest.value?.cpu_usage_percent) },
-	{ label: 'Memory usage', value: pct(latest.value?.memory_usage_percent) },
-	{ label: 'IO usage', value: pct(latest.value?.io_usage_percent) },
+	{ label: t('CPU usage'), value: pct(latest.value?.cpu_usage_percent) },
+	{ label: t('Memory usage'), value: pct(latest.value?.memory_usage_percent) },
+	{ label: t('IO usage'), value: pct(latest.value?.io_usage_percent) },
 ]);
 
 async function reload() {

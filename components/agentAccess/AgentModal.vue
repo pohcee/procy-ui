@@ -2,8 +2,8 @@
 <template>
 	<SettingsDialog
 		v-model="open"
-		:title="editing ? `Edit ${form.name}` : 'New agent'"
-		:submit-text="editing ? 'Save' : 'Create'"
+		:title="editing ? t('Edit {name}', { name: form.name }) : t('New agent')"
+		:submit-text="editing ? t('Save') : t('Create')"
 		:submit-disabled="saving || !!Object.keys(problems).length"
 		@submit="save"
 	>
@@ -11,7 +11,7 @@
 			<label
 				class="st-label"
 				for="agent-name"
-			>Name</label>
+			>{{ t('Name') }}</label>
 			<input
 				id="agent-name"
 				v-model="form.name"
@@ -27,7 +27,7 @@
 				id="agent-name-help"
 				class="st-help"
 			>
-				{{ editing ? 'The name can’t be changed.' : 'Lowercase letters, digits and -. It can’t be changed later.' }}
+				{{ editing ? t('The name can’t be changed.') : t('Lowercase letters, digits and -. It can’t be changed later.') }}
 			</p>
 			<p
 				v-if="touched && problems.name"
@@ -40,7 +40,7 @@
 			<label
 				class="st-label"
 				for="agent-description"
-			>Description <span class="font-normal text-app-text-3">(optional)</span></label>
+			>{{ t('Description') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 			<input
 				id="agent-description"
 				v-model="form.description"
@@ -54,7 +54,7 @@
 				<label
 					class="st-label"
 					for="agent-rate"
-				>Calls per minute</label>
+				>{{ t('Calls per minute') }}</label>
 				<input
 					id="agent-rate"
 					v-model.number="form.rate_per_minute"
@@ -75,7 +75,7 @@
 				<label
 					class="st-label"
 					for="agent-concurrent"
-				>Calls at once</label>
+				>{{ t('Calls at once') }}</label>
 				<input
 					id="agent-concurrent"
 					v-model.number="form.max_concurrent"
@@ -100,8 +100,8 @@
 				class="st-check mt-0.5"
 			>
 			<span>
-				Enabled
-				<span class="block text-xs text-app-text-3">A disabled agent can’t call any tool.</span>
+				{{ t('Enabled') }}
+				<span class="block text-xs text-app-text-3">{{ t('A disabled agent can’t call any tool.') }}</span>
 			</span>
 		</label>
 		<p
@@ -116,6 +116,7 @@
 
 <script setup lang="ts">
 import { agentProblems, MAX_MAX_CONCURRENT, MAX_RATE_PER_MINUTE, newAgentForm, type Agent, type AgentForm } from '~/utils/agentAccess';
+import { t } from '~/utils/i18n';
 
 const emit = defineEmits<{ (e: 'saved', agent: Agent): void }>();
 const { $api } = useNuxtApp();
@@ -155,12 +156,12 @@ const save = async () => {
 		const agent = editing.value
 			? await $api.agentAccess.saveAgent(editingId.value, form.value)
 			: await $api.agentAccess.createAgent(form.value);
-		snackbar.add({ type: 'success', text: editing.value ? 'Agent saved' : 'Agent created' });
+		snackbar.add({ type: 'success', text: editing.value ? t('Agent saved') : t('Agent created') });
 		open.value = false;
 		emit('saved', agent);
 	}
 	catch (e) {
-		error.value = `Couldn’t save the agent: ${apiErrorMessage(e)}`;
+		error.value = t('Couldn’t save the agent: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		saving.value = false;

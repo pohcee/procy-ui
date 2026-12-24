@@ -6,10 +6,10 @@
 <template>
 	<AppCard
 		v-if="sessionRecording && (settings || error)"
-		:title="desktop ? 'Session recordings' : 'Terminal recordings'"
+		:title="desktop ? t('Session recordings') : t('Terminal recordings')"
 		:description="desktop
-			? 'Whether terminals and remote desktops opened on the website are recorded, each on its own, and for how long recordings are kept.'
-			: 'Whether what appears on the screen of terminal sessions in the browser is recorded, and for how long it is kept.'"
+			? t('Whether terminals and remote desktops opened on the website are recorded, each on its own, and for how long recordings are kept.')
+			: t('Whether what appears on the screen of terminal sessions in the browser is recorded, and for how long it is kept.')"
 	>
 		<p
 			v-if="!settings"
@@ -39,7 +39,7 @@
 				<NuxtLink
 					to="/vault"
 					class="font-medium underline underline-offset-2"
-				>Go to the vault</NuxtLink>
+				>{{ t('Go to the vault') }}</NuxtLink>
 			</p>
 			<div
 				v-if="isAdmin && !unavailable && shownUnrecorded && shownUnrecorded.count > 0"
@@ -52,7 +52,7 @@
 					:disabled="ending"
 					@click="endOpen = true"
 				>
-					End them
+					{{ t('End them') }}
 				</AppButton>
 			</div>
 			<p
@@ -70,7 +70,7 @@
 				<span
 					:id="`${uid}-label`"
 					:class="desktop ? 'text-sm font-semibold text-app-text' : 'sr-only'"
-				>{{ desktop ? 'Terminals' : 'Recording' }}</span>
+				>{{ desktop ? t('Terminals') : t('Recording') }}</span>
 				<label
 					v-for="m in RECORDING_MODES"
 					:key="m"
@@ -105,7 +105,7 @@
 				<span
 					:id="`${uid}-desktop-label`"
 					class="text-sm font-semibold text-app-text"
-				>Remote desktops</span>
+				>{{ t('Remote desktops') }}</span>
 				<p
 					v-if="desktopServerText"
 					role="alert"
@@ -118,7 +118,7 @@
 					:id="`${uid}-desktop-why`"
 					class="rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2"
 				>
-					Recording of remote desktops can’t be turned on now. {{ desktop.unavailableMessage }}
+					{{ t('Recording of remote desktops can’t be turned on now.') }} {{ desktop.unavailableMessage }}
 				</p>
 				<label
 					v-for="m in RECORDING_MODES"
@@ -146,9 +146,9 @@
 			</div>
 
 			<OpField
-				label="Keep recordings for (days)"
+				:label="t('Keep recordings for (days)')"
 				:for-id="`${uid}-days`"
-				:help="`${minDays} to ${settings.maxRetentionDays} days. Older recordings are deleted.`"
+				:help="t('{min} to {max} days. Older recordings are deleted.', { min: String(minDays), max: String(settings.maxRetentionDays) })"
 				:error="touched ? invalid : ''"
 			>
 				<OpInput
@@ -168,22 +168,21 @@
 				v-if="settings.retentionShortenedUntil"
 				class="text-[13px] text-app-text-3"
 			>
-				The retention was shortened: until {{ formatWhen(settings.retentionShortenedUntil) }}, recordings are still kept
-				for {{ settings.effectiveRetentionDays }} days.
+				{{ tn('The retention was shortened: until {date}, recordings are still kept for {n} days.', 'The retention was shortened: until {date}, recordings are still kept for {n} days.', settings.effectiveRetentionDays, { date: formatWhen(settings.retentionShortenedUntil) }) }}
 			</p>
 
 			<div class="flex flex-col gap-1.5">
 				<div class="flex items-baseline justify-between gap-3 text-[13px]">
-					<span class="font-medium text-app-text">{{ desktop ? 'Storage used by terminals' : 'Storage used' }}</span>
+					<span class="font-medium text-app-text">{{ desktop ? t('Storage used by terminals') : t('Storage used') }}</span>
 					<span class="tabular-nums text-app-text-2">
-						{{ formatBytes(settings.usedBytes) }}<template v-if="settings.maxOrganizationBytes"> of {{ formatBytes(settings.maxOrganizationBytes) }}</template>
+						{{ settings.maxOrganizationBytes ? t('{used} of {max}', { used: formatBytes(settings.usedBytes), max: formatBytes(settings.maxOrganizationBytes) }) : formatBytes(settings.usedBytes) }}
 					</span>
 				</div>
 				<div
 					v-if="settings.maxOrganizationBytes"
 					class="h-1.5 w-full overflow-hidden rounded-full bg-app-muted"
 					role="progressbar"
-					aria-label="Recording storage used"
+					:aria-label="t('Recording storage used')"
 					:aria-valuenow="Math.round(usedShare)"
 					aria-valuemin="0"
 					aria-valuemax="100"
@@ -198,10 +197,10 @@
 					class="text-[13px] text-app-text-3"
 				>
 					<template v-if="settings.maxSessionOutputBytes">
-						At most {{ formatBytes(settings.maxSessionOutputBytes) }} of one session’s output is recorded.
+						{{ t('At most {size} of one session’s output is recorded.', { size: formatBytes(settings.maxSessionOutputBytes) }) }}
 					</template>
 					<template v-if="settings.maxSessionBytes">
-						At most {{ formatBytes(settings.maxSessionBytes) }} is stored for one session.
+						{{ t('At most {size} is stored for one session.', { size: formatBytes(settings.maxSessionBytes) }) }}
 					</template>
 				</p>
 			</div>
@@ -211,16 +210,16 @@
 				class="flex flex-col gap-1.5"
 			>
 				<div class="flex items-baseline justify-between gap-3 text-[13px]">
-					<span class="font-medium text-app-text">Storage used by remote desktops</span>
+					<span class="font-medium text-app-text">{{ t('Storage used by remote desktops') }}</span>
 					<span class="tabular-nums text-app-text-2">
-						{{ formatBytes(desktop.usedBytes) }}<template v-if="desktop.maxOrganizationBytes"> of {{ formatBytes(desktop.maxOrganizationBytes) }}</template>
+						{{ desktop.maxOrganizationBytes ? t('{used} of {max}', { used: formatBytes(desktop.usedBytes), max: formatBytes(desktop.maxOrganizationBytes) }) : formatBytes(desktop.usedBytes) }}
 					</span>
 				</div>
 				<div
 					v-if="desktop.maxOrganizationBytes"
 					class="h-1.5 w-full overflow-hidden rounded-full bg-app-muted"
 					role="progressbar"
-					aria-label="Storage used by recordings of remote desktops"
+					:aria-label="t('Storage used by recordings of remote desktops')"
 					:aria-valuenow="Math.round(desktopShare)"
 					aria-valuemin="0"
 					aria-valuemax="100"
@@ -234,29 +233,28 @@
 					v-if="desktop.maxSessionBytes"
 					class="text-[13px] text-app-text-3"
 				>
-					At most {{ formatBytes(desktop.maxSessionBytes) }} is stored for one remote desktop. Past half of that, the
-					screen is recorded every 2 seconds, past 80% every 5 seconds.
+					{{ t('At most {size} is stored for one remote desktop.', { size: formatBytes(desktop.maxSessionBytes) }) }}
+					{{ t('Past half of that, the screen is recorded every 2 seconds, past 80% every 5 seconds.') }}
 				</p>
 			</div>
 
 			<div class="flex flex-col gap-1.5 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2">
 				<p v-if="desktop">
-					Only terminals and remote desktops opened on the website are recorded. {{ RECORDED_SCREEN }}
-					{{ desktopRecordedText(desktop.picturesPerSecond) }} A recording can show secrets that were on screen.
+					{{ t('Only terminals and remote desktops opened on the website are recorded.') }} {{ recordedScreen() }}
+					{{ desktopRecordedText(desktop.picturesPerSecond) }} {{ t('A recording can show secrets that were on screen.') }}
 				</p>
 				<p v-else>
-					Only terminal sessions in the browser are recorded. {{ RECORDED_SCREEN }} A recording can show secrets that
-					were on screen.
+					{{ t('Only terminal sessions in the browser are recorded.') }} {{ recordedScreen() }} {{ t('A recording can show secrets that were on screen.') }}
 				</p>
-				<p>{{ notRecorded(settings) }} End-to-end tunnels: {{ RELAYED_ENCRYPTED }}</p>
+				<p>{{ notRecorded(settings) }} {{ t('End-to-end tunnels: {text}', { text: relayedEncrypted() }) }}</p>
 			</div>
 
 			<p class="text-[13px] text-app-text-3">
 				<template v-if="!isAdmin">
-					Only administrators can change it.
+					{{ t('Only administrators can change it.') }}
 				</template>
 				<template v-if="settings.updatedBy && settings.updatedAt">
-					Changed by {{ settings.updatedBy }} {{ relativeTime(settings.updatedAt) }} ({{ formatWhen(settings.updatedAt) }}).
+					{{ t('Changed by {name} {time} ({date}).', { name: settings.updatedBy, time: relativeTime(settings.updatedAt), date: formatWhen(settings.updatedAt) }) }}
 				</template>
 			</p>
 			<p
@@ -276,22 +274,22 @@
 					:disabled="saving"
 					@click="reset"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<AppButton
 					type="submit"
 					:disabled="!changed || saving || unavailable"
 				>
-					{{ saving ? 'Saving…' : 'Save' }}
+					{{ saving ? t('Saving…') : t('Save') }}
 				</AppButton>
 			</div>
 		</form>
 
 		<Modal
 			:model-value="confirmLines.length > 0"
-			:title="desktop ? 'Change recording?' : 'Change terminal recording?'"
-			ok-text="Change it"
-			cancel-text="Cancel"
+			:title="desktop ? t('Change recording?') : t('Change terminal recording?')"
+			:ok-text="t('Change it')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			:ok-disabled="saving"
 			@update:model-value="(open: boolean) => { if (!open) confirmLines = [] }"
@@ -309,9 +307,9 @@
 
 		<Modal
 			:model-value="endOpen"
-			:title="shownUnrecorded?.desktops ? 'End sessions that aren’t recorded?' : 'End terminal sessions that aren’t recorded?'"
-			ok-text="End them"
-			cancel-text="Cancel"
+			:title="shownUnrecorded?.desktops ? t('End sessions that aren’t recorded?') : t('End terminal sessions that aren’t recorded?')"
+			:ok-text="t('End them')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			:ok-disabled="ending"
 			@update:model-value="(open: boolean) => { endOpen = open }"
@@ -321,8 +319,8 @@
 				<template v-if="shownUnrecorded">
 					{{ unrecordedText(shownUnrecorded) }}
 				</template>
-				The people using them are told that an administrator ended them because recording is now required. They can
-				reconnect, and their new sessions are recorded.
+				{{ t('The people using them are told that an administrator ended them because recording is now required.') }}
+				{{ t('They can reconnect, and their new sessions are recorded.') }}
 			</p>
 		</Modal>
 	</AppCard>
@@ -337,11 +335,12 @@ import Modal from '~/components/Modal.vue';
 import { apiErrorCode } from '~/utils/billing';
 import {
 	CONFIRMATION_REQUIRED, DESKTOP_MODE_TEXT, DESKTOP_RECORDING_UNAVAILABLE, desktopModeError, desktopRecordedText, desktopsNotRecordedWarning,
-	formatWhen, minRetention, notRecorded, RECORDED_SCREEN, RECORDING_MODE_TEXT, RECORDING_MODES, RELAYED_ENCRYPTED,
+	formatWhen, minRetention, notRecorded, recordedScreen, RECORDING_MODE_TEXT, RECORDING_MODES, relayedEncrypted,
 	serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, vaultWarning,
 	type RecordingSettings, type RecordingSettingsMode, type Unrecorded,
 } from '~/utils/recordings';
 import { formatBytes } from '~/utils/usage';
+import { t, tn } from '~/utils/i18n';
 
 const props = defineProps<{ isAdmin: boolean }>();
 
@@ -376,7 +375,7 @@ watch(sessionRecording, async (on) => {
 		if (anyRequired()) void loadUnrecorded();
 	}
 	catch (e) {
-		error.value = `Couldn't load the recording setting: ${apiErrorMessage(e)}`;
+		error.value = t('Couldn\'t load the recording setting: {error}', { error: apiErrorMessage(e) });
 	}
 }, { immediate: true });
 
@@ -390,8 +389,8 @@ const desktopLocked = (m: RecordingSettingsMode) => !!desktopModeError(desktop.v
 const desktopServerText = computed(() => {
 	const d = desktop.value;
 	if (!d || d.mode === 'off' || d.serverRecords) return '';
-	const what = d.mode === 'required' ? 'Remote desktops don’t open while it can’t.' : 'Remote desktops open unrecorded while it can’t, and the person is told.';
-	return `This server can’t record remote desktops now. ${d.unavailableMessage} ${what}`.replace(/\s+/g, ' ').trim();
+	const what = d.mode === 'required' ? t('Remote desktops don’t open while it can’t.') : t('Remote desktops open unrecorded while it can’t, and the person is told.');
+	return `${t('This server can’t record remote desktops now.')} ${d.unavailableMessage} ${what}`.replace(/\s+/g, ' ').trim();
 });
 const desktopShare = computed(() => {
 	const d = desktop.value;
@@ -447,12 +446,12 @@ async function endUnrecorded() {
 	try {
 		const ended = await $api.recordings.endUnrecorded(desktopsRequired());
 		endOpen.value = false;
-		snackbar.add({ type: 'success', text: ended === 1 ? '1 session ended' : `${ended} sessions ended` });
+		snackbar.add({ type: 'success', text: tn('{n} session ended', '{n} sessions ended', ended) });
 		await loadUnrecorded();
 	}
 	catch (e) {
 		endOpen.value = false;
-		snackbar.add({ type: 'error', text: `Couldn't end them: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn\'t end them: {error}', { error: apiErrorMessage(e) }) });
 	}
 	finally {
 		ending.value = false;
@@ -502,7 +501,7 @@ async function send(confirm: boolean) {
 		const saved = await $api.recordings.saveSettings(mode.value, retention, confirm, desktopChanged.value ? desktopMode.value : undefined);
 		if (saved) settings.value = saved;
 		reset();
-		snackbar.add({ type: 'success', text: 'Recording setting saved' });
+		snackbar.add({ type: 'success', text: t('Recording setting saved') });
 		if (anyRequired()) await loadUnrecorded();
 		else unrecorded.value = null;
 	}
@@ -510,10 +509,10 @@ async function send(confirm: boolean) {
 		// The server wants the confirmation this page didn't think was needed: ask with its words.
 		if (!confirm && apiErrorCode(e) === CONFIRMATION_REQUIRED) confirmLines.value = [apiErrorMessage(e)];
 		else if (apiErrorCode(e) === DESKTOP_RECORDING_UNAVAILABLE) {
-			error.value = `Nothing was changed. Remote desktops can’t be recorded now: ${apiErrorMessage(e)}`;
+			error.value = t('Nothing was changed. Remote desktops can’t be recorded now: {error}', { error: apiErrorMessage(e) });
 			void refreshDesktop();
 		}
-		else error.value = `Couldn't save: ${apiErrorMessage(e)}`;
+		else error.value = t('Couldn\'t save: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		saving.value = false;

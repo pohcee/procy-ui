@@ -1,4 +1,5 @@
 import type { Client } from '~/types';
+import { t } from '~/utils/i18n';
 
 /** Every device the user may see, for pickers and the map. What was loaded before stays after a failure. */
 export const useAllDevices = () => {
@@ -16,7 +17,7 @@ export const useAllDevices = () => {
 			error.value = '';
 		}
 		catch (e) {
-			error.value = `Couldn’t load the devices: ${apiErrorMessage(e).replace(/[.\s]+$/, '')}.`;
+			error.value = t('Couldn’t load the devices: {error}.', { error: apiErrorMessage(e).replace(/[.\s]+$/, '') });
 		}
 		finally {
 			loading.value = false;
