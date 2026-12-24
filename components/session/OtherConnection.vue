@@ -1,8 +1,8 @@
 <!-- "Other connection…": another address, port or sign-in for this device. The password goes nowhere but the socket. -->
 <template>
 	<SessionCard
-		:title="`Connect to ${deviceName}`"
-		text="Leave the address empty for the device itself. You can also reach another machine on its network, if its client allows it."
+		:title="t('Connect to {name}', { name: deviceName })"
+		:text="t('Leave the address empty for the device itself. You can also reach another machine on its network, if its client allows it.')"
 	>
 		<form
 			class="mt-4 flex flex-col gap-3.5"
@@ -12,7 +12,7 @@
 				v-if="browserTerminal && remoteDesktop && (!desktop || offersSession(main, 'ssh', savedSsh))"
 				id="connect-type"
 				:model-value="desktop ? 'rdp' : 'ssh'"
-				label="Type"
+				:label="t('Type')"
 				:options="TYPES"
 				@update:model-value="switchType"
 			/>
@@ -20,7 +20,7 @@
 				v-if="saved.length || keys.length"
 				id="connect-sign-in"
 				v-model="signIn"
-				label="Sign in with"
+				:label="t('Sign in with')"
 				:options="choices"
 			/>
 			<div
@@ -29,12 +29,12 @@
 			>
 				<SessionField
 					v-model="host"
-					label="Address"
-					placeholder="This device"
+					:label="t('Address')"
+					:placeholder="t('This device')"
 				/>
 				<SessionField
 					v-model="port"
-					label="Port"
+					:label="t('Port')"
 					numeric
 					:placeholder="desktop ? '3389' : '22'"
 				/>
@@ -42,13 +42,13 @@
 			<template v-if="typedAddress">
 				<SessionField
 					v-model="username"
-					label="Username"
-					:placeholder="key ? key.username || 'Chosen for this device' : 'Use the saved sign-in'"
+					:label="t('Username')"
+					:placeholder="key ? key.username || t('Chosen for this device') : t('Use the saved sign-in')"
 				/>
 				<SessionField
 					v-if="!key && username.trim()"
 					v-model="password"
-					label="Password"
+					:label="t('Password')"
 					secret
 				/>
 				<label
@@ -61,8 +61,8 @@
 						class="mt-px h-[18px] w-[18px] flex-none rounded accent-app-accent"
 					>
 					<span>
-						Allow a machine without NLA
-						<span class="block text-[13px] text-app-text-3">Linux (xrdp) has none. Windows without network level authentication should turn it on instead.</span>
+						{{ t('Allow a machine without NLA') }}
+						<span class="block text-[13px] text-app-text-3">{{ t('Linux (xrdp) has none. Windows without network level authentication should turn it on instead.') }}</span>
 					</span>
 				</label>
 			</template>
@@ -78,13 +78,13 @@
 					variant="secondary"
 					@click="emit('cancel')"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<AppButton
 					type="submit"
 					class="flex-1"
 				>
-					Connect
+					{{ t('Connect') }}
 				</AppButton>
 			</div>
 		</form>
@@ -96,6 +96,7 @@ import ThemedSelect from '~/components/custom/ThemedSelect.vue';
 import SessionCard from '~/components/session/SessionCard.vue';
 import SessionField from '~/components/session/SessionField.vue';
 import type { Credential, SshKey } from '~/types';
+import { t } from '~/utils/i18n';
 import { connectPath, offersSession, parsePort, type SessionTarget } from '~/utils/connectSession';
 
 /** `main`: what the device's main button opens. On Windows, SSH is no choice without a credential for it. */
@@ -106,7 +107,7 @@ const emit = defineEmits<{
 }>();
 
 const { browserTerminal, remoteDesktop } = useCapabilities();
-const TYPES: { value: 'ssh' | 'rdp'; label: string }[] = [{ value: 'ssh', label: 'Terminal (SSH)' }, { value: 'rdp', label: 'Remote desktop (RDP)' }];
+const TYPES = computed((): { value: 'ssh' | 'rdp'; label: string }[] => [{ value: 'ssh', label: t('Terminal (SSH)') }, { value: 'rdp', label: t('Remote desktop (RDP)') }]);
 const switchType = (type: 'ssh' | 'rdp') => navigateTo(connectPath(props.deviceId, { other: true }, type), { replace: true });
 
 const TYPED = 'typed';
@@ -128,8 +129,8 @@ const key = computed(() => keys.value.find(k => KEY + k.id === signIn.value));
 /** A saved credential has an address of its own. */
 const typedAddress = computed(() => signIn.value === TYPED || signIn.value.startsWith(KEY));
 const choices = computed(() => [
-	{ value: TYPED, label: 'Another address or sign-in' },
-	...keys.value.map(k => ({ value: KEY + k.id, label: `My key “${k.name}”` })),
+	{ value: TYPED, label: t('Another address or sign-in') },
+	...keys.value.map(k => ({ value: KEY + k.id, label: t('My key “{name}”', { name: k.name }) })),
 	...saved.value.map((c) => {
 		const where = [c.settings?.host, c.settings?.port].filter(Boolean).join(':');
 		return { value: String(c.id), label: [c.username, c.label, where].filter(Boolean).join(' · ') };
@@ -157,11 +158,11 @@ function submit() {
 		return;
 	}
 	if (port.value.trim() && !parsePort(port.value.trim())) {
-		problem.value = 'The port is a number from 1 to 65535.';
+		problem.value = t('The port is a number from 1 to 65535.');
 		return;
 	}
 	if (!key.value && username.value.trim() && !password.value) {
-		problem.value = 'Enter the password as well.';
+		problem.value = t('Enter the password as well.');
 		return;
 	}
 	const target = { keyId: key.value?.id, host: host.value.trim() || undefined, port: parsePort(port.value.trim()) };

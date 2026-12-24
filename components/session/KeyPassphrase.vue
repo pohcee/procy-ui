@@ -1,8 +1,8 @@
 <!-- The passphrase of one of the user's SSH keys. The server doesn't have it, and uses it for this sign-in only. -->
 <template>
 	<SessionCard
-		title="Unlock your SSH key"
-		text="Its passphrase is used for this sign-in and not stored."
+		:title="t('Unlock your SSH key')"
+		:text="t('Its passphrase is used for this sign-in and not stored.')"
 	>
 		<form
 			class="mt-4 flex flex-col gap-3.5"
@@ -13,7 +13,7 @@
 				role="alert"
 				class="text-sm font-medium text-app-text"
 			>
-				That passphrase is wrong. Try again.
+				{{ t('That passphrase is wrong. Try again.') }}
 			</p>
 			<SessionField
 				ref="field"
@@ -27,21 +27,21 @@
 					type="checkbox"
 					class="h-[18px] w-[18px] shrink-0 rounded accent-app-accent"
 				>
-				Remember in this tab until it is closed or reloaded
+				{{ t('Remember in this tab until it is closed or reloaded') }}
 			</label>
 			<div class="flex gap-2.5">
 				<AppButton
 					variant="secondary"
 					@click="emit('cancel')"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<AppButton
 					type="submit"
 					class="flex-1"
 					:disabled="!passphrase"
 				>
-					Unlock
+					{{ t('Unlock') }}
 				</AppButton>
 			</div>
 			<AppButton
@@ -49,7 +49,7 @@
 				variant="ghost"
 				@click="emit('skip')"
 			>
-				Sign in without my key
+				{{ t('Sign in without my key') }}
 			</AppButton>
 		</form>
 	</SessionCard>
@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import SessionCard from '~/components/session/SessionCard.vue';
 import SessionField from '~/components/session/SessionField.vue';
+import { t } from '~/utils/i18n';
 import { promptParts } from '~/utils/sessionMessages';
 
 defineProps<{ label: string; wrong: boolean; canSkip: boolean }>();

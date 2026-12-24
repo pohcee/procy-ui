@@ -1,6 +1,7 @@
 import { apiErrorCode } from './billing.ts';
 import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
+import { t } from './i18n.ts';
 
 /**
  * Files of a device in a terminal window (capability `session_files`). Names and paths come from the device. Bytes in
@@ -59,9 +60,9 @@ export const showName = (name: string): string =>
 
 /** Why this can't be a name, or ''. */
 export const nameProblem = (name: string): string => {
-	if (!name) return 'Type a name.';
-	if (name === '.' || name === '..') return 'This name has a special meaning.';
-	if (/[/\0]/.test(name)) return 'A name can’t contain “/”.';
+	if (!name) return t('Type a name.');
+	if (name === '.' || name === '..') return t('This name has a special meaning.');
+	if (/[/\0]/.test(name)) return t('A name can’t contain “/”.');
 	return '';
 };
 
@@ -76,5 +77,5 @@ export const isOffline = (e: unknown): boolean => !httpStatusOf(e);
 export const filesErrorMessage = (e: unknown): string => {
 	if (apiErrorCode(e) || apiErrorTitle(e)) return apiErrorMessage(e);
 	const status = httpStatusOf(e);
-	return status ? `The server refused this (HTTP ${status}).` : 'The server can’t be reached. Check your connection and try again.';
+	return status ? t('The server refused this (HTTP {status}).', { status: String(status) }) : t('The server can’t be reached. Check your connection and try again.');
 };

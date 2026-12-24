@@ -240,13 +240,13 @@
 
 			<div class="flex flex-col gap-1.5 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2">
 				<p v-if="desktop">
-					{{ t('Only terminals and remote desktops opened on the website are recorded.') }} {{ RECORDED_SCREEN }}
+					{{ t('Only terminals and remote desktops opened on the website are recorded.') }} {{ recordedScreen() }}
 					{{ desktopRecordedText(desktop.picturesPerSecond) }} {{ t('A recording can show secrets that were on screen.') }}
 				</p>
 				<p v-else>
-					{{ t('Only terminal sessions in the browser are recorded.') }} {{ RECORDED_SCREEN }} {{ t('A recording can show secrets that were on screen.') }}
+					{{ t('Only terminal sessions in the browser are recorded.') }} {{ recordedScreen() }} {{ t('A recording can show secrets that were on screen.') }}
 				</p>
-				<p>{{ notRecorded(settings) }} {{ t('End-to-end tunnels: {text}', { text: RELAYED_ENCRYPTED }) }}</p>
+				<p>{{ notRecorded(settings) }} {{ t('End-to-end tunnels: {text}', { text: relayedEncrypted() }) }}</p>
 			</div>
 
 			<p class="text-[13px] text-app-text-3">
@@ -335,7 +335,7 @@ import Modal from '~/components/Modal.vue';
 import { apiErrorCode } from '~/utils/billing';
 import {
 	CONFIRMATION_REQUIRED, DESKTOP_MODE_TEXT, DESKTOP_RECORDING_UNAVAILABLE, desktopModeError, desktopRecordedText, desktopsNotRecordedWarning,
-	formatWhen, minRetention, notRecorded, RECORDED_SCREEN, RECORDING_MODE_TEXT, RECORDING_MODES, RELAYED_ENCRYPTED,
+	formatWhen, minRetention, notRecorded, recordedScreen, RECORDING_MODE_TEXT, RECORDING_MODES, relayedEncrypted,
 	serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, vaultWarning,
 	type RecordingSettings, type RecordingSettingsMode, type Unrecorded,
 } from '~/utils/recordings';

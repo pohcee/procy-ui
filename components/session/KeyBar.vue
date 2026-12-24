@@ -54,7 +54,7 @@
 			<button
 				type="button"
 				tabindex="-1"
-				aria-label="Paste"
+				:aria-label="t('Paste')"
 				class="flex h-11 min-w-0 items-center justify-center active:bg-app-hover"
 				@click="emit('paste')"
 			>
@@ -66,7 +66,7 @@
 			<button
 				type="button"
 				tabindex="-1"
-				aria-label="More keys"
+				:aria-label="t('More keys')"
 				:aria-expanded="more"
 				:class="['flex h-11 min-w-0 items-center justify-center active:bg-app-hover', more ? 'text-app-link' : '']"
 				@click="more = !more"
@@ -83,6 +83,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, Ellipsis } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 import type { KeyName, Modifiers } from '~/utils/terminalKeys';
 
 type Sticky = 'off' | 'once' | 'locked';
@@ -108,26 +109,27 @@ const emit = defineEmits<{
 const more = ref(false);
 const sticky = (mod: Mod): Sticky => (mod === 'ctrl' ? props.ctrl : props.alt);
 
-const main: BarKey[] = [
+// Key labels stay as on a keyboard; the names are for screen readers.
+const main = computed((): BarKey[] => [
 	{ label: 'Esc', key: 'Escape' },
 	{ label: 'Tab', key: 'Tab' },
 	{ label: 'Ctrl', mod: 'ctrl' },
 	{ label: 'Alt', mod: 'alt' },
-	{ label: '←', name: 'Left', icon: ArrowLeft, key: 'ArrowLeft', repeat: true },
-	{ label: '↓', name: 'Down', icon: ArrowDown, key: 'ArrowDown', repeat: true },
-	{ label: '↑', name: 'Up', icon: ArrowUp, key: 'ArrowUp', repeat: true },
-	{ label: '→', name: 'Right', icon: ArrowRight, key: 'ArrowRight', repeat: true },
-];
+	{ label: '←', name: t('Left'), icon: ArrowLeft, key: 'ArrowLeft', repeat: true },
+	{ label: '↓', name: t('Down'), icon: ArrowDown, key: 'ArrowDown', repeat: true },
+	{ label: '↑', name: t('Up'), icon: ArrowUp, key: 'ArrowUp', repeat: true },
+	{ label: '→', name: t('Right'), icon: ArrowRight, key: 'ArrowRight', repeat: true },
+]);
 
 const ctrlKey = (letter: string): BarKey => ({ label: `^${letter}`, name: `Ctrl ${letter}`, text: letter, mods: { ctrl: true } });
-const extra: BarKey[] = [
+const extra = computed((): BarKey[] => [
 	ctrlKey('C'), ctrlKey('D'), ctrlKey('Z'), ctrlKey('R'), ctrlKey('L'),
 	...['|', '/', '-', '~', '_', '*', '&', '$'].map(c => ({ label: c, text: c })),
 	{ label: 'Home', key: 'Home' }, { label: 'End', key: 'End' },
-	{ label: 'PgUp', name: 'Page up', key: 'PageUp' }, { label: 'PgDn', name: 'Page down', key: 'PageDown' },
-	{ label: 'Del', name: 'Delete', key: 'Delete' }, { label: 'Ins', name: 'Insert', key: 'Insert' },
+	{ label: 'PgUp', name: t('Page up'), key: 'PageUp' }, { label: 'PgDn', name: t('Page down'), key: 'PageDown' },
+	{ label: 'Del', name: t('Delete'), key: 'Delete' }, { label: 'Ins', name: t('Insert'), key: 'Insert' },
 	...([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const).map(n => ({ label: `F${n}`, key: `F${n}` as KeyName })),
-];
+]);
 
 const press = (k: BarKey) => emit('press', k.key ?? { text: k.text ?? '' }, k.mods ?? {});
 

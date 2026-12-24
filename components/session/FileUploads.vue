@@ -2,7 +2,7 @@
 <template>
 	<div
 		role="region"
-		aria-label="Uploads"
+		:aria-label="t('Uploads')"
 		class="flex max-h-[45%] flex-none flex-col border-t border-app-border bg-app-surface-2"
 	>
 		<div class="flex flex-none items-center gap-2 pl-4 pr-1">
@@ -17,7 +17,7 @@
 				class="h-11 flex-none rounded-lg px-3 text-[13px] font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text"
 				@click="active ? emit('cancelAll') : emit('clear')"
 			>
-				{{ active ? 'Cancel all' : 'Clear' }}
+				{{ active ? t('Cancel all') : t('Clear') }}
 			</button>
 		</div>
 		<ul
@@ -44,7 +44,7 @@
 					<template v-else>
 						<div
 							role="progressbar"
-							:aria-label="`Upload of ${showName(item.name)}`"
+							:aria-label="t('Upload of {name}', { name: showName(item.name) })"
 							aria-valuemin="0"
 							aria-valuemax="100"
 							:aria-valuenow="percent(item)"
@@ -56,7 +56,7 @@
 							/>
 						</div>
 						<p class="text-xs text-app-text-3">
-							{{ item.state === 'finishing' ? 'Finishing…' : item.state === 'waiting' ? 'Waiting' : `${formatBytes(item.sent)} of ${formatBytes(item.size)}` }}
+							{{ item.state === 'finishing' ? t('Finishing…') : item.state === 'waiting' ? t('Waiting') : t('{sent} of {size}', { sent: formatBytes(item.sent), size: formatBytes(item.size) }) }}
 						</p>
 					</template>
 				</div>
@@ -64,17 +64,17 @@
 					v-if="item.state === 'failed'"
 					type="button"
 					class="h-11 flex-none rounded-lg px-3 text-[13px] font-medium text-app-link hover:underline"
-					:aria-label="`Upload ${showName(item.name)} again`"
+					:aria-label="t('Upload {name} again', { name: showName(item.name) })"
 					@click="emit('retry', item.key)"
 				>
-					Try again
+					{{ t('Try again') }}
 				</button>
 				<button
 					v-else
 					type="button"
 					class="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-					:aria-label="`Cancel the upload of ${showName(item.name)}`"
-					title="Cancel"
+					:aria-label="t('Cancel the upload of {name}', { name: showName(item.name) })"
+					:title="t('Cancel')"
 					@click="emit('cancel', item.key)"
 				>
 					<X
@@ -88,13 +88,14 @@
 			v-if="more"
 			class="flex-none px-4 pb-2.5 text-xs text-app-text-3"
 		>
-			{{ more }} more
+			{{ tn('{n} more', '{n} more', more) }}
 		</p>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
+import { t, tn } from '~/utils/i18n';
 import { showName } from '~/utils/sessionFiles';
 import { isActive, uploadSummary, type UploadItem } from '~/utils/uploadQueue';
 import { formatBytes } from '~/utils/usage';

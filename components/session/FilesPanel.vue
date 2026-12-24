@@ -2,7 +2,7 @@
 <template>
 	<section
 		ref="panel"
-		aria-label="Files"
+		:aria-label="t('Files')"
 		tabindex="-1"
 		:class="['flex min-h-0 flex-col bg-app-surface text-app-text focus:outline-hidden', phone ? 'absolute inset-0 z-40' : 'absolute inset-y-0 left-full w-[clamp(300px,36vw,440px)] border-l border-app-border']"
 		:style="phone ? { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : undefined"
@@ -14,13 +14,13 @@
 	>
 		<div class="flex flex-none items-center gap-1 pl-4 pr-1 pt-1">
 			<h2 class="min-w-0 flex-1 truncate text-sm font-semibold">
-				Files
+				{{ t('Files') }}
 			</h2>
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="New folder"
-				title="New folder"
+				:aria-label="t('New folder')"
+				:title="t('New folder')"
 				:disabled="!usable"
 				@click="ask({ kind: 'folder', folder: folder!.path })"
 			>
@@ -32,8 +32,8 @@
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="Upload files"
-				title="Upload files"
+				:aria-label="t('Upload files')"
+				:title="t('Upload files')"
 				:disabled="!usable"
 				@click="pick"
 			>
@@ -45,8 +45,8 @@
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="Close files"
-				title="Close"
+				:aria-label="t('Close files')"
+				:title="t('Close')"
 				@click="emit('close')"
 			>
 				<X
@@ -70,8 +70,8 @@
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="Up one folder"
-				title="Up one folder"
+				:aria-label="t('Up one folder')"
+				:title="t('Up one folder')"
 				:disabled="!live || above === null"
 				@click="go(above!)"
 			>
@@ -84,7 +84,7 @@
 				ref="pathField"
 				v-model="typed"
 				type="text"
-				aria-label="Folder"
+				:aria-label="t('Folder')"
 				autocomplete="off"
 				autocorrect="off"
 				autocapitalize="none"
@@ -98,8 +98,8 @@
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="Refresh"
-				title="Refresh"
+				:aria-label="t('Refresh')"
+				:title="t('Refresh')"
 				:disabled="!live"
 				@click="files.refresh()"
 			>
@@ -119,7 +119,7 @@
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="Dismiss"
+				:aria-label="t('Dismiss')"
 				@click="error = ''; problem = ''"
 			>
 				<X
@@ -133,11 +133,11 @@
 			role="status"
 			class="flex flex-none items-start gap-2 border-b border-app-border bg-app-surface-2 py-1 pl-4 pr-1 text-[13px] text-app-text-2"
 		>
-			<span class="min-w-0 flex-1 py-2.5">Download started. Keep this terminal open until your browser has finished it.</span>
+			<span class="min-w-0 flex-1 py-2.5">{{ t('Download started. Keep this terminal open until your browser has finished it.') }}</span>
 			<button
 				type="button"
 				:class="iconButton"
-				aria-label="Dismiss"
+				:aria-label="t('Dismiss')"
 				@click="hint = false"
 			>
 				<X
@@ -158,23 +158,23 @@
 			class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 text-center text-sm text-app-text-2"
 		>
 			<template v-if="!live">
-				The terminal has ended. Connect again to see the files.
+				{{ t('The terminal has ended. Connect again to see the files.') }}
 			</template>
 			<template v-else-if="error">
 				<p role="alert">
-					{{ unsupported ? 'This device doesn’t offer file transfer: its SSH server has no SFTP.' : error }}
+					{{ unsupported ? t('This device doesn’t offer file transfer: its SSH server has no SFTP.') : error }}
 				</p>
 				<AppButton
 					variant="secondary"
 					@click="files.refresh()"
 				>
-					Try again
+					{{ t('Try again') }}
 				</AppButton>
 			</template>
 			<LoaderCircle
 				v-else
 				class="h-5 w-5 animate-spin text-app-text-3"
-				aria-label="Loading"
+				:aria-label="t('Loading')"
 			/>
 		</div>
 		<div
@@ -187,7 +187,7 @@
 				v-if="!folder.entries.length"
 				class="px-4 py-8 text-center text-sm text-app-text-3"
 			>
-				This folder is empty.
+				{{ t('This folder is empty.') }}
 			</p>
 			<ul
 				v-bind="wrapperProps"
@@ -221,8 +221,8 @@
 						v-if="entry.kind === 'file' && !phone"
 						type="button"
 						:class="[iconButton, 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100']"
-						:aria-label="`Download ${showName(entry.name)}`"
-						title="Download"
+						:aria-label="t('Download {name}', { name: showName(entry.name) })"
+						:title="t('Download')"
 						@click="download(folder.path, entry)"
 					>
 						<Download
@@ -238,7 +238,7 @@
 							<button
 								type="button"
 								:class="iconButton"
-								:aria-label="`Actions for ${showName(entry.name)}`"
+								:aria-label="t('Actions for {name}', { name: showName(entry.name) })"
 							>
 								<EllipsisVertical
 									class="h-4 w-4"
@@ -260,7 +260,7 @@
 									class="h-4 w-4 text-app-text-3"
 									aria-hidden="true"
 								/>
-								Download
+								{{ t('Download') }}
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								:class="itemClass"
@@ -270,7 +270,7 @@
 									class="h-4 w-4 text-app-text-3"
 									aria-hidden="true"
 								/>
-								Rename
+								{{ t('Rename') }}
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								:class="[itemClass, 'text-app-danger focus:text-app-danger']"
@@ -280,7 +280,7 @@
 									class="h-4 w-4"
 									aria-hidden="true"
 								/>
-								Delete
+								{{ t('Delete') }}
 							</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>
@@ -301,7 +301,7 @@
 			v-if="dragging"
 			class="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-app-accent bg-app-surface/90 px-6 text-center text-sm font-medium"
 		>
-			<span class="line-clamp-3 break-all">Upload to {{ showName(folder?.path ?? '') }}</span>
+			<span class="line-clamp-3 break-all">{{ t('Upload to {folder}', { folder: showName(folder?.path ?? '') }) }}</span>
 		</div>
 
 		<SessionDialog
@@ -315,7 +315,7 @@
 					{{ showName(joinPath(dialog.folder, dialog.entry.name)) }}
 				</p>
 				<p>
-					{{ dialog.entry.link ? 'Only the link is deleted, not what it leads to.' : dialog.entry.kind === 'folder' ? 'Only an empty folder can be deleted.' : 'It can’t be restored.' }}
+					{{ dialog.entry.link ? t('Only the link is deleted, not what it leads to.') : dialog.entry.kind === 'folder' ? t('Only an empty folder can be deleted.') : t('It can’t be restored.') }}
 				</p>
 			</template>
 			<form
@@ -326,7 +326,7 @@
 				<SessionField
 					ref="nameField"
 					v-model="newName"
-					label="Name"
+					:label="t('Name')"
 				/>
 			</form>
 			<p
@@ -344,7 +344,7 @@
 					:disabled="busy"
 					@click="dialog.kind === 'delete' && confirm()"
 				>
-					{{ { folder: 'Create', rename: 'Rename', delete: 'Delete' }[dialog.kind] }}
+					{{ { folder: t('Create'), rename: t('Rename'), delete: t('Delete') }[dialog.kind] }}
 				</AppButton>
 			</template>
 		</SessionDialog>
@@ -361,6 +361,7 @@ import FileUploads from '~/components/session/FileUploads.vue';
 import SessionDialog from '~/components/session/SessionDialog.vue';
 import SessionField from '~/components/session/SessionField.vue';
 import type { SessionFiles } from '~/composables/useSessionFiles';
+import { t, tn } from '~/utils/i18n';
 import { joinPath, nameProblem, parentPath, resolvePath, showName, type FileEntry } from '~/utils/sessionFiles';
 import { formatBytes } from '~/utils/usage';
 
@@ -387,7 +388,7 @@ const entries = computed(() => folder.value?.entries ?? []);
 const { list: rows, containerProps, wrapperProps, scrollTo } = useVirtualList(entries, { itemHeight: ROW, overscan: 8 });
 
 const details = (entry: FileEntry) => [
-	entry.link ? 'Link' : '',
+	entry.link ? t('Link') : '',
 	entry.kind === 'file' ? formatBytes(entry.size) : '',
 	entry.modified ? useDateFormat(entry.modified, 'YYYY-MM-DD HH:mm').value : '',
 ].filter(Boolean).join(' · ') || ' ';
@@ -411,7 +412,7 @@ watch(folder, (now, before) => {
 	if (now && now.path !== before?.path) {
 		menu.value = null;
 		scrollTo(0);
-		announcement.value = `${showName(now.path)}, ${now.entries.length} ${now.entries.length === 1 ? 'entry' : 'entries'}`;
+		announcement.value = tn('{folder}, {n} entry', '{folder}, {n} entries', now.entries.length, { folder: showName(now.path) });
 	}
 }, { immediate: true });
 
@@ -452,10 +453,10 @@ const nameField = ref<InstanceType<typeof SessionField> | null>(null);
 const newName = ref('');
 const busy = ref(false);
 const dialogTitle = computed(() => {
-	if (dialog.value?.kind === 'folder') return 'New folder';
-	if (dialog.value?.kind === 'rename') return 'Rename';
+	if (dialog.value?.kind === 'folder') return t('New folder');
+	if (dialog.value?.kind === 'rename') return t('Rename');
 	const entry = dialog.value?.entry;
-	return entry?.link ? 'Delete this link?' : entry?.kind === 'folder' ? 'Delete this folder?' : 'Delete this file?';
+	return entry?.link ? t('Delete this link?') : entry?.kind === 'folder' ? t('Delete this folder?') : t('Delete this file?');
 });
 
 function ask(what: Dialog) {
@@ -522,7 +523,7 @@ function onPicked() {
 }
 
 const dragging = ref(false);
-const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files'); // i18n-ignore: a drag's type
 function onDrag(e: DragEvent) {
 	if (!hasFiles(e)) return;
 	e.preventDefault();
@@ -543,7 +544,7 @@ function onDrop(e: DragEvent) {
 		if (item.webkitGetAsEntry?.()?.isDirectory) folders++;
 		else if (file) files.push(file);
 	}
-	problem.value = folders ? 'Folders can’t be uploaded. Pack them into an archive first.' : '';
+	problem.value = folders ? t('Folders can’t be uploaded. Pack them into an archive first.') : '';
 	props.files.upload(folder.value.path, files);
 }
 // Beside the panel, the browser would open a dropped file in place of the terminal.

@@ -139,7 +139,7 @@ import { TERMINAL_COLORS } from '~/utils/terminalThemes';
 
 const FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 18, 20, 24];
 const SCROLLBACK_LINES = [1000, 5000, 10_000, 50_000];
-const COLORS: { value: string; label: string }[] = TERMINAL_COLORS.map(c => ({ value: c.id, label: c.label }));
+const colors = computed<{ value: string; label: string }[]>(() => TERMINAL_COLORS.map(c => ({ value: c.id, label: c.label })));
 
 const preferences = usePreferencesStore();
 const { terminal } = preferences;
@@ -147,7 +147,7 @@ const save = (patch: Partial<TerminalPreferences>) => preferences.saveTerminal(p
 const valueOf = (event: Event) => (event.target as HTMLSelectElement).value;
 
 // A colour scheme chosen in the terminal itself that isn't listed here stays selectable.
-const colorOptions = computed(() => (COLORS.some(c => c.value === terminal.colors)
-	? COLORS
-	: [...COLORS, { value: terminal.colors, label: terminal.colors }]));
+const colorOptions = computed(() => (colors.some(c => c.value === terminal.colors)
+	? colors
+	: [...colors, { value: terminal.colors, label: terminal.colors }]));
 </script>
