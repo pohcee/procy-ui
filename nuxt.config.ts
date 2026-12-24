@@ -92,6 +92,8 @@ export default defineNuxtConfig({
 			routes: [
 				// The public home page, and /login (a redirect to the sign-in page).
 				'/', '/login',
+				// The home page in the other languages (utils/homePath.ts).
+				'/de', '/fr', '/es', '/pt-br', '/ja', '/it',
 				// /local-doors leads to /tunnels now. One tunnel's page (/tunnels/<id>) is served through the fallback.
 				'/execute', '/schedules', '/tunnels', '/local-doors', '/library', '/audits',
 				'/profile', '/users', '/user-groups', '/client-access', '/client-groups',

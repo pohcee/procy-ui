@@ -1,11 +1,12 @@
 import { useLocalStorage } from '@vueuse/core';
 import { defineStore } from 'pinia';
 import { apiErrorMessage } from '~/utils/apiError';
+import { parseLanguage } from '~/utils/i18n';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
 	createSaveQueue, DEFAULT_COMMAND_HISTORY, DEFAULT_DESKTOP, DEFAULT_TERMINAL, desktopFromOldFields, localValuesToCopy, mergePatches,
 	overlayPatch, parseCommandHistory, parseDesktop, parsePreferences, parseTerminal, parseTheme, SECTIONS,
-	type DesktopPreferences, type Preferences, type PreferencesPatch, type SaveState, type TerminalPreferences, type ThemePreference,
+	type DesktopPreferences, type LanguagePreference, type Preferences, type PreferencesPatch, type SaveState, type TerminalPreferences, type ThemePreference,
 } from '~/utils/preferences';
 
 /** Changes made this quickly after each other are saved together. */
@@ -26,6 +27,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 
 	// ---- This browser's copy (the keys of theme and command history are older than this store) ----
 	const { colorMode } = useTheme();
+	const { choice: localLanguage } = useLanguage();
 	const localHistory = useLocalStorage<number>('profile_command_history_max_entries', DEFAULT_COMMAND_HISTORY, { writeDefaults: false });
 	const localTerminal = useLocalStorage<Partial<TerminalPreferences>>('profile_terminal', {}, { writeDefaults: false });
 	// Empty until the first sync or change: then the fields of earlier versions count.
@@ -34,6 +36,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	const localOwner = useLocalStorage('profile_preferences_user', '', { writeDefaults: false });
 
 	const theme = computed<ThemePreference>(() => parseTheme(colorMode.value) ?? 'auto');
+	const languageChoice = computed<LanguagePreference>(() => parseLanguage(localLanguage.value) ?? 'auto');
 	const commandHistory = computed(() => parseCommandHistory(localHistory.value) ?? DEFAULT_COMMAND_HISTORY);
 	/** Always the same object, so it can be passed around. Change it with saveTerminal(). */
 	const terminal = reactive<TerminalPreferences>({ ...DEFAULT_TERMINAL });
@@ -47,11 +50,12 @@ export const usePreferencesStore = defineStore('preferences', () => {
 
 	const applyLocally = (prefs: Preferences) => {
 		if (theme.value !== prefs.theme) colorMode.value = prefs.theme;
+		if (languageChoice.value !== prefs.language) localLanguage.value = prefs.language;
 		localHistory.value = prefs.command_history;
 		localTerminal.value = { ...prefs.terminal };
 		localDesktop.value = { ...prefs.desktop };
 	};
-	const local = (): Preferences => ({ theme: theme.value, command_history: commandHistory.value, terminal: { ...terminal }, desktop: { ...desktop } });
+	const local = (): Preferences => ({ theme: theme.value, language: languageChoice.value, command_history: commandHistory.value, terminal: { ...terminal }, desktop: { ...desktop } });
 
 	// ---- The server's copy ----
 	/** The server keeps the preferences. False until they are loaded, and on servers that don't. */
@@ -162,6 +166,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 		return queue.push(patch);
 	};
 	const saveTheme = (value: ThemePreference) => save({ theme: value });
+	const saveLanguage = (value: LanguagePreference) => save({ language: value });
 	/** 0 to 200. */
 	const saveCommandHistory = (value: number) => save({ command_history: value });
 	const saveTerminal = (patch: Partial<TerminalPreferences>) => save({ terminal: { ...patch } });
@@ -183,7 +188,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	};
 
 	return {
-		theme, commandHistory, terminal, desktop, onServer, saveState, saveError,
-		load, refresh, saveTheme, saveCommandHistory, saveTerminal, saveDesktop, flush, reset,
+		theme, languageChoice, commandHistory, terminal, desktop, onServer, saveState, saveError,
+		load, refresh, saveTheme, saveLanguage, saveCommandHistory, saveTerminal, saveDesktop, flush, reset,
 	};
 });

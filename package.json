@@ -31,6 +31,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "nuxi typecheck",
+    "i18n": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/i18n-check.ts",
+    "i18n-fill": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/i18n-fill.ts",
     "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\""
   },
   "devDependencies": {

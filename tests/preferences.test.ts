@@ -40,11 +40,13 @@ describe('parseCommandHistory', () => {
 
 describe('parsePreferences', () => {
 	it('reads the document, with defaults for missing and unusable keys', () => {
-		assert.deepEqual(parsePreferences({}), { theme: 'auto', command_history: 50, terminal: DEFAULT_TERMINAL, desktop: DEFAULT_DESKTOP });
+		assert.deepEqual(parsePreferences({}), { theme: 'auto', language: 'auto', command_history: 50, terminal: DEFAULT_TERMINAL, desktop: DEFAULT_DESKTOP });
 		assert.deepEqual(parsePreferences({ theme: 'dark', command_history: 10, terminal: { font_size: 16 }, desktop: { sound: true }, other: 1 }), {
-			theme: 'dark', command_history: 10, terminal: { ...DEFAULT_TERMINAL, font_size: 16 }, desktop: { ...DEFAULT_DESKTOP, sound: true },
+			theme: 'dark', language: 'auto', command_history: 10, terminal: { ...DEFAULT_TERMINAL, font_size: 16 }, desktop: { ...DEFAULT_DESKTOP, sound: true },
 		});
 		assert.equal(parsePreferences({ theme: 'pink' }).theme, 'auto');
+		assert.equal(parsePreferences({ language: 'pt-BR' }).language, 'pt-BR');
+		for (const language of ['nl', 7, null, '']) assert.equal(parsePreferences({ language }).language, 'auto');
 		assert.equal(parsePreferences('nonsense').command_history, 50);
 	});
 });
@@ -65,11 +67,13 @@ describe('patches', () => {
 });
 
 describe('localValuesToCopy', () => {
-	const local = { theme: 'dark', command_history: 80, terminal: { ...DEFAULT_TERMINAL }, desktop: { ...DEFAULT_DESKTOP } } as const;
+	const local = { theme: 'dark', language: 'auto', command_history: 80, terminal: { ...DEFAULT_TERMINAL }, desktop: { ...DEFAULT_DESKTOP } } as const;
 	it('copies what this browser holds and the server does not', () => {
 		assert.deepEqual(localValuesToCopy({}, local, { owner: null, username: 'ann' }), { theme: 'dark', command_history: 80 });
 	});
 	it('never replaces a value the server has', () => {
+		assert.deepEqual(localValuesToCopy({ theme: 'light' }, { ...local, language: 'es' }, { owner: null, username: 'ann' }), { language: 'es', command_history: 80 });
+		assert.deepEqual(localValuesToCopy({ theme: 'light', language: 'auto' }, { ...local, language: 'es' }, { owner: null, username: 'ann' }), { command_history: 80 });
 		assert.deepEqual(localValuesToCopy({ theme: 'light' }, local, { owner: null, username: 'ann' }), { command_history: 80 });
 		assert.equal(localValuesToCopy({ theme: 'light', command_history: 5, terminal: {} }, local, { owner: null, username: 'ann' }), null);
 	});

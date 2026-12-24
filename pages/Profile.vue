@@ -77,6 +77,35 @@
 					<div class="st-field">
 						<label
 							class="st-label"
+							for="pref-language"
+						>{{ t('Language') }}</label>
+						<select
+							id="pref-language"
+							class="st-ctl"
+							:value="preferences.languageChoice"
+							aria-describedby="pref-language-help"
+							@change="preferences.saveLanguage(parseLanguage(($event.target as HTMLSelectElement).value) ?? 'auto')"
+						>
+							<option value="auto">
+								{{ t('Browser’s language') }}
+							</option>
+							<option
+								v-for="l in LANGUAGES"
+								:key="l.code"
+								:value="l.code"
+								:lang="l.code"
+							>
+								{{ l.name }}{{ l.beta ? ` (${t('beta')})` : '' }}
+							</option>
+						</select>
+						<span
+							id="pref-language-help"
+							class="st-help"
+						>{{ t('Emails from Procy use the language you choose here.') }}</span>
+					</div>
+					<div class="st-field">
+						<label
+							class="st-label"
 							for="pref-history"
 						>Command history max entries</label>
 						<input

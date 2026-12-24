@@ -1,4 +1,5 @@
 import { readAuthToken } from '~/utils/authToken';
+import { isHomePath } from '~/utils/homePath';
 import { isPublicPath } from '~/utils/signup';
 import { isConsolePath, legacyOperatorRedirect } from '~/utils/operatorConsole';
 import { signInPathFor } from '~/utils/cliLogin';
@@ -28,12 +29,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
 	}
 
 	// Signed in: the sign-in page and the public home page lead to the app.
-	if (token.value && (to?.name === 'auth' || to.path === '/')) {
+	if (token.value && (to?.name === 'auth' || isHomePath(to.path))) {
 		return navigateTo('/dashboard', { replace: true });
 	}
 	// The public home page is for servers that offer signup (hosted Procy); elsewhere (standalone, self-hosted
 	// without [signup]) a signed-out visitor goes straight to the sign-in page, as before.
-	if (!token.value && to.path === '/') {
+	if (!token.value && isHomePath(to.path)) {
 		if (!(await signupOffered())) return navigateTo('/auth', { replace: true });
 		return;
 	}

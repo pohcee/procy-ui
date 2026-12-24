@@ -118,7 +118,8 @@ import HomeSecurity from '~/components/home/HomeSecurity.vue';
 import PreviewNotice from '~/components/PreviewNotice.vue';
 import { homePlans, type PublicPlan } from '~/utils/plans';
 
-definePageMeta({ layout: 'public' });
+// One address per language (utils/homePath.ts).
+definePageMeta({ layout: 'public', alias: ['/de', '/fr', '/es', '/pt-br', '/ja', '/it'] });
 useHead({
 	title: 'Remote access and management for your devices',
 	meta: [{ name: 'description', content: 'Procy: remote access and management for your servers, routers and workstations. Run commands, connect to devices through your sign-in and monitor them behind NAT, from your browser or terminal. Hosted or self-hosted, open source (AGPL).' }],
