@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		:heading="isEditing ? `Device group ${groupId}` : 'New device group'"
-		description="Which devices belong to the group, and which user groups can reach them."
+		:heading="isEditing ? t('Device group {group}', { group: groupId }) : t('New device group')"
+		:description="t('Which devices belong to the group, and which user groups can reach them.')"
 	>
 		<template #actions>
 			<AppButton
@@ -12,7 +12,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				All device groups
+				{{ t('All device groups') }}
 			</AppButton>
 		</template>
 
@@ -34,7 +34,7 @@
 		</AppCard>
 		<AppCard v-else-if="loading">
 			<p class="text-sm text-app-text-3">
-				Loading the group…
+				{{ t('Loading the group…') }}
 			</p>
 		</AppCard>
 
@@ -45,13 +45,13 @@
 			@submit.prevent="save"
 		>
 			<div class="flex min-w-0 flex-col gap-4">
-				<AppCard title="Group">
+				<AppCard :title="t('Group')">
 					<div class="st-grid2">
 						<div class="st-field">
 							<label
 								class="st-label"
 								for="groupId"
-							>Group ID</label>
+							>{{ t('Group ID') }}</label>
 							<input
 								id="groupId"
 								v-model="groupId"
@@ -59,20 +59,20 @@
 								type="text"
 								:disabled="isEditing || saving"
 								autocomplete="off"
-								placeholder="e.g. ci-runners"
+								:placeholder="t('e.g. {example}', { example: 'ci-runners' })"
 								required
 								aria-describedby="groupIdHelp"
 							>
 							<span
 								id="groupIdHelp"
 								class="st-help"
-							>{{ isEditing ? 'The ID can’t be changed.' : 'Letters, digits, dots, dashes and underscores.' }}</span>
+							>{{ isEditing ? t('The ID can’t be changed.') : t('Letters, digits, dots, dashes and underscores.') }}</span>
 						</div>
 						<div class="st-field">
 							<label
 								class="st-label"
 								for="groupDescription"
-							>Description</label>
+							>{{ t('Description') }}</label>
 							<input
 								id="groupDescription"
 								v-model="description"
@@ -80,14 +80,14 @@
 								type="text"
 								autocomplete="off"
 								:disabled="saving"
-								placeholder="Optional"
+								:placeholder="t('Optional')"
 							>
 						</div>
 					</div>
 				</AppCard>
 
 				<AppCard
-					title="Which devices?"
+					:title="t('Which devices?')"
 					:description="summary.text"
 				>
 					<RulesEditor
@@ -108,26 +108,26 @@
 					</p>
 				</AppCard>
 
-				<AppCard title="Who can reach these devices">
+				<AppCard :title="t('Who can reach these devices')">
 					<UserGroupPicker
 						v-model="allowedUserGroups"
-						legend="User groups"
+						:legend="t('User groups')"
 						:names="userGroupNames"
 						:loading="userGroupsLoading"
 						:disabled="saving"
 					/>
 					<p class="mt-3 text-[13px] text-app-text-3">
-						To give one user group access to a single device, use the Access card on the device’s page instead.
+						{{ t('To give one user group access to a single device, use the Access card on the device’s page instead.') }}
 						<NuxtLink
 							to="/user-groups"
 							class="text-app-link hover:underline"
-						>Manage user groups</NuxtLink>
+						>{{ t('Manage user groups') }}</NuxtLink>
 					</p>
 				</AppCard>
 
 				<AppCard
 					v-if="access.available.value"
-					title="Access requests"
+					:title="t('Access requests')"
 				>
 					<div class="flex flex-col gap-4">
 						<AccessPolicyFields
@@ -147,20 +147,20 @@
 							role="alert"
 							class="rounded-lg border border-app-warn/40 bg-app-warn-bg/40 p-3 text-[13px] text-app-text-2"
 						>
-							{{ CONNECTION_STATE_ONLY }}
+							{{ connectionStateOnlyText() }}
 						</p>
 						<p
 							v-else-if="policyOn && reportedFieldsOnly(currentParams)"
 							role="alert"
 							class="rounded-lg border border-app-warn/40 bg-app-warn-bg/40 p-3 text-[13px] text-app-text-2"
 						>
-							{{ REPORTED_FIELDS_ONLY }}
+							{{ reportedFieldsOnlyText() }}
 						</p>
 						<p
 							v-if="policyOn"
 							class="rounded-lg border border-app-border p-3 text-[13px] text-app-text-2"
 						>
-							{{ SHARED_CREDENTIALS }}
+							{{ sharedCredentials() }}
 						</p>
 						<HeldDevices
 							v-if="isEditing && isAdmin"
@@ -175,13 +175,13 @@
 						type="submit"
 						:disabled="!groupId.trim() || saving || !!rulesProblem || !!policyProblem"
 					>
-						{{ saving ? 'Saving…' : isEditing ? 'Save changes' : 'Create group' }}
+						{{ saving ? t('Saving…') : isEditing ? t('Save changes') : t('Create group') }}
 					</AppButton>
 					<AppButton
 						variant="secondary"
 						to="/device-groups"
 					>
-						Cancel
+						{{ t('Cancel') }}
 					</AppButton>
 				</div>
 			</div>
@@ -196,13 +196,13 @@
 				/>
 				<AppCard
 					v-else
-					title="Devices in this group"
+					:title="t('Devices in this group')"
 				>
 					<p :class="['text-[13px]', summary.matchesNothing ? 'text-app-warn' : 'text-app-text-2']">
 						{{ summary.text }}
 					</p>
 					<p class="mt-2 text-[13px] text-app-text-3">
-						This server can’t show which devices match before saving. After saving, the device list shows the group’s devices.
+						{{ t('This server can’t show which devices match before saving. After saving, the device list shows the group’s devices.') }}
 					</p>
 				</AppCard>
 			</div>
@@ -210,15 +210,18 @@
 
 		<Modal
 			v-model="confirmEmptyOpen"
-			title="Save a group that matches no device?"
-			ok-text="Save anyway"
-			cancel-text="Keep editing"
+			:title="t('Save a group that matches no device?')"
+			:ok-text="t('Save anyway')"
+			:cancel-text="t('Keep editing')"
 			:show-cancel="true"
 			@ok="confirmEmpty"
 		>
 			<p class="text-sm text-app-text-2">
-				No device is in <span class="font-mono font-semibold text-app-text">{{ groupId }}</span> with these rules, so the
-				user groups you chose can’t reach any device through it.
+				<AppRich :text="t('No device is in {group} with these rules, so the user groups you chose can’t reach any device through it.')">
+					<template #group>
+						<span class="font-mono font-semibold text-app-text">{{ groupId }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</Modal>
 	</SettingsLayout>
@@ -226,6 +229,7 @@
 
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import ClosedTunnelsNotice from '~/components/deviceGroups/ClosedTunnelsNotice.vue';
@@ -235,13 +239,14 @@ import UserGroupPicker from '~/components/deviceGroups/UserGroupPicker.vue';
 import type { Client } from '~/types';
 import type { GroupPreview as Preview } from '~/repository/modules/groupAccess';
 import {
-	REPORTED_FIELDS_ONLY, clientGroupSavePayload, describeRules, formFromParams, formProblem, paramsFromForm, reportedFieldsOnly, sameParams,
+	reportedFieldsOnlyText, clientGroupSavePayload, describeRules, formFromParams, formProblem, paramsFromForm, reportedFieldsOnly, sameParams,
 	type RawParams, type RulesForm,
 } from '~/utils/clientGroup';
 import {
-	CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, DEFAULT_POLICY_MINUTES, KIND_RECORDED_TERMINAL, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem,
+	connectionStateOnlyText, sharedCredentials, DEFAULT_POLICY_MINUTES, KIND_RECORDED_TERMINAL, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem,
 	policyBody, policyErrorMessage, type ClosedPublicTunnel, type DoorInto, type KindChoice, type RecordedKind,
 } from '~/utils/accessRequests';
+import { t } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const route = useRoute();
@@ -275,7 +280,7 @@ const currentParams = computed<RawParams | null>(() => {
 		return null;
 	}
 });
-const summary = computed(() => (currentParams.value ? describeRules(currentParams.value) : { text: 'Fix the rules below.', matchesNothing: false }));
+const summary = computed(() => (currentParams.value ? describeRules(currentParams.value) : { text: t('Fix the rules below.'), matchesNothing: false }));
 
 // Devices, for the picker and the suggestions.
 const devices = ref<Client[]>([]);
@@ -286,7 +291,7 @@ const loadDevices = async () => {
 		devices.value = await $api.groupAccess.devicesForRules();
 	}
 	catch (e) {
-		devicesError.value = `Couldn’t load the devices: ${apiErrorMessage(e)}`;
+		devicesError.value = t('Couldn’t load the devices: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		devicesLoading.value = false;
@@ -343,7 +348,7 @@ const loadGroup = async () => {
 		rules.value = formFromParams(original.value);
 	}
 	catch (e) {
-		loadError.value = `Couldn’t load the device group ${editId}: ${apiErrorMessage(e)}`;
+		loadError.value = t('Couldn’t load the device group {group}: {error}', { group: editId, error: apiErrorMessage(e) });
 	}
 	finally {
 		loading.value = false;
@@ -412,7 +417,7 @@ const doSave = async () => {
 		else await $api.groups.create(payload);
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t save the device group: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t save the device group: {error}', { error: apiErrorMessage(e) }) });
 		saving.value = false;
 		return;
 	}
@@ -426,12 +431,12 @@ const doSave = async () => {
 		if (access.available.value) saved = await savePolicy(id);
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `The device group was saved, but not its access request setting: ${policyErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('The device group was saved, but not its access request setting: {error}', { error: policyErrorMessage(e) }) });
 		saving.value = false;
 		return;
 	}
 	saving.value = false;
-	snackbar.add({ type: 'success', text: `Device group ${editing ? 'updated' : 'created'}` });
+	snackbar.add({ type: 'success', text: editing ? t('Device group updated') : t('Device group created') });
 	if (saved.closedPublicTunnels.length || saved.doorsIntoDevices.length) {
 		// Stay: the administrator should see what was closed.
 		closedTunnels.value = { groupId: id, list: saved.closedPublicTunnels, doors: saved.doorsIntoDevices };

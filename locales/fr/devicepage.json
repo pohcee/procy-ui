@@ -24,7 +24,6 @@
 	"All saved": "Tout est enregistré",
 	"Allow a machine without NLA": "Autoriser une machine sans NLA",
 	"Allowed clients": "Clients autorisés",
-	"Allowed user groups": "Groupes d’utilisateurs autorisés",
 	"Also deletes this tunnel between devices, which has no other entry or exit device:||Also deletes these {n} tunnels between devices, which have no other entry or exit device:": {
 		"one": "Supprime aussi ce tunnel entre appareils, qui n’a pas d’autre appareil d’entrée ou de sortie :",
 		"other": "Supprime aussi ces {n} tunnels entre appareils, qui n’ont pas d’autre appareil d’entrée ou de sortie :"
@@ -63,7 +62,6 @@
 	"Checking…": "Vérification…",
 	"Choose a local file to upload": "Choisissez un fichier local à envoyer",
 	"Choose file": "Choisir un fichier",
-	"Client access credentials": "Identifiants d’accès client",
 	"Client version": "Version du client",
 	"Command Prompt": "Invite de commandes",
 	"Command and script results, schedules and job history": "Résultats des commandes et scripts, planifications et historique des tâches",
@@ -165,7 +163,6 @@
 	"Go to {organization}": "Aller dans {organization}",
 	"Group (optional)": "Groupe (facultatif)",
 	"Group: {group}": "Groupe : {group}",
-	"Groups & tags": "Groupes et tags",
 	"Hidden value": "Valeur masquée",
 	"Hide the password of {account}": "Masquer le mot de passe de {account}",
 	"Hide {key}": "Masquer {key}",
@@ -378,7 +375,6 @@
 	"System": "Système",
 	"System disk": "Disque système",
 	"Tag name": "Nom du tag",
-	"Tags & Labels": "Tags et libellés",
 	"Tags & labels": "Tags et libellés",
 	"Tags and labels": "Tags et libellés",
 	"The .rdp file is downloaded. Open it with your remote desktop app, or enter this address in your app.": "Le fichier .rdp est téléchargé. Ouvrez-le avec votre application de bureau à distance, ou saisissez cette adresse dans votre application.",
@@ -424,7 +420,6 @@
 	"This device": "Cet appareil",
 	"This device already has an SSH credential.": "Cet appareil a déjà des identifiants SSH.",
 	"This device has no ssh-user entry to move.": "Cet appareil n’a pas d’entrée ssh-user à déplacer.",
-	"This device is not in any client group.": "Cet appareil ne fait partie d’aucun groupe de clients.",
 	"This device is online. Only offline devices can be deleted: stop or uninstall the client first.||These devices are online. Only offline devices can be deleted: stop or uninstall the client first.": {
 		"one": "Cet appareil est en ligne. Seuls les appareils hors ligne peuvent être supprimés : arrêtez ou désinstallez d’abord le client.",
 		"other": "Ces appareils sont en ligne. Seuls les appareils hors ligne peuvent être supprimés : arrêtez ou désinstallez d’abord le client."

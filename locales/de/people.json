@@ -131,7 +131,6 @@
 	"Couldn’t remove the key: {message}": "Der Schlüssel konnte nicht entfernt werden: {message}",
 	"Couldn’t remove your password: {error}": "Ihr Passwort konnte nicht entfernt werden: {error}",
 	"Couldn’t save: {error}": "Speichern fehlgeschlagen: {error}",
-	"Create a group to grant permissions to several users at once.": "Erstellen Sie eine Gruppe, um mehreren Benutzern gleichzeitig Berechtigungen zu erteilen.",
 	"Create a token to use the API from scripts. It is shown only once.": "Erstellen Sie ein Token, um die API aus Skripten zu nutzen. Es wird nur einmal angezeigt.",
 	"Created": "Erstellt",
 	"Created by": "Erstellt von",
@@ -155,7 +154,6 @@
 	"Deleted {name}": "{name} gelöscht",
 	"Deletion requested": "Löschung beantragt",
 	"Disable authenticator app": "Authenticator-App deaktivieren",
-	"Do you want to delete the group {name}?": "Möchten Sie die Gruppe {name} löschen?",
 	"Do you want to delete the token {name} ({prefix})?": "Möchten Sie das Token {name} ({prefix}) löschen?",
 	"Do you want to delete the user {user}? They will no longer be able to sign in.": "Möchten Sie den Benutzer {user} löschen? Er kann sich dann nicht mehr anmelden.",
 	"Do you want to delete {key}?": "Möchten Sie {key} löschen?",
@@ -238,7 +236,6 @@
 		"one": "Ihr Administrator hat per E-Mail einen Link erhalten, um bis dahin abzubrechen.",
 		"other": "Ihre {n} Administratoren haben per E-Mail einen Link erhalten, um bis dahin abzubrechen."
 	},
-	"Its members lose the permissions it grants.": "Ihre Mitglieder verlieren die Berechtigungen, die sie gewährt.",
 	"It’s in your clipboard": "Es ist in Ihrer Zwischenablage",
 	"It’s in your organization menu.": "Sie finden sie in Ihrem Organisationsmenü.",
 	"Joining another organization needs a confirmed email address. Accounts an administrator created start unconfirmed.": "Für den Beitritt zu einer weiteren Organisation ist eine bestätigte E-Mail-Adresse erforderlich. Von einem Administrator erstellte Konten sind zunächst unbestätigt.",

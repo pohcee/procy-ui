@@ -5,6 +5,7 @@
  */
 
 import { apiErrorMessage } from './apiError.ts';
+import { t, tn } from './i18n.ts';
 import { ADMINISTRATORS } from './userGroupAccess.ts';
 
 /** One rule of a device group checked against one device, as the server explains it. */
@@ -156,24 +157,24 @@ export const parseDeviceAccess = (raw: unknown): DeviceAccess | null => {
 
 /** What each rule is called in a sentence. */
 export const RULE_NAMES: Record<string, string> = {
-	client_id: 'device ID',
-	name: 'name',
-	os: 'OS',
-	os_arch: 'architecture',
-	os_family: 'OS family',
-	os_kernel: 'kernel',
-	hostname: 'hostname',
-	ipv4: 'IPv4 address',
-	ipv6: 'IPv6 address',
-	tag: 'tag',
-	label: 'label',
-	version: 'client version',
-	address: 'address',
-	client_auth_id: 'device credential',
-	connection_state: 'connection state',
+	get client_id() { return t('device ID'); },
+	get name() { return t('name'); },
+	get os() { return t('OS'); },
+	get os_arch() { return t('architecture'); },
+	get os_family() { return t('OS family'); },
+	get os_kernel() { return t('kernel'); },
+	get hostname() { return t('hostname'); },
+	get ipv4() { return t('IPv4 address'); },
+	get ipv6() { return t('IPv6 address'); },
+	get tag() { return t('tag'); },
+	get label() { return t('label'); },
+	get version() { return t('client version'); },
+	get address() { return t('address'); },
+	get client_auth_id() { return t('device credential'); },
+	get connection_state() { return t('connection state'); },
 };
 
-export const ruleName = (rule: string): string => RULE_NAMES[rule] ?? rule.replaceAll('_', ' ');
+export const ruleName = (rule: string): string => (Object.hasOwn(RULE_NAMES, rule) ? RULE_NAMES[rule]! : rule.replaceAll('_', ' '));
 
 const orList = (items: string[]): string => joinWords(items, 'or');
 const andList = (items: string[]): string => joinWords(items, 'and');
@@ -181,7 +182,9 @@ const andList = (items: string[]): string => joinWords(items, 'and');
 /** `a`, `a or b`, `a, b or c`. */
 export const joinWords = (items: string[], conjunction: 'and' | 'or'): string => {
 	if (items.length <= 1) return items[0] ?? '';
-	return `${items.slice(0, -1).join(', ')} ${conjunction} ${items[items.length - 1]}`;
+	const list = items.slice(0, -1).reduce((a, b) => t('{list}, {item}', { list: a, item: b }));
+	const last = items[items.length - 1]!;
+	return conjunction === 'and' ? t('{list} and {last}', { list, last }) : t('{list} or {last}', { list, last });
 };
 
 /** Why a rule matched this device: "tagged ci", "OS family linux", "label site=lab-1". */
@@ -189,15 +192,15 @@ export const ruleMatchWords = (r: RuleResult): string => {
 	const values = r.matched_values.length ? r.matched_values : r.values;
 	switch (r.rule) {
 		case 'tag':
-			return `tagged ${r.operator === 'and' ? andList(values) : orList(values)}`;
+			return t('tagged {tags}', { tags: r.operator === 'and' ? andList(values) : orList(values) });
 		case 'label':
-			return `label ${r.key}=${values[0] ?? ''}`;
+			return t('label {key}={value}', { key: r.key, value: values[0] ?? '' });
 		case 'client_id':
-			return 'chosen by ID';
+			return t('chosen by ID');
 		case 'connection_state':
-			return values[0] ?? 'its connection state';
+			return values[0] ?? t('its connection state');
 		default:
-			return `${ruleName(r.rule)} ${orList(values)}`;
+			return t('{rule} {values}', { rule: ruleName(r.rule), values: orList(values) });
 	}
 };
 
@@ -205,40 +208,51 @@ export const ruleMatchWords = (r: RuleResult): string => {
 export const ruleNeedWords = (r: RuleResult): string => {
 	switch (r.rule) {
 		case 'tag':
-			if (!r.patterns.length) return 'with no tags allowed';
-			return `tagged ${r.operator === 'and' ? andList(r.patterns) : orList(r.patterns)}`;
+			if (!r.patterns.length) return t('with no tags allowed');
+			return t('tagged {tags}', { tags: r.operator === 'and' ? andList(r.patterns) : orList(r.patterns) });
 		case 'label':
-			return `with label ${r.key}=${orList(r.patterns)}`;
+			return t('with label {key}={values}', { key: r.key, values: orList(r.patterns) });
 		case 'client_id':
-			return 'chosen one by one';
+			return t('chosen one by one');
 		case 'connection_state':
 			return orList(r.patterns);
 		default:
-			return r.patterns.length ? `with ${ruleName(r.rule)} ${orList(r.patterns)}` : `with no ${ruleName(r.rule)} allowed`;
+			return r.patterns.length
+				? t('with {rule} {values}', { rule: ruleName(r.rule), values: orList(r.patterns) })
+				: t('with no {rule} allowed', { rule: ruleName(r.rule) });
 	}
 };
 
 /** Why a rule did not match this device: "needs tag ci* — this device’s tags: linux". */
 export const ruleFailWords = (r: RuleResult): string => {
+	const need = ruleNeedWords(r);
 	switch (r.rule) {
 		case 'tag':
-			return `takes devices ${ruleNeedWords(r)} — ${r.values.length ? `this device’s tags: ${r.values.join(', ')}` : 'this device has no tags'}`;
+			return r.values.length
+				? t('takes devices {need} — this device’s tags: {tags}', { need, tags: r.values.join(', ') })
+				: t('takes devices {need} — this device has no tags', { need });
 		case 'label': {
 			const has = r.values[0];
-			return `takes devices ${ruleNeedWords(r)} — ${has ? `this device has ${r.key}=${has}` : `this device has no label ${r.key}`}`;
+			return has
+				? t('takes devices {need} — this device has {key}={value}', { need, key: r.key, value: has })
+				: t('takes devices {need} — this device has no label {key}', { need, key: r.key });
 		}
 		case 'client_id':
-			return 'takes devices chosen one by one, and this device isn’t on its list';
+			return t('takes devices chosen one by one, and this device isn’t on its list');
 		case 'connection_state':
-			return `takes only ${orList(r.patterns)} devices — this device is ${r.values[0] ?? 'in another state'}`;
+			return r.values[0]
+				? t('takes only {states} devices — this device is {state}', { states: orList(r.patterns), state: r.values[0] })
+				: t('takes only {states} devices — this device is in another state', { states: orList(r.patterns) });
 		default:
-			return `takes devices ${ruleNeedWords(r)} — this device has ${r.values.length ? orList(r.values) : 'none'}`;
+			return r.values.length
+				? t('takes devices {need} — this device has {values}', { need, values: orList(r.values) })
+				: t('takes devices {need} — this device has none', { need });
 	}
 };
 
 /** Why the device is in a group: "tagged ci and OS family linux", "chosen by ID". */
 export const memberReason = (g: DeviceAccessGroup): string => {
-	if (g.held) return 'held — no longer matches; an administrator can release it';
+	if (g.held) return t('held — no longer matches; an administrator can release it');
 	const matched = g.rules.filter(r => r.matched);
 	if (!matched.length) return '';
 	return andList(matched.map(ruleMatchWords));
@@ -246,16 +260,16 @@ export const memberReason = (g: DeviceAccessGroup): string => {
 
 /** What a group takes: "ci-runners takes devices tagged ci and with OS family linux*". */
 export const groupTakesWords = (g: DeviceAccessGroup): string => {
-	if (g.no_rules) return `${g.id} has no rules yet, so it takes no devices`;
-	if (g.list_group) return `${g.id} takes devices chosen one by one`;
-	return `${g.id} takes devices ${andList(g.rules.map(ruleNeedWords))}`;
+	if (g.no_rules) return t('{group} has no rules yet, so it takes no devices', { group: g.id });
+	if (g.list_group) return t('{group} takes devices chosen one by one', { group: g.id });
+	return t('{group} takes devices {need}', { group: g.id, need: andList(g.rules.map(ruleNeedWords)) });
 };
 
 /** Why the device is not in a group: the first rule it fails, or that the group has no rules. */
 export const notMemberReason = (g: DeviceAccessGroup): string => {
-	if (g.no_rules) return 'has no rules yet, so it takes no devices';
+	if (g.no_rules) return t('has no rules yet, so it takes no devices');
 	const failing = g.rules.find(r => !r.matched);
-	return failing ? ruleFailWords(failing) : 'doesn’t take this device';
+	return failing ? ruleFailWords(failing) : t('doesn’t take this device');
 };
 
 /**
@@ -266,7 +280,7 @@ export const tagsToJoin = (g: DeviceAccessGroup, deviceTags: string[]): string[]
 	if (g.member || g.no_rules || g.rules.length !== 1) return null;
 	const [r] = g.rules;
 	if (!r || r.rule !== 'tag' || !r.patterns.length) return null;
-	const has = new Set(deviceTags.map(t => t.toLowerCase()));
+	const has = new Set(deviceTags.map(tag => tag.toLowerCase()));
 	const literal = (p: string) => !p.includes('*');
 	if (r.operator === 'and') {
 		if (!r.patterns.every(literal)) return null;
@@ -279,33 +293,33 @@ export const tagsToJoin = (g: DeviceAccessGroup, deviceTags: string[]): string[]
 
 /** "up to 60 min", "up to 4 h", "up to 7 days". */
 export const durationWords = (minutes: number): string => {
-	if (minutes < 120) return `${minutes} min`;
-	if (minutes % 1440 === 0) return `${minutes / 1440} day${minutes === 1440 ? '' : 's'}`;
-	if (minutes % 60 === 0) return `${minutes / 60} h`;
-	return `${minutes} min`;
+	if (minutes < 120) return t('{n} min', { n: String(minutes) });
+	if (minutes % 1440 === 0) return tn('{n} day', '{n} days', minutes / 1440);
+	if (minutes % 60 === 0) return t('{n} h', { n: String(minutes / 60) });
+	return t('{n} min', { n: String(minutes) });
 };
 
-const RECORDED_WORDS: Record<string, string> = {
-	recorded_terminal: 'recorded terminal only',
-	recorded_desktop: 'recorded remote desktop only',
-	recorded_session: 'recorded terminal or remote desktop only',
+const recordedWords = (kind: string): string => {
+	if (kind === 'recorded_desktop') return t('recorded remote desktop only');
+	if (kind === 'recorded_session') return t('recorded terminal or remote desktop only');
+	return t('recorded terminal only');
 };
 
 /** "needs approval from leads, up to 60 min, recorded terminal only"; '' without a policy. */
 export const approvalWords = (a: AccessApproval | null): string => {
 	if (!a) return '';
-	const parts = [`needs approval from ${a.approver_group || 'an administrator'}`];
-	if (a.max_minutes) parts.push(`up to ${durationWords(a.max_minutes)}`);
-	if (a.recorded_only) parts.push(RECORDED_WORDS[a.recorded_kind] ?? RECORDED_WORDS.recorded_terminal!);
-	return parts.join(', ');
+	const parts = [a.approver_group ? t('needs approval from {group}', { group: a.approver_group }) : t('needs approval from an administrator')];
+	if (a.max_minutes) parts.push(t('up to {duration}', { duration: durationWords(a.max_minutes) }));
+	if (a.recorded_only) parts.push(recordedWords(a.recorded_kind));
+	return parts.reduce((list, item) => t('{list}, {item}', { list, item }));
 };
 
 /** One path, in words: "through device group ci-runners — tagged ci", "on this device's own list". */
 export const viaWords = (via: AccessVia, groups: DeviceAccessGroup[]): string => {
-	if (via.kind === 'device') return 'on this device’s own list';
+	if (via.kind === 'device') return t('on this device’s own list');
 	const g = groups.find(x => x.id === via.id);
 	const reason = g ? memberReason(g) : '';
-	return `through device group ${via.id}${reason ? ` — ${reason}` : ''}`;
+	return reason ? t('through device group {group} — {reason}', { group: via.id, reason }) : t('through device group {group}', { group: via.id });
 };
 
 /** The groups shown on the device page: members (held last), then the others, each by name. */
@@ -330,8 +344,8 @@ export const tagsUsedBy = (groups: DeviceAccessGroup[]): Record<string, string[]
 		if (!g.member) continue;
 		for (const r of g.rules) {
 			if (r.rule !== 'tag' || !r.matched) continue;
-			for (const t of r.matched_values) {
-				const list = (out[t] ??= []);
+			for (const tag of r.matched_values) {
+				const list = (out[tag] ??= []);
 				if (!list.includes(g.id)) list.push(g.id);
 			}
 		}
@@ -366,11 +380,11 @@ export const tagsGroupsAskFor = (groups: DeviceAccessGroup[]): string[] => {
 
 /** Tags to suggest: those other devices have and those groups ask for, less the device's own. */
 export const tagSuggestions = (otherDeviceTags: string[][], groupTags: string[], own: string[]): string[] => {
-	const mine = new Set(own.map(t => t.toLowerCase()));
+	const mine = new Set(own.map(tag => tag.toLowerCase()));
 	const seen = new Map<string, string>();
-	for (const t of [...groupTags, ...otherDeviceTags.flat()]) {
-		const k = t.trim().toLowerCase();
-		if (k && !mine.has(k) && !seen.has(k)) seen.set(k, t.trim());
+	for (const tag of [...groupTags, ...otherDeviceTags.flat()]) {
+		const k = tag.trim().toLowerCase();
+		if (k && !mine.has(k) && !seen.has(k)) seen.set(k, tag.trim());
 	}
 	return [...seen.values()].sort((a, b) => a.localeCompare(b));
 };
@@ -379,8 +393,8 @@ export const tagSuggestions = (otherDeviceTags: string[][], groupTags: string[],
 export const ownListPayload = (names: string[]): { allowed_user_groups: string[] } => {
 	const out: string[] = [];
 	for (const n of names) {
-		const t = n.trim();
-		if (t && t !== ADMINISTRATORS && !out.includes(t)) out.push(t);
+		const name = n.trim();
+		if (name && name !== ADMINISTRATORS && !out.includes(name)) out.push(name);
 	}
 	return { allowed_user_groups: out.sort((a, b) => a.localeCompare(b)) };
 };
@@ -405,9 +419,9 @@ export const ownListOfDevice = (device: { allowed_user_groups?: string[] | null 
 
 /** Whether tags and labels can be edited now, and why not. */
 export const tagEditState = (opts: { serverAttributes: boolean; online: boolean; needsRequest: boolean }): { can: boolean; reason: string } => {
-	if (opts.needsRequest) return { can: false, reason: 'Needs an approved access request.' };
+	if (opts.needsRequest) return { can: false, reason: t('Needs an approved access request.') };
 	if (opts.serverAttributes || opts.online) return { can: true, reason: '' };
-	return { can: false, reason: 'This server keeps tags on the device: edit them when it’s online.' };
+	return { can: false, reason: t('This server keeps tags on the device: edit them when it’s online.') };
 };
 
 /** Where device groups and user groups are managed (the device groups page is the renamed client groups page). */
@@ -425,19 +439,19 @@ export const losingWithGroup = (groupId: string, access: DeviceAccess | null): s
 
 /** Who a group lets in: "lets in dev and ops", or "Administrators only". */
 export const allowedWords = (g: DeviceAccessGroup): string =>
-	(g.allowed_user_groups.length ? `lets in ${joinWords(g.allowed_user_groups, 'and')}` : 'Administrators only');
+	(g.allowed_user_groups.length ? t('lets in {groups}', { groups: joinWords(g.allowed_user_groups, 'and') }) : t('Administrators only'));
 
 /** Tags typed into the "add" form: comma separated, trimmed, each once. */
-export const splitTags = (text: string): string[] => [...new Set(text.split(',').map(t => t.trim()).filter(Boolean))];
+export const splitTags = (text: string): string[] => [...new Set(text.split(',').map(tag => tag.trim()).filter(Boolean))];
 
 /** Why saving tags and labels failed, in words: the older server's refusals get an explanation. */
 export const tagEditErrorMessage = (err: unknown, serverAttributes: boolean): string => {
 	const e = err as { status?: number; statusCode?: number; response?: { status?: number }; data?: { errors?: { title?: string; detail?: string }[] }; message?: string } | null;
 	const status = e?.status ?? e?.statusCode ?? e?.response?.status;
 	const text = e?.data?.errors?.[0]?.title || e?.data?.errors?.[0]?.detail || e?.message || '';
-	if (!serverAttributes && status === 404) return 'The device went offline: this server keeps tags on the device, so edit them when it’s online.';
+	if (!serverAttributes && status === 404) return t('The device went offline: this server keeps tags on the device, so edit them when it’s online.');
 	if (!serverAttributes && status === 409 && /attributes file/i.test(text)) {
-		return 'This device’s tags are set in its configuration file, not in an attributes file, so they can’t be changed here.';
+		return t('This device’s tags are set in its configuration file, not in an attributes file, so they can’t be changed here.');
 	}
-	return `Couldn’t save the tags and labels: ${apiErrorMessage(err)}`;
+	return t('Couldn’t save the tags and labels: {error}', { error: apiErrorMessage(err) });
 };

@@ -128,7 +128,6 @@
 	"Couldn’t remove the key: {message}": "鍵を削除できませんでした：{message}",
 	"Couldn’t remove your password: {error}": "パスワードを削除できませんでした：{error}",
 	"Couldn’t save: {error}": "保存できませんでした：{error}",
-	"Create a group to grant permissions to several users at once.": "グループを作成すると、複数のユーザーにまとめて権限を付与できます。",
 	"Create a token to use the API from scripts. It is shown only once.": "スクリプトからAPIを使うにはトークンを作成します。トークンは一度だけ表示されます。",
 	"Created": "作成日時",
 	"Created by": "作成者",
@@ -152,7 +151,6 @@
 	"Deleted {name}": "{name}を削除しました",
 	"Deletion requested": "削除を申請済み",
 	"Disable authenticator app": "認証アプリを無効にする",
-	"Do you want to delete the group {name}?": "グループ{name}を削除しますか？",
 	"Do you want to delete the token {name} ({prefix})?": "トークン{name}（{prefix}）を削除しますか？",
 	"Do you want to delete the user {user}? They will no longer be able to sign in.": "ユーザー{user}を削除しますか？サインインできなくなります。",
 	"Do you want to delete {key}?": "{key}を削除しますか？",
@@ -234,7 +232,6 @@
 	"Its administrator was emailed a link to cancel until then.||Its {n} administrators were emailed a link to cancel until then.": {
 		"other": "{n}人の管理者に、それまでに取り消すためのリンクをメールで送りました。"
 	},
-	"Its members lose the permissions it grants.": "メンバーはこのグループが付与する権限を失います。",
 	"It’s in your clipboard": "クリップボードにコピーしました",
 	"It’s in your organization menu.": "組織メニューから選べます。",
 	"Joining another organization needs a confirmed email address. Accounts an administrator created start unconfirmed.": "別の組織に参加するには、確認済みのメールアドレスが必要です。管理者が作成したアカウントは未確認の状態で始まります。",

@@ -11,7 +11,7 @@
 			<label
 				:for="searchId"
 				class="sr-only"
-			>{{ searchLabel }}</label>
+			>{{ searchLabel ?? t('Search') }}</label>
 			<Search
 				class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-text-3"
 				aria-hidden="true"
@@ -21,7 +21,7 @@
 				v-model="search"
 				type="search"
 				class="st-ctl !pl-9"
-				:placeholder="searchLabel"
+				:placeholder="searchLabel ?? t('Search')"
 				autocomplete="off"
 				@keydown.enter.prevent
 			>
@@ -55,7 +55,7 @@
 				v-if="!shown.length"
 				class="px-3 py-5 text-center text-[13px] text-app-text-3"
 			>
-				{{ items.length ? 'Nothing matches the search.' : empty }}
+				{{ items.length ? t('Nothing matches the search.') : (empty ?? t('Nothing to choose from yet.')) }}
 			</li>
 		</ul>
 	</div>
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { Search } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 export interface CheckItem { value: string; label: string; sublabel?: string; warn?: boolean }
 
@@ -74,7 +75,7 @@ const props = withDefaults(defineProps<{
 	empty?: string;
 	mono?: boolean;
 	disabled?: boolean;
-}>(), { searchLabel: 'Search', ariaLabel: undefined, empty: 'Nothing to choose from yet.', mono: false, disabled: false });
+}>(), { searchLabel: undefined, ariaLabel: undefined, empty: undefined, mono: false, disabled: false });
 const emit = defineEmits<{ (e: 'update:modelValue', value: string[]): void }>();
 
 const searchId = useId();
@@ -82,7 +83,7 @@ const search = ref('');
 const chosen = computed(() => new Set(props.modelValue));
 const all = computed<CheckItem[]>(() => {
 	const known = new Set(props.items.map(i => i.value));
-	return [...props.items, ...props.modelValue.filter(v => !known.has(v)).map(v => ({ value: v, label: v, sublabel: 'No longer exists', warn: true }))];
+	return [...props.items, ...props.modelValue.filter(v => !known.has(v)).map(v => ({ value: v, label: v, sublabel: t('No longer exists'), warn: true }))];
 });
 const shown = computed(() => {
 	const q = search.value.trim().toLowerCase();

@@ -32,8 +32,8 @@ export const emptySshKeyForm = (): SshKeyForm => ({
  */
 export const usesCli = (form: Pick<SshKeyForm, 'source' | 'cli'>): boolean => form.cli ?? form.source === 'generate';
 
-export const CLI_HELP = 'procy ssh can then sign in with this key from any computer you’re signed in to Procy on. The key stays on Procy.';
-export const CLI_IMPORT_WARNING = 'Turn it on only if this key opens nothing but your devices in Procy: a stolen Procy session could use it elsewhere too.';
+export const cliHelp = (): string => t('procy ssh can then sign in with this key from any computer you’re signed in to Procy on. The key stays on Procy.');
+export const cliImportWarning = (): string => t('Turn it on only if this key opens nothing but your devices in Procy: a stolen Procy session could use it elsewhere too.');
 
 /** Whether a pasted private key is encrypted, so that its own passphrase is needed. False when that can't be told. */
 export const isLockedKey = (key: string): boolean => {

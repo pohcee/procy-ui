@@ -24,7 +24,6 @@
 	"All saved": "すべて保存済み",
 	"Allow a machine without NLA": "NLAなしのマシンを許可",
 	"Allowed clients": "許可されたクライアント",
-	"Allowed user groups": "許可するユーザーグループ",
 	"Also deletes this tunnel between devices, which has no other entry or exit device:||Also deletes these {n} tunnels between devices, which have no other entry or exit device:": {
 		"other": "ほかに入口・出口デバイスがない、次のデバイス間トンネル{n}件も削除されます："
 	},
@@ -62,7 +61,6 @@
 	"Checking…": "確認中…",
 	"Choose a local file to upload": "アップロードするローカルファイルを選択",
 	"Choose file": "ファイルを選択",
-	"Client access credentials": "クライアントのアクセス認証情報",
 	"Client version": "クライアントのバージョン",
 	"Command Prompt": "コマンドプロンプト",
 	"Command and script results, schedules and job history": "コマンドとスクリプトの結果、スケジュール、ジョブ履歴",
@@ -163,7 +161,6 @@
 	"Go to {organization}": "{organization}に移動",
 	"Group (optional)": "グループ（任意）",
 	"Group: {group}": "グループ：{group}",
-	"Groups & tags": "グループとタグ",
 	"Hidden value": "非表示の値",
 	"Hide the password of {account}": "{account}のパスワードを隠す",
 	"Hide {key}": "{key}を隠す",
@@ -375,7 +372,6 @@
 	"System": "システム",
 	"System disk": "システムディスク",
 	"Tag name": "タグ名",
-	"Tags & Labels": "タグとラベル",
 	"Tags & labels": "タグとラベル",
 	"Tags and labels": "タグとラベル",
 	"The .rdp file is downloaded. Open it with your remote desktop app, or enter this address in your app.": ".rdpファイルをダウンロードしました。リモートデスクトップアプリで開くか、アプリにこのアドレスを入力してください。",
@@ -420,7 +416,6 @@
 	"This device": "このデバイス",
 	"This device already has an SSH credential.": "このデバイスにはすでにSSHの認証情報があります。",
 	"This device has no ssh-user entry to move.": "このデバイスには移動するssh-userエントリがありません。",
-	"This device is not in any client group.": "このデバイスはどのクライアントグループにも属していません。",
 	"This device is online. Only offline devices can be deleted: stop or uninstall the client first.||These devices are online. Only offline devices can be deleted: stop or uninstall the client first.": {
 		"other": "このデバイスはオンラインです。削除できるのはオフラインのデバイスのみです。先にクライアントを停止するかアンインストールしてください。"
 	},

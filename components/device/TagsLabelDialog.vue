@@ -1,8 +1,8 @@
 <template>
 	<Modal
 		v-model="internalIsOpen"
-		title="Tags & labels"
-		ok-text="Done"
+		:title="t('Tags & labels')"
+		:ok-text="t('Done')"
 		:show-cancel="false"
 		@close="close"
 		@ok="save"
@@ -17,16 +17,17 @@
 					class="h-8 w-8 animate-spin text-app-accent"
 					aria-hidden="true"
 				/>
-				<span class="sr-only">Saving…</span>
+				<span class="sr-only">{{ t('Saving…') }}</span>
 			</div>
 
 			<p class="mb-4 text-[13px] text-app-text-2">
 				<template v-if="serverAttributes">
-					Tags and labels are saved on Procy and take effect at once, also while the device is offline. Device groups can
-					take devices by them. Editing the device’s attributes file no longer changes them.
+					{{ t('Tags and labels are saved on Procy and take effect at once, also while the device is offline.') }}
+					{{ t('Device groups can take devices by them.') }}
+					{{ t('Editing the device’s attributes file no longer changes them.') }}
 				</template>
 				<template v-else>
-					Tags and labels are saved in the device’s attributes file, so the device has to be online to change them.
+					{{ t('Tags and labels are saved in the device’s attributes file, so the device has to be online to change them.') }}
 				</template>
 			</p>
 			<p
@@ -47,7 +48,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							Tags
+							{{ t('Tags') }}
 						</h3>
 						<button
 							type="button"
@@ -59,7 +60,7 @@
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							Add tag
+							{{ t('Add tag') }}
 						</button>
 					</div>
 					<ul class="flex flex-col">
@@ -73,7 +74,7 @@
 								<span
 									v-if="tagUse[tag]?.length"
 									class="text-[11px] text-app-text-3"
-								>Puts it in {{ tagUse[tag]!.join(', ') }}</span>
+								>{{ t('Puts it in {groups}', { groups: tagUse[tag]!.join(', ') }) }}</span>
 							</span>
 							<span
 								v-if="editState.can"
@@ -82,7 +83,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-									:aria-label="`Edit tag ${tag}`"
+									:aria-label="t('Edit tag {tag}', { tag })"
 									@click="editTag(tag)"
 								>
 									<Pencil
@@ -93,7 +94,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-danger-bg hover:text-app-danger"
-									:aria-label="`Delete tag ${tag}`"
+									:aria-label="t('Delete tag {tag}', { tag })"
 									@click="deleteTag(tag)"
 								>
 									<Trash2
@@ -107,7 +108,7 @@
 							v-if="!modelValueClient?.tags?.length"
 							class="border-t border-app-border-subtle py-3 text-xs text-app-text-3"
 						>
-							No tags set
+							{{ t('No tags set') }}
 						</li>
 					</ul>
 				</section>
@@ -121,7 +122,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							Labels
+							{{ t('Labels') }}
 						</h3>
 						<button
 							type="button"
@@ -133,7 +134,7 @@
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							Add label
+							{{ t('Add label') }}
 						</button>
 					</div>
 					<ul class="flex flex-col">
@@ -149,7 +150,7 @@
 							<span
 								v-if="labelUse[key]?.length"
 								class="min-w-0 flex-1 truncate text-[11px] text-app-text-3"
-							>Puts it in {{ labelUse[key]!.join(', ') }}</span>
+							>{{ t('Puts it in {groups}', { groups: labelUse[key]!.join(', ') }) }}</span>
 							<span
 								v-if="editState.can"
 								class="flex flex-none items-center"
@@ -157,7 +158,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-									:aria-label="`Edit label ${key}`"
+									:aria-label="t('Edit label {label}', { label: key })"
 									@click="editLabel(key, value)"
 								>
 									<Pencil
@@ -168,7 +169,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-danger-bg hover:text-app-danger"
-									:aria-label="`Delete label ${key}`"
+									:aria-label="t('Delete label {label}', { label: key })"
 									@click="deleteLabel(key)"
 								>
 									<Trash2
@@ -182,7 +183,7 @@
 							v-if="!modelValueClient?.labels || Object.keys(modelValueClient.labels).length === 0"
 							class="border-t border-app-border-subtle py-3 text-xs text-app-text-3"
 						>
-							No labels set
+							{{ t('No labels set') }}
 						</li>
 					</ul>
 				</section>
@@ -199,7 +200,7 @@
 					<label
 						for="tld-label-key"
 						class="text-[13px] font-medium text-app-text-2"
-					>Label key</label>
+					>{{ t('Label key') }}</label>
 					<input
 						id="tld-label-key"
 						v-model="currentLabelKey"
@@ -223,7 +224,7 @@
 					<label
 						for="tld-tag-name"
 						class="text-[13px] font-medium text-app-text-2"
-					>Tag name</label>
+					>{{ t('Tag name') }}</label>
 					<input
 						id="tld-tag-name"
 						v-model="currentTag"
@@ -235,16 +236,16 @@
 					>
 					<datalist id="tld-tag-suggestions">
 						<option
-							v-for="t in suggestions"
-							:key="t"
-							:value="t"
+							v-for="s in suggestions"
+							:key="s"
+							:value="s"
 						/>
 					</datalist>
 					<span
 						v-if="action === 'create'"
 						id="tld-tag-help"
 						class="text-xs text-app-text-3"
-					>Several at once: separate them with commas.</span>
+					>{{ t('Several at once: separate them with commas.') }}</span>
 				</div>
 				<div
 					v-if="mode === 'label'"
@@ -253,7 +254,7 @@
 					<label
 						for="tld-label-value"
 						class="text-[13px] font-medium text-app-text-2"
-					>Label value</label>
+					>{{ t('Label value') }}</label>
 					<input
 						id="tld-label-value"
 						v-model="currentLabelValue"
@@ -281,6 +282,7 @@ import { Loader2, Pencil, Plus, Tag, Tags, Trash2 } from 'lucide-vue-next';
 import type { Client } from '~/types';
 import LoadingSpinner from '~/components/custom/loading-spinner/LoadingSpinner.vue';
 import { isClientOnline } from '~/components/device/deviceHelpers';
+import { t } from '~/utils/i18n';
 import { labelsUsedBy, splitTags, tagEditState, tagEditErrorMessage, tagSuggestions, tagsGroupsAskFor, tagsUsedBy } from '~/utils/deviceAccess';
 
 const { $api } = useNuxtApp();
@@ -323,7 +325,7 @@ const currentLabelKey = ref('');
 const currentLabelValue = ref('');
 const originalLabelKey = ref('');
 
-const modeActionText = computed(() => (action.value === 'create' ? 'Add' : 'Save'));
+const modeActionText = computed(() => (action.value === 'create' ? t('Add') : t('Save')));
 
 const editTag = (tag: string) => {
 	originalTag.value = tag;
@@ -342,7 +344,7 @@ const currentTags = () => [...(internalClient.value?.tags ?? [])];
 const currentLabels = () => ({ ...(internalClient.value?.labels ?? {}) });
 
 const deleteTag = async (tag: string) => {
-	await saveAttributes(currentTags().filter(t => t !== tag), currentLabels());
+	await saveAttributes(currentTags().filter(x => x !== tag), currentLabels());
 };
 
 const addLabel = () => {
@@ -378,7 +380,7 @@ const handleSubmit = async () => {
 const handleTagAction = async () => {
 	const tags = currentTags();
 	if (action.value === 'create') {
-		const added = splitTags(currentTag.value).filter(t => !tags.includes(t));
+		const added = splitTags(currentTag.value).filter(x => !tags.includes(x));
 		if (!added.length) return;
 		tags.push(...added);
 	}
@@ -396,7 +398,7 @@ const handleLabelAction = async () => {
 	if (!key || !currentLabelValue.value) return;
 	const original = originalLabelKey.value;
 	if (key !== original && key in currentLabels()) {
-		snackbar.add({ type: 'error', text: `This device has a label ${key} already: edit that one instead.` });
+		snackbar.add({ type: 'error', text: t('This device has a label {key} already: edit that one instead.', { key }) });
 		return;
 	}
 	const labels = Object.fromEntries(Object.entries(currentLabels()).filter(([k]) => k !== original || k === key));

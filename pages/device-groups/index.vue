@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		heading="Device groups"
-		description="Sets of devices, chosen one by one or by rules, and the user groups that can reach them."
+		:heading="t('Device groups')"
+		:description="t('Sets of devices, chosen one by one or by rules, and the user groups that can reach them.')"
 	>
 		<template #actions>
 			<AppButton to="/device-groups/edit">
@@ -9,7 +9,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add group
+				{{ t('Add group') }}
 			</AppButton>
 		</template>
 
@@ -18,14 +18,14 @@
 				v-if="pending && !response"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading device groups…
+				{{ t('Loading device groups…') }}
 			</div>
 			<div
 				v-else-if="error && !response"
 				role="alert"
 				class="px-4 py-10 text-center text-sm text-app-danger"
 			>
-				Couldn’t load the device groups: {{ apiErrorMessage(error) }}
+				{{ t('Couldn’t load the device groups: {error}', { error: apiErrorMessage(error) }) }}
 			</div>
 			<div
 				v-else-if="!response?.data?.length && page === 0"
@@ -36,10 +36,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					No device groups yet
+					{{ t('No device groups yet') }}
 				</p>
 				<p class="max-w-md text-[13px] text-app-text-3">
-					Group devices to give user groups access to them together, and to run commands on them at once.
+					{{ t('Group devices to give user groups access to them together, and to run commands on them at once.') }}
 				</p>
 				<AppButton
 					class="mt-2"
@@ -49,7 +49,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Add group
+					{{ t('Add group') }}
 				</AppButton>
 			</div>
 			<template v-else>
@@ -57,22 +57,22 @@
 					<thead>
 						<tr>
 							<th scope="col">
-								Group
+								{{ t('Group') }}
 							</th>
 							<th scope="col">
-								Devices
+								{{ t('Devices') }}
 							</th>
 							<th scope="col">
-								Members
+								{{ t('Members') }}
 							</th>
 							<th scope="col">
-								Who can reach
+								{{ t('Who can reach') }}
 							</th>
 							<th
 								scope="col"
 								class="w-14"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -93,7 +93,7 @@
 								<span
 									v-if="access.policyOf(group.id)"
 									class="st-chip mt-1"
-								>Needs approved requests</span>
+								>{{ t('Needs approved requests') }}</span>
 							</td>
 							<td class="max-w-[300px]">
 								<span
@@ -111,7 +111,7 @@
 								<NuxtLink
 									:to="groupDevicesLink(group.id)"
 									class="text-[13px] text-app-link hover:underline"
-									:aria-label="`Show the ${group.num_clients ?? 0} devices of ${group.id}`"
+									:aria-label="tn('Show the {n} devices of {group}', 'Show the {n} devices of {group}', group.num_clients ?? 0, { group: group.id })"
 								>
 									{{ countText(group) }}
 								</NuxtLink>
@@ -127,13 +127,13 @@
 									<span
 										v-if="!group.allowed_user_groups?.length"
 										class="text-[13px] text-app-text-3"
-									>Administrators only</span>
+									>{{ t('Administrators only') }}</span>
 								</div>
 							</td>
 							<td class="text-right">
 								<SettingsRowActions
 									:items="rowActions(group)"
-									:label="`Actions for ${group.id}`"
+									:label="t('Actions for {name}', { name: group.id })"
 								/>
 							</td>
 						</tr>
@@ -171,9 +171,9 @@
 							<span
 								v-if="access.policyOf(group.id)"
 								class="st-chip mt-1"
-							>Needs approved requests</span>
+							>{{ t('Needs approved requests') }}</span>
 							<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-								<span class="text-xs text-app-text-3">Who can reach:</span>
+								<span class="text-xs text-app-text-3">{{ t('Who can reach:') }}</span>
 								<NuxtLink
 									v-for="userGroup in group.allowed_user_groups"
 									:key="userGroup"
@@ -183,12 +183,12 @@
 								<span
 									v-if="!group.allowed_user_groups?.length"
 									class="text-xs text-app-text-2"
-								>Administrators only</span>
+								>{{ t('Administrators only') }}</span>
 							</div>
 						</div>
 						<SettingsRowActions
 							:items="rowActions(group)"
-							:label="`Actions for ${group.id}`"
+							:label="t('Actions for {name}', { name: group.id })"
 						/>
 					</li>
 				</ul>
@@ -210,25 +210,31 @@
 				aria-hidden="true"
 			/>
 			<span>
-				A person reaches a device as an administrator, through a user group allowed on one of its device groups, or
-				through a user group on the device’s own list (its Access card). Their user groups’ permissions say what they can do there.
+				{{ t('A person reaches a device as an administrator, through a user group allowed on one of its device groups, or through a user group on the device’s own list (its Access card).') }}
+				{{ t('Their user groups’ permissions say what they can do there.') }}
 			</span>
 		</p>
 
 		<Modal
 			v-model="deleteConfirmOpen"
-			title="Delete device group?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete device group?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				Do you want to delete the group <span class="font-mono font-semibold text-app-text">{{ activeGroup?.id }}</span>?
-				The devices themselves are not affected<template v-if="activeGroup?.allowed_user_groups?.length">
-					, but
-					{{ activeGroup.allowed_user_groups.join(', ') }} can no longer reach them through this group
-				</template>.
+				<AppRich :text="t('Do you want to delete the group {group}?')">
+					<template #group>
+						<span class="font-mono font-semibold text-app-text">{{ activeGroup?.id }}</span>
+					</template>
+				</AppRich>
+				<template v-if="activeGroup?.allowed_user_groups?.length">
+					{{ t('The devices themselves are not affected, but {groups} can no longer reach them through this group.', { groups: activeGroup.allowed_user_groups.join(', ') }) }}
+				</template>
+				<template v-else>
+					{{ t('The devices themselves are not affected.') }}
+				</template>
 			</p>
 		</Modal>
 	</SettingsLayout>
@@ -236,8 +242,10 @@
 
 <script setup lang="ts">
 import { Boxes, Info, MonitorSmartphone, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import type { ClientGroup } from '~/types';
 import { describeRules, groupDevicesLink, type RawParams } from '~/utils/clientGroup';
+import { t, tn } from '~/utils/i18n';
 import { hashTarget } from '~/utils/renamedPages';
 
 const { $api } = useNuxtApp();
@@ -266,8 +274,8 @@ const editLink = (id: string) => ({ path: '/device-groups/edit', query: { id } }
 const userGroupLink = (name: string) => ({ path: '/user-groups/edit', query: { name } });
 const countText = (g: ClientGroup) => {
 	const n = g.num_clients ?? 0;
-	const text = `${n} ${n === 1 ? 'device' : 'devices'}`;
-	return n && g.num_clients_connected !== undefined ? `${text} · ${g.num_clients_connected} online` : text;
+	const text = tn('{n} device', '{n} devices', n);
+	return n && g.num_clients_connected !== undefined ? `${text} · ${t('{n} online', { n: g.num_clients_connected })}` : text;
 };
 
 const handlePrevious = () => {
@@ -289,18 +297,18 @@ const confirmDelete = async () => {
 		await $api.groups.delete(encodeURIComponent(id));
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t delete the device group: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t delete the device group: {error}', { error: apiErrorMessage(e) }) });
 		return;
 	}
 	if (access.policyOf(id)) access.setPolicy(id, null);
-	snackbar.add({ type: 'success', text: 'Device group deleted' });
+	snackbar.add({ type: 'success', text: t('Device group deleted') });
 	deleteConfirmOpen.value = false;
 	await refresh();
 };
 
 const rowActions = (group: ClientGroup) => [
-	{ label: 'Edit', icon: Pencil, action: () => navigateTo(editLink(group.id)) },
-	{ label: 'Show devices', icon: MonitorSmartphone, action: () => navigateTo(groupDevicesLink(group.id)) },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(group) },
+	{ label: t('Edit'), icon: Pencil, action: () => navigateTo(editLink(group.id)) },
+	{ label: t('Show devices'), icon: MonitorSmartphone, action: () => navigateTo(groupDevicesLink(group.id)) },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => triggerDelete(group) },
 ];
 </script>
