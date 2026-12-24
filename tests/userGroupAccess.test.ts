@@ -1,6 +1,6 @@
-import { describe, it } from 'node:test';
+import { describe, it, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clientGroupsAllowing, deleteConsequences, membersOf, reachesText, sameSet } from '../utils/userGroupAccess.ts';
+import { PERMISSION_INFO, clientGroupsAllowing, deleteConsequences, membersOf, permissionLabel, reachesText, sameSet } from '../utils/userGroupAccess.ts';
 
 describe('user groups and device groups', () => {
 	it('lists the members and the device groups that allow a user group', () => {
@@ -44,4 +44,13 @@ describe('deleting a user group', () => {
 		const devices = Array.from({ length: 7 }, (_, i) => ({ id: `d${i}`, name: '' }));
 		assert.match(deleteConsequences({ members: [], clientGroups: [], devices }, true)[0]!, /d0, d1, d2, d3, d4 and 2 more/);
 	});
+});
+
+test('permissionLabel: words for known permissions, the key otherwise', () => {
+	assert.equal(permissionLabel('tunnels'), 'Connect');
+	assert.equal(permissionLabel('commands'), 'Run commands and scripts');
+	assert.equal(permissionLabel('something_new'), 'something_new');
+	for (const key of ['tunnels', 'commands', 'uploads', 'monitoring', 'scheduler', 'vault', 'auditlog', 'recordings']) {
+		assert.ok(PERMISSION_INFO[key]?.help, key);
+	}
 });

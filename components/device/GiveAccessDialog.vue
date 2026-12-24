@@ -98,7 +98,8 @@
 <script setup lang="ts">
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
 import { apiErrorMessage } from '~/utils/apiError';
-import { ADMINISTRATORS, otherPathsOf, ownListPayload, USER_GROUPS_PATH, type DeviceAccess } from '~/utils/deviceAccess';
+import { otherPathsOf, ownListPayload, USER_GROUPS_PATH, type DeviceAccess } from '~/utils/deviceAccess';
+import { ADMINISTRATORS } from '~/utils/userGroupAccess';
 
 const props = defineProps<{
 	modelValue: boolean;

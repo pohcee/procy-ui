@@ -5,6 +5,7 @@
  */
 
 import { apiErrorMessage } from './apiError.ts';
+import { ADMINISTRATORS } from './userGroupAccess.ts';
 
 /** One rule of a device group checked against one device, as the server explains it. */
 export interface RuleResult {
@@ -71,7 +72,6 @@ export interface DeviceAccess {
 	you: DeviceAccessYou | null;
 }
 
-export const ADMINISTRATORS = 'Administrators';
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');

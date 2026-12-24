@@ -5,6 +5,21 @@
 
 export const ADMINISTRATORS = 'Administrators';
 
+/** What each permission lets members do, in words: a short label and a line of help. */
+export const PERMISSION_INFO: Record<string, { label: string; help: string }> = {
+	tunnels: { label: 'Connect', help: 'Open tunnels and remote desktops.' },
+	commands: { label: 'Run commands and scripts', help: 'Run commands and scripts on the devices.' },
+	uploads: { label: 'Upload files', help: 'Send files to the devices.' },
+	monitoring: { label: 'View monitoring', help: 'See the devices\' monitoring data.' },
+	scheduler: { label: 'Manage schedules', help: 'Create and change scheduled commands.' },
+	vault: { label: 'Use the vault', help: 'Read and store secrets in the vault.' },
+	auditlog: { label: 'View the audit log', help: 'See who did what.' },
+	recordings: { label: 'View recordings', help: 'List and replay recorded sessions.' },
+};
+
+/** A permission's label, or its key for one this UI doesn't know. */
+export const permissionLabel = (key: string): string => PERMISSION_INFO[key]?.label ?? key;
+
 /** Usernames in the group, sorted. */
 export const membersOf = (users: { username: string; groups?: string[] | null }[], group: string): string[] =>
 	users.filter(u => (u.groups ?? []).includes(group)).map(u => u.username).sort((a, b) => a.localeCompare(b));

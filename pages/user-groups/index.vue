@@ -117,7 +117,7 @@
 											v-for="permission in row.permissions"
 											:key="permission"
 											class="st-chip"
-										>{{ permission }}</span>
+										>{{ permissionLabel(permission) }}</span>
 										<span
 											v-if="!row.permissions.length"
 											class="text-app-text-4"
@@ -187,7 +187,7 @@
 									v-for="permission in row.permissions"
 									:key="permission"
 									class="st-chip"
-								>{{ permission }}</span>
+								>{{ permissionLabel(permission) }}</span>
 							</div>
 							<div
 								v-if="showDevices && row.clientGroups.length"
@@ -262,7 +262,7 @@ import { CircleAlert, Info, Pencil, Plus, Trash2, UsersRound } from 'lucide-vue-
 import type { ClientGroup, User, UserGroup } from '~/types';
 import type { UserGroupAccess } from '~/repository/modules/groupAccess';
 import { hashTarget } from '~/utils/renamedPages';
-import { ADMINISTRATORS, clientGroupsAllowing, deleteConsequences, membersOf, reachesText, type UserGroupUsage } from '~/utils/userGroupAccess';
+import { ADMINISTRATORS, clientGroupsAllowing, deleteConsequences, membersOf, permissionLabel, reachesText, type UserGroupUsage } from '~/utils/userGroupAccess';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();

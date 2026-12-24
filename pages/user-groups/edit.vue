@@ -128,7 +128,13 @@
 								class="st-check"
 								:disabled="saving"
 							>
-							{{ permissionLabels[permission] ?? permission }}
+							<span class="flex flex-col">
+								<span>{{ permissionLabel(permission) }}</span>
+								<span
+									v-if="PERMISSION_INFO[permission]"
+									class="text-xs font-normal text-app-text-3"
+								>{{ PERMISSION_INFO[permission]!.help }}</span>
+							</span>
 						</label>
 					</div>
 					<p class="st-help">
@@ -246,7 +252,7 @@ import { ArrowLeft } from 'lucide-vue-next';
 import CheckList, { type CheckItem } from '~/components/deviceGroups/CheckList.vue';
 import type { ClientGroup, Permissions, User } from '~/types';
 import { describeRules, type RawParams } from '~/utils/clientGroup';
-import { ADMINISTRATORS, clientGroupsAllowing, membersOf, reachesText, sameSet } from '~/utils/userGroupAccess';
+import { ADMINISTRATORS, PERMISSION_INFO, clientGroupsAllowing, membersOf, permissionLabel, reachesText, sameSet } from '~/utils/userGroupAccess';
 
 const { $api } = useNuxtApp();
 const route = useRoute();
@@ -265,13 +271,9 @@ const saving = ref(false);
 
 // `recordings` only where the server records terminals: an older server doesn't know it.
 const permissionKeys = computed<(keyof Permissions)[]>(() => [
-	'commands', 'monitoring', 'scheduler', 'tunnels', 'uploads', 'vault', 'auditlog',
+	'tunnels', 'commands', 'uploads', 'monitoring', 'scheduler', 'vault', 'auditlog',
 	...(sessionRecording.value ? ['recordings' as const] : []),
 ]);
-const permissionLabels: Partial<Record<keyof Permissions, string>> = {
-	commands: 'Run commands and scripts',
-	recordings: 'View recordings',
-};
 const permissions = reactive<Permissions>({
 	commands: false, monitoring: false, scheduler: false, tunnels: false, uploads: false, vault: false, auditlog: false, recordings: false,
 });
