@@ -2,7 +2,7 @@
 	<OpDialog
 		:model-value="modelValue"
 		:title="title"
-		:description="outcome ? undefined : 'An existing account gets an invitation to accept; a new address gets an account with a one-time password.'"
+		:description="outcome ? undefined : t('An existing account gets an invitation to accept; a new address gets an account with a one-time password.')"
 		size="md"
 		:as-form="!outcome"
 		@update:model-value="!$event && close()"
@@ -14,7 +14,7 @@
 			v-model:copied="copied"
 			:username="outcome.username"
 			:password="outcome.password"
-			lost-hint="It can't be shown again; if it's lost, remove the member and invite them again."
+			:lost-hint="t('It can\'t be shown again; if it\'s lost, remove the member and invite them again.')"
 		/>
 
 		<!-- New account without a password (signs in with a provider): a member at once -->
@@ -28,7 +28,11 @@
 				aria-hidden="true"
 			/>
 			<span>
-				<span class="font-semibold">{{ outcome.username }}</span> is a member now and signs in with {{ ssoNames }}. There is no password.
+				<AppRich :text="t('{user} is a member now and signs in with {names}. There is no password.', { names: ssoNames })">
+					<template #user>
+						<span class="font-semibold">{{ outcome.username }}</span>
+					</template>
+				</AppRich>
 			</span>
 		</div>
 
@@ -43,9 +47,11 @@
 				aria-hidden="true"
 			/>
 			<span>
-				<span class="font-semibold">{{ outcome.username }}</span> already has an account. They become a member when
-				they accept the invitation, which they see after signing in. Until then it is listed under pending invitations,
-				where you can withdraw it.
+				<AppRich :text="t('{user} already has an account. They become a member when they accept the invitation, which they see after signing in. Until then it is listed under pending invitations, where you can withdraw it.')">
+					<template #user>
+						<span class="font-semibold">{{ outcome.username }}</span>
+					</template>
+				</AppRich>
 			</span>
 		</div>
 
@@ -55,7 +61,7 @@
 			class="flex flex-col gap-4"
 		>
 			<OpField
-				label="Email or login"
+				:label="t('Email or login')"
 				for-id="invite-username"
 				:error="touched ? loginError : null"
 			>
@@ -73,13 +79,13 @@
 				<label
 					class="st-label"
 					for="invite-groups"
-				>Groups</label>
+				>{{ t('Groups') }}</label>
 				<div class="st-multiselect">
 					<Multiselect
 						id="invite-groups"
 						v-model="picked"
 						mode="tags"
-						placeholder="Select or type in …"
+						:placeholder="t('Select or type in …')"
 						:hide-selected="false"
 						:close-on-select="false"
 						:create-option="true"
@@ -87,13 +93,13 @@
 						:options="groupOptions"
 					/>
 				</div>
-				<span class="text-[13px] text-app-text-3">Their permissions in this organization only.</span>
+				<span class="text-[13px] text-app-text-3">{{ t('Their permissions in this organization only.') }}</span>
 			</div>
 			<OpField
-				label="2FA delivery"
+				:label="t('2FA delivery')"
 				for-id="invite-2fa"
-				hint="(new accounts, when the server sends 2FA codes)"
-				help="Email address or phone number the codes go to. An existing account keeps its own."
+				:hint="t('(new accounts, when the server sends 2FA codes)')"
+				:help="t('Email address or phone number the codes go to. An existing account keeps its own.')"
 			>
 				<OpInput
 					id="invite-2fa"
@@ -127,7 +133,7 @@
 			<template v-if="outcome">
 				<div class="flex-1" />
 				<AppButton @click="close">
-					{{ outcome.kind === 'new-account' && !copied ? 'I have saved the password' : 'Done' }}
+					{{ outcome.kind === 'new-account' && !copied ? t('I have saved the password') : t('Done') }}
 				</AppButton>
 			</template>
 			<template v-else>
@@ -135,14 +141,14 @@
 					variant="secondary"
 					@click="close"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<div class="flex-1" />
 				<AppButton
 					type="submit"
 					:disabled="saving"
 				>
-					{{ saving ? 'Inviting…' : 'Invite' }}
+					{{ saving ? t('Inviting…') : t('Invite') }}
 				</AppButton>
 			</template>
 		</template>
@@ -157,6 +163,7 @@ import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OneTimePassword from '~/components/users/OneTimePassword.vue';
 import type { UserGroup } from '~/types';
+import { t } from '~/utils/i18n';
 import { inviteEmailNote, inviteLoginError, type InviteOutcome } from '~/utils/membership';
 
 const props = defineProps<{ modelValue: boolean; groups: UserGroup[] }>();
@@ -182,10 +189,10 @@ const copied = ref(false);
 const groupOptions = computed(() => props.groups.map(g => g.name));
 const loginError = computed(() => inviteLoginError(username.value));
 const title = computed(() => {
-	if (outcome.value?.kind === 'new-account') return 'Account created';
-	if (outcome.value?.kind === 'pending') return 'Invitation sent';
-	if (outcome.value) return 'Member added';
-	return 'Invite a member';
+	if (outcome.value?.kind === 'new-account') return t('Account created');
+	if (outcome.value?.kind === 'pending') return t('Invitation sent');
+	if (outcome.value) return t('Member added');
+	return t('Invite a member');
 });
 
 watch(() => props.modelValue, (open) => {
@@ -218,8 +225,8 @@ const submit = async () => {
 	catch (e) {
 		const status = httpStatusOf(e);
 		error.value = status === 409
-			? `${username.value.trim()} is a member of this organization already.`
-			: `Couldn't invite: ${apiErrorMessage(e)}`;
+			? t('{user} is a member of this organization already.', { user: username.value.trim() })
+			: t('Couldn\'t invite: {message}', { message: apiErrorMessage(e) });
 	}
 	finally {
 		saving.value = false;

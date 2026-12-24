@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		heading="API tokens"
-		description="Personal tokens for scripts and integrations that call the API as you. The Procy CLI needs none: run procy login and approve it in this browser."
+		:heading="t('API tokens')"
+		:description="t('Personal tokens for scripts and integrations that call the API as you. The Procy CLI needs none: run procy login and approve it in this browser.')"
 	>
 		<template #actions>
 			<AppButton @click="tokenModal?.openForCreate()">
@@ -9,7 +9,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add API token
+				{{ t('Add API token') }}
 			</AppButton>
 		</template>
 
@@ -18,7 +18,7 @@
 				v-if="pending && !tokens"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading API tokens…
+				{{ t('Loading API tokens…') }}
 			</div>
 			<div
 				v-else-if="!tokens?.data?.length"
@@ -29,10 +29,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					No API tokens yet
+					{{ t('No API tokens yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					Create a token to use the API from scripts. It is shown only once.
+					{{ t('Create a token to use the API from scripts. It is shown only once.') }}
 				</p>
 			</div>
 			<template v-else>
@@ -41,25 +41,25 @@
 						<thead>
 							<tr>
 								<th scope="col">
-									Name
+									{{ t('Name') }}
 								</th>
 								<th scope="col">
-									Prefix
+									{{ t('Prefix') }}
 								</th>
 								<th scope="col">
-									Scope
+									{{ t('Scope') }}
 								</th>
 								<th scope="col">
-									Created
+									{{ t('Created') }}
 								</th>
 								<th scope="col">
-									Expires
+									{{ t('Expires') }}
 								</th>
 								<th
 									scope="col"
 									class="w-14"
 								>
-									<span class="sr-only">Actions</span>
+									<span class="sr-only">{{ t('Actions') }}</span>
 								</th>
 							</tr>
 						</thead>
@@ -76,8 +76,8 @@
 										<span class="font-mono text-[13px] text-app-text-2">{{ token.prefix }}</span>
 										<button
 											type="button"
-											:aria-label="`Copy token prefix ${token.prefix}`"
-											:title="lastCopiedPrefix === token.prefix ? 'It’s in your clipboard' : 'Copy to clipboard'"
+											:aria-label="t('Copy token prefix {prefix}', { prefix: token.prefix })"
+											:title="lastCopiedPrefix === token.prefix ? t('It’s in your clipboard') : t('Copy to clipboard')"
 											class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 											@click="copyToClipboard(token)"
 										>
@@ -106,7 +106,7 @@
 								<td class="text-right">
 									<SettingsRowActions
 										:items="rowActions(token)"
-										:label="`Actions for ${token.name}`"
+										:label="t('Actions for {name}', { name: token.name })"
 									/>
 								</td>
 							</tr>
@@ -131,7 +131,7 @@
 								<span class="font-mono text-[13px] text-app-text-2">{{ token.prefix }}</span>
 								<button
 									type="button"
-									:aria-label="`Copy token prefix ${token.prefix}`"
+									:aria-label="t('Copy token prefix {prefix}', { prefix: token.prefix })"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 									@click="copyToClipboard(token)"
 								>
@@ -149,13 +149,13 @@
 							</div>
 							<dl class="mt-1 grid grid-cols-[64px_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-xs">
 								<dt class="text-app-text-3">
-									Created
+									{{ t('Created') }}
 								</dt>
 								<dd class="text-app-text-2">
 									{{ formatUtc(token.created_at) }}
 								</dd>
 								<dt class="text-app-text-3">
-									Expires
+									{{ t('Expires') }}
 								</dt>
 								<dd>
 									<TokenExpiry :value="token.expires_at" />
@@ -164,7 +164,7 @@
 						</div>
 						<SettingsRowActions
 							:items="rowActions(token)"
-							:label="`Actions for ${token.name}`"
+							:label="t('Actions for {name}', { name: token.name })"
 						/>
 					</li>
 				</ul>
@@ -183,15 +183,22 @@
 		/>
 		<Modal
 			v-model="deleteConfirmOpen"
-			title="Revoke API token?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Revoke API token?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				Do you want to delete the token <span class="font-semibold text-app-text">{{ activeToken?.name }}</span>
-				(<span class="font-mono">{{ activeToken?.prefix }}</span>)? Anything using it stops working immediately.
+				<AppRich :text="t('Do you want to delete the token {name} ({prefix})?')">
+					<template #name>
+						<span class="font-semibold text-app-text">{{ activeToken?.name }}</span>
+					</template>
+					<template #prefix>
+						<span class="font-mono">{{ activeToken?.prefix }}</span>
+					</template>
+				</AppRich>
+				{{ t('Anything using it stops working immediately.') }}
 			</p>
 		</Modal>
 	</SettingsLayout>
@@ -203,6 +210,8 @@ import { Check, Copy, KeySquare, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import type { PropType } from 'vue';
 import type { APIToken } from '~/types';
 import ApiTokenModal from '~/components/custom/ApiTokenModal.vue';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -225,7 +234,7 @@ const formatUtc = (value: Date | string | null | undefined): string => {
 
 const copyToClipboard = (token: APIToken) => {
 	if (!isSupported) {
-		snackbar.add({ type: 'error', text: 'Clipboard is not supported in your browser' });
+		snackbar.add({ type: 'error', text: t('Clipboard is not supported in your browser') });
 		return;
 	}
 	copy(token.prefix);
@@ -243,14 +252,14 @@ const triggerDelete = (token: APIToken) => {
 const confirmDelete = async () => {
 	if (!activeToken.value) return;
 	await $api.profile.delete(activeToken.value.prefix);
-	snackbar.add({ type: 'success', text: 'Token deleted' });
+	snackbar.add({ type: 'success', text: t('Token deleted') });
 	deleteConfirmOpen.value = false;
 	await refresh();
 };
 
 const rowActions = (token: APIToken) => [
-	{ label: 'Edit', icon: Pencil, action: () => tokenModal.value?.openForEdit(token) },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(token) },
+	{ label: t('Edit'), icon: Pencil, action: () => tokenModal.value?.openForEdit(token) },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => triggerDelete(token) },
 ];
 
 // Expiry cell: "Never" when unset, status dot + text when expired.
@@ -258,12 +267,12 @@ const TokenExpiry = defineComponent({
 	props: { value: { type: [String, Date] as PropType<string | Date | null | undefined>, default: null } },
 	setup(props) {
 		return () => {
-			if (!props.value) return h('span', { class: 'text-app-text-3' }, 'Never');
+			if (!props.value) return h('span', { class: 'text-app-text-3' }, t('Never'));
 			const expired = new Date(props.value).getTime() < Date.now();
 			if (!expired) return h('span', { class: 'text-app-text-2' }, formatUtc(props.value));
 			return h('span', { class: 'inline-flex items-center gap-1.5 text-app-danger' }, [
 				h('span', { 'class': 'h-2 w-2 rounded-full bg-current', 'aria-hidden': 'true' }),
-				`Expired ${formatUtc(props.value)}`,
+				t('Expired {date}', { date: formatUtc(props.value) }),
 			]);
 		};
 	},

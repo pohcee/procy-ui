@@ -3,17 +3,26 @@
 	<div class="flex items-center justify-between gap-3 border-t border-app-border bg-app-surface-2 px-4 py-2.5">
 		<p class="text-[13px] text-app-text-3">
 			<template v-if="totalItems > 0">
-				Showing <span class="font-medium text-app-text-2">{{ from }}</span>–<span class="font-medium text-app-text-2">{{ to }}</span>
-				of <span class="font-medium text-app-text-2">{{ totalItems }}</span>
+				<AppRich :text="t('Showing {from}–{to} of {total}')">
+					<template #from>
+						<span class="font-medium text-app-text-2">{{ from }}</span>
+					</template>
+					<template #to>
+						<span class="font-medium text-app-text-2">{{ to }}</span>
+					</template>
+					<template #total>
+						<span class="font-medium text-app-text-2">{{ totalItems }}</span>
+					</template>
+				</AppRich>
 			</template>
 			<template v-else>
-				No results
+				{{ t('No results') }}
 			</template>
 		</p>
 		<div class="flex items-center gap-1">
 			<button
 				type="button"
-				aria-label="Previous page"
+				:aria-label="t('Previous page')"
 				:disabled="page === 0"
 				class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-app-border-strong bg-app-surface text-app-text-2 transition-colors hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-40"
 				@click="emit('previous')"
@@ -25,7 +34,7 @@
 			</button>
 			<button
 				type="button"
-				aria-label="Next page"
+				:aria-label="t('Next page')"
 				:disabled="disabledNext"
 				class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-app-border-strong bg-app-surface text-app-text-2 transition-colors hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-40"
 				@click="emit('next')"
@@ -40,6 +49,8 @@
 </template>
 
 <script setup lang="ts">
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 
 const props = withDefaults(defineProps<{

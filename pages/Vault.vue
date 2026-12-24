@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		heading="Vault"
-		description="Encrypted, server-side storage for passwords and other secrets."
+		:heading="t('Vault')"
+		:description="t('Encrypted, server-side storage for passwords and other secrets.')"
 	>
 		<template #actions>
 			<span
@@ -23,27 +23,27 @@
 		<!-- Loading status -->
 		<AppCard v-if="statusLoading">
 			<p class="text-sm text-app-text-3">
-				Loading vault status…
+				{{ t('Loading vault status…') }}
 			</p>
 		</AppCard>
 
 		<!-- Locked or uninitialized on a server that doesn't unlock the vault by passphrase -->
 		<AppCard
 			v-else-if="(isUninitialized || isLocked) && !has('vault_passphrase')"
-			title="Vault not available"
+			:title="t('Vault not available')"
 		>
 			<p class="text-sm text-app-text-3">
 				{{ isLocked
-					? 'The vault is locked. This server does not unlock it with a passphrase.'
-					: 'The vault is not set up. This server does not set it up with a passphrase.' }}
+					? t('The vault is locked. This server does not unlock it with a passphrase.')
+					: t('The vault is not set up. This server does not set it up with a passphrase.') }}
 			</p>
 		</AppCard>
 
 		<!-- Uninitialized: init form -->
 		<AppCard
 			v-else-if="isUninitialized"
-			title="Initialize the vault"
-			description="Set the passphrase that encrypts every vault entry."
+			:title="t('Initialize the vault')"
+			:description="t('Set the passphrase that encrypts every vault entry.')"
 		>
 			<form
 				class="flex max-w-xl flex-col gap-4"
@@ -56,7 +56,7 @@
 						<label
 							class="st-label"
 							for="vaultInitPassword"
-						>Passphrase</label>
+						>{{ t('Passphrase') }}</label>
 						<input
 							id="vaultInitPassword"
 							v-model="initPassword"
@@ -72,13 +72,13 @@
 						<span
 							v-else
 							class="st-help"
-						>{{ MIN_PASS_LENGTH }}–{{ MAX_PASS_LENGTH }} characters.</span>
+						>{{ t('{min}–{max} characters.', { min: MIN_PASS_LENGTH, max: MAX_PASS_LENGTH }) }}</span>
 					</div>
 					<div class="st-field">
 						<label
 							class="st-label"
 							for="vaultInitPasswordRepeat"
-						>Repeat passphrase</label>
+						>{{ t('Repeat passphrase') }}</label>
 						<input
 							id="vaultInitPasswordRepeat"
 							v-model="initPasswordRepeat"
@@ -102,8 +102,8 @@
 						aria-hidden="true"
 					/>
 					<div>
-						<strong class="font-semibold text-app-text">A lost passphrase can’t be recovered.</strong>
-						Store your passphrase safely and consider making clear-text backups of your vault.
+						<strong class="font-semibold text-app-text">{{ t('A lost passphrase can’t be recovered.') }}</strong>
+						{{ t('Store your passphrase safely and consider making clear-text backups of your vault.') }}
 					</div>
 				</div>
 				<div>
@@ -112,7 +112,7 @@
 						:disabled="initLoading || !isInitFormValid"
 					>
 						<LoadingSpinner v-if="initLoading" />
-						Initialize vault
+						{{ t('Initialize vault') }}
 					</AppButton>
 				</div>
 			</form>
@@ -121,8 +121,8 @@
 		<!-- Initialized but locked: unlock form -->
 		<AppCard
 			v-else-if="isLocked"
-			title="Unlock the vault"
-			description="The vault is locked. Enter the existing passphrase to unlock it."
+			:title="t('Unlock the vault')"
+			:description="t('The vault is locked. Enter the existing passphrase to unlock it.')"
 		>
 			<form
 				class="flex max-w-xl flex-col gap-4 sm:flex-row sm:items-end"
@@ -134,7 +134,7 @@
 					<label
 						class="st-label"
 						for="vaultUnlockPassword"
-					>Passphrase</label>
+					>{{ t('Passphrase') }}</label>
 					<input
 						id="vaultUnlockPassword"
 						v-model="unlockPassword"
@@ -153,7 +153,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Unlock vault
+					{{ t('Unlock vault') }}
 				</AppButton>
 			</form>
 		</AppCard>
@@ -162,8 +162,8 @@
 		<AppCard
 			v-else-if="isUnlocked"
 			flush
-			title="Entries"
-			description="The vault is unlocked."
+			:title="t('Entries')"
+			:description="t('The vault is unlocked.')"
 		>
 			<template #actions>
 				<!-- Without passphrase unlocking, a locked vault could not be reopened from here. -->
@@ -180,7 +180,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Lock vault
+					{{ t('Lock vault') }}
 				</AppButton>
 				<AppButton
 					size="sm"
@@ -190,14 +190,14 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Add entry
+					{{ t('Add entry') }}
 				</AppButton>
 			</template>
 			<div
 				v-if="itemsPending"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading vault entries…
+				{{ t('Loading vault entries…') }}
 			</div>
 			<div
 				v-else-if="vaultItems.length === 0"
@@ -208,10 +208,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					No entries yet
+					{{ t('No entries yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					Add a secret to share it safely with your team.
+					{{ t('Add a secret to share it safely with your team.') }}
 				</p>
 			</div>
 			<template v-else>
@@ -220,19 +220,19 @@
 					<thead>
 						<tr>
 							<th scope="col">
-								Key
+								{{ t('Key') }}
 							</th>
 							<th scope="col">
-								Created by
+								{{ t('Created by') }}
 							</th>
 							<th scope="col">
-								Last change
+								{{ t('Last change') }}
 							</th>
 							<th
 								scope="col"
 								class="w-14"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -270,19 +270,19 @@
 										class="max-w-[280px] truncate font-mono text-xs font-normal normal-case tracking-normal text-app-text-4"
 									>{{ group.clientId }}</span>
 									<span class="text-xs font-normal normal-case tracking-normal text-app-text-3">
-										{{ group.items.length }} {{ group.items.length === 1 ? 'entry' : 'entries' }}
+										{{ tn('{n} entry', '{n} entries', group.items.length) }}
 									</span>
 									<button
 										type="button"
 										class="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium normal-case tracking-normal text-app-text-2 hover:bg-app-hover hover:text-app-text"
-										:aria-label="`Add an entry for ${group.label}`"
+										:aria-label="t('Add an entry for {name}', { name: group.label })"
 										@click="itemModal?.openForCreate(group.clientId)"
 									>
 										<Plus
 											class="h-3.5 w-3.5"
 											aria-hidden="true"
 										/>
-										Add
+										{{ t('Add') }}
 									</button>
 								</div>
 							</th>
@@ -309,7 +309,7 @@
 							<td class="text-right">
 								<SettingsRowActions
 									:items="rowActions(item)"
-									:label="`Actions for ${item.key}`"
+									:label="t('Actions for {name}', { name: item.key })"
 								/>
 							</td>
 						</tr>
@@ -336,7 +336,7 @@
 							<button
 								type="button"
 								class="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover"
-								:aria-label="`Add an entry for ${group.label}`"
+								:aria-label="t('Add an entry for {name}', { name: group.label })"
 								@click="itemModal?.openForCreate(group.clientId)"
 							>
 								<Plus
@@ -367,7 +367,7 @@
 								</div>
 								<SettingsRowActions
 									:items="rowActions(item)"
-									:label="`Actions for ${item.key}`"
+									:label="t('Actions for {name}', { name: item.key })"
 								/>
 							</li>
 						</ul>
@@ -382,15 +382,19 @@
 		/>
 		<Modal
 			v-model="deleteItemConfirmOpen"
-			title="Delete vault entry?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete vault entry?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDeleteItem"
 		>
 			<p class="text-sm text-app-text-2">
-				Do you want to delete <span class="font-mono font-semibold text-app-text">{{ activeItem?.key }}</span>?
-				This can’t be undone.
+				<AppRich :text="t('Do you want to delete {key}?')">
+					<template #key>
+						<span class="font-mono font-semibold text-app-text">{{ activeItem?.key }}</span>
+					</template>
+				</AppRich>
+				{{ t('This can’t be undone.') }}
 			</p>
 		</Modal>
 	</SettingsLayout>
@@ -403,6 +407,8 @@ import { Globe, Lock, LockOpen, Monitor, Pencil, Plus, Trash2, TriangleAlert, Va
 import VaultItemModal from '~/components/vault/VaultItemModal.vue';
 import type { VaultItem, VaultStatus } from '~/types';
 import LoadingSpinner from '~/components/custom/loading-spinner/LoadingSpinner.vue';
+import AppRich from '~/components/app/AppRich.vue';
+import { intlLocale, t, tn } from '~/utils/i18n';
 
 const MIN_PASS_LENGTH = 4;
 const MAX_PASS_LENGTH = 32;
@@ -419,9 +425,9 @@ const isLocked = computed(() => vaultStatus.value?.init === 'setup-completed' &&
 const isUnlocked = computed(() => vaultStatus.value?.init === 'setup-completed' && vaultStatus.value?.status === 'unlocked');
 
 const statusLabel = computed(() => {
-	if (isUninitialized.value) return 'Needs initialization';
-	if (isLocked.value) return 'Locked';
-	if (isUnlocked.value) return 'Unlocked';
+	if (isUninitialized.value) return t('Needs initialization');
+	if (isLocked.value) return t('Locked');
+	if (isUnlocked.value) return t('Unlocked');
 	return '';
 });
 
@@ -437,14 +443,14 @@ const lockLoading = ref(false);
 const initPasswordError = computed(() => {
 	if (!initPassword.value) return '';
 	if (initPassword.value.length < MIN_PASS_LENGTH || initPassword.value.length > MAX_PASS_LENGTH) {
-		return `Passphrase must be between ${MIN_PASS_LENGTH} and ${MAX_PASS_LENGTH} characters`;
+		return t('Passphrase must be between {min} and {max} characters', { min: MIN_PASS_LENGTH, max: MAX_PASS_LENGTH });
 	}
 	return '';
 });
 const initRepeatError = computed(() => {
 	if (!initPasswordRepeat.value) return '';
 	if (initPasswordRepeat.value !== initPassword.value) {
-		return 'Passphrases do not match';
+		return t('Passphrases do not match');
 	}
 	return '';
 });
@@ -478,7 +484,7 @@ const fetchStatus = async () => {
 	catch (error: unknown) {
 		snackbar.add({
 			type: 'error',
-			text: extractErrorMessage(error, 'Failed to fetch vault status'),
+			text: extractErrorMessage(error, t('Failed to fetch vault status')),
 		});
 	}
 	finally {
@@ -495,14 +501,14 @@ const initVault = async () => {
 		initPasswordRepeat.value = '';
 		snackbar.add({
 			type: 'success',
-			text: 'Vault initialized successfully',
+			text: t('Vault initialized successfully'),
 		});
 		await fetchStatus();
 	}
 	catch (error: unknown) {
 		snackbar.add({
 			type: 'error',
-			text: extractErrorMessage(error, 'Failed to initialize vault'),
+			text: extractErrorMessage(error, t('Failed to initialize vault')),
 		});
 	}
 	finally {
@@ -518,14 +524,14 @@ const unlockVault = async () => {
 		unlockPassword.value = '';
 		snackbar.add({
 			type: 'success',
-			text: 'Vault unlocked successfully',
+			text: t('Vault unlocked successfully'),
 		});
 		await fetchStatus();
 	}
 	catch (error: unknown) {
 		snackbar.add({
 			type: 'error',
-			text: extractErrorMessage(error, 'Failed to unlock vault. Check your passphrase.'),
+			text: extractErrorMessage(error, t('Failed to unlock vault. Check your passphrase.')),
 		});
 	}
 	finally {
@@ -539,14 +545,14 @@ const lockVault = async () => {
 		await $api.vault.lock();
 		snackbar.add({
 			type: 'success',
-			text: 'Vault locked successfully',
+			text: t('Vault locked successfully'),
 		});
 		await fetchStatus();
 	}
 	catch (error: unknown) {
 		snackbar.add({
 			type: 'error',
-			text: extractErrorMessage(error, 'Failed to lock vault'),
+			text: extractErrorMessage(error, t('Failed to lock vault')),
 		});
 	}
 	finally {
@@ -596,13 +602,13 @@ const groupedItems = computed<VaultGroup[]>(() => {
 	}
 	const groups = [...byClient.entries()].map(([clientId, items]) => ({
 		clientId,
-		label: clientId ? (clientNames.value[clientId] ?? clientId) : 'Not tied to a device',
+		label: clientId ? (clientNames.value[clientId] ?? clientId) : t('Not tied to a device'),
 		items: [...items].sort((a, b) => a.key.localeCompare(b.key)),
 	}));
 	// Hosts alphabetically, entries without a host last.
 	return groups.sort((a, b) => {
 		if (!a.clientId !== !b.clientId) return a.clientId ? -1 : 1;
-		return a.label.localeCompare(b.label, undefined, { sensitivity: 'base' });
+		return a.label.localeCompare(b.label, intlLocale(), { sensitivity: 'base' });
 	});
 });
 
@@ -616,7 +622,7 @@ const refreshItems = async () => {
 	catch (error: unknown) {
 		snackbar.add({
 			type: 'error',
-			text: extractErrorMessage(error, 'Failed to fetch vault entries'),
+			text: extractErrorMessage(error, t('Failed to fetch vault entries')),
 		});
 	}
 	finally {
@@ -632,7 +638,7 @@ const triggerDeleteItem = (item: VaultItem) => {
 const confirmDeleteItem = async () => {
 	if (!activeItem.value) return;
 	await $api.vault.deleteItem(activeItem.value.id);
-	snackbar.add({ type: 'success', text: 'Vault entry deleted' });
+	snackbar.add({ type: 'success', text: t('Vault entry deleted') });
 	deleteItemConfirmOpen.value = false;
 	await refreshItems();
 };
@@ -648,7 +654,7 @@ const formatDate = (value: string | Date | null | undefined) => {
 };
 
 const rowActions = (item: VaultItem) => [
-	{ label: 'Edit', icon: Pencil, action: () => itemModal.value?.openForEdit(item) },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => triggerDeleteItem(item) },
+	{ label: t('Edit'), icon: Pencil, action: () => itemModal.value?.openForEdit(item) },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => triggerDeleteItem(item) },
 ];
 </script>

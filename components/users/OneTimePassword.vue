@@ -10,27 +10,27 @@
 				aria-hidden="true"
 			/>
 			<span>
-				<span class="font-semibold">Copy the password now: it is shown only this once.</span>
-				{{ lostHint }} Send it over a trusted channel.
+				<span class="font-semibold">{{ t('Copy the password now: it is shown only this once.') }}</span>
+				{{ lostHint }} {{ t('Send it over a trusted channel.') }}
 			</span>
 		</div>
 		<dl class="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 gap-y-3 text-sm">
 			<template v-if="organization">
 				<dt class="text-app-text-3">
-					Organization
+					{{ t('Organization') }}
 				</dt>
 				<dd class="font-mono text-app-text">
 					{{ organization }}
 				</dd>
 			</template>
 			<dt class="text-app-text-3">
-				Username
+				{{ t('Username') }}
 			</dt>
 			<dd class="break-all font-mono text-app-text">
 				{{ username }}
 			</dd>
 			<dt class="text-app-text-3">
-				Password
+				{{ t('Password') }}
 			</dt>
 			<dd class="flex min-w-0 items-center gap-1.5">
 				<code
@@ -39,8 +39,8 @@
 				>{{ password }}</code>
 				<button
 					type="button"
-					:aria-label="copied ? 'Password copied' : 'Copy password'"
-					:title="copied ? 'It’s in your clipboard' : 'Copy to clipboard'"
+					:aria-label="copied ? t('Password copied') : t('Copy password')"
+					:title="copied ? t('It’s in your clipboard') : t('Copy to clipboard')"
 					class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-app-border-strong text-app-text-2 hover:bg-app-hover hover:text-app-text"
 					@click="copyPassword"
 				>
@@ -58,7 +58,7 @@
 			</dd>
 		</dl>
 		<p class="text-[13px] text-app-text-3">
-			They must set a new password when they first sign in.
+			{{ t('They must set a new password when they first sign in.') }}
 		</p>
 	</div>
 </template>
@@ -66,6 +66,7 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
 import { Check, Copy, TriangleAlert } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{
 	username: string;
@@ -81,7 +82,7 @@ const { copy, isSupported } = useClipboard({ legacy: true });
 
 const copyPassword = async () => {
 	if (!isSupported.value) {
-		snackbar.add({ type: 'error', text: 'Clipboard is not available; select the password and copy it.' });
+		snackbar.add({ type: 'error', text: t('Clipboard is not available; select the password and copy it.') });
 		return;
 	}
 	await copy(props.password);

@@ -3,8 +3,8 @@
 	<AppCard
 		v-if="list === null || list.length || loadError"
 		flush
-		title="Pending invitations"
-		description="Accounts invited from here that haven't accepted yet. They become members when they accept."
+		:title="t('Pending invitations')"
+		:description="t('Accounts invited from here that haven\'t accepted yet. They become members when they accept.')"
 	>
 		<p
 			v-if="loadError"
@@ -17,7 +17,7 @@
 			v-else-if="list === null"
 			class="px-4 py-6 text-center text-sm text-app-text-3"
 		>
-			Loading invitations…
+			{{ t('Loading invitations…') }}
 		</p>
 		<ul
 			v-else
@@ -48,22 +48,26 @@
 					size="sm"
 					@click="withdrawing = inv"
 				>
-					Withdraw
+					{{ t('Withdraw') }}
 				</AppButton>
 			</li>
 		</ul>
 		<Modal
 			:model-value="!!withdrawing"
-			title="Withdraw the invitation?"
-			ok-text="Withdraw"
-			cancel-text="Cancel"
+			:title="t('Withdraw the invitation?')"
+			:ok-text="t('Withdraw')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@update:model-value="!$event && (withdrawing = null)"
 			@ok="withdraw"
 		>
 			<p class="text-sm text-app-text-2">
-				<span class="font-semibold text-app-text">{{ withdrawing?.username }}</span> will no longer see the invitation.
-				You can invite them again later.
+				<AppRich :text="t('{user} will no longer see the invitation.')">
+					<template #user>
+						<span class="font-semibold text-app-text">{{ withdrawing?.username }}</span>
+					</template>
+				</AppRich>
+				{{ t('You can invite them again later.') }}
 			</p>
 		</Modal>
 	</AppCard>
@@ -71,6 +75,7 @@
 
 <script setup lang="ts">
 import Modal from '~/components/Modal.vue';
+import { intlLocale, t } from '~/utils/i18n';
 import type { PendingInvitation } from '~/utils/membership';
 
 const { $api } = useNuxtApp();
@@ -88,7 +93,7 @@ const load = async () => {
 	}
 	catch (e) {
 		list.value = [];
-		loadError.value = `Couldn't load the pending invitations: ${apiErrorMessage(e)}`;
+		loadError.value = t('Couldn\'t load the pending invitations: {message}', { message: apiErrorMessage(e) });
 	}
 };
 onMounted(load);
@@ -100,25 +105,26 @@ const withdraw = async () => {
 	try {
 		await $api.membership.withdraw(inv.username);
 		list.value = list.value?.filter(i => i.username !== inv.username) ?? [];
-		snackbar.add({ type: 'success', text: `Withdrew the invitation of ${inv.username}` });
+		snackbar.add({ type: 'success', text: t('Withdrew the invitation of {user}', { user: inv.username }) });
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn't withdraw the invitation: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn\'t withdraw the invitation: {message}', { message: apiErrorMessage(e) }) });
 		await load();
 	}
 };
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const formatDate = (value: string) => {
 	if (!value) return '';
 	const d = new Date(value);
-	return Number.isNaN(d.getTime()) ? '' : dateFmt.format(d);
+	return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' }).format(d);
 };
 /** "Invited by x on <date>", with whichever parts are known. */
 const invitedLine = (inv: { invitedBy: string; createdAt: string }) => {
 	const date = formatDate(inv.createdAt);
-	if (inv.invitedBy) return `Invited by ${inv.invitedBy}${date ? ` on ${date}` : ''}`;
-	return date ? `Invited ${date}` : '';
+	if (inv.invitedBy) {
+		return date ? t('Invited by {user} on {date}', { user: inv.invitedBy, date }) : t('Invited by {user}', { user: inv.invitedBy });
+	}
+	return date ? t('Invited {date}', { date }) : '';
 };
 
 defineExpose({ reload: load });

@@ -3,6 +3,7 @@
  * Pure helpers, tested in tests/sshKeys.test.ts.
  */
 import { credentialErrorMessage, privateKeyProblem } from './credentials.ts';
+import { intlLocale, language, t, tn } from './i18n.ts';
 import type { PassphraseReason, PassphraseRule, SshKey, SshKeyInput } from '../types';
 
 /** Of a passphrase that is chosen here; an imported key keeps the one it has. */
@@ -52,11 +53,11 @@ export const parsePassphraseRule = (meta: unknown): PassphraseRule => {
 /** Why a new key needs a passphrase, in one sentence, or '' when it doesn't. */
 export const passphraseRequiredText = (rule: PassphraseRule): string => {
 	if (!rule.required) return '';
-	if (rule.reason === 'password') return 'A passphrase is needed: somebody else may know the password of your account.';
+	if (rule.reason === 'password') return t('A passphrase is needed: somebody else may know the password of your account.');
 	if (rule.reason === 'old_session') {
-		return 'A passphrase is needed: how you sign in changed after you signed in here. Sign out and in again to add a key without one.';
+		return t('A passphrase is needed: how you sign in changed after you signed in here. Sign out and in again to add a key without one.');
 	}
-	return 'A passphrase is needed here.';
+	return t('A passphrase is needed here.');
 };
 
 export type SshKeyProblems = Partial<Record<'name' | 'privateKey' | 'passphrase' | 'repeat', string>>;
@@ -64,20 +65,20 @@ export type SshKeyProblems = Partial<Record<'name' | 'privateKey' | 'passphrase'
 /** `rule`: whether a new key needs a passphrase (GET /me/ssh-keys meta). A locked key always needs its own. */
 export const sshKeyProblems = (form: SshKeyForm, rule: PassphraseRule = OPTIONAL_PASSPHRASE): SshKeyProblems => {
 	const problems: SshKeyProblems = {};
-	if (!form.name.trim()) problems.name = 'Enter a name.';
+	if (!form.name.trim()) problems.name = t('Enter a name.');
 	const imported = form.source === 'import';
 	if (imported) {
-		const problem = form.privateKey.trim() ? privateKeyProblem(form.privateKey) : 'Paste the private key or choose its file.';
+		const problem = form.privateKey.trim() ? privateKeyProblem(form.privateKey) : t('Paste the private key or choose its file.');
 		if (problem) problems.privateKey = problem;
 	}
 	if (imported && isLockedKey(form.privateKey)) {
-		if (!form.passphrase) problems.passphrase = 'This key has a passphrase. Enter it.';
+		if (!form.passphrase) problems.passphrase = t('This key has a passphrase. Enter it.');
 	}
 	else if (!form.passphrase) {
-		if (rule.required) problems.passphrase = 'Enter a passphrase for this key.';
+		if (rule.required) problems.passphrase = t('Enter a passphrase for this key.');
 	}
-	else if ([...form.passphrase].length < MIN_PASSPHRASE) problems.passphrase = `Use at least ${MIN_PASSPHRASE} characters.`;
-	else if (form.repeat !== form.passphrase) problems.repeat = 'The passphrases are different.';
+	else if ([...form.passphrase].length < MIN_PASSPHRASE) problems.passphrase = t('Use at least {n} characters.', { n: MIN_PASSPHRASE });
+	else if (form.repeat !== form.passphrase) problems.repeat = t('The passphrases are different.');
 	return problems;
 };
 
@@ -93,21 +94,41 @@ export const sshKeyInput = (form: SshKeyForm): SshKeyInput => ({
 
 // ---- Texts ----
 
-export const keyCount = (n: number): string => (n === 0 ? 'None yet' : n === 1 ? '1 key' : `${n} keys`);
+export const keyCount = (n: number): string => (n === 0 ? t('None yet') : tn('{n} key', '{n} keys', n));
 
-export const loginText = (key: Pick<SshKey, 'username'>): string => (key.username ? `Signs in as ${key.username}` : 'Username depends on the device');
+export const loginText = (key: Pick<SshKey, 'username'>): string => (key.username ? t('Signs in as {username}', { username: key.username }) : t('Username depends on the device'));
 
 /** What a password change does to the user's keys, or '' if nothing. `elsewhere`: how many it deletes in other organizations. */
 export const passwordChangeWarning = (keys: Pick<SshKey, 'name' | 'ends_with_password_change'>[], elsewhere: number): string => {
-	const names = keys.filter(k => k.ends_with_password_change).map(k => `“${k.name}”`);
-	const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
-	const gone = [
-		...(names.length ? [`your SSH ${names.length > 1 ? 'keys' : 'key'} ${list}`] : []),
-		...(elsewhere ? [`${elsewhere} SSH ${elsewhere > 1 ? 'keys' : 'key'} in your other organizations`] : []),
-	];
-	if (!gone.length) return '';
-	return `Changing your password deletes ${gone.join(', and ')}: `
-		+ 'somebody else may know your current password. Keys with a passphrase stay.';
+	const names = keys.filter(k => k.ends_with_password_change).map(k => t('“{name}”', { name: k.name }));
+	if (!names.length && !elsewhere) return '';
+	const list = language() === 'en'
+		? (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0])
+		: new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(names);
+	const params = { names: list ?? '' };
+	if (!elsewhere) {
+		return names.length > 1
+			? t('Changing your password deletes your SSH keys {names}: somebody else may know your current password. Keys with a passphrase stay.', params)
+			: t('Changing your password deletes your SSH key {names}: somebody else may know your current password. Keys with a passphrase stay.', params);
+	}
+	if (!names.length) {
+		return tn(
+			'Changing your password deletes {n} SSH key in your other organizations: somebody else may know your current password. Keys with a passphrase stay.',
+			'Changing your password deletes {n} SSH keys in your other organizations: somebody else may know your current password. Keys with a passphrase stay.',
+			elsewhere,
+		);
+	}
+	return names.length > 1
+		? tn(
+				'Changing your password deletes your SSH keys {names}, and {n} SSH key in your other organizations: somebody else may know your current password. Keys with a passphrase stay.',
+				'Changing your password deletes your SSH keys {names}, and {n} SSH keys in your other organizations: somebody else may know your current password. Keys with a passphrase stay.',
+				elsewhere, params,
+			)
+		: tn(
+				'Changing your password deletes your SSH key {names}, and {n} SSH key in your other organizations: somebody else may know your current password. Keys with a passphrase stay.',
+				'Changing your password deletes your SSH key {names}, and {n} SSH keys in your other organizations: somebody else may know your current password. Keys with a passphrase stay.',
+				elsewhere, params,
+			);
 };
 
 export const sshKeyErrorMessage = (err: unknown): string => credentialErrorMessage(err);

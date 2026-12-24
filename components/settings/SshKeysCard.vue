@@ -6,8 +6,8 @@
 	>
 		<AppCard
 			flush
-			title="SSH keys"
-			description="Sign in to your devices as yourself. Only you can use your keys."
+			:title="t('SSH keys')"
+			:description="t('Sign in to your devices as yourself. Only you can use your keys.')"
 		>
 			<template #actions>
 				<AppButton
@@ -18,7 +18,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Add
+					{{ t('Add') }}
 				</AppButton>
 			</template>
 
@@ -26,21 +26,21 @@
 				v-if="!keys && !error"
 				class="px-4 py-8 text-center text-sm text-app-text-3"
 			>
-				Loading SSH keys…
+				{{ t('Loading SSH keys…') }}
 			</p>
 			<div
 				v-else-if="!keys"
 				class="flex flex-col items-center gap-3 px-4 py-8 text-center"
 			>
 				<p class="text-sm text-app-text-2">
-					Couldn’t load your SSH keys: {{ error }}
+					{{ t('Couldn’t load your SSH keys: {error}', { error }) }}
 				</p>
 				<AppButton
 					variant="secondary"
 					size="sm"
 					@click="load"
 				>
-					Try again
+					{{ t('Try again') }}
 				</AppButton>
 			</div>
 			<div
@@ -48,10 +48,10 @@
 				class="flex flex-col items-center gap-1.5 px-4 py-8 text-center"
 			>
 				<p class="text-sm font-medium text-app-text">
-					No SSH keys yet
+					{{ t('No SSH keys yet') }}
 				</p>
 				<p class="max-w-md text-[13px] text-app-text-3">
-					With a key, terminals sign you in as yourself, and no password is shared.
+					{{ t('With a key, terminals sign you in as yourself, and no password is shared.') }}
 				</p>
 			</div>
 			<ul
@@ -69,22 +69,22 @@
 							<span
 								v-if="key.default"
 								class="rounded-md bg-app-ok-bg px-2 py-0.5 text-xs font-medium text-app-ok"
-							>default</span>
+							>{{ t('default') }}</span>
 							<span
 								v-if="key.has_passphrase"
 								class="rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium text-app-text-2"
-							>passphrase</span>
+							>{{ t('passphrase') }}</span>
 						</div>
 						<p class="mt-1 truncate font-mono text-xs text-app-text-3">
 							{{ key.fingerprint }}
 						</p>
 						<p class="mt-1 text-xs text-app-text-3">
-							{{ loginText(key) }} · {{ key.last_used_at ? `last used ${timeAgo(key.last_used_at)}` : 'never used' }}
+							{{ loginText(key) }} · {{ key.last_used_at ? t('last used {time}', { time: ago(key.last_used_at) }) : t('never used') }}
 						</p>
 					</div>
 					<SettingsRowActions
 						:items="rowActions(key)"
-						:label="`Actions for ${key.name}`"
+						:label="t('Actions for {name}', { name: key.name })"
 					/>
 				</li>
 			</ul>
@@ -100,15 +100,19 @@
 		/>
 		<Modal
 			v-model="deleteOpen"
-			title="Delete SSH key?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete SSH key?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				Delete <span class="break-words font-semibold text-app-text">{{ pendingDelete?.name }}</span>{{ otherOrganizations ? ' in this organization' : '' }}?
-				You can’t sign in with it any more. Devices keep the public key until you remove it there.
+				<AppRich :text="otherOrganizations ? t('Delete {name} in this organization?') : t('Delete {name}?')">
+					<template #name>
+						<span class="break-words font-semibold text-app-text">{{ pendingDelete?.name }}</span>
+					</template>
+				</AppRich>
+				{{ t('You can’t sign in with it any more. Devices keep the public key until you remove it there.') }}
 			</p>
 		</Modal>
 	</div>
@@ -117,9 +121,11 @@
 <script setup lang="ts">
 import { Copy, Pencil, Plus, Star, Trash2 } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
+import AppRich from '~/components/app/AppRich.vue';
 import SshKeyModal from '~/components/settings/SshKeyModal.vue';
 import type { PassphraseRule, SshKey } from '~/types';
-import { timeAgo } from '~/utils/operatorConsole';
+import { t } from '~/utils/i18n';
+import { ago } from '~/utils/ago';
 import { loginText, sshKeyErrorMessage } from '~/utils/sshKeys';
 
 defineProps<{ otherOrganizations: boolean; passwordRemovable?: boolean }>();
@@ -153,7 +159,7 @@ const makeDefault = async (key: SshKey) => {
 		await load();
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t change the default: ${sshKeyErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t change the default: {error}', { error: sshKeyErrorMessage(e) }) });
 	}
 };
 
@@ -165,20 +171,20 @@ const confirmDelete = async () => {
 	if (!key) return;
 	try {
 		await $api.sshKeys.delete(key.id);
-		snackbar.add({ type: 'success', text: `Deleted ${key.name}` });
+		snackbar.add({ type: 'success', text: t('Deleted {name}', { name: key.name }) });
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t delete the key: ${sshKeyErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t delete the key: {error}', { error: sshKeyErrorMessage(e) }) });
 	}
 	await load();
 };
 
 const rowActions = (key: SshKey) => [
-	{ label: 'Copy public key', icon: Copy, action: () => modal.value?.copyPublic(key.public_key) },
-	{ label: 'Edit', icon: Pencil, action: () => modal.value?.openForEdit(key) },
-	...(key.default ? [] : [{ label: 'Make default', icon: Star, action: () => makeDefault(key) }]),
+	{ label: t('Copy public key'), icon: Copy, action: () => modal.value?.copyPublic(key.public_key) },
+	{ label: t('Edit'), icon: Pencil, action: () => modal.value?.openForEdit(key) },
+	...(key.default ? [] : [{ label: t('Make default'), icon: Star, action: () => makeDefault(key) }]),
 	{
-		label: 'Delete', icon: Trash2, danger: true, action: () => {
+		label: t('Delete'), icon: Trash2, danger: true, action: () => {
 			pendingDelete.value = key;
 			deleteOpen.value = true;
 		},

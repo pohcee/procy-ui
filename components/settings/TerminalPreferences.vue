@@ -6,7 +6,7 @@
 				<label
 					class="st-label"
 					for="pref-term-font"
-				>Font size</label>
+				>{{ t('Font size') }}</label>
 				<select
 					id="pref-term-font"
 					:value="terminal.font_size"
@@ -26,7 +26,7 @@
 				<label
 					class="st-label"
 					for="pref-term-colors"
-				>Colors</label>
+				>{{ t('Colors') }}</label>
 				<select
 					id="pref-term-colors"
 					:value="terminal.colors"
@@ -50,7 +50,7 @@
 					class="h-4 w-4 transition-transform group-open:rotate-90"
 					aria-hidden="true"
 				/>
-				More: cursor, scrollback, copy on select
+				{{ t('More: cursor, scrollback, copy on select') }}
 			</summary>
 			<div class="mt-3 flex flex-col gap-4">
 				<div class="st-grid2">
@@ -58,7 +58,7 @@
 						<label
 							class="st-label"
 							for="pref-term-cursor"
-						>Cursor</label>
+						>{{ t('Cursor') }}</label>
 						<select
 							id="pref-term-cursor"
 							:value="terminal.cursor"
@@ -66,13 +66,13 @@
 							@change="save({ cursor: valueOf($event) as TerminalPreferences['cursor'] })"
 						>
 							<option value="block">
-								Block
+								{{ t('Block') }}
 							</option>
 							<option value="bar">
-								Bar
+								{{ t('Bar') }}
 							</option>
 							<option value="underline">
-								Underline
+								{{ t('Underline') }}
 							</option>
 						</select>
 					</div>
@@ -80,7 +80,7 @@
 						<label
 							class="st-label"
 							for="pref-term-scrollback"
-						>Scrollback</label>
+						>{{ t('Scrollback') }}</label>
 						<select
 							id="pref-term-scrollback"
 							:value="terminal.scrollback"
@@ -92,7 +92,7 @@
 								:key="lines"
 								:value="lines"
 							>
-								{{ lines.toLocaleString() }} lines
+								{{ tn('{n} line', '{n} lines', lines) }}
 							</option>
 						</select>
 					</div>
@@ -105,7 +105,7 @@
 							class="st-check"
 							@change="save({ cursor_blink: ($event.target as HTMLInputElement).checked })"
 						>
-						Blinking cursor
+						{{ t('Blinking cursor') }}
 					</label>
 					<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
 						<input
@@ -114,7 +114,7 @@
 							class="st-check"
 							@change="save({ copy_on_select: ($event.target as HTMLInputElement).checked })"
 						>
-						Copy text when it is selected
+						{{ t('Copy text when it is selected') }}
 					</label>
 					<label class="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
 						<input
@@ -123,7 +123,7 @@
 							class="st-check"
 							@change="save({ screen_reader: ($event.target as HTMLInputElement).checked })"
 						>
-						Screen reader support
+						{{ t('Screen reader support') }}
 					</label>
 				</div>
 			</div>
@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, tn } from '~/utils/i18n';
 import { ChevronRight } from 'lucide-vue-next';
 import { withCurrent, type TerminalPreferences } from '~/utils/preferences';
 import { TERMINAL_COLORS } from '~/utils/terminalThemes';

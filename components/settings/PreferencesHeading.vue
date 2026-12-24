@@ -11,7 +11,7 @@
 			<span
 				v-if="state === 'saving'"
 				class="text-app-text-3"
-			>Saving…</span>
+			>{{ t('Saving…') }}</span>
 			<span
 				v-else-if="state === 'saved'"
 				class="inline-flex items-center gap-1.5 font-medium text-app-ok"
@@ -20,16 +20,16 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Saved
+				{{ t('Saved') }}
 			</span>
 			<template v-else-if="state === 'error'">
-				<span class="min-w-0 text-app-danger">Couldn’t save: {{ error }}</span>
+				<span class="min-w-0 text-app-danger">{{ t('Couldn’t save: {error}', { error: error ?? '' }) }}</span>
 				<AppButton
 					variant="secondary"
 					size="sm"
 					@click="emit('retry')"
 				>
-					Try again
+					{{ t('Try again') }}
 				</AppButton>
 			</template>
 		</div>
@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Check } from 'lucide-vue-next';
 import type { SaveState } from '~/utils/preferences';
 

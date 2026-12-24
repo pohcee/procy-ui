@@ -4,7 +4,7 @@
 		<DropdownMenuTrigger as-child>
 			<button
 				type="button"
-				:aria-label="label"
+				:aria-label="label ?? t('More actions')"
 				class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-3 transition-colors hover:bg-app-hover hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
 			>
 				<MoreHorizontal
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import type { Component } from 'vue';
 import { MoreHorizontal } from 'lucide-vue-next';
 
@@ -57,12 +58,10 @@ interface RowAction {
 	action: () => void;
 }
 
-withDefaults(defineProps<{
+defineProps<{
 	items: RowAction[];
 	label?: string;
-}>(), {
-	label: 'More actions',
-});
+}>();
 
 // The closing menu gives the focus back to its button, in a timer it starts right after this event. An action runs
 // after that, so a dialog it opens keeps the focus.

@@ -1,9 +1,9 @@
 <template>
 	<Modal
 		v-model="isOpen"
-		:title="username ? `Sessions · ${username}` : 'Manage sessions'"
-		ok-text="Close"
-		cancel-text="Cancel"
+		:title="username ? t('Sessions · {user}', { user: username }) : t('Manage sessions')"
+		:ok-text="t('Close')"
+		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		@ok="close"
 	>
@@ -16,7 +16,11 @@
 				aria-hidden="true"
 			/>
 			<p class="text-sm text-app-text-2">
-				User <span class="font-semibold text-app-text">{{ username }}</span> has no active sessions.
+				<AppRich :text="t('User {user} has no active sessions.')">
+					<template #user>
+						<span class="font-semibold text-app-text">{{ username }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</div>
 		<div
@@ -28,11 +32,11 @@
 					class="mt-px h-[18px] w-[18px] shrink-0 text-app-danger"
 					aria-hidden="true"
 				/>
-				Removing a session forces the user to sign in again immediately.
+				{{ t('Removing a session forces the user to sign in again immediately.') }}
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<p class="text-[13px] text-app-text-3">
-					{{ userSessions.length }} active session{{ userSessions.length === 1 ? '' : 's' }}
+					{{ tn('{n} active session', '{n} active sessions', userSessions.length) }}
 				</p>
 				<AppButton
 					variant="secondary"
@@ -44,7 +48,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Remove all sessions
+					{{ t('Remove all sessions') }}
 				</AppButton>
 			</div>
 			<ul class="flex flex-col gap-3">
@@ -55,25 +59,25 @@
 				>
 					<dl class="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
 						<dt class="text-app-text-3">
-							IP address
+							{{ t('IP address') }}
 						</dt>
 						<dd class="font-mono text-app-text">
 							{{ session.ip_address }}
 						</dd>
 						<dt class="text-app-text-3">
-							Last access
+							{{ t('Last access') }}
 						</dt>
 						<dd class="text-app-text">
 							{{ session.last_access_at }}
 						</dd>
 						<dt class="text-app-text-3">
-							Expires
+							{{ t('Expires') }}
 						</dt>
 						<dd class="text-app-text">
 							{{ session.expires_at }}
 						</dd>
 						<dt class="text-app-text-3">
-							User agent
+							{{ t('User agent') }}
 						</dt>
 						<dd class="break-words text-app-text-2">
 							{{ session.user_agent }}
@@ -85,7 +89,7 @@
 						class="shrink-0 self-start !text-app-danger"
 						@click="removeSession(session.session_id)"
 					>
-						Remove
+						{{ t('Remove') }}
 					</AppButton>
 				</li>
 			</ul>
@@ -96,6 +100,7 @@
 <script setup lang="ts">
 import { MonitorSmartphone, Trash2, TriangleAlert } from 'lucide-vue-next';
 import type { UserSession } from '~/types';
+import { t, tn } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -125,22 +130,22 @@ const close = () => {
 const removeSession = async (sessionId: number) => {
 	try {
 		await $api.users.deleteSessionForUser(props.username, sessionId);
-		snackbar.add({ type: 'success', text: 'Session removed' });
+		snackbar.add({ type: 'success', text: t('Session removed') });
 		emit('sessions-changed');
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to remove session' });
+		snackbar.add({ type: 'error', text: t('Failed to remove session') });
 	}
 };
 
 const removeAllSessions = async () => {
 	try {
 		await $api.users.deleteSessions(props.username);
-		snackbar.add({ type: 'success', text: 'All sessions removed' });
+		snackbar.add({ type: 'success', text: t('All sessions removed') });
 		emit('sessions-changed');
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to remove sessions' });
+		snackbar.add({ type: 'error', text: t('Failed to remove sessions') });
 	}
 };
 

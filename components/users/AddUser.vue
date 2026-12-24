@@ -1,9 +1,9 @@
 <template>
 	<Modal
 		v-model="isOpen"
-		:title="action === 'edit' ? 'Edit user' : (creatingService ? 'New service account' : 'New user')"
-		ok-text="Save"
-		cancel-text="Cancel"
+		:title="action === 'edit' ? t('Edit user') : (creatingService ? t('New service account') : t('New user'))"
+		:ok-text="t('Save')"
+		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		@ok="save"
 		@close="close"
@@ -13,7 +13,7 @@
 				<label
 					class="st-label"
 					:for="`${uid}-username`"
-				>{{ creatingService ? 'Name' : 'Username' }}</label>
+				>{{ creatingService ? t('Name') : t('Username') }}</label>
 				<input
 					:id="`${uid}-username`"
 					v-model="user.username"
@@ -26,7 +26,7 @@
 				<span
 					v-if="creatingService"
 					class="st-help"
-				>Any name without spaces, such as the job that uses it. It doesn’t need to be an email address.</span>
+				>{{ t('Any name without spaces, such as the job that uses it. It doesn’t need to be an email address.') }}</span>
 				<span
 					v-if="creatingService && nameError && user.username"
 					class="st-error"
@@ -38,20 +38,23 @@
 				class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 				role="note"
 			>
-				A service account never signs in: no password, no single sign-on. Its groups decide what it may do. After you create
-				it, you create its API tokens here; jobs send one as <code class="font-mono">name:token</code>.
+				<AppRich :text="t('A service account never signs in: no password, no single sign-on. Its groups decide what it may do. After you create it, you create its API tokens here; jobs send one as {format}.')">
+					<template #format>
+						<code class="font-mono">name:token</code>
+					</template>
+				</AppRich>
 			</p>
 			<div class="st-field">
 				<label
 					class="st-label"
 					:for="`${uid}-groups`"
-				>Groups</label>
+				>{{ t('Groups') }}</label>
 				<div class="st-multiselect">
 					<Multiselect
 						:id="`${uid}-groups`"
 						v-model="user.groups"
 						mode="tags"
-						placeholder="Select or type in …"
+						:placeholder="t('Select or type in …')"
 						:hide-selected="false"
 						:close-on-select="false"
 						:create-option="true"
@@ -67,7 +70,7 @@
 				<label
 					class="st-label"
 					:for="`${uid}-sign-in`"
-				>Sign-in</label>
+				>{{ t('Sign-in') }}</label>
 				<select
 					:id="`${uid}-sign-in`"
 					v-model="user.signIn"
@@ -89,15 +92,14 @@
 				class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 				role="note"
 			>
-				Platform operators sign in with {{ sso }} only: they have no password.
+				{{ t('Platform operators sign in with {name} only: they have no password.', { name: sso }) }}
 			</p>
 			<p
 				v-if="shared"
 				class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 				role="note"
 			>
-				{{ user.username }} also belongs to other organizations: only they can change their password and login name.
-				You can change their groups in this organization.
+				{{ t('{user} also belongs to other organizations: only they can change their password and login name. You can change their groups in this organization.', { user: user.username }) }}
 			</p>
 			<div
 				v-if="showPassword"
@@ -106,10 +108,10 @@
 				<label
 					class="st-label"
 					:for="`${uid}-password`"
-				>Password<span
+				>{{ t('Password') }}<span
 					v-if="action === 'edit'"
 					class="font-normal text-app-text-3"
-				> (leave blank to keep unchanged)</span></label>
+				> {{ t('(leave blank to keep unchanged)') }}</span></label>
 				<div class="flex items-center gap-2">
 					<input
 						:id="`${uid}-password`"
@@ -121,8 +123,8 @@
 					<AppButton
 						variant="secondary"
 						class="!w-11 shrink-0 !px-0"
-						aria-label="Generate a random password"
-						title="Generate a random password"
+						:aria-label="t('Generate a random password')"
+						:title="t('Generate a random password')"
 						@click="generatePassword"
 					>
 						<KeyRound
@@ -139,7 +141,7 @@
 				<label
 					class="st-label"
 					:for="`${uid}-confirm`"
-				>Confirm password</label>
+				>{{ t('Confirm password') }}</label>
 				<input
 					:id="`${uid}-confirm`"
 					v-model="user.confirmPassword"
@@ -151,7 +153,7 @@
 					v-if="user.password !== user.confirmPassword"
 					class="st-error"
 					role="alert"
-				>Passwords do not match</span>
+				>{{ t('Passwords do not match') }}</span>
 			</div>
 			<p
 				v-if="accountNote && action === 'edit' && !shared"
@@ -170,6 +172,7 @@ import type { PropType } from 'vue';
 import Modal from '~/components/Modal.vue';
 import { randomPassword } from '@/lib/utils';
 import type { User, UserGroup } from '~/types';
+import { t } from '~/utils/i18n';
 import { parseSignIn, passwordAllowed, serviceAccountNameError, signInLabel, SIGN_IN_METHODS, ssoSignInPhrase, type SignInMethod } from '~/utils/oidc';
 
 const uid = useId();
@@ -232,14 +235,20 @@ const signInOptions = computed(() => SIGN_IN_METHODS.map(value => ({
 })));
 const signInHelp = computed(() => {
 	if (user.value.signIn === 'service') {
-		return 'Never signs in: its sessions end and its password stops working. Its existing API tokens keep working; administrators manage them.';
+		return t('Never signs in: its sessions end and its password stops working. Its existing API tokens keep working; administrators manage them.');
 	}
 	// Never which provider: one organization can have Google and Microsoft members alike.
 	const names = signInProviders.ssoNames.value;
-	const phrase = ssoSignInPhrase(names);
-	if (props.orgRequiresOidc) return `This organization requires ${phrase}.`;
-	if (user.value.signIn === 'oidc') return `Signs in with the ${names} account of this email address; no password.`;
-	return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)} uses the ${names} account of the username’s email address.`;
+	// ssoSignInPhrase gives "single sign-on" itself when no provider is known, else "<names> sign-in".
+	const known = ssoSignInPhrase(names) !== names;
+	if (props.orgRequiresOidc) {
+		return known ? t('This organization requires {names} sign-in.', { names }) : t('This organization requires {names}.', { names });
+	}
+	if (user.value.signIn === 'oidc') return t('Signs in with the {names} account of this email address; no password.', { names });
+	const capital = `${names.charAt(0).toUpperCase()}${names.slice(1)}`;
+	return known
+		? t('{Names} sign-in uses the {names} account of the username’s email address.', { Names: capital, names })
+		: t('{Names} uses the {names} account of the username’s email address.', { Names: capital, names });
 });
 /** Password fields: not for shared accounts, provider-only users, operators, or new users where a provider is required. */
 const showPassword = computed(() => !shared.value && passwordAllowed({
