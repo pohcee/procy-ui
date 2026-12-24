@@ -91,7 +91,7 @@
 					:disks="disks"
 					:sections="tabs.filter(t => t.id !== 'overview')"
 					@select-tab="selectTab"
-					@edit-tags="isTagsOpen = true"
+					@edit-tags="openTags"
 				/>
 				<DeviceMonitoringTab
 					v-else-if="selectedTab === 'monitoring'"
@@ -177,6 +177,7 @@
 		<TagsLabelDialog
 			v-model="isTagsOpen"
 			v-model:model-value-client="device"
+			:prefill-tags="prefillTags"
 		/>
 	</new-page-wrapper>
 </template>
@@ -256,6 +257,12 @@ const tunnelsTab = ref<InstanceType<typeof DeviceTunnelsTab> | null>(null);
 /** For a tunnel between this device and another one. */
 const { devices, loading: devicesLoading, error: devicesError, load: loadDevices } = useAllDevices();
 const isTagsOpen = ref(false);
+/** Tags filled into the editor's "add" form, from "Add tag" on a device group. */
+const prefillTags = ref<string[]>([]);
+function openTags(prefill: string[]) {
+	prefillTags.value = prefill;
+	isTagsOpen.value = true;
+}
 const isDeleteOpen = ref(false);
 const isMoveOpen = ref(false);
 const tablistEl = ref<HTMLElement | null>(null);
@@ -307,7 +314,7 @@ async function onAction(action: string) {
 			selectTab('run');
 			break;
 		case 'tags':
-			isTagsOpen.value = true;
+			openTags([]);
 			break;
 		case 'reload':
 			await clientStore.loadClientById(String(deviceId));
@@ -323,7 +330,7 @@ async function onAction(action: string) {
 		case 'audit':
 			selectTab('audit');
 			break;
-		case 'client-access':
+		case 'device-credential':
 			navigateTo(`/device-credentials#${device.value?.client_auth_id}`);
 			break;
 		case 'move':

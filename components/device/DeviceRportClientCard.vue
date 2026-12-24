@@ -23,7 +23,7 @@ const items = computed<KvItem[]>(() => [
 	{ label: 'ID', value: props.device?.id, mono: true },
 	{ label: 'Hostname', value: props.device?.hostname, mono: true },
 	{ label: 'Version', value: props.device?.version, mono: true },
-	{ label: 'Auth ID', value: props.device?.client_auth_id, mono: true, to: `/client-access#${props.device?.client_auth_id}` },
+	{ label: 'Auth ID', value: props.device?.client_auth_id, mono: true, to: `/device-credentials#${props.device?.client_auth_id}` },
 	props.device?.last_heartbeat_at
 		? { label: 'Last heartbeat', value: formatedDate(props.device.last_heartbeat_at) }
 		: { label: 'Disconnected since', value: formatedDate(props.device?.disconnected_at) },

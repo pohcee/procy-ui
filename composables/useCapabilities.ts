@@ -63,9 +63,13 @@ export const useCapabilities = () => {
 	/** Device group previews, who can reach a device, and user groups' members and device groups (opt-in: only an explicit `device_access: true` counts). */
 	const deviceAccess = computed(() => statusStore.isEnabled('device_access'));
 
+	/** Tags and labels are kept by the server, editable while the device is offline (opt-in: only an explicit `server_attributes: true` counts). */
+	const serverAttributes = computed(() => statusStore.isEnabled('server_attributes'));
+
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
-		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails, deviceAccess,
+		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails,
+		deviceAccess, serverAttributes,
 	};
 };

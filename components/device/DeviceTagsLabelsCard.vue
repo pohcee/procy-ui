@@ -4,6 +4,8 @@
 			<AppButton
 				variant="secondary"
 				size="sm"
+				:disabled="!editState.can"
+				:title="editState.reason || undefined"
 				@click="openTagsLabel"
 			>
 				<Pencil
@@ -21,6 +23,7 @@
 				v-for="(tag, index) in tags"
 				:key="index"
 				class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
+				:title="tagUse[tag]?.length ? `Puts this device in ${tagUse[tag]!.join(', ')}` : undefined"
 			>
 				<Tag
 					class="h-3 w-3 flex-none text-app-text-3"
@@ -43,6 +46,23 @@
 		>
 			No tags or labels yet.
 		</p>
+		<ul
+			v-if="usedLines.length"
+			class="mt-2.5 flex flex-col gap-0.5 text-xs text-app-text-3"
+		>
+			<li
+				v-for="line in usedLines"
+				:key="line"
+			>
+				{{ line }}
+			</li>
+		</ul>
+		<p
+			v-if="editState.reason && !needsRequest"
+			class="mt-2.5 text-xs text-app-text-3"
+		>
+			{{ editState.reason }}
+		</p>
 		<TagsLabelDialog
 			v-model="isModalOpen"
 			:model-value-client="client"
@@ -53,12 +73,17 @@
 <script setup lang="ts">
 import { Pencil, Tag } from 'lucide-vue-next';
 import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
+import { isClientOnline } from '~/components/device/deviceHelpers';
+import { labelsUsedBy, tagEditState, tagsUsedBy } from '~/utils/deviceAccess';
 import type { Client } from '~/types';
 
 const props = defineProps<{
 	client?: Client;
 }>();
 const isModalOpen = ref(false);
+const { serverAttributes } = useCapabilities();
+const accessRequests = useAccessRequests();
+const { access } = useDeviceAccess(() => props.client?.id);
 // Follows the prop, so the card updates when the device loads or is replaced in the store.
 const internalClient = computed(() => props.client);
 const labels = computed(() => {
@@ -72,6 +97,18 @@ const tags = computed(() => {
 	if (!t) return [];
 	return t;
 });
+const needsRequest = computed(() => accessRequests.blocked(props.client?.id));
+const editState = computed(() => tagEditState({
+	serverAttributes: serverAttributes.value,
+	online: isClientOnline(props.client),
+	needsRequest: needsRequest.value,
+}));
+const tagUse = computed(() => tagsUsedBy(access.value?.groups ?? []));
+/** "Tag ci puts it in device group ci-runners." for each tag or label a device group takes it by. */
+const usedLines = computed(() => [
+	...Object.entries(tagUse.value).map(([t, ids]) => `Tag ${t} puts it in device group${ids.length === 1 ? '' : 's'} ${ids.join(', ')}.`),
+	...Object.entries(labelsUsedBy(access.value?.groups ?? [])).map(([k, ids]) => `Label ${k} puts it in device group${ids.length === 1 ? '' : 's'} ${ids.join(', ')}.`),
+]);
 const openTagsLabel = () => {
 	isModalOpen.value = true;
 };
