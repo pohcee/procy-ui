@@ -3,7 +3,7 @@
  * Pure helpers, tested in tests/sshKeys.test.ts.
  */
 import { credentialErrorMessage, privateKeyProblem } from './credentials.ts';
-import type { PassphraseReason, PassphraseRule, SshKey, SshKeyInput } from '../types';
+import type { PassphraseReason, PassphraseRule, SshKey, SshKeyChange, SshKeyInput } from '../types';
 
 /** Of a passphrase that is chosen here; an imported key keeps the one it has. */
 export const MIN_PASSPHRASE = 8;
@@ -17,11 +17,22 @@ export interface SshKeyForm {
 	repeat: string;
 	default: boolean;
 	allOrganizations: boolean;
+	/** Usable by `procy ssh` (capability `ssh_key_signing`); null until the user chooses, then the default of the source counts. */
+	cli: boolean | null;
 }
 
 export const emptySshKeyForm = (): SshKeyForm => ({
-	source: 'generate', name: '', username: '', privateKey: '', passphrase: '', repeat: '', default: false, allOrganizations: false,
+	source: 'generate', name: '', username: '', privateKey: '', passphrase: '', repeat: '', default: false, allOrganizations: false, cli: null,
 });
+
+/**
+ * Whether `procy ssh` may use the key: as chosen, else on for a generated key (it opens nothing but what the user puts it
+ * on) and off for an imported one (it may open other servers too). The server has the same defaults.
+ */
+export const usesCli = (form: Pick<SshKeyForm, 'source' | 'cli'>): boolean => form.cli ?? form.source === 'generate';
+
+export const CLI_HELP = 'procy ssh can then sign in with this key from any computer you’re signed in to Procy on. The key stays on Procy.';
+export const CLI_IMPORT_WARNING = 'Turn it on only if this key opens nothing but your devices in Procy: a stolen Procy session could use it elsewhere too.';
 
 /** Whether a pasted private key is encrypted, so that its own passphrase is needed. False when that can't be told. */
 export const isLockedKey = (key: string): boolean => {
@@ -81,7 +92,8 @@ export const sshKeyProblems = (form: SshKeyForm, rule: PassphraseRule = OPTIONAL
 	return problems;
 };
 
-export const sshKeyInput = (form: SshKeyForm): SshKeyInput => ({
+/** `cli`: the server signs for `procy ssh` (capability `ssh_key_signing`); older servers get no `cli`. */
+export const sshKeyInput = (form: SshKeyForm, cli = false): SshKeyInput => ({
 	name: form.name.trim(),
 	username: form.username.trim(),
 	default: form.default,
@@ -89,6 +101,15 @@ export const sshKeyInput = (form: SshKeyForm): SshKeyInput => ({
 	...(form.source === 'import' ? { private_key: `${form.privateKey.replace(/\r\n?/g, '\n').trim()}\n` } : { generate: true }),
 	...(form.passphrase ? { passphrase: form.passphrase } : {}),
 	...(form.allOrganizations ? { all_organizations: true } : {}),
+	...(cli ? { cli: usesCli(form) } : {}),
+});
+
+/** Body of PUT /me/ssh-keys/{id}. `cli` as for sshKeyInput; an untouched choice is sent as the key has it. */
+export const sshKeyChange = (form: SshKeyForm, cli = false): SshKeyChange => ({
+	name: form.name.trim(),
+	username: form.username.trim(),
+	default: form.default,
+	...(cli && form.cli !== null ? { cli: form.cli } : {}),
 });
 
 // ---- Texts ----

@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	emptySshKeyForm, isLockedKey, keyCount, loginText, OPTIONAL_PASSPHRASE, parsePassphraseRule, passphraseRequiredText, passwordChangeWarning,
-	sshKeyInput, sshKeyProblems,
+	sshKeyChange, sshKeyInput, sshKeyProblems, usesCli,
 } from '../utils/sshKeys.ts';
 
 /** Only the beginning of a key, which says how it is encrypted. */
@@ -89,6 +89,29 @@ describe('sshKeyInput', () => {
 		assert.deepEqual(sshKeyInput({
 			...emptySshKeyForm(), source: 'import', name: 'a', privateKey: '\r\nA\r\nB  ', passphrase: ' p ', default: true, allOrganizations: true,
 		}), { name: 'a', username: '', default: true, private_key: 'A\nB\n', passphrase: ' p ', all_organizations: true });
+	});
+});
+
+describe('procy ssh', () => {
+	const form = { ...emptySshKeyForm(), name: 'laptop' };
+	const imported = { ...form, source: 'import' as const, privateKey: 'K' };
+	it('is on for a generated key and off for an imported one, until the user chooses', () => {
+		assert.equal(usesCli(form), true);
+		assert.equal(usesCli(imported), false);
+		assert.equal(usesCli({ ...form, cli: false }), false);
+		assert.equal(usesCli({ ...imported, cli: true }), true);
+	});
+	it('is sent only to a server that signs', () => {
+		assert.equal('cli' in sshKeyInput(form), false);
+		assert.equal('cli' in sshKeyInput({ ...imported, cli: true }), false);
+		assert.equal(sshKeyInput(form, true).cli, true);
+		assert.equal(sshKeyInput(imported, true).cli, false);
+		assert.equal(sshKeyInput({ ...imported, cli: true }, true).cli, true);
+	});
+	it('is changed on edit only as chosen', () => {
+		assert.deepEqual(sshKeyChange({ ...form, username: ' u ', cli: true }), { name: 'laptop', username: 'u', default: false });
+		assert.deepEqual(sshKeyChange({ ...form, cli: false }, true), { name: 'laptop', username: '', default: false, cli: false });
+		assert.equal('cli' in sshKeyChange(form, true), false);
 	});
 });
 
