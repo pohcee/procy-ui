@@ -68,7 +68,7 @@ const permissionKeys = computed<(keyof Permissions)[]>(() => [
 
 const permissionLabels: Partial<Record<keyof Permissions, string>> = {
 	commands: 'Run commands and scripts',
-	recordings: 'View terminal recordings',
+	recordings: 'View recordings',
 };
 
 const isOpen = ref(false);

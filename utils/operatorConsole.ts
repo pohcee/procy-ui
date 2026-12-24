@@ -48,12 +48,15 @@ export const inOf = (t: unknown): number => {
 	return num(o.tunnel_bytes_to_device) + num(o.upload_bytes_to_devices);
 };
 
-/** Out (from devices): the server's `out`, or tunnel bytes to users + API bytes out. */
+/**
+ * Out (from devices): the server's `out`, or tunnel bytes to users + API bytes out, without the stream bytes that
+ * went on as API bytes (counted once; servers of 0.36 and before don't report them).
+ */
 export const outOf = (t: unknown): number => {
 	const o = obj(t);
 	if (!o) return 0;
 	if (typeof o.out === 'number' && Number.isFinite(o.out)) return o.out;
-	return num(o.tunnel_bytes_to_user) + num(o.api_bytes_out);
+	return Math.max(0, num(o.tunnel_bytes_to_user) + num(o.api_bytes_out) - num(o.stream_bytes_to_user));
 };
 
 const inOut = (v: unknown): InOut | null => {

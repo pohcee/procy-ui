@@ -1,7 +1,8 @@
 <!--
 	The "Access requests" section of the client group editor (administrators): whether people who aren't administrators
 	need an approved request to use the group's devices, who approves besides the administrators, the longest approval,
-	and (on a server that has them) whether approvals allow a recorded terminal only.
+	and (on a server that has them) whether approvals allow recorded sessions only: a recorded terminal, a recorded remote
+	desktop, or both (only a recorded terminal on a server of the last release).
 -->
 <template>
 	<fieldset class="flex flex-col gap-3 border-t border-app-border pt-4">
@@ -127,14 +128,50 @@
 					<label
 						:for="`${uid}-recorded`"
 						class="text-sm font-medium text-app-text"
-					>Recorded terminal only</label>
+					>{{ desktopAvailable ? 'Recorded sessions only' : 'Recorded terminal only' }}</label>
 					<p
 						:id="`${uid}-recorded-help`"
 						class="mt-0.5 text-[13px] text-app-text-3"
 					>
-						Approvals allow a terminal in the browser and nothing else, always recorded. {{ RECORDED_TERMINAL_LIMITS }}
+						<template v-if="desktopAvailable">
+							Approvals allow only what you choose below, on this website, always recorded, and nothing else.
+							{{ RECORDED_SESSION_LIMITS }}
+						</template>
+						<template v-else>
+							Approvals allow a terminal in the browser and nothing else, always recorded. {{ RECORDED_TERMINAL_LIMITS }}
+						</template>
 						Administrators keep their access.
 					</p>
+					<div
+						v-if="desktopAvailable && recordedOnly"
+						role="radiogroup"
+						:aria-label="'Which recorded sessions'"
+						class="mt-2 flex flex-col gap-1"
+					>
+						<label
+							v-for="k in RECORDED_KINDS"
+							:key="k"
+							:class="['flex min-h-[44px] items-start gap-3 py-1', unavailable(k) ? 'cursor-not-allowed' : 'cursor-pointer']"
+						>
+							<input
+								v-model="recordedKind"
+								type="radio"
+								:name="`${uid}-kind`"
+								:value="k"
+								class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
+								:disabled="disabled || !!unavailable(k)"
+								:aria-describedby="unavailable(k) ? `${uid}-kind-${k}` : undefined"
+							>
+							<span class="min-w-0">
+								<span :class="['block text-sm', unavailable(k) ? 'text-app-text-3' : 'text-app-text']">{{ POLICY_KIND_LABELS[k] }}</span>
+								<span
+									v-if="unavailable(k)"
+									:id="`${uid}-kind-${k}`"
+									class="block text-[13px] text-app-text-3"
+								>{{ unavailable(k) }}</span>
+							</span>
+						</label>
+					</div>
 				</div>
 			</div>
 		</template>
@@ -142,14 +179,29 @@
 </template>
 
 <script setup lang="ts">
-import { MAX_POLICY_MINUTES, MIN_MINUTES, RECORDED_TERMINAL_LIMITS, durationProblem, joinMinutes, splitMinutes } from '~/utils/accessRequests';
+import {
+	MAX_POLICY_MINUTES, MIN_MINUTES, RECORDED_KINDS, RECORDED_SESSION_LIMITS, RECORDED_TERMINAL_LIMITS, durationProblem, joinMinutes, kindUnavailable,
+	splitMinutes, type KindChoice, type RecordedKind,
+} from '~/utils/accessRequests';
 
-/** recordedAvailable: the server takes recorded_terminal_only (its capability). */
-defineProps<{ groupNames: string[]; disabled?: boolean; recordedAvailable?: boolean }>();
+/**
+ * recordedAvailable: the server takes recorded_terminal_only (its capability); desktopAvailable: also recorded_kind.
+ * kindChoices: which kinds can be chosen now (null: unknown, the server decides).
+ */
+const props = defineProps<{ groupNames: string[]; disabled?: boolean; recordedAvailable?: boolean; desktopAvailable?: boolean; kindChoices?: KindChoice[] | null }>();
 const on = defineModel<boolean>('on', { required: true });
 const approverGroup = defineModel<string>('approverGroup', { required: true });
 const maxMinutes = defineModel<number>('maxMinutes', { required: true });
 const recordedOnly = defineModel<boolean>('recordedOnly', { default: false });
+const recordedKind = defineModel<RecordedKind>('recordedKind', { default: 'recorded_terminal' });
+
+const POLICY_KIND_LABELS: Record<RecordedKind, string> = {
+	recorded_terminal: 'A recorded terminal in the browser',
+	recorded_desktop: 'A recorded remote desktop on the website',
+	recorded_session: 'Both',
+};
+/** Why a kind can't be chosen now; the kind the group has stays shown as chosen. */
+const unavailable = (k: RecordedKind) => (k === recordedKind.value ? '' : kindUnavailable(props.kindChoices ?? null, k));
 
 const uid = useId();
 const hours = computed(() => splitMinutes(maxMinutes.value).hours);

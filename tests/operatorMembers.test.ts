@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { canRemoveOperator, operatorAddedText, OPERATOR_POWERS } from '../utils/membership.ts';
+import { canRemoveOperator, operatorAddedText, operatorAuditNote, operatorRemovedNote, OPERATOR_POWERS } from '../utils/membership.ts';
 
 describe('platform operators', () => {
 	it('never removes the last operator', () => {
@@ -23,5 +23,12 @@ describe('platform operators', () => {
 			'an older server lists no operator invitations');
 		assert.equal(operatorAddedText({ kind: 'no-password', username: 'b@x.test', organization: '_system' }, 'Microsoft', true),
 			'b@x.test is an operator now and signs in with Microsoft using this address. There is no password.');
+	});
+
+	it('says the other operators are emailed only where the server does', () => {
+		assert.match(operatorAuditNote(true), /are emailed/);
+		assert.match(operatorAuditNote(false), /aren’t emailed/, 'an older server: today’s words');
+		assert.equal(operatorRemovedNote(true, 'b@x.test'), 'b@x.test and the other operators are emailed about it.');
+		assert.equal(operatorRemovedNote(false, 'b@x.test'), '');
 	});
 });

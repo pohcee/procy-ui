@@ -18,7 +18,8 @@
 			:settings-open="settingsOpen"
 			:key-bar="keyBar"
 			new-href=""
-			:desktop="{ scale: settings.scale, copy: !!remoteText }"
+			:desktop="{ scale: settings.scale, copy: !!remoteText && !noClipboard, noClipboard }"
+			:recording="barRecording"
 			@back="goBack"
 			@settings="settingsOpen = !settingsOpen"
 			@fullscreen="toggleFullscreen"
@@ -36,6 +37,19 @@
 				class="absolute inset-x-0 top-0 z-30 h-1"
 				@mouseenter="barShown = true"
 			/>
+			<!-- Without the bar, the desktop still says that it is recorded. -->
+			<span
+				v-if="!headerShown && hiddenBadge"
+				class="pointer-events-none absolute right-2 top-2 z-20 inline-flex items-center gap-1.5 rounded-full bg-app-surface/80 px-2 py-0.5 text-xs font-medium text-app-danger shadow"
+				role="status"
+				:aria-label="`${hiddenBadge.label}. ${hiddenBadge.title}`"
+			>
+				<span
+					class="h-2 w-2 flex-none rounded-full bg-app-danger"
+					aria-hidden="true"
+				/>
+				<span aria-hidden="true">{{ hiddenBadge.label }}</span>
+			</span>
 			<DesktopView
 				ref="view"
 				:name="deviceName"
@@ -43,6 +57,7 @@
 				:touch="touch"
 				:keyboard-open="keyboardOpen"
 				:dimmed="state.kind !== 'ready'"
+				:no-clipboard="noClipboard"
 				@data="bytes => session.input(bytes)"
 				@clipboard="onClipboard"
 				@cut="say('The text is too long: only the first 256 KB were pasted.')"
@@ -83,6 +98,17 @@
 					>
 						Try now
 					</button>
+				</div>
+				<!-- Before the desktop opens: the organization records desktops. -->
+				<div
+					v-if="recordedNotice"
+					class="pointer-events-auto flex max-w-[560px] items-start gap-2.5 rounded-xl border border-app-border bg-app-surface px-3.5 py-2.5 text-[13px] text-app-text shadow-lg"
+				>
+					<span
+						class="mt-1 h-2 w-2 flex-none rounded-full bg-app-danger"
+						aria-hidden="true"
+					/>
+					<span class="min-w-0">{{ recordedNotice }}</span>
 				</div>
 				<div
 					v-if="notice"
@@ -218,6 +244,7 @@
 			:touch-mode="settings.touch"
 			:held="held"
 			:header-hidden="!headerShown"
+			:no-clipboard="noClipboard"
 			@keyboard="view?.toggleKeyboard()"
 			@touch-mode="change({ touch: settings.touch === 'touchpad' ? 'direct' : 'touchpad' })"
 			@keys="onKeys"
@@ -257,6 +284,8 @@ import { keyboardForLanguages } from '~/utils/desktopKeyboards';
 import type { DesktopPreferences } from '~/utils/preferences';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { authReasonText, endMessage, sessionTitle } from '~/utils/sessionMessages';
+import { RECORDED_DESKTOP_APPROVAL, approvalRunning, isRecordedKind, scopeAllows } from '~/utils/accessRequests';
+import { DESKTOP_RECORDED_NOTICE, desktopRecordingNotice, RECORDING_STOPPED, recordingBadge, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
 
 const props = defineProps<{ deviceId: string }>();
 const deviceId = props.deviceId;
@@ -316,6 +345,8 @@ watch(() => [settings.value.keyboard, settings.value.quality, settings.value.sou
 
 const info = ref<ReadyInfo | null>(null);
 const hasPicture = ref(false);
+/** Whether the server records this desktop ('stopped': it did, then stopped). */
+const recording = ref<SessionRecording>('');
 /** Counts questions, so that the same one asked again starts with empty fields. */
 const question = ref(0);
 const { session, state } = useRemoteSession({
@@ -334,20 +365,36 @@ const { session, state } = useRemoteSession({
 	},
 	onReady(ready) {
 		info.value = ready;
+		// A resumed desktop says it again; once stopped, it stays stopped.
+		if (!(recording.value === 'stopped' && ready.resumed)) recording.value = ready.recording;
 		held.value = [];
 		view.value?.begin();
+		const approval = ready.recordedOnly && !ready.resumed ? RECORDED_DESKTOP_APPROVAL : '';
 		if (ready.replaced) say('The earlier connection had ended. This is a new one.');
-		else if (ready.notice) say(ready.notice, 12_000);
+		else if (ready.notice || approval) say([ready.notice, approval].filter(Boolean).join(' '), 12_000);
 		focusDesktop();
 	},
+	onRecording(_state, message) {
+		recording.value = 'stopped';
+		// The server's message says why.
+		say(message || RECORDING_STOPPED, 12_000);
+	},
+});
+/** Not "Recorded" once the desktop ended because its recording stopped. */
+const barRecording = computed(() => shownRecording(recording.value, state.value));
+const hiddenBadge = computed(() => {
+	const b = live.value ? recordingBadge(barRecording.value, true) : null;
+	return b?.on ? b : null;
 });
 const live = computed(() => state.value.kind === 'ready' || state.value.kind === 'reconnecting');
+/** An approval of recorded sessions: the server copies and pastes nothing, so nothing here offers it. */
+const noClipboard = computed(() => info.value?.noClipboard === true);
 const waiting = computed(() => ['idle', 'connecting', 'signing_in'].includes(state.value.kind));
 // A device that refuses the server: a desktop is reached with procy rdp.
 const wayIn = computed(() => (device.value ? wayInCommand({ id: device.value.id, name: device.value.name, windows: true }) : null));
 const end = computed(() => endMessage(state.value, deviceName.value, 'rdp', wayIn.value));
 
-const { remoteDesktop } = useCapabilities();
+const { remoteDesktop, sessionRecording } = useCapabilities();
 const { mayConnect, phone } = useConnect();
 const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
@@ -362,11 +409,40 @@ watch(unavailable, (reason) => {
 	if (reason && state.value.kind !== 'idle') session.disconnect();
 });
 
+// ---- Recording (GET /recordings/settings, any member; desktops only on servers that record them) ----
+
+const recordingSettings = ref<RecordingSettings | null>(null);
+const recordingLoaded = (async () => {
+	await statusStore.ensureStatus();
+	if (!sessionRecording.value) return;
+	try {
+		recordingSettings.value = await $api.recordings.settings();
+	}
+	catch {
+		// Unknown: the desktop itself says whether it is recorded.
+	}
+})();
+// An approval of a recorded desktop records it whatever the organization's setting (people who aren't administrators).
+const accessRequests = useAccessRequests();
+const { isAdmin } = useIsAdmin();
+const recordedByApproval = computed(() => {
+	const d = isAdmin.value ? null : accessRequests.deviceOf(deviceId);
+	return !!d && approvalRunning(d, Date.now()) && isRecordedKind(d.scope) && scopeAllows(d.scope, 'desktop');
+});
+/** Until the desktop is up; then the bar shows whether it is recorded. */
+const recordedNotice = computed(() => {
+	if (unavailable.value || choosing.value || end.value || live.value) return '';
+	return recordedByApproval.value ? DESKTOP_RECORDED_NOTICE : desktopRecordingNotice(recordingSettings.value);
+});
+
 /** Opens a session. `resume`: the page was loaded, so this tab may have had one. */
 async function connect(resume = false, signIn: Pick<OpenRequest, 'username' | 'password'> = { username: session.username }) {
 	await nextTick();
+	// The notice that the desktop is recorded comes before it, as far as the setting arrives in time.
+	await Promise.race([recordingLoaded, new Promise(done => setTimeout(done, 3000))]);
 	if (!view.value || unavailable.value) return;
 	info.value = null;
+	recording.value = '';
 	const { credentialId, host, port } = target.value;
 	await session.start({ clientId: deviceId, credentialId, host, port, ...signIn, ...(withoutNla.value ? { security: 'tls' as const } : {}) }, resume);
 }
@@ -530,6 +606,7 @@ function onKeys(keys: number[]) {
 
 const pastingByHand = ref(false);
 async function pasteFromClipboard() {
+	if (noClipboard.value) return;
 	try {
 		const text = await navigator.clipboard.readText();
 		if (text) view.value?.paste(text);
@@ -552,6 +629,7 @@ const clipboardOffered = ref(false);
 let clipboardTimer: ReturnType<typeof setTimeout> | undefined;
 let copyAlways = false;
 async function onClipboard(text: string) {
+	if (noClipboard.value) return;
 	// Some desktops repeat their clipboard, and all of them say what was just pasted.
 	if (text === remoteText.value) return;
 	remoteText.value = text;

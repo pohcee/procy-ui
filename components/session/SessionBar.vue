@@ -237,9 +237,9 @@ const props = defineProps<{
 	filesBusy?: boolean;
 	keyBar: boolean;
 	newHref: string;
-	/** For a remote desktop: how it is shown, and whether there is text to copy from it. */
-	desktop?: { scale: 'fit' | 'actual'; copy: boolean };
-	/** Whether the server records this session's output (terminals only). */
+	/** For a remote desktop: how it is shown, whether there is text to copy from it, and whether it has no clipboard. */
+	desktop?: { scale: 'fit' | 'actual'; copy: boolean; noClipboard?: boolean };
+	/** Whether the server records this session (its output, or a desktop's pictures). */
 	recording?: SessionRecording;
 }>();
 const emit = defineEmits<{
@@ -250,7 +250,7 @@ const emit = defineEmits<{
 }>();
 
 const live = computed(() => props.state.kind === 'ready' || props.state.kind === 'reconnecting');
-const badge = computed(() => recordingBadge(props.recording ?? ''));
+const badge = computed(() => recordingBadge(props.recording ?? '', !!props.desktop));
 const status = computed(() => ({
 	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer', passphrase: 'Waiting for a passphrase',
 	host_key: 'Identity changed', ready: 'Connected', reconnecting: 'Reconnecting', ended: 'Disconnected', error: 'Not connected',
@@ -279,7 +279,7 @@ const browserKeys: { label: string; key: KeyName | { text: string }; mods: Modif
 const items = computed(() => {
 	const list: { id: BarAction; label: string; icon: Component; danger?: boolean; when?: boolean }[] = [
 		{ id: 'copy', label: props.desktop ? 'Copy the desktop’s clipboard' : 'Copy selection', icon: Copy, when: props.desktop ? props.desktop.copy : !props.phone },
-		{ id: 'paste', label: 'Paste', icon: ClipboardPaste, when: live.value },
+		{ id: 'paste', label: 'Paste', icon: ClipboardPaste, when: live.value && !props.desktop?.noClipboard },
 		{ id: 'search', label: 'Search', icon: Search, when: props.phone && !props.desktop },
 		{ id: 'scale', label: props.desktop?.scale === 'actual' ? 'Fit to the window' : 'Actual size', icon: Scaling, when: !!props.desktop },
 		{ id: 'settings', label: 'Settings', icon: Settings, when: props.phone },

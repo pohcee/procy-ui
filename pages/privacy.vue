@@ -74,11 +74,13 @@
 					passes through a tunnel.
 				</li>
 				<li>
-					Recordings of terminals opened on the website, only if your organization turns recording on or allows only
-					recorded terminals on some devices. A recording holds what the screen showed, which can include personal or
-					confidential data, with who used the terminal, on which device and when. The person sees that the session is
-					recorded. Recordings are encrypted with your organization’s key, and your organization decides who may replay
-					them.
+					Recordings of terminals and remote desktops opened on the website, only if your organization turns recording on
+					or allows only recorded terminals or recorded remote desktops on some devices. A recording holds what the screen showed, which can include
+					personal or confidential data, with who used the terminal or desktop, on which device and when. Of a remote
+					desktop it holds pictures of the screen, about once a second, and where the pointer was, never keys as typed,
+					the clipboard or sound. Connections through the procy program, tunnels and VNC aren’t recorded. The person sees
+					that the session is recorded. Recordings are encrypted with your organization’s key, and your organization
+					decides who may replay them.
 				</li>
 				<li>Access requests: who asked for access to which device, the reason they gave, who decided, and when.</li>
 				<li>
@@ -240,7 +242,9 @@
 			<p>
 				The Service runs on Google Cloud in the United States. Its servers are in the us-central1 (Iowa) and us-east1
 				(South Carolina) regions. The database (Cloud SQL for PostgreSQL) is in us-central1, and its daily backups
-				are kept in Google’s data centers in the United States. If you are outside the United States, your data is transferred there.
+				are kept in Google’s data centers in the United States. Recordings of remote desktops are kept in Cloud Storage
+				in the United States, encrypted before they leave our servers. If you are outside the United States, your data
+				is transferred there.
 			</p>
 		</section>
 
@@ -249,8 +253,8 @@
 			<ul>
 				<li><strong>Tunnel activity and device connection events:</strong> 30 days, then deleted.</li>
 				<li>
-					<strong>Terminal recordings:</strong> 90 days, unless your organization chooses another time or an administrator
-					deletes them sooner.
+					<strong>Recordings of terminals and remote desktops:</strong> 90 days, unless your organization chooses another
+					time or an administrator deletes them sooner.
 				</li>
 				<li>
 					<strong>AI agent calls:</strong> 90 days. What an agent got back is kept for a day. The audit log keeps its own

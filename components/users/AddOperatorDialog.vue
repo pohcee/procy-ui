@@ -75,6 +75,17 @@
 				>
 				<span>I understand that {{ email.trim() || 'this person' }} will be able to do all of this.</span>
 			</label>
+			<!-- Servers that email the operators say so (capability operator_change_emails); older ones keep the note after adding. -->
+			<p
+				v-if="operatorChangeEmails"
+				class="flex items-start gap-2 text-[13px] text-app-text-2"
+			>
+				<Mail
+					class="mt-px h-4 w-4 shrink-0 text-app-text-3"
+					aria-hidden="true"
+				/>
+				<span>The other operators are emailed when you add or invite someone.</span>
+			</p>
 			<p
 				v-if="error"
 				role="alert"
@@ -93,7 +104,7 @@
 				class="mt-px h-4 w-4 shrink-0 text-app-text-3"
 				aria-hidden="true"
 			/>
-			<span>{{ inviteEmailNote(outcome) }} {{ OPERATOR_AUDIT_NOTE }}</span>
+			<span>{{ inviteEmailNote(outcome) }} {{ operatorAuditNote(operatorChangeEmails) }}</span>
 		</p>
 
 		<template #footer>
@@ -131,7 +142,7 @@ import OneTimePassword from '~/components/users/OneTimePassword.vue';
 import { SYSTEM_ORG } from '~/utils/oidc';
 import { isUnconfirmedEmailError } from '~/utils/signup';
 import {
-	adminEmailError, inviteEmailNote, inviteOutcome, OPERATOR_AUDIT_NOTE, OPERATOR_POWERS, operatorAddedText, type InviteOutcome,
+	adminEmailError, inviteEmailNote, inviteOutcome, OPERATOR_POWERS, operatorAddedText, operatorAuditNote, type InviteOutcome,
 } from '~/utils/membership';
 
 const props = defineProps<{
@@ -147,6 +158,7 @@ const emit = defineEmits<{
 const { $api } = useNuxtApp();
 // One provider: its name; several: "single sign-on" (the API doesn't say which of them operators may use).
 const { ssoName: sso } = useSignInProviders();
+const { operatorChangeEmails } = useCapabilities();
 
 const email = ref('');
 const understood = ref(false);

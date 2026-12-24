@@ -21,7 +21,7 @@
 			:is-admin="isAdmin"
 		/>
 
-		<!-- Terminal recordings: every member sees the setting, administrators change it (capability session_recording). -->
+		<!-- Recordings of terminals and remote desktops: every member sees the setting, administrators change it (capability session_recording). -->
 		<RecordingsCard
 			v-if="!operator"
 			:is-admin="isAdmin"

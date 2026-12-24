@@ -50,16 +50,20 @@ export const useCapabilities = () => {
 	const sessionRecording = computed(() => statusStore.isEnabled('session_recording'));
 	/** Approvals of a recorded terminal only (opt-in: only an explicit `recorded_terminal_access: true` counts). */
 	const recordedTerminalAccess = computed(() => statusStore.isEnabled('recorded_terminal_access'));
+	/** Approvals of a recorded remote desktop or both (opt-in: only an explicit `recorded_desktop_access: true` counts). */
+	const recordedDesktopAccess = computed(() => statusStore.isEnabled('recorded_desktop_access'));
 	/** AI agents can be given tools (opt-in: only an explicit `agent_access: true` counts). */
 	const agentAccess = computed(() => statusStore.isEnabled('agent_access'));
 	/** Several entry and exit devices per tunnel (opt-in: only an explicit `door_members: true` counts; an older server refuses the lists). */
 	const doorMembers = computed(() => statusStore.isEnabled('door_members'));
 	/** The operators manage themselves through the operator API: invitations and removal (opt-in: only an explicit `operator_members: true` counts). */
 	const operatorMembers = computed(() => statusStore.isEnabled('operator_members'));
+	/** The other operators are emailed when an operator is added, invited or removed (opt-in: only an explicit `operator_change_emails: true` counts; older servers don't). */
+	const operatorChangeEmails = computed(() => statusStore.isEnabled('operator_change_emails'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
-		agentAccess, doorMembers, operatorMembers,
+		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails,
 	};
 };

@@ -1,5 +1,5 @@
 /**
- * Recordings of terminal sessions in the browser: the organization's setting (GET/PUT /recordings/settings), the list
+ * Recordings of terminals and remote desktops in the browser: the organization's setting (GET/PUT /recordings/settings), the list
  * (GET /recordings), one recording, its index and its events (GET /recordings/{id}/index, /events), and the open
  * terminal sessions that aren't recorded (GET /recordings/unrecorded). A recording holds what appeared on the screen
  * and its size changes: keystrokes aren't recorded as such, but typed text the shell echoes is on the screen.
@@ -24,6 +24,12 @@ const unwrap = (raw: unknown): unknown => {
 export const RECORDING_MODES = ['off', 'on', 'required'] as const;
 export type RecordingSettingsMode = typeof RECORDING_MODES[number];
 const isMode = (v: unknown): v is RecordingSettingsMode => (RECORDING_MODES as readonly unknown[]).includes(v);
+
+export const DESKTOP_MODE_TEXT: Record<RecordingSettingsMode, { label: string; line: string }> = {
+	off: { label: 'Off', line: 'Remote desktops aren’t recorded.' },
+	on: { label: 'Record when possible', line: 'If recording can’t start or stops, the desktop goes on unrecorded, and the person is told.' },
+	required: { label: 'Required', line: 'A desktop that can’t be recorded doesn’t open, and one whose recording stops ends.' },
+};
 
 export const RECORDING_MODE_TEXT: Record<RecordingSettingsMode, { label: string; line: string }> = {
 	off: { label: 'Off', line: 'Terminal sessions aren’t recorded.' },
@@ -60,7 +66,61 @@ export interface RecordingSettings {
 	modeUnknown: boolean;
 	/** The copy of the modes next to the recordings database can't be written; '' when it can. */
 	modeCopyProblem: string;
+	/** Recording of remote desktops; null on servers that can't record them (older ones): nothing for desktops is offered. */
+	desktop: DesktopRecordingSettings | null;
 }
+
+export const DESKTOP_UNAVAILABLE = ['no_desktops', 'disabled', 'no_store', 'store_checking', 'store_failed', 'store_not_shared', 'nodes_updating'] as const;
+export type DesktopUnavailable = typeof DESKTOP_UNAVAILABLE[number];
+
+/** What an administrator is told when the server doesn't say it in its own words. */
+const DESKTOP_UNAVAILABLE_TEXT: Record<DesktopUnavailable, string> = {
+	no_desktops: 'This server doesn’t open remote desktops.',
+	disabled: 'Recording is turned off on this server.',
+	no_store: 'The server has no place to keep recordings of remote desktops.',
+	store_checking: 'The server is still checking where it keeps recordings of remote desktops. Try again in a minute.',
+	store_failed: 'The server can’t write where it keeps recordings of remote desktops.',
+	store_not_shared: 'The servers of this cluster don’t all keep recordings of remote desktops in the same place.',
+	nodes_updating: 'A server of an earlier release still runs. It can be turned on once every server is updated.',
+};
+
+export interface DesktopRecordingSettings {
+	mode: RecordingSettingsMode;
+	/** Whether `on` or `required` may be chosen now; turning it off or keeping the mode always may. */
+	canTurnOn: boolean;
+	/** Why it can't be turned on ('' when it can, or for a reason this page doesn't know). */
+	unavailable: DesktopUnavailable | '';
+	/** The same as a sentence; '' when it can be turned on. */
+	unavailableMessage: string;
+	/** Whether this server can record desktops now. */
+	serverRecords: boolean;
+	/** At most this many pictures a second (1 or 2). */
+	picturesPerSecond: number;
+	maxSessionBytes: number;
+	maxOrganizationBytes: number;
+	/** Of desktop recordings only. */
+	usedBytes: number;
+}
+
+const parseDesktopSettings = (raw: unknown): DesktopRecordingSettings | null => {
+	const o = obj(raw);
+	if (!o) return null;
+	const canTurnOn = o.can_turn_on === true;
+	const unavailable = (DESKTOP_UNAVAILABLE as readonly unknown[]).includes(o.unavailable) ? o.unavailable as DesktopUnavailable : '';
+	return {
+		mode: isMode(o.mode) ? o.mode : 'off',
+		canTurnOn,
+		unavailable: canTurnOn ? '' : unavailable,
+		unavailableMessage: canTurnOn
+			? ''
+			: str(o.unavailable_message) || (unavailable ? DESKTOP_UNAVAILABLE_TEXT[unavailable] : 'Remote desktops can’t be recorded on this server now.'),
+		serverRecords: o.server_records === true,
+		picturesPerSecond: o.pictures_per_second === 2 ? 2 : 1,
+		maxSessionBytes: count(o.max_session_bytes),
+		maxOrganizationBytes: count(o.max_organization_bytes),
+		usedBytes: count(o.used_bytes),
+	};
+};
 
 export const parseRecordingSettings = (raw: unknown): RecordingSettings | null => {
 	const o = obj(unwrap(raw));
@@ -85,6 +145,7 @@ export const parseRecordingSettings = (raw: unknown): RecordingSettings | null =
 		problem: str(o.problem),
 		modeUnknown: o.mode_unknown === true,
 		modeCopyProblem: str(o.mode_copy_problem),
+		desktop: parseDesktopSettings(o.desktop),
 	};
 };
 
@@ -121,6 +182,19 @@ export const serverWarning = (s: RecordingSettings | null): string => {
 export const RECORDED_SCREEN = 'A recording shows what appeared on the screen, not commands. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is. A program can hide its output or turn off echo.';
 /** What isn't recorded, also when recording is required. */
 export const NOT_RECORDED = 'Not recorded, also under Required: commands, scripts, library runs and schedules, the files panel, drives, remote desktop (RDP and VNC), procy connect, tunnels, and the add-my-key script.';
+/** The same, from a server that records remote desktops opened on the website. */
+export const NOT_RECORDED_WITH_DESKTOPS = 'Not recorded, also under Required: commands, scripts, library runs and schedules, the files panel, drives, VNC, procy connect, procy rdp, tunnels, and the add-my-key script.';
+export const notRecorded = (s: Pick<RecordingSettings, 'desktop'> | null): string => (s?.desktop ? NOT_RECORDED_WITH_DESKTOPS : NOT_RECORDED);
+
+/** What a recording of a remote desktop holds. */
+export const desktopRecordedText = (picturesPerSecond = 1): string =>
+	`A recording of a remote desktop holds pictures of the screen, about ${picturesPerSecond === 2 ? 'twice' : 'once'} a second, and where the pointer is. Keys as typed, the clipboard and sound aren’t recorded. Something shown for less than a second may be missing.`;
+
+/** Terminals must be recorded, while desktops, a setting of their own, aren't: said plainly, '' otherwise. */
+export const desktopsNotRecordedWarning = (s: RecordingSettings | null): string => {
+	if (!s?.desktop || s.mode !== 'required' || s.desktop.mode !== 'off') return '';
+	return 'Terminals must be recorded, but remote desktops opened on the website aren’t recorded: they have a setting of their own, which is off.';
+};
 /** About end-to-end tunnels. */
 export const RELAYED_ENCRYPTED = 'Procy servers relay this traffic encrypted and don’t see its contents.';
 
@@ -128,6 +202,17 @@ export const RELAYED_ENCRYPTED = 'Procy servers relay this traffic encrypted and
 export const RECORDED_NOTICE = 'This session will be recorded. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is.';
 /** What the terminal says before connecting where the organization records and this server doesn't, or can't now. */
 export const NOT_RECORDED_HERE = 'This server doesn’t record terminal sessions now, so this session won’t be recorded.';
+/** What a remote desktop says before it opens, '' when the organization doesn't record desktops (or the server can't). */
+export const DESKTOP_RECORDED_NOTICE = 'This remote desktop will be recorded: pictures of the screen and where the pointer is. Keys as typed, the clipboard and sound aren’t recorded.';
+export const DESKTOP_NOT_RECORDED_HERE = 'This server can’t record remote desktops now, so this one won’t be recorded.';
+export const desktopRecordingNotice = (s: RecordingSettings | null): string => {
+	const d = s?.desktop;
+	if (!d || d.mode === 'off') return '';
+	// A desktop that must be recorded doesn't open here: the server says why.
+	if (!d.serverRecords) return d.mode === 'required' ? '' : DESKTOP_NOT_RECORDED_HERE;
+	return DESKTOP_RECORDED_NOTICE;
+};
+
 export const recordingNotice = (s: RecordingSettings | null): string => {
 	if (!s || s.mode === 'off') return '';
 	if (!s.serverRecords || s.problem) {
@@ -150,22 +235,38 @@ export const settingsError = (mode: string, retentionDays: string | number, maxR
 	return '';
 };
 
-/** What a change does that is asked about first: turning recording off, keeping recordings for less time. */
-export const settingsChange = (from: Pick<RecordingSettings, 'mode' | 'retentionDays'>, mode: RecordingSettingsMode, retentionDays: number) => ({
+/**
+ * What a change does that is asked about first: turning recording of terminals or desktops off, keeping recordings for
+ * less time. `desktopMode`: undefined when the server doesn't record desktops.
+ */
+export const settingsChange = (
+	from: Pick<RecordingSettings, 'mode' | 'retentionDays'> & { desktop?: Pick<DesktopRecordingSettings, 'mode'> | null },
+	mode: RecordingSettingsMode,
+	retentionDays: number,
+	desktopMode?: RecordingSettingsMode,
+) => ({
 	turnsOff: from.mode !== 'off' && mode === 'off',
+	desktopTurnsOff: !!from.desktop && desktopMode !== undefined && from.desktop.mode !== 'off' && desktopMode === 'off',
 	shortens: retentionDays < from.retentionDays,
 });
 
+/** Why a mode for desktops can't be chosen now, '' when it can: on or required while the server can't record them. */
+export const desktopModeError = (d: DesktopRecordingSettings | null, mode: RecordingSettingsMode): string =>
+	(d && mode !== 'off' && mode !== d.mode && !d.canTurnOn ? d.unavailableMessage : '');
+
 /** The lines of the confirmation to ask for; none when the change needs none. */
-export const settingsConfirmation = (change: { turnsOff: boolean; shortens: boolean }, retentionDays: number): string[] => {
+export const settingsConfirmation = (change: { turnsOff: boolean; desktopTurnsOff?: boolean; shortens: boolean }, retentionDays: number): string[] => {
 	const lines: string[] = [];
 	if (change.turnsOff) lines.push('New terminal sessions won’t be recorded. Turning recording off is written to the audit log.');
+	if (change.desktopTurnsOff) lines.push('New remote desktops won’t be recorded. Turning recording off is written to the audit log.');
 	if (change.shortens) lines.push(`Recordings older than ${retentionDays} days will be deleted, but not before 7 days have passed.`);
 	return lines;
 };
 
 /** The server asks for the change to be confirmed (409). */
 export const CONFIRMATION_REQUIRED = 'confirmation_required';
+/** Desktops can't be recorded now (409); nothing was changed. */
+export const DESKTOP_RECORDING_UNAVAILABLE = 'desktop_recording_unavailable';
 
 // ---- recordings ----
 
@@ -180,6 +281,11 @@ export const RECORDING_STATE_TEXT: Record<RecordingState, { label: string; line:
 	failed: { label: 'Failed', line: 'Recording failed partway; the rest of the session wasn’t recorded.' },
 	interrupted: { label: 'Interrupted', line: 'The server stopped without closing the recording; the last seconds may be missing.' },
 };
+
+/** How a recording ended, in a sentence: its state, or why it failed when the server says. */
+export const recordingEndLine = (r: { state: RecordingState; endReason: string }): string => (r.state === 'failed' && r.endReason === 'recording_behind'
+	? 'Recording failed partway: it couldn’t keep up with the desktop, or storing it took too long. The rest of the session wasn’t recorded.'
+	: RECORDING_STATE_TEXT[r.state].line);
 
 export interface Recording {
 	id: string;
@@ -207,7 +313,34 @@ export interface Recording {
 	durationMs: number;
 	/** Whether the recording's seal checks out (GET /recordings/{id}); '' in lists, while the vault is locked, and from older servers. */
 	integrity: RecordingIntegrity | '';
+	/** Of a desktop: its screen at the start in pixels (0 for a terminal). */
+	width: number;
+	height: number;
+	/** Of a desktop: how often its screen was recorded at most (0 for a terminal). */
+	picturesPerSecond: number;
+	/** Of a desktop: the parts it is stored in, and how many the server found missing. */
+	parts: number;
+	missingParts: number;
 }
+
+/** A remote desktop's recording, replayed with /pictures; everything else is a terminal's, replayed with /events. */
+export const isDesktopRecording = (r: Pick<Recording, 'kind'>): boolean => r.kind === 'desktop';
+export const recordingKindLabel = (r: Pick<Recording, 'kind'>): string => (isDesktopRecording(r) ? 'Remote desktop' : 'Terminal');
+
+/** The size of a recording in a list: what is stored, and in the title what it was before. */
+export const recordingSize = (r: Pick<Recording, 'kind' | 'outputBytes' | 'storedBytes'>, format: (n: number) => string): { text: string; title: string } => ({
+	text: format(r.storedBytes),
+	title: isDesktopRecording(r)
+		? `${format(r.outputBytes)} of pictures, ${format(r.storedBytes)} stored`
+		: `${format(r.outputBytes)} of output, ${format(r.storedBytes)} stored`,
+});
+
+/** Parts of a desktop recording missing from storage: '' when none. */
+export const missingPartsText = (r: Pick<Recording, 'missingParts' | 'parts'>): string => {
+	if (!r.missingParts) return '';
+	const n = r.missingParts;
+	return `${n} ${n === 1 ? 'part is' : 'parts are'} missing from storage${r.parts ? ` (of ${r.parts})` : ''}: replay skips ${n === 1 ? 'it' : 'them'}.`;
+};
 
 export const RECORDING_INTEGRITY = ['verified', 'changed', 'unsealed'] as const;
 export type RecordingIntegrity = typeof RECORDING_INTEGRITY[number];
@@ -252,6 +385,11 @@ export const parseRecording = (raw: unknown): Recording | null => {
 		chunks: count(o.chunks),
 		durationMs: count(o.duration_ms),
 		integrity: (RECORDING_INTEGRITY as readonly unknown[]).includes(o.integrity) ? o.integrity as RecordingIntegrity : '',
+		width: positiveInt(o.width, 0),
+		height: positiveInt(o.height, 0),
+		picturesPerSecond: typeof o.pictures_per_second === 'number' && o.pictures_per_second > 0 && o.pictures_per_second <= 10 ? o.pictures_per_second : 0,
+		parts: count(o.parts),
+		missingParts: count(o.missing_parts),
 	};
 };
 
@@ -323,9 +461,20 @@ export const parseRecordingIndex = (raw: unknown): { seq: number; t: number }[] 
 
 // ---- open sessions that aren't recorded (administrators) ----
 
-export interface UnrecordedSession { sessionId: string; clientId: string; clientName: string; username: string; startedAt: string | null }
+export interface UnrecordedSession {
+	sessionId: string;
+	/** ssh, or rdp for a remote desktop (listed with kind=all). */
+	kind: 'ssh' | 'rdp';
+	clientId: string;
+	clientName: string;
+	username: string;
+	startedAt: string | null;
+}
 export interface Unrecorded {
 	count: number;
+	/** Of the count, with kind=all (a server that lists desktops too); undefined otherwise. */
+	terminals?: number;
+	desktops?: number;
 	sessions: UnrecordedSession[];
 	/** The count covers this server of a cluster only. */
 	thisServerOnly: boolean;
@@ -335,21 +484,31 @@ export const parseUnrecorded = (raw: unknown): Unrecorded => {
 	const o = obj(unwrap(raw));
 	const sessions = (Array.isArray(o?.sessions) ? o.sessions : []).map(obj).filter((e): e is Obj => !!e).map(e => ({
 		sessionId: str(e.session_id),
+		kind: e.kind === 'rdp' ? 'rdp' as const : 'ssh' as const,
 		clientId: str(e.client_id),
 		clientName: str(e.client_name),
 		username: str(e.username),
 		startedAt: strOrNull(e.started_at),
 	}));
+	const n = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.floor(v) : undefined);
 	return {
-		count: typeof o?.count === 'number' && o.count >= 0 ? Math.floor(o.count) : sessions.length,
+		count: n(o?.count) ?? sessions.length,
+		terminals: n(o?.terminals),
+		desktops: n(o?.desktops),
 		sessions,
 		thisServerOnly: o?.this_server_only === true,
 	};
 };
 
-export const unrecordedText = (u: Pick<Unrecorded, 'count' | 'thisServerOnly'>): string => {
+export const unrecordedText = (u: Pick<Unrecorded, 'count' | 'thisServerOnly' | 'terminals' | 'desktops'>): string => {
 	const n = u.count;
-	const text = `${n} terminal ${n === 1 ? 'session that isn’t recorded is' : 'sessions that aren’t recorded are'} open`;
+	let text = `${n} terminal ${n === 1 ? 'session that isn’t recorded is' : 'sessions that aren’t recorded are'} open`;
+	if (u.desktops) {
+		const t = u.terminals ?? 0;
+		const parts = [...(t ? [`${t} terminal ${t === 1 ? 'session' : 'sessions'}`] : []),
+			`${u.desktops} remote ${u.desktops === 1 ? 'desktop' : 'desktops'}`];
+		text = `${parts.join(' and ')} that ${n === 1 ? 'isn’t recorded is' : 'aren’t recorded are'} open`;
+	}
 	return u.thisServerOnly ? `${text} on this server; other servers may have more. Ending them ends them on every server.` : `${text}.`;
 };
 
@@ -369,9 +528,15 @@ export interface RecordingFilters {
 	page: number;
 	/** The approval of a recorded terminal the sessions ran under ('' for any): `approval` in the address. */
 	accessRequestId: string;
+	/** Terminals or remote desktops only ('' for both): `kind` in the address; only on servers that record desktops. */
+	kind: RecordingKindFilter;
 }
 
-export const emptyRecordingFilters = (): RecordingFilters => ({ clientId: '', username: '', since: '', until: '', page: 0, accessRequestId: '' });
+export const RECORDING_KIND_FILTERS = ['', 'ssh', 'desktop'] as const;
+export type RecordingKindFilter = typeof RECORDING_KIND_FILTERS[number];
+export const RECORDING_KIND_FILTER_TEXT: Record<RecordingKindFilter, string> = { '': 'All', 'ssh': 'Terminals', 'desktop': 'Remote desktops' };
+
+export const emptyRecordingFilters = (): RecordingFilters => ({ clientId: '', username: '', since: '', until: '', page: 0, accessRequestId: '', kind: '' });
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v: unknown): string => {
@@ -392,6 +557,7 @@ export const parseRecordingQuery = (q: Record<string, unknown>): RecordingFilter
 		until: day(q.until),
 		page: Number.isInteger(page) && page > 0 ? page : 0,
 		accessRequestId: one(q.approval),
+		kind: one(q.kind) === 'ssh' || one(q.kind) === 'desktop' ? one(q.kind) as RecordingKindFilter : '',
 	};
 };
 
@@ -403,10 +569,11 @@ export const recordingQuery = (f: RecordingFilters): Record<string, string> => {
 	if (f.until) q.until = f.until;
 	if (f.page) q.page = String(f.page);
 	if (f.accessRequestId) q.approval = f.accessRequestId;
+	if (f.kind) q.kind = f.kind;
 	return q;
 };
 
-export const hasRecordingFilters = (f: RecordingFilters): boolean => !!(f.clientId || f.username || f.since || f.until || f.accessRequestId);
+export const hasRecordingFilters = (f: RecordingFilters): boolean => !!(f.clientId || f.username || f.since || f.until || f.accessRequestId || f.kind);
 
 /** The recordings page of the sessions of an approval of a recorded terminal. */
 export const approvalRecordingsPath = (accessRequestId: string): string =>
@@ -418,8 +585,10 @@ const startOfDay = (d: string, next = false): string => {
 	return new Date(y, m - 1, dd + (next ? 1 : 0)).toISOString();
 };
 
-export const recordingParams = (f: RecordingFilters, limit: number): Record<string, string> => {
+/** `desktops`: the server records remote desktops, so it is asked for both kinds (else it gives terminals only). */
+export const recordingParams = (f: RecordingFilters, limit: number, desktops = false): Record<string, string> => {
 	const p: Record<string, string> = { limit: String(limit), offset: String(f.page * limit) };
+	if (desktops) p.kind = f.kind || 'all';
 	if (f.clientId) p.client_id = f.clientId;
 	if (f.username) p.username = f.username;
 	if (f.since) p.since = startOfDay(f.since);
@@ -469,12 +638,15 @@ export const RECORDING_STOPPED = 'Recording stopped. The rest of this session is
 export const shownRecording = (r: SessionRecording, state: { kind: string; reason?: string }): SessionRecording =>
 	(r && state.kind === 'ended' && state.reason === 'recording_failed' ? 'stopped' : r);
 
-export const recordingBadge = (r: SessionRecording): { label: string; title: string; on: boolean } | null => {
+export const recordingBadge = (r: SessionRecording, desktop = false): { label: string; title: string; on: boolean } | null => {
 	if (r === 'stopped') return { label: 'Not recorded', title: RECORDING_STOPPED, on: false };
 	if (!r) return null;
+	const required = r === 'required' ? ', as this organization requires' : '';
 	return {
 		label: 'Recorded',
-		title: `This session is recorded${r === 'required' ? ', as this organization requires' : ''}. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is.`,
+		title: desktop
+			? `This remote desktop is recorded${required}: pictures of the screen and where the pointer is. Keys as typed, the clipboard and sound aren’t recorded.`
+			: `This session is recorded${required}. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is.`,
 		on: true,
 	};
 };

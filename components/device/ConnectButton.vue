@@ -114,7 +114,7 @@ const deviceName = computed(() => props.device.name || props.device.id);
 /** The device needs an approved access request, and none runs: the button leads to the form on the device page. */
 const accessRequests = useAccessRequests();
 const needsRequest = computed(() => accessRequests.blocked(props.device.id,
-	session.value?.kind === 'ssh' && session.value?.method === 'browser'));
+	session.value?.method !== 'browser' ? false : session.value?.kind === 'rdp' ? 'desktop' : session.value?.kind === 'ssh' ? 'terminal' : false));
 
 const mainProps = computed(() => {
 	const { kind, method } = session.value!;

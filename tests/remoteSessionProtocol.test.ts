@@ -1052,6 +1052,19 @@ describe('a recorded session', () => {
 		assert.equal(t.infos[0]!.recording, 'required');
 	});
 
+	it('says when a desktop has no clipboard, and an older server’s desktop has one', async () => {
+		const t = setup();
+		await t.session.start({ clientId: 'dev' });
+		t.last().open();
+		t.ready({ recording: 'required', recorded_only: true, no_clipboard: true });
+		assert.equal(t.infos[0]!.noClipboard, true);
+		const u = setup();
+		await u.session.start({ clientId: 'dev' });
+		u.last().open();
+		u.ready({ recording: 'required', recorded_only: true });
+		assert.equal(u.infos[0]!.noClipboard, false);
+	});
+
 	it('reads a missing or unknown recording field as not recorded', async () => {
 		const t = setup();
 		await t.live();

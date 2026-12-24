@@ -46,7 +46,7 @@ export interface Subprocessor {
 export const SUBPROCESSORS: Subprocessor[] = [
 	{
 		name: 'Google Cloud (Google LLC)',
-		purpose: 'Hosting: the servers, the Postgres database (Cloud SQL), backups, the load balancer, and the downloads and docs.',
+		purpose: 'Hosting: the servers, the Postgres database (Cloud SQL), backups, recordings of remote desktops (Cloud Storage), the load balancer, and the downloads and docs.',
 		location: 'United States (us-central1, Iowa, and us-east1, South Carolina)',
 		when: 'Always',
 	},

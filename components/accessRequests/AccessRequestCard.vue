@@ -55,15 +55,15 @@
 			<dt class="text-app-text-3">
 				Access to
 			</dt>
-			<dd :class="request.kind === 'recorded_terminal' ? 'text-app-text' : 'font-mono text-app-text'">
+			<dd :class="isRecordedKind(request.kind) ? 'text-app-text' : 'font-mono text-app-text'">
 				{{ scopeLabel(request) }}
 			</dd>
-			<template v-if="request.kind === 'recorded_terminal'">
+			<template v-if="isRecordedKind(request.kind)">
 				<dt class="sr-only">
 					What it allows
 				</dt>
 				<dd class="col-span-2 text-app-text-3">
-					{{ RECORDED_TERMINAL_ALLOWS }} {{ RECORDED_TERMINAL_LIMITS }}
+					{{ kindAllows(request.kind) }} {{ kindLimits(request.kind) }}
 					<NuxtLink
 						v-if="showRecordings"
 						:to="approvalRecordingsPath(request.id)"
@@ -185,7 +185,39 @@
 				</div>
 			</div>
 			<div
-				v-if="canNarrow"
+				v-if="narrowTo.length > 1"
+				role="radiogroup"
+				:aria-labelledby="`${uid}-as`"
+				class="flex flex-col gap-1"
+			>
+				<span
+					:id="`${uid}-as`"
+					class="st-label"
+				>Approve as</span>
+				<label
+					v-for="k in narrowTo"
+					:key="k"
+					class="flex min-h-[44px] cursor-pointer items-start gap-3 py-1"
+				>
+					<input
+						v-model="approveAs"
+						type="radio"
+						:name="`${uid}-as-kind`"
+						:value="k"
+						class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
+						:disabled="!!busy || !!unavailableAs(k)"
+					>
+					<span class="min-w-0">
+						<span class="block text-sm text-app-text">{{ k === request.kind ? `As asked: ${kindLabel(k)}` : kindLabel(k) }}</span>
+						<span
+							v-if="unavailableAs(k) || (k === approveAs && k !== request.kind && isRecordedKind(k))"
+							class="block text-[13px] text-app-text-3"
+						>{{ unavailableAs(k) || (isRecordedKind(k) ? `${kindAllows(k)} ${kindLimits(k)}` : '') }}</span>
+					</span>
+				</label>
+			</div>
+			<div
+				v-else-if="canNarrow"
 				class="flex items-start gap-3"
 			>
 				<input
@@ -276,8 +308,9 @@ import { useIntervalFn, useNow } from '@vueuse/core';
 import AgentRequestDetails from '~/components/agentAccess/AgentRequestDetails.vue';
 import { agentApproveBlock, type AgentRequestDetails as Details } from '~/utils/agentAccess';
 import {
-	RECORDED_TERMINAL_ALLOWS, RECORDED_TERMINAL_LIMITS, approveBody, askedFor, durationProblem, formatCountdown, formatWhen,
-	joinMinutes, msLeft, requestPath, scopeLabel, splitMinutes, stateLabel, type AccessRequest,
+	RECORDED_TERMINAL_ALLOWS, RECORDED_TERMINAL_LIMITS, approvableKinds, approveBody, askedFor, durationProblem, formatCountdown, formatWhen,
+	isRecordedKind, joinMinutes, kindAllows, kindLimits, kindName, kindUnavailable, msLeft, requestPath, scopeLabel, splitMinutes, stateLabel,
+	type AccessKind, type AccessRequest, type KindChoice,
 } from '~/utils/accessRequests';
 import { approvalRecordingsPath } from '~/utils/recordings';
 
@@ -292,12 +325,30 @@ const now = computed(() => nowRef.value.getTime());
 
 const title = computed(() => `${props.request.client_name || props.request.client_id}: ${props.request.kind === 'device' && !props.request.service ? 'whole device' : scopeLabel(props.request)}`);
 
-const { recordedTerminalAccess, sessionRecording } = useCapabilities();
+const { recordedTerminalAccess, recordedDesktopAccess, sessionRecording } = useCapabilities();
 const { can } = usePermissions();
 /** An approver may approve a request of the device as a recorded terminal only (never the other way). */
 // not an AI agent's request: an approval of a recorded terminal would give an agent nothing
 const canNarrow = computed(() => recordedTerminalAccess.value && props.request.kind === 'device' && !props.request.from_agent);
 const recordedOnly = ref(false);
+/**
+ * On a server with recorded desktops: what an approver may approve the request as, what was asked or narrower (not
+ * an AI agent's request, which a recorded kind would give nothing).
+ */
+const narrowTo = computed((): AccessKind[] => (recordedDesktopAccess.value && !props.request.from_agent && props.request.state === 'pending'
+	? approvableKinds(props.request.kind)
+	: []));
+const approveAs = ref<AccessKind>(props.request.kind);
+const kindLabel = (k: AccessKind) => (isRecordedKind(k) ? kindName(k) : props.request.service ? 'Only this service' : 'Whole device');
+const kindChoices = ref<KindChoice[] | null>(null);
+/** Why it can't be approved as a kind now ('' for what was asked: the server says why, if so). */
+const unavailableAs = (k: AccessKind) => (k === props.request.kind ? '' : kindUnavailable(kindChoices.value, k));
+watch(() => narrowTo.value.length > 1, (offer) => {
+	if (!offer || kindChoices.value) return;
+	$api.accessRequests.kinds().then((k) => {
+		kindChoices.value = k;
+	}).catch(() => {});
+}, { immediate: true });
 /** Its recordings, for those who may replay them (the server checks again). */
 const showRecordings = computed(() => sessionRecording.value && can('recordings') && props.request.state === 'approved');
 const status = computed(() => stateLabel(props.request));
@@ -360,11 +411,18 @@ const decide = (what: 'approve' | 'deny') => {
 		return run('approve', () => $api.accessRequests.approve(id, approveBody({
 			minutes: minutes.value !== props.request.minutes ? minutes.value : undefined,
 			comment: note,
-			recordedTerminal: canNarrow.value && recordedOnly.value,
+			...(narrowTo.value.length > 1
+				? { kind: approveAs.value !== props.request.kind && isRecordedKind(approveAs.value) ? approveAs.value : undefined }
+				: { recordedTerminal: canNarrow.value && recordedOnly.value }),
 			detailsHash: isAgent.value && details.value ? details.value.details_hash : undefined,
-		})), recordedOnly.value ? 'Approved as a recorded terminal only' : 'Approved');
+		})), approvedText());
 	}
 	return run('deny', () => $api.accessRequests.deny(id, note ? { comment: note } : {}), 'Denied');
+};
+
+const approvedText = () => {
+	if (narrowTo.value.length > 1) return approveAs.value !== props.request.kind && isRecordedKind(approveAs.value) ? `Approved as ${kindName(approveAs.value).toLowerCase()}` : 'Approved';
+	return recordedOnly.value ? 'Approved as a recorded terminal only' : 'Approved';
 };
 
 const end = () => run('end', () => $api.accessRequests.end(props.request.id), props.request.state === 'pending' ? 'Request cancelled' : 'Access ended');

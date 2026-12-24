@@ -93,8 +93,8 @@ const features = [
 	},
 	{
 		icon: Video,
-		title: 'Terminal recordings',
-		text: 'Record the terminals your team opens in the browser and replay them later. Off until you turn it on, and you can require it.',
+		title: 'Session recordings',
+		text: 'Record the terminals and remote desktops your team opens on the website, and replay them later. Each is off until you turn it on, and you can require it.',
 		doc: '/docs/remote-access/session-recording/',
 	},
 	{

@@ -1,13 +1,14 @@
 <!--
-	Replays one terminal recording (GET /recordings/{id}, then /events until done). The recording is someone else's
+	Replays one recording (GET /recordings/{id}). A remote desktop's plays in components/recordings/DesktopRecordingPlayer.vue
+	(/pictures); a terminal's here (/events until done). The recording is someone else's
 	terminal output, so it is untrusted: it plays into utils/replayTerminal.ts, which takes no input and connects nothing
 	to the outside, and its metadata is shown as text only.
 -->
 <template>
 	<new-page-wrapper>
 		<AppPage
-			:title="recording ? `Recording of ${recording.clientName || recording.clientId}` : 'Recording'"
-			:description="RECORDED_SCREEN"
+			:title="recording ? `${desktop ? 'Remote desktop' : 'Recording'} of ${recording.clientName || recording.clientId}` : 'Recording'"
+			:description="desktop ? desktopRecordedText(recording?.picturesPerSecond || 1) : RECORDED_SCREEN"
 		>
 			<template #actions>
 				<AppButton
@@ -71,7 +72,7 @@
 					<p class="mt-4 text-[13px] text-app-text-3">
 						Viewing a recording is written to the audit log.
 						<template v-if="recording.state && recording.state !== 'complete'">
-							{{ RECORDING_STATE_TEXT[recording.state].line }}
+							{{ recordingEndLine({ state: recording.state, endReason: recording.endReason }) }}
 						</template>
 					</p>
 					<div
@@ -84,12 +85,22 @@
 						</p>
 						<p :class="['mt-1', seal.bad ? '' : 'text-app-text-3']">
 							{{ INTEGRITY_LIMIT }}
+							<template v-if="desktop">
+								For a remote desktop the seal covers the list of its parts; each part is checked as it is replayed, and one
+								that doesn’t match is shown as a gap.
+							</template>
 						</p>
 					</div>
 				</AppCard>
 
+				<DesktopRecordingPlayer
+					v-if="desktop"
+					:recording="recording"
+				/>
+
 				<!-- The player -->
 				<section
+					v-else
 					aria-label="Player"
 					class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 				>
@@ -198,8 +209,10 @@ import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { fitSize, IDLE_CAP_MS, MAX_COLS, MAX_ROWS, RecordingPlayer, SPEEDS, type IndexEntry } from '~/utils/recordingPlayer';
+import DesktopRecordingPlayer from '~/components/recordings/DesktopRecordingPlayer.vue';
 import {
-	formatRecordingDuration, formatWhen, integrityText, INTEGRITY_LIMIT, RECORDED_SCREEN, recordingWho, RECORDING_STATE_TEXT, type Recording,
+	desktopRecordedText, formatRecordingDuration, formatWhen, integrityText, INTEGRITY_LIMIT, isDesktopRecording, missingPartsText, RECORDED_SCREEN,
+	recordingEndLine, recordingWho, RECORDING_STATE_TEXT, type Recording,
 } from '~/utils/recordings';
 import { createReplayTerminal, ReplayScreen, type ReplayTerminal } from '~/utils/replayTerminal';
 import { terminalTheme } from '~/utils/terminalThemes';
@@ -225,6 +238,8 @@ const loadError = ref('');
 const forbidden = ref(false);
 
 const when = (iso: string | null) => formatWhen(iso, { seconds: true });
+/** A remote desktop's recording: pictures, not terminal output. */
+const desktop = computed(() => !!recording.value && isDesktopRecording(recording.value));
 const seal = computed(() => (recording.value ? integrityText(recording.value) : null));
 const details = computed(() => {
 	const r = recording.value;
@@ -237,8 +252,17 @@ const details = computed(() => {
 		{ label: 'Started', value: when(r.startedAt), mono: false },
 		{ label: 'Ended', value: r.endedAt ? when(r.endedAt) : 'Still open', mono: false },
 		{ label: 'Duration', value: formatRecordingDuration(r.durationMs), mono: false },
-		{ label: 'Terminal', value: `${r.cols}×${r.rows}`, mono: false },
-		{ label: 'Size', value: `${formatBytes(r.outputBytes)} of output, ${formatBytes(r.storedBytes)} stored`, mono: false },
+		...(isDesktopRecording(r)
+			? [
+					{ label: 'Screen', value: r.width && r.height ? `${r.width}×${r.height}` : 'Unknown', mono: false },
+					{ label: 'Pictures', value: `${r.picturesPerSecond === 2 ? 'Twice' : 'Once'} a second at most`, mono: false },
+					{ label: 'Size', value: `${formatBytes(r.outputBytes)} of pictures, ${formatBytes(r.storedBytes)} stored`, mono: false },
+					...(r.missingParts ? [{ label: 'Missing', value: missingPartsText(r), mono: false }] : []),
+				]
+			: [
+					{ label: 'Terminal', value: `${r.cols}×${r.rows}`, mono: false },
+					{ label: 'Size', value: `${formatBytes(r.outputBytes)} of output, ${formatBytes(r.storedBytes)} stored`, mono: false },
+				]),
 		...(r.required ? [{ label: 'Recording', value: 'Required by the organization', mono: false }] : []),
 	];
 });
@@ -294,14 +318,14 @@ const sizeNote = computed(() => (sizeCut.value
 const abort = new AbortController();
 const index = ref<IndexEntry[] | null | undefined>(undefined);
 watch(recording, (r) => {
-	if (!r || index.value !== undefined) return;
+	if (!r || isDesktopRecording(r) || index.value !== undefined) return;
 	$api.recordings.index(id, abort.signal).then((chunks) => {
 		index.value = chunks;
 	});
 }, { immediate: true });
 
 watch([recording, host, index], ([r, element, chunks]) => {
-	if (!r || !element || term || chunks === undefined || abort.signal.aborted) return;
+	if (!r || isDesktopRecording(r) || !element || term || chunks === undefined || abort.signal.aborted) return;
 	// Recorded sizes go up to 2000 columns: the terminal is never made larger than the player shows.
 	const size = fitSize(r.cols, r.rows) ?? { cols: 80, rows: 24 };
 	term = createReplayTerminal(Terminal, {
