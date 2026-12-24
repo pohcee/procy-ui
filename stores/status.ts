@@ -4,7 +4,7 @@ import type { ServerCapabilities, ServerStatus } from '~/types';
 type OptInCapability = 'operator' | 'usage' | 'organizations' | 'signup' | 'billing' | 'tunnel_activity'
 	| 'credentials' | 'browser_terminal' | 'session_files' | 'ssh_keys' | 'remote_desktop' | 'drives'
 	| 'session_recording' | 'access_requests' | 'oidc_identities' | 'recorded_terminal_access' | 'agent_access'
-	| 'door_members' | 'operator_members';
+	| 'door_members' | 'operator_members' | 'operator_change_emails';
 
 // One shared request when several components ask for the status at once.
 let pendingLoad: Promise<void> | null = null;
@@ -21,7 +21,7 @@ export const useStatusStore = defineStore('status', {
 		/**
 		 * Whether an opt-in feature is on (`operator`, `usage`, `organizations`, `signup`, `billing`, `tunnel_activity`,
 		 * `credentials`, `browser_terminal`, `session_files`, `ssh_keys`, `remote_desktop`, `drives`, `session_recording`,
-		 * `access_requests`, `oidc_identities`, `recorded_terminal_access`, `agent_access`, `door_members`): only an explicit true counts,
+		 * `access_requests`, `oidc_identities`, `recorded_terminal_access`, `agent_access`, `door_members`, `operator_members`, `operator_change_emails`): only an explicit true counts,
 		 * so servers that don't report it (standalone, older) show nothing new.
 		 */
 		isEnabled: state => (name: OptInCapability): boolean =>

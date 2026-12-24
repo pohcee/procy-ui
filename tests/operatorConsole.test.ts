@@ -51,6 +51,10 @@ describe('inOf / outOf', () => {
 		assert.equal(inOf(t), 3);
 		assert.equal(outOf(t), 30);
 	});
+	it('counts the stream bytes once', () => {
+		assert.equal(outOf({ tunnel_bytes_to_user: 10, api_bytes_out: 20, stream_bytes_to_user: 8 }), 22);
+		assert.equal(outOf({ stream_bytes_to_user: 8 }), 0, 'never below 0');
+	});
 	it('treats junk as 0', () => {
 		assert.equal(inOf(null), 0);
 		assert.equal(outOf('x'), 0);

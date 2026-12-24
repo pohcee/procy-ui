@@ -319,6 +319,8 @@
 				once: they lose the operator console, and their sessions and API tokens here end. Their account and their
 				memberships of other organizations stay.<template v-if="activeUser?.username === profile?.username">
 					This is you: you can't undo it yourself.
+				</template><template v-if="activeUser">
+					{{ operatorRemovedNote(operatorChangeEmails, activeUser.username) }}
 				</template>
 			</p>
 		</Modal>
@@ -370,7 +372,9 @@ import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
 import OperatorInvitations from '~/components/users/OperatorInvitations.vue';
 import LinkedIdentitiesDialog from '~/components/users/LinkedIdentitiesDialog.vue';
 import PendingInvitations from '~/components/users/PendingInvitations.vue';
-import { canRemoveOperator, isMemberNow, isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, type InviteOutcome } from '~/utils/membership';
+import {
+	canRemoveOperator, isMemberNow, isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, operatorRemovedNote, type InviteOutcome,
+} from '~/utils/membership';
 import { isServiceAccount, isSystemOrg, SYSTEM_ORG, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
@@ -382,7 +386,7 @@ const { copy } = useClipboard();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 // Postgres servers: accounts may belong to several organizations (members, invitations).
-const { organizations, operator, operatorMembers, sshKeys } = useCapabilities();
+const { organizations, operator, operatorMembers, operatorChangeEmails, sshKeys } = useCapabilities();
 const { profile } = storeToRefs(useProfile());
 const statusStore = useStatusStore();
 const { current } = useMembership();

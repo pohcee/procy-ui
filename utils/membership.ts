@@ -314,3 +314,13 @@ export const operatorAddedText = (o: InviteOutcome, sso: string, pendingListed: 
 
 /** What the operators are told about telling others: the operators aren't emailed, the audit log has it. */
 export const OPERATOR_AUDIT_NOTE = 'The other operators aren’t emailed; the operators’ audit log records who added whom.';
+
+/** The same where the server emails the other operators (capability `operator_change_emails`). */
+export const OPERATOR_EMAILED_NOTE = 'The other operators are emailed about it, and the operators’ audit log records who added whom.';
+
+/** What the add dialog says about the other operators, on a server that emails them or not. */
+export const operatorAuditNote = (emailed: boolean): string => emailed ? OPERATOR_EMAILED_NOTE : OPERATOR_AUDIT_NOTE;
+
+/** What the remove dialog adds on a server that emails the other operators ("" otherwise). */
+export const operatorRemovedNote = (emailed: boolean, username: string): string =>
+	emailed ? `${username} and the other operators are emailed about it.` : '';
