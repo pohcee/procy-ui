@@ -18,7 +18,7 @@ export const LEGAL = {
 	/** Vulnerability reports only. */
 	securityContact: 'security@procy.sh',
 	/** Shown at the top of each legal page. ISO date. */
-	lastUpdated: '2026-12-23',
+	lastUpdated: '2026-12-24',
 	/** The hosted service the pages are about. */
 	site: 'procy.sh',
 } as const;
@@ -52,7 +52,7 @@ export const SUBPROCESSORS: Subprocessor[] = [
 	},
 	{
 		name: 'Google Workspace (Google LLC)',
-		purpose: 'Sending email from procy@procy.sh (signup, invitations, notices) and receiving email to our addresses.',
+		purpose: 'Sending email from procy@procy.sh (signup, sign-in confirmation codes, invitations, notices) and receiving email to our addresses.',
 		location: 'Google’s data centers',
 		when: 'Always',
 	},
@@ -61,6 +61,12 @@ export const SUBPROCESSORS: Subprocessor[] = [
 		purpose: 'Signing up and signing in with a Google account (OpenID Connect). Google tells us your email address and that it is confirmed.',
 		location: 'Google’s data centers',
 		when: 'When you sign in with Google',
+	},
+	{
+		name: 'Microsoft sign-in (Microsoft Corporation)',
+		purpose: 'Signing up and signing in with a Microsoft work or school account (Microsoft Entra ID, OpenID Connect). We ask only for sign-in, your email address and basic profile. Microsoft tells us your email address, your name, your account’s ID and its organization’s tenant ID. When Microsoft doesn’t confirm the address, we email a code to it.',
+		location: 'Microsoft’s data centers',
+		when: 'When you sign in with Microsoft',
 	},
 	{
 		name: 'Google Analytics and Google Tag Manager (Google LLC)',

@@ -26,8 +26,8 @@
 			<template v-if="outcome.kind === 'awaiting_approval'">
 				Thanks! We’ll review
 				<span class="font-medium text-app-text">{{ outcome.organizationName || 'your organization' }}</span> and email
-				<span class="font-medium text-app-text">{{ outcome.email || 'you' }}</span> when it’s ready. {{ providerLabel }} already
-				confirmed the address, so there is no link to open.
+				<span class="font-medium text-app-text">{{ outcome.email || 'you' }}</span> when it’s ready. Your address is
+				already confirmed, so there is no link to open.
 			</template>
 			<template v-else-if="outcome.kind === 'completed'">
 				<span class="font-medium text-app-text">{{ outcome.organizationName || 'Your organization' }}</span> is ready.
@@ -38,7 +38,7 @@
 			</template>
 			<template v-else-if="outcome.kind === 'admin_consent'">
 				<template v-if="outcome.granted">
-					Your administrator approved {{ providerLabel }}. Continue your signup.
+					Your administrator approved Procy in Microsoft Entra. Continue your signup.
 				</template>
 				<template v-else>
 					The approval in Microsoft Entra didn’t finish, so you can’t sign up with {{ providerLabel }} yet. Ask your IT
@@ -55,10 +55,11 @@
 			<template #actions>
 				<template v-if="outcome.kind === 'completed'">
 					<a
+						v-if="provider"
 						:href="loginHref"
 						class="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-semibold text-app-text transition-colors hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 					>
-						<ProviderLogo :type="provider?.type ?? 'google'" />{{ provider?.buttonLabel ?? 'Sign in with Google' }}
+						<ProviderLogo :type="provider.type" />{{ provider.buttonLabel }}
 					</a>
 					<AppButton
 						to="/auth"
@@ -194,14 +195,14 @@ const fragmentProvider = computed(() => {
 	return o.kind === 'pending' || o.kind === 'none' || o.kind === 'confirm' ? '' : o.provider;
 });
 const provider = computed(() => signInProviders.byId(fragmentProvider.value));
-/** Older servers, or the list not loaded: "Google", as before. */
-const providerLabel = computed(() => (provider.value ? providerName(provider.value) : 'Google'));
+/** Older servers list one Google entry; while the list loads (or a provider is unknown): "single sign-on". */
+const providerLabel = computed(() => providerName(provider.value));
 
 const title = computed(() => {
 	switch (outcome.value.kind) {
 		case 'awaiting_approval': return 'Thanks for signing up';
 		case 'completed': return 'Your organization is ready';
-		case 'admin_consent': return outcome.value.granted ? `${providerLabel.value} is approved` : 'Procy wasn’t approved';
+		case 'admin_consent': return outcome.value.granted ? 'Procy is approved' : 'Procy wasn’t approved';
 		case 'error': return outcome.value.reason === 'account_exists' ? 'You already have an account' : `Signing up with ${providerLabel.value} didn’t work`;
 		default: return `Signing up with ${providerLabel.value} didn’t finish`;
 	}

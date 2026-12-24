@@ -113,11 +113,14 @@ export const providerName = (p: OidcProviderEntry | null | undefined): string =>
 	return shortProviderLabel(p.buttonLabel) || SSO_FALLBACK_NAME;
 };
 
-/** The provider with this id, else the first one (the server's default), else null. */
+/**
+ * The provider with this id; with no id (older servers and sessions name none), the first one (the server's default);
+ * else null. An id that isn't in the list never stands for the first provider: it reads "single sign-on".
+ */
 export const providerById = (list: readonly OidcProviderEntry[], id: string | null | undefined): OidcProviderEntry | null =>
-	(id ? list.find(p => p.id === id) : undefined) ?? list[0] ?? null;
+	(id ? list.find(p => p.id === id) : list[0]) ?? null;
 
-/** The name of the provider with this id (else the first one's, else "single sign-on"). */
+/** The name of the provider with this id (no id: the first one's), else "single sign-on". */
 export const providerNameFor = (list: readonly OidcProviderEntry[], id: string | null | undefined): string =>
 	providerName(providerById(list, id));
 

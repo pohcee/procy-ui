@@ -6,7 +6,7 @@ import {
 	parseOrgSignIn, providerById, providerName, providerNameFor, requireOidcTitle, signInLabel, SSO_FALLBACK_NAME, ssoName,
 	ssoNames, linkedProvidersLabel, linkedProviderIdsLabel, type OidcProviderEntry,
 } from '../utils/oidc.ts';
-import { parseSignupConfig, signupProviders, signupFacts, parseSignups } from '../utils/signup.ts';
+import { parseSignupConfig, signupProviderHelp, signupProviders, signupFacts, parseSignups } from '../utils/signup.ts';
 import { signInMethodLabel } from '../utils/operatorConsole.ts';
 
 const google: OidcProviderEntry = { id: 'google', type: 'google', buttonLabel: 'Sign in with Google', loginUrl: '/api/v1/oidc/login?provider=google' };
@@ -73,12 +73,13 @@ describe('provider names', () => {
 	});
 	it('finds a provider by id, else the first one', () => {
 		assert.equal(providerById([google, microsoft], 'microsoft'), microsoft);
-		assert.equal(providerById([google, microsoft], 'nope'), google);
+		assert.equal(providerById([google, microsoft], 'nope'), null, 'an unknown id is not Google');
 		assert.equal(providerById([google, microsoft], ''), google);
 		assert.equal(providerById([], 'google'), null);
 		assert.equal(providerNameFor([google, microsoft], 'microsoft'), 'Microsoft');
 		assert.equal(providerNameFor([google, microsoft], undefined), 'Google');
 		assert.equal(providerNameFor([], 'microsoft'), 'single sign-on');
+		assert.equal(providerNameFor([google, microsoft], 'okta'), 'single sign-on');
 	});
 	it('joins names with "or"', () => {
 		assert.equal(joinOr([]), '');
@@ -178,6 +179,23 @@ describe('signup fragment with providers', () => {
 	});
 	it('keeps the provider parameter of a signup URL', () => {
 		assert.equal(googleSignupHref('https://ui.example.com/', '/api/v1/oidc/signup?provider=microsoft', 'Acme'), 'https://ui.example.com/api/v1/oidc/signup?provider=microsoft&organization=Acme');
+	});
+});
+
+describe('signup provider help', () => {
+	const g = { id: 'google', type: 'google' as const, buttonLabel: 'Continue with Google', signupUrl: '/s' };
+	const m = { id: 'microsoft', type: 'microsoft' as const, buttonLabel: 'Continue with Microsoft', signupUrl: '/s' };
+	it('says Google confirms the address, as before', () => {
+		assert.deepEqual(signupProviderHelp('Google', [g]), ['Google confirms your email address, so no link is mailed.']);
+	});
+	it('says a code may be mailed and what Microsoft needs, in one grammatical sentence for both', () => {
+		const lines = signupProviderHelp('Google or Microsoft', [g, m]);
+		assert.match(lines[0]!, /^Google or Microsoft confirms your email address, so usually nothing is mailed\. If it can’t, we email you a code\.$/);
+		assert.match(lines[1]!, /personal accounts aren’t accepted/);
+		assert.match(lines[1]!, /administrator may have to approve Procy first/);
+		assert.equal(signupProviderHelp('Microsoft', [m]).length, 2);
+		assert.equal(signupProviderHelp('Okta', [{ ...m, id: 'okta', type: 'generic' }]).length, 1, 'no Microsoft note without Microsoft');
+		assert.deepEqual(signupProviderHelp('', []), []);
 	});
 });
 
