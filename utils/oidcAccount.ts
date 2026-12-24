@@ -6,8 +6,9 @@
  * shown as plain text (never HTML), on one line. Tested in tests/oidcAccount.test.ts.
  */
 import { httpStatusOf } from './apiStatus.ts';
+import { t } from './i18n.ts';
 import {
-	connectFinishErrorMessage, firstApiError, parseConnectedIdentity, REAUTH_CONNECT_MESSAGE, SSO_FALLBACK_NAME,
+	connectFinishErrorMessage, firstApiError, parseConnectedIdentity, reauthConnectMessage, shownProviderName, SSO_FALLBACK_NAME,
 	type ConfirmFailure, type OidcIdentity, type OidcProviderType,
 } from './oidc.ts';
 
@@ -96,10 +97,13 @@ export const confirmStep = (info: ConfirmInfo): 'email' | 'code' => (info.needsE
 
 const article = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a');
 
-const tenantPhrase = (a: ProviderAccount): string => {
+/** The phrase with the account's tenant, when there is one. */
+const withTenant = (phrase: string, a: ProviderAccount): string => {
 	const tenant = shownText(a.tenant);
-	if (!tenant) return '';
-	return a.providerType === 'microsoft' ? `, Microsoft tenant ${tenant}` : `, tenant ${tenant}`;
+	if (!tenant) return phrase;
+	return a.providerType === 'microsoft'
+		? t('{account}, Microsoft tenant {tenant}', { account: phrase, tenant })
+		: t('{account}, tenant {tenant}', { account: phrase, tenant });
 };
 
 /**
@@ -108,14 +112,16 @@ const tenantPhrase = (a: ProviderAccount): string => {
  * gives itself is quoted and short (shownName), apart from the address and the tenant.
  */
 const phraseFor = (a: ProviderAccount, name: string): string => {
-	const label = shownText(a.providerLabel) || TYPE_NAMES[a.providerType] || SSO_FALLBACK_NAME;
+	const label = shownProviderName(shownText(a.providerLabel) || TYPE_NAMES[a.providerType] || SSO_FALLBACK_NAME);
 	const shownAccount = shownText(name);
 	const dn = shownName(a.displayName);
-	const named = dn ? ` (named "${dn}")` : '';
-	const who = shownAccount
-		? `${label} account ${shownAccount}${named}`
-		: `${article(label)} ${label} account without an email address${named}`;
-	return `${who}${tenantPhrase(a)}`;
+	const account = shownAccount
+		? t('{provider} account {account}', { provider: label, account: shownAccount })
+		: article(label) === 'an'
+			? t('an {provider} account without an email address', { provider: label })
+			: t('a {provider} account without an email address', { provider: label });
+	const who = dn ? t('{account} (named "{name}")', { account, name: dn }) : account;
+	return withTenant(who, a);
 };
 
 /** The account behind a confirmation code, by its sign-in name. */
@@ -123,24 +129,39 @@ export const accountPhrase = (a: ProviderAccount): string => phraseFor(a, a.acco
 
 const capitalized = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The phrase has no comma unless there is a tenant: the sentence's comma goes with it. */
-const withClause = (phrase: string, a: ProviderAccount): string => (shownText(a.tenant) ? `${phrase},` : phrase);
-
-const CODE_WARNING = 'Enter the code only if that account is yours: the code lets that account sign in as you.';
+/**
+ * The sentences have no comma after the account unless there is a tenant: the sentence's comma goes with it, so each
+ * sentence has a text with that comma ("{who}, asked…") and one without.
+ */
+const hasTenant = (a: ProviderAccount): boolean => !!shownText(a.tenant);
 
 /** What the code page says before its input, only from POST /oidc/confirm/info. */
 export const confirmStatement = (info: ConfirmInfo): string => {
 	const who = capitalized(accountPhrase(info));
 	if (confirmStep(info) === 'email') {
-		return `${withClause(who, info)} asked to sign in here, but ${shownText(info.providerLabel) || TYPE_NAMES[info.providerType]} sent no email address for it. Enter your work address and we’ll send a code to it. ${CODE_WARNING}`;
+		const provider = shownProviderName(shownText(info.providerLabel) || TYPE_NAMES[info.providerType]);
+		return hasTenant(info)
+			? t('{who}, asked to sign in here, but {provider} sent no email address for it. Enter your work address and we’ll send a code to it. Enter the code only if that account is yours: the code lets that account sign in as you.', { who, provider })
+			: t('{who} asked to sign in here, but {provider} sent no email address for it. Enter your work address and we’ll send a code to it. Enter the code only if that account is yours: the code lets that account sign in as you.', { who, provider });
 	}
-	return `${withClause(who, info)} asked to sign in here as ${shownText(info.email)}. We sent a code to that address. ${CODE_WARNING}`;
+	const email = shownText(info.email);
+	return hasTenant(info)
+		? t('{who}, asked to sign in here as {email}. We sent a code to that address. Enter the code only if that account is yours: the code lets that account sign in as you.', { who, email })
+		: t('{who} asked to sign in here as {email}. We sent a code to that address. Enter the code only if that account is yours: the code lets that account sign in as you.', { who, email });
 };
 
 /** "Add Microsoft account ann@contoso.com (Ann Lee), Microsoft tenant …, as a way to sign in as ann?" */
 export const connectQuestion = (a: ProviderAccount, username: string): string => {
 	const user = shownText(username);
-	return `Add ${withClause(phraseFor(a, a.account || a.email), a)} as a way to sign in as ${user || 'this Procy user'}?`;
+	const account = phraseFor(a, a.account || a.email);
+	if (hasTenant(a)) {
+		return user
+			? t('Add {account}, as a way to sign in as {user}?', { account, user })
+			: t('Add {account}, as a way to sign in as this Procy user?', { account });
+	}
+	return user
+		? t('Add {account} as a way to sign in as {user}?', { account, user })
+		: t('Add {account} as a way to sign in as this Procy user?', { account });
 };
 
 /**
@@ -158,8 +179,8 @@ export type ConfirmInfoResult = { kind: 'ready'; info: ConfirmInfo } | { kind: '
 
 /** A refused POST /oidc/confirm/info: only starting again helps. The server's text is never shown. */
 export const confirmInfoFailure = (status: number | undefined, _code: string): ConfirmFailure => (status === 410
-	? { kind: 'restart', message: 'This sign-in expired. Start again.' }
-	: { kind: 'restart', message: 'This sign-in can’t be confirmed now. Start again.' });
+	? { kind: 'restart', message: t('This sign-in expired. Start again.') }
+	: { kind: 'restart', message: t('This sign-in can’t be confirmed now. Start again.') });
 
 /** Asks the server who the token's sign-in is (`api`: the auth module). */
 export const loadConfirmInfo = async (api: { oidcConfirmInfo(token: string): Promise<unknown> }, token: string): Promise<ConfirmInfoResult> => {
@@ -177,8 +198,8 @@ export type ConnectFailure = { message: string; signIn: boolean };
 
 /** A refused POST /me/oidc-connect/pending or …/finish. The server's text is never shown. */
 export const connectFailure = (status: number | undefined, code: string, providerLabel: string): ConnectFailure => {
-	if (status === 403 && code === 'reauth_required') return { message: REAUTH_CONNECT_MESSAGE, signIn: true };
-	if (status === 401) return { message: 'Sign in, then connect the account from your profile.', signIn: true };
+	if (status === 403 && code === 'reauth_required') return { message: reauthConnectMessage(), signIn: true };
+	if (status === 401) return { message: t('Sign in, then connect the account from your profile.'), signIn: true };
 	return { message: connectFinishErrorMessage(status, code, providerLabel), signIn: false };
 };
 

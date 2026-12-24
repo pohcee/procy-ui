@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { FetchError } from 'ofetch';
 import { isPasswordExpiredError, readAuthToken, writeAuthToken, writeSessionLifetime } from '~/utils/authToken';
 import { loginNeedsOrgChoice, type OrgRef } from '~/utils/membership';
-import { isOidcRequiredError, OIDC_REQUIRED_MESSAGE, oidcTokenErrorMessage, oidcTokenOutcome } from '~/utils/oidc';
+import { isOidcRequiredError, oidcRequiredFallbackMessage, oidcTokenErrorMessage, oidcTokenOutcome } from '~/utils/oidc';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { keyPassphrases } from '~/utils/keyPassphrases';
 import type { ApiErrorResponse, ILoginInput, TwoFa } from '~/types';
@@ -120,7 +120,7 @@ export const useTokenStore = defineStore('token', {
 			this.oidcRequired = true;
 			this.orgChoices = null;
 			this.passwordExpired = false;
-			this.errors = [OIDC_REQUIRED_MESSAGE];
+			this.errors = [oidcRequiredFallbackMessage()];
 		},
 
 		/**

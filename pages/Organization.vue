@@ -47,13 +47,13 @@
 							class="mt-0.5 text-[13px] text-app-text-3"
 						>
 							<template v-if="!signIn.oidcEnabled && !signIn.requireOidc">
-								{{ ssoAccount === SSO_FALLBACK_NAME ? t('Single sign-on isn’t enabled on this server, so it can’t be required.') : t('{provider} sign-in isn’t enabled on this server, so it can’t be required.', { provider: ssoAccount }) }}
+								{{ !ssoNamed ? t('Single sign-on isn’t enabled on this server, so it can’t be required.') : t('{provider} sign-in isn’t enabled on this server, so it can’t be required.', { provider: ssoAccount }) }}
 							</template>
 							<template v-else-if="signIn.requireOidc">
-								{{ ssoAccount === SSO_FALLBACK_NAME ? t('Members sign in with their single sign-on account only; passwords don’t work here.') : t('Members sign in with their {provider} account only; passwords don’t work here.', { provider: ssoAccount }) }}
+								{{ !ssoNamed ? t('Members sign in with their single sign-on account only; passwords don’t work here.') : t('Members sign in with their {provider} account only; passwords don’t work here.', { provider: ssoAccount }) }}
 							</template>
 							<template v-else>
-								{{ ssoAccount === SSO_FALLBACK_NAME ? t('Members can sign in with a password or with single sign-on, as each member’s sign-in setting allows.') : t('Members can sign in with a password or with {provider}, as each member’s sign-in setting allows.', { provider: ssoAccount }) }}
+								{{ !ssoNamed ? t('Members can sign in with a password or with single sign-on, as each member’s sign-in setting allows.') : t('Members can sign in with a password or with {provider}, as each member’s sign-in setting allows.', { provider: ssoAccount }) }}
 							</template>
 						</p>
 					</div>
@@ -94,7 +94,7 @@
 			@ok="saveRequireOidc(true)"
 		>
 			<p class="text-sm text-app-text-2">
-				{{ ssoAccount === SSO_FALLBACK_NAME
+				{{ !ssoNamed
 					? t('Members with only a password will no longer be able to sign in. Their password sessions end, and they must sign in with the single sign-on account of their email address. API tokens keep working.')
 					: t('Members with only a password will no longer be able to sign in. Their password sessions end, and they must sign in with the {provider} account of their email address. API tokens keep working.', { provider: ssoAccount }) }}
 			</p>
@@ -291,7 +291,7 @@ import OpInput from '~/components/operate/OpInput.vue';
 import { formatDay } from '~/utils/billing';
 import { downloadJson } from '~/utils/download';
 import { exportFileName, type OrgDeletion } from '~/utils/signup';
-import { requiredProviderNames, requireOidcTitle, SSO_FALLBACK_NAME, type OrgSignIn } from '~/utils/oidc';
+import { requiredProviderNames, requiredProvidersNamed, requireOidcTitle, type OrgSignIn } from '~/utils/oidc';
 import Modal from '~/components/Modal.vue';
 import PublicPortsCard from '~/components/settings/PublicPortsCard.vue';
 import RecordingsCard from '~/components/settings/RecordingsCard.vue';
@@ -328,6 +328,8 @@ const confirmRequireOidc = ref(false);
 const signInProviders = useSignInProviders();
 const requireTitle = computed(() => requireOidcTitle(signIn.value?.providers ?? [], signInProviders.providers.value));
 const ssoAccount = computed(() => requiredProviderNames(signIn.value?.providers ?? [], signInProviders.providers.value));
+/** Whether ssoAccount names providers (else it is "single sign-on"). */
+const ssoNamed = computed(() => requiredProvidersNamed(signIn.value?.providers ?? [], signInProviders.providers.value));
 let signInRequested = false;
 watch([isAdmin, operator], async ([admin, op]) => {
 	if (!admin || op || signInRequested) return;

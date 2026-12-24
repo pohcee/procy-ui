@@ -21,35 +21,41 @@
 			v-else
 			:state="state"
 			:title="title"
-			working-text="Finishing your signup…"
+			:working-text="t('Finishing your signup…')"
 		>
 			<template v-if="outcome.kind === 'awaiting_approval'">
-				Thanks! We’ll review
-				<span class="font-medium text-app-text">{{ outcome.organizationName || 'your organization' }}</span> and email
-				<span class="font-medium text-app-text">{{ outcome.email || 'you' }}</span> when it’s ready. Your address is
-				already confirmed, so there is no link to open.
+				<AppRich :text="waitingText">
+					<template #organization>
+						<span class="font-medium text-app-text">{{ outcome.organizationName }}</span>
+					</template>
+					<template #email>
+						<span class="font-medium text-app-text">{{ outcome.email }}</span>
+					</template>
+				</AppRich>
 			</template>
 			<template v-else-if="outcome.kind === 'completed'">
-				<span class="font-medium text-app-text">{{ outcome.organizationName || 'Your organization' }}</span> is ready.
-				Sign in with the same {{ providerLabel }} account<template v-if="outcome.email">
-					(<span class="font-medium text-app-text">{{ outcome.email }}</span>)
-				</template>
-				to start adding devices.
+				<AppRich :text="completedText">
+					<template #organization>
+						<span class="font-medium text-app-text">{{ outcome.organizationName }}</span>
+					</template>
+					<template #email>
+						<span class="font-medium text-app-text">{{ outcome.email }}</span>
+					</template>
+				</AppRich>
 			</template>
 			<template v-else-if="outcome.kind === 'admin_consent'">
 				<template v-if="outcome.granted">
-					Your administrator approved Procy in Microsoft Entra. Continue your signup.
+					{{ t('Your administrator approved Procy in Microsoft Entra. Continue your signup.') }}
 				</template>
 				<template v-else>
-					The approval in Microsoft Entra didn’t finish, so you can’t sign up with {{ providerLabel }} yet. Ask your IT
-					administrator to try again, then continue your signup.
+					{{ t('The approval in Microsoft Entra didn’t finish, so you can’t sign up with {provider} yet. Ask your IT administrator to try again, then continue your signup.', { provider: shownLabel }) }}
 				</template>
 			</template>
 			<template v-else-if="outcome.kind === 'error'">
 				{{ googleSignupErrorMessage(outcome.reason, outcome.description, providerLabel) }}
 			</template>
 			<template v-else>
-				This page finishes a signup with {{ providerLabel }}, but no result came with it. Start the signup again.
+				{{ t('This page finishes a signup with {provider}, but no result came with it. Start the signup again.', { provider: shownLabel }) }}
 			</template>
 
 			<template #actions>
@@ -59,21 +65,21 @@
 						:href="loginHref"
 						class="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-semibold text-app-text transition-colors hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 					>
-						<ProviderLogo :type="provider.type" />{{ provider.buttonLabel }}
+						<ProviderLogo :type="provider.type" />{{ shownButtonLabel(provider.buttonLabel) }}
 					</a>
 					<AppButton
 						to="/auth"
 						variant="ghost"
 					>
-						Go to sign in
+						{{ t('Go to sign in') }}
 					</AppButton>
 				</template>
 				<template v-else-if="outcome.kind === 'awaiting_approval'">
 					<AppButton
-						to="/"
+						:to="homePath(language())"
 						variant="secondary"
 					>
-						Back to home
+						{{ t('Back to home') }}
 					</AppButton>
 				</template>
 				<template v-else-if="outcome.kind === 'admin_consent'">
@@ -85,7 +91,7 @@
 						:to="signupPath"
 						variant="ghost"
 					>
-						Back to signup
+						{{ t('Back to signup') }}
 					</AppButton>
 				</template>
 				<template v-else-if="outcome.kind === 'error' && outcome.reason === 'admin_consent_required'">
@@ -96,24 +102,24 @@
 					<SignupContinue
 						:provider-id="outcome.provider"
 						:initial-organization="outcome.organizationName"
-						:button-text="`Try again with ${providerLabel}`"
+						:button-text="t('Try again with {provider}', { provider: shownLabel })"
 					/>
 					<AppButton
 						:to="signupPath"
 						variant="ghost"
 					>
-						Back to signup
+						{{ t('Back to signup') }}
 					</AppButton>
 				</template>
 				<template v-else-if="outcome.kind === 'error' && outcome.reason === 'account_exists'">
 					<AppButton to="/auth">
-						Go to sign in
+						{{ t('Go to sign in') }}
 					</AppButton>
 					<AppButton
 						:to="signupPath"
 						variant="ghost"
 					>
-						Back to signup
+						{{ t('Back to signup') }}
 					</AppButton>
 				</template>
 				<template v-else>
@@ -121,7 +127,7 @@
 						v-if="outcome.kind !== 'pending'"
 						:to="signupPath"
 					>
-						Back to signup
+						{{ t('Back to signup') }}
 					</AppButton>
 				</template>
 			</template>
@@ -137,12 +143,17 @@ import OidcEmailConfirm from '~/components/signup/OidcEmailConfirm.vue';
 import SignupContinue from '~/components/signup/SignupContinue.vue';
 import SignupLinkResult from '~/components/signup/SignupLinkResult.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { homePath } from '~/utils/homePath';
+import { language, t } from '~/utils/i18n';
 import { clearSavedOrganization, saveOrganization } from '~/utils/signup';
-import { adminConsentHref, adminConsentProvider, DEFAULT_OIDC_LOGIN_URL, googleSignupErrorMessage, oidcLoginHref, parseGoogleSignupFragment, providerName, type GoogleSignupFragment } from '~/utils/oidc';
+import {
+	adminConsentHref, adminConsentProvider, DEFAULT_OIDC_LOGIN_URL, googleSignupErrorMessage, oidcLoginHref, parseGoogleSignupFragment, providerName, shownButtonLabel,
+	shownProviderName, type GoogleSignupFragment,
+} from '~/utils/oidc';
 
 definePageMeta({ layout: 'auth' });
 // The fragment names the email address: no referrer for the pages linked from here.
-useHead({ title: 'Sign up', meta: [{ name: 'referrer', content: 'no-referrer' }] });
+useHead({ title: () => t('Sign up'), meta: [{ name: 'referrer', content: 'no-referrer' }] });
 
 const runtimeConfig = useRuntimeConfig();
 const signInProviders = useSignInProviders();
@@ -197,14 +208,44 @@ const fragmentProvider = computed(() => {
 const provider = computed(() => signInProviders.byId(fragmentProvider.value));
 /** Older servers list one Google entry; while the list loads (or a provider is unknown): "single sign-on". */
 const providerLabel = computed(() => providerName(provider.value));
+/** providerLabel as shown ("single sign-on" in the current language). */
+const shownLabel = computed(() => shownProviderName(providerLabel.value));
+
+/** Whole sentences, with and without the organization's name and the address (shown in bold through the slots). */
+const waitingText = computed(() => {
+	const o = outcome.value;
+	if (o.kind !== 'awaiting_approval') return '';
+	if (o.organizationName) {
+		return o.email
+			? t('Thanks! We’ll review {organization} and email {email} when it’s ready. Your address is already confirmed, so there is no link to open.')
+			: t('Thanks! We’ll review {organization} and email you when it’s ready. Your address is already confirmed, so there is no link to open.');
+	}
+	return o.email
+		? t('Thanks! We’ll review your organization and email {email} when it’s ready. Your address is already confirmed, so there is no link to open.')
+		: t('Thanks! We’ll review your organization and email you when it’s ready. Your address is already confirmed, so there is no link to open.');
+});
+const completedText = computed(() => {
+	const o = outcome.value;
+	if (o.kind !== 'completed') return '';
+	// {provider} is filled here; {organization} and {email} are AppRich's slots.
+	const provider = shownLabel.value;
+	if (o.organizationName) {
+		return o.email
+			? t('{organization} is ready. Sign in with the same {provider} account ({email}) to start adding devices.', { provider })
+			: t('{organization} is ready. Sign in with the same {provider} account to start adding devices.', { provider });
+	}
+	return o.email
+		? t('Your organization is ready. Sign in with the same {provider} account ({email}) to start adding devices.', { provider })
+		: t('Your organization is ready. Sign in with the same {provider} account to start adding devices.', { provider });
+});
 
 const title = computed(() => {
 	switch (outcome.value.kind) {
-		case 'awaiting_approval': return 'Thanks for signing up';
-		case 'completed': return 'Your organization is ready';
-		case 'admin_consent': return outcome.value.granted ? 'Procy is approved' : 'Procy wasn’t approved';
-		case 'error': return outcome.value.reason === 'account_exists' ? 'You already have an account' : `Signing up with ${providerLabel.value} didn’t work`;
-		default: return `Signing up with ${providerLabel.value} didn’t finish`;
+		case 'awaiting_approval': return t('Thanks for signing up');
+		case 'completed': return t('Your organization is ready');
+		case 'admin_consent': return outcome.value.granted ? t('Procy is approved') : t('Procy wasn’t approved');
+		case 'error': return outcome.value.reason === 'account_exists' ? t('You already have an account') : t('Signing up with {provider} didn’t work', { provider: shownLabel.value });
+		default: return t('Signing up with {provider} didn’t finish', { provider: shownLabel.value });
 	}
 });
 

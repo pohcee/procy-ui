@@ -13,16 +13,16 @@
 				<Building2 class="h-6 w-6" />
 			</span>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Choose an organization
+				{{ t('Choose an organization') }}
 			</h1>
 			<p class="mt-1.5 text-sm text-app-text-3">
-				Your account belongs to {{ organizations.length }} organizations. You can switch later from the menu.
+				{{ tn('Your account belongs to {n} organization. You can switch later from the menu.', 'Your account belongs to {n} organizations. You can switch later from the menu.', organizations.length) }}
 			</p>
 		</div>
 
 		<fieldset class="flex max-h-[min(50dvh,360px)] flex-col gap-2 overflow-y-auto">
 			<legend class="sr-only">
-				Organization
+				{{ t('Organization') }}
 			</legend>
 			<label
 				v-for="org in organizations"
@@ -72,14 +72,14 @@
 					class="h-4 w-4 animate-spin"
 					aria-hidden="true"
 				/>
-				Continue
+				{{ t('Continue') }}
 			</button>
 			<button
 				type="button"
 				class="inline-flex h-11 w-full items-center justify-center rounded-[10px] text-sm font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text"
 				@click="emit('cancel')"
 			>
-				Back to sign in
+				{{ t('Back to sign in') }}
 			</button>
 		</div>
 	</form>
@@ -87,6 +87,7 @@
 
 <script setup lang="ts">
 import { Building2, CircleAlert, LoaderCircle } from 'lucide-vue-next';
+import { t, tn } from '~/utils/i18n';
 import type { OrgRef } from '~/utils/membership';
 
 const props = defineProps<{

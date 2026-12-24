@@ -10,12 +10,14 @@
 			:class="['shrink-0', compact ? 'mt-px h-4 w-4' : 'mt-0.5 h-[18px] w-[18px]']"
 			aria-hidden="true"
 		/>
-		<span><strong class="font-semibold">Preview</strong> — we're just starting out; features and plans may change.</span>
+		<span><AppRich :text="t('{preview} — we\'re just starting out; features and plans may change.')"><template #preview><strong class="font-semibold">{{ t('Preview') }}</strong></template></AppRich></span>
 	</p>
 </template>
 
 <script setup lang="ts">
 import { Sprout } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 withDefaults(defineProps<{ compact?: boolean }>(), { compact: false });
 </script>

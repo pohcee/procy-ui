@@ -1,5 +1,5 @@
 <template>
-	<header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
+	<header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:gap-3 sm:px-6 sm:py-5">
 		<NuxtLink
 			:to="homePath(language())"
 			class="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent"
@@ -12,11 +12,12 @@
 				height="32"
 				class="block h-8 w-8 shrink-0"
 			>
-			<span class="text-[17px] font-bold tracking-tight text-app-text">Procy</span>
+			<!-- Narrow screens: the logo alone (the link is labelled), so the translated buttons fit. -->
+			<span class="hidden text-[17px] font-bold tracking-tight text-app-text sm:inline">Procy</span>
 		</NuxtLink>
 		<nav
 			:aria-label="t('Main')"
-			class="flex items-center gap-1 sm:gap-2"
+			class="flex items-center gap-1 lg:gap-2"
 		>
 			<NuxtLink
 				:to="`${homePath(language())}#features`"

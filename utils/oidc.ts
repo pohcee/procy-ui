@@ -7,6 +7,7 @@
  * Servers before the list of providers describe one provider (`oidc.button_label`, `oidc.login_url`) and say
  * "Google" everywhere: the UI then shows that one button and the same texts as before.
  */
+import { intlLocale, language, t } from './i18n.ts';
 import { loginNeedsOrgChoice, type OrgRef } from './membership.ts';
 import { safeNext, signupOrgParam, validateSignup } from './signup.ts';
 
@@ -16,7 +17,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 // ---- Provider and login link ----
 
 export const DEFAULT_OIDC_LOGIN_URL = '/api/v1/oidc/login';
-export const DEFAULT_OIDC_BUTTON_LABEL = 'Sign in with Google';
+export const DEFAULT_OIDC_BUTTON_LABEL = 'Sign in with Google'; // i18n-ignore: shown through shownButtonLabel
 
 export interface OidcProvider {
 	buttonLabel: string;
@@ -65,11 +66,23 @@ const apiPathOr = (v: unknown, fallback: string): string => {
 	return u.startsWith('/') && !u.startsWith('//') && !u.includes('\\') ? u : fallback;
 };
 
+/** Kept in English in the parsed entries; shownButtonLabel translates them where they are shown. */
 const DEFAULT_BUTTON_LABELS: Record<OidcProviderType, string> = {
-	google: 'Sign in with Google',
-	microsoft: 'Sign in with Microsoft',
-	generic: `Sign in with ${SSO_FALLBACK_NAME}`,
+	google: DEFAULT_OIDC_BUTTON_LABEL,
+	microsoft: 'Sign in with Microsoft', // i18n-ignore: shown through shownButtonLabel
+	generic: 'Sign in with single sign-on', // i18n-ignore: shown through shownButtonLabel
 };
+
+/** A button's label as shown: our own default labels in the current language, a server's label as it is. */
+export const shownButtonLabel = (label: string): string => {
+	if (label === DEFAULT_BUTTON_LABELS.google) return t('Sign in with Google');
+	if (label === DEFAULT_BUTTON_LABELS.microsoft) return t('Sign in with Microsoft');
+	if (label === DEFAULT_BUTTON_LABELS.generic) return t('Sign in with single sign-on');
+	return label;
+};
+
+/** A provider's name in a sentence: "single sign-on" (SSO_FALLBACK_NAME, which stays English for comparisons) in the current language. */
+export const shownProviderName = (name: string): string => (name === SSO_FALLBACK_NAME ? t('single sign-on') : name);
 
 const providerType = (v: unknown): OidcProviderType => (v === 'google' || v === 'microsoft' ? v : 'generic');
 
@@ -124,16 +137,20 @@ export const providerById = (list: readonly OidcProviderEntry[], id: string | nu
 export const providerNameFor = (list: readonly OidcProviderEntry[], id: string | null | undefined): string =>
 	providerName(providerById(list, id));
 
-/** "A", "A or B", "A, B or C". */
+/** "A", "A or B", "A, B or C" (in another language, its own way of listing). */
 export const joinOr = (names: readonly string[]): string => {
 	if (names.length <= 1) return names[0] ?? '';
+	if (language() !== 'en') return new Intl.ListFormat(intlLocale(), { type: 'disjunction' }).format(names);
 	return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 };
 
 const uniqueNames = (list: readonly OidcProviderEntry[]): string[] => [...new Set(list.map(providerName))];
 
-/** Every provider's name joined with "or" ("Google or Microsoft"), else "single sign-on". */
-export const ssoNames = (list: readonly OidcProviderEntry[]): string => joinOr(uniqueNames(list)) || SSO_FALLBACK_NAME;
+/** Every provider's name joined with "or" ("Google or Microsoft"), else "single sign-on" (in the current language: shown only, never compared; see ssoNamed). */
+export const ssoNames = (list: readonly OidcProviderEntry[]): string => shownProviderName(joinOr(uniqueNames(list)) || SSO_FALLBACK_NAME);
+
+/** Whether ssoNames names providers (else it is the "single sign-on" fallback). */
+export const ssoNamed = (list: readonly OidcProviderEntry[]): boolean => uniqueNames(list).length > 0;
 
 /** The one provider's name when only one is configured, else "single sign-on" (for sign-in method labels). */
 export const ssoName = (list: readonly OidcProviderEntry[]): string => {
@@ -144,8 +161,13 @@ export const ssoName = (list: readonly OidcProviderEntry[]): string => {
 /** The sign-in form's note when a password sign-in was refused because the account signs in with a provider. */
 export const oidcRequiredMessage = (list: readonly OidcProviderEntry[]): string =>
 	list.length > 1
-		? `This account signs in with ${ssoNames(list)}. Use one of the buttons above.`
-		: `This account signs in with ${ssoNames(list)}. Use the button above.`;
+		? t('This account signs in with {names}. Use one of the buttons above.', { names: ssoNames(list) })
+		: t('This account signs in with {names}. Use the button above.', { names: ssoNames(list) });
+
+/** "Sign in with Google or Microsoft": what the providers' buttons do, together. */
+export const signInWithText = (list: readonly OidcProviderEntry[]): string => {
+	return ssoNamed(list) ? t('Sign in with {names}', { names: ssoNames(list) }) : t('Sign in with single sign-on');
+};
 
 /** Where the app goes after signing in when nothing else is asked for. */
 export const DEFAULT_RETURN_TO = '/dashboard';
@@ -269,26 +291,37 @@ export const parseOidcFragment = (hash: string): OidcFragment => {
 	return { kind: 'none' };
 };
 
-/** Messages of the reasons only Microsoft sends, shared by sign-in and signup. `n` is the provider's name. */
-const microsoftMessages = (n: string, orInstead: string): Record<string, string> => ({
-	unverified_domain: `${n} didn’t confirm that your organization verified the domain of your email address, so it can’t be used here. Ask your IT administrator to verify the domain in Microsoft Entra or to give your account a verified email address${orInstead}.`,
-	personal_account: `Personal ${n} accounts aren’t accepted. Use your work or school account.`,
-	admin_consent_required: `Your organization’s administrator must approve Procy in Microsoft Entra before you can use ${n} here.`,
-	operator_provider: `Platform operators can’t sign in with ${n}. Use the sign-in allowed for operators.`,
-	wrong_tenant: `This server accepts ${n} accounts of one organization only, and yours is another one. Use an account of that organization${orInstead}.`,
-	unknown_provider: 'This sign-in option isn’t offered here any more. Reload the page and try again.',
+/**
+ * Messages of the reasons only Microsoft sends, shared by sign-in and signup (`signup`: the way out is signing up with
+ * an email address, else signing in with a password). `n` is the provider's name as shown.
+ */
+const microsoftMessages = (n: string, signup: boolean): Record<string, string> => ({
+	unverified_domain: signup
+		? t('{provider} didn’t confirm that your organization verified the domain of your email address, so it can’t be used here. Ask your IT administrator to verify the domain in Microsoft Entra or to give your account a verified email address, or sign up with your email address.', { provider: n })
+		: t('{provider} didn’t confirm that your organization verified the domain of your email address, so it can’t be used here. Ask your IT administrator to verify the domain in Microsoft Entra or to give your account a verified email address, or sign in with your password.', { provider: n }),
+	personal_account: t('Personal {provider} accounts aren’t accepted. Use your work or school account.', { provider: n }),
+	admin_consent_required: t('Your organization’s administrator must approve Procy in Microsoft Entra before you can use {provider} here.', { provider: n }),
+	operator_provider: t('Platform operators can’t sign in with {provider}. Use the sign-in allowed for operators.', { provider: n }),
+	wrong_tenant: signup
+		? t('This server accepts {provider} accounts of one organization only, and yours is another one. Use an account of that organization, or sign up with your email address.', { provider: n })
+		: t('This server accepts {provider} accounts of one organization only, and yours is another one. Use an account of that organization, or sign in with your password.', { provider: n }),
+	unknown_provider: t('This sign-in option isn’t offered here any more. Reload the page and try again.'),
 });
 
 /** Messages of the email confirmation and account connection reasons, shared by sign-in and signup. */
-const confirmMessages = (n: string, noEmail: string): Record<string, string> => ({
-	email_confirmation_unavailable: `${n} didn’t confirm your email address, and this server can’t send email to confirm it. ${noEmail}`,
-	confirmation_limited: 'Too many confirmation codes were asked for. Please try again later.',
-	confirmation_failed: 'The code wasn’t confirmed. Please start again.',
-	other_provider: `This account already signs in another way. Sign in that way, then add your ${n} account under Ways to sign in in your profile.`,
-	reauth_required: 'For your security, sign in again before connecting an account.',
-	connect_mismatch: 'This account connection was started in another browser session. Start it again from your profile.',
-	email_required: `${n} didn’t send an email address for this account, and this server can’t send email to confirm one. ${noEmail}`,
-	invalid_email: 'The email address wasn’t accepted. Please start again and use your work address.',
+const confirmMessages = (n: string, signup: boolean): Record<string, string> => ({
+	email_confirmation_unavailable: signup
+		? t('{provider} didn’t confirm your email address, and this server can’t send email to confirm it. Ask an administrator of this server.', { provider: n })
+		: t('{provider} didn’t confirm your email address, and this server can’t send email to confirm it. Sign in with your password, or ask an administrator.', { provider: n }),
+	confirmation_limited: t('Too many confirmation codes were asked for. Please try again later.'),
+	confirmation_failed: t('The code wasn’t confirmed. Please start again.'),
+	other_provider: t('This account already signs in another way. Sign in that way, then add your {provider} account under Ways to sign in in your profile.', { provider: n }),
+	reauth_required: t('For your security, sign in again before connecting an account.'),
+	connect_mismatch: t('This account connection was started in another browser session. Start it again from your profile.'),
+	email_required: signup
+		? t('{provider} didn’t send an email address for this account, and this server can’t send email to confirm one. Ask an administrator of this server.', { provider: n })
+		: t('{provider} didn’t send an email address for this account, and this server can’t send email to confirm one. Sign in with your password, or ask an administrator.', { provider: n }),
+	invalid_email: t('The email address wasn’t accepted. Please start again and use your work address.'),
 });
 
 /**
@@ -303,21 +336,29 @@ const withDescription = (reason: string, message: string, description: string): 
 	return d ? `${message} ${d}` : message;
 };
 
-const errorMessages = (n: string): Record<string, string> => ({
-	access_denied: `Signing in with ${n} was canceled.`,
-	invalid_state: 'This sign-in attempt expired or was started in another browser. Please try again.',
-	email_unverified: `The email address of your ${n} account is not verified. Verify it with ${n}, then try again.`,
-	domain_not_allowed: `Accounts of this email domain can’t sign in to this server with ${n}.`,
-	unknown_account: `There is no account for the email address of your ${n} account. Ask an administrator to add you, or sign in with your password.`,
-	account_mismatch: `This account is linked to a different ${n} account. Sign in with that one, or ask an administrator to unlink it.`,
-	oidc_not_allowed: `Signing in with ${n} isn’t allowed for this account. Sign in with your password.`,
-	ambiguous_account: `Several accounts match the email address of your ${n} account. Ask an administrator.`,
-	// Only Google sends this one.
-	unmanaged_email: 'Google doesn’t manage the email address of this Google account, so it can’t be linked. Use a Gmail or Google Workspace account, or sign in with your password.',
-	server_error: `The server couldn’t complete signing in with ${n}. Please try again later.`,
-	...microsoftMessages(n, ', or sign in with your password'),
-	...confirmMessages(n, 'Sign in with your password, or ask an administrator.'),
-});
+/** `name`: the provider's name (SSO_FALLBACK_NAME for none). */
+const errorMessages = (name: string): Record<string, string> => {
+	const n = shownProviderName(name);
+	return {
+		access_denied: t('Signing in with {provider} was canceled.', { provider: n }),
+		invalid_state: t('This sign-in attempt expired or was started in another browser. Please try again.'),
+		email_unverified: t('The email address of your {provider} account is not verified. Verify it with {provider}, then try again.', { provider: n }),
+		domain_not_allowed: t('Accounts of this email domain can’t sign in to this server with {provider}.', { provider: n }),
+		unknown_account: t('There is no account for the email address of your {provider} account. Ask an administrator to add you, or sign in with your password.', { provider: n }),
+		account_mismatch: t('This account is linked to a different {provider} account. Sign in with that one, or ask an administrator to unlink it.', { provider: n }),
+		oidc_not_allowed: t('Signing in with {provider} isn’t allowed for this account. Sign in with your password.', { provider: n }),
+		ambiguous_account: t('Several accounts match the email address of your {provider} account. Ask an administrator.', { provider: n }),
+		// Only Google sends this one.
+		unmanaged_email: t('Google doesn’t manage the email address of this Google account, so it can’t be linked. Use a Gmail or Google Workspace account, or sign in with your password.'),
+		server_error: t('The server couldn’t complete signing in with {provider}. Please try again later.', { provider: n }),
+		...microsoftMessages(n, false),
+		...confirmMessages(n, false),
+	};
+};
+
+/** A sign-in with the provider failed for no known reason. */
+export const oidcFailedMessage = (providerLabel: string): string =>
+	t('Signing in with {provider} failed. Please try again.', { provider: shownProviderName(providerLabel) });
 
 /**
  * A readable message for the `error` reason of the callback, else a generic one; `providerLabel` is the name of
@@ -326,23 +367,30 @@ const errorMessages = (n: string): Record<string, string> => ({
  */
 export const oidcErrorMessage = (reason: string, description = '', providerLabel = SSO_FALLBACK_NAME): string => {
 	const m = errorMessages(providerLabel)[reason];
-	return m ? withDescription(reason, m, description) : `Signing in with ${providerLabel} failed. Please try again.`;
+	return m ? withDescription(reason, m, description) : oidcFailedMessage(providerLabel);
 };
 
-const connectErrorMessages = (n: string): Record<string, string> => ({
-	access_denied: `Connecting your ${n} account was canceled.`,
-	invalid_state: 'This account connection expired or was started in another browser. Start it again from your profile.',
-	account_mismatch: `This ${n} account already opens another Procy user, or this user has a ${n} account already. Nothing was changed.`,
-	already_linked: `Your account already has a ${n} account connected.`,
-	connect_expired: 'The account connection took too long and expired. Start it again from your profile.',
-	server_error: `The server couldn’t connect your ${n} account. Please try again later.`,
-});
+const connectErrorMessages = (name: string): Record<string, string> => {
+	const n = shownProviderName(name);
+	return {
+		access_denied: t('Connecting your {provider} account was canceled.', { provider: n }),
+		invalid_state: t('This account connection expired or was started in another browser. Start it again from your profile.'),
+		account_mismatch: t('This {provider} account already opens another Procy user, or this user has a {provider} account already. Nothing was changed.', { provider: n }),
+		already_linked: t('Your account already has a {provider} account connected.', { provider: n }),
+		connect_expired: t('The account connection took too long and expired. Start it again from your profile.'),
+		server_error: t('The server couldn’t connect your {provider} account. Please try again later.', { provider: n }),
+	};
+};
+
+/** Connecting a provider's account failed for no known reason. */
+const connectFailedMessage = (providerLabel: string): string =>
+	t('Connecting your {provider} account didn’t work. Please try again from your profile.', { provider: shownProviderName(providerLabel) });
 
 /** A readable message for a failed connection (`#error=…&connect=1`); the description is never shown. */
 export const oidcConnectErrorMessage = (reason: string, _description = '', providerLabel = SSO_FALLBACK_NAME): string =>
 	connectErrorMessages(providerLabel)[reason]
 	|| (reason !== 'other_provider' ? errorMessages(providerLabel)[reason] : '')
-	|| `Connecting your ${providerLabel} account didn’t work. Please try again from your profile.`;
+	|| connectFailedMessage(providerLabel);
 
 // ---- Signing up with a provider (GET /oidc/signup?organization=, ending at /auth/signup/google#…) ----
 
@@ -389,21 +437,24 @@ export const parseGoogleSignupFragment = (hash: string): GoogleSignupFragment =>
 	return { kind: 'none' };
 };
 
-const signupErrorMessages = (n: string): Record<string, string> => ({
-	access_denied: `Signing in with ${n} was canceled, so nothing was created. You can try again or sign up with your email address.`,
-	invalid_state: 'This signup attempt expired or was started in another browser. Please start again.',
-	email_unverified: `The email address of your ${n} account is not verified. Verify it with ${n}, or sign up with your email address.`,
-	domain_not_allowed: `Accounts of this email domain can’t sign up here with ${n}. Sign up with your email address instead.`,
-	// Only Google sends this one.
-	unmanaged_email: 'Google doesn’t manage the email address of this Google account. Use a Gmail or Google Workspace account, or sign up with your email address.',
-	account_exists: 'This address has an account already. Sign in instead.',
-	rate_limited: 'Too many signups from here today. Try again tomorrow.',
-	invalid: 'The organization name wasn’t accepted. Choose another name and try again.',
-	domain_refused: 'Signups from this email domain aren’t accepted. Use another address, or write to support.',
-	server_error: 'The server couldn’t finish the signup. Please try again later.',
-	...microsoftMessages(n, ', or sign up with your email address'),
-	...confirmMessages(n, 'Ask an administrator of this server.'),
-});
+const signupErrorMessages = (name: string): Record<string, string> => {
+	const n = shownProviderName(name);
+	return {
+		access_denied: t('Signing in with {provider} was canceled, so nothing was created. You can try again or sign up with your email address.', { provider: n }),
+		invalid_state: t('This signup attempt expired or was started in another browser. Please start again.'),
+		email_unverified: t('The email address of your {provider} account is not verified. Verify it with {provider}, or sign up with your email address.', { provider: n }),
+		domain_not_allowed: t('Accounts of this email domain can’t sign up here with {provider}. Sign up with your email address instead.', { provider: n }),
+		// Only Google sends this one.
+		unmanaged_email: t('Google doesn’t manage the email address of this Google account. Use a Gmail or Google Workspace account, or sign up with your email address.'),
+		account_exists: t('This address has an account already. Sign in instead.'),
+		rate_limited: t('Too many signups from here today. Try again tomorrow.'),
+		invalid: t('The organization name wasn’t accepted. Choose another name and try again.'),
+		domain_refused: t('Signups from this email domain aren’t accepted. Use another address, or write to support.'),
+		server_error: t('The server couldn’t finish the signup. Please try again later.'),
+		...microsoftMessages(n, true),
+		...confirmMessages(n, true),
+	};
+};
 
 /**
  * A readable message for the reason of a failed signup with a provider (`providerLabel`: its name; the free-text
@@ -411,7 +462,7 @@ const signupErrorMessages = (n: string): Record<string, string> => ({
  */
 export const googleSignupErrorMessage = (reason: string, description = '', providerLabel = 'Google'): string => {
 	const m = signupErrorMessages(providerLabel)[reason];
-	return m ? withDescription(reason, m, description) : `The signup with ${providerLabel} didn’t work. Please try again, or sign up with your email address.`;
+	return m ? withDescription(reason, m, description) : t('The signup with {provider} didn’t work. Please try again, or sign up with your email address.', { provider: shownProviderName(providerLabel) });
 };
 
 // ---- Confirming the email address with a code (POST /oidc/confirm) ----
@@ -460,17 +511,17 @@ export type ConfirmFailure = { kind: 'retry' | 'restart' | 'failed'; message: st
 
 /** What a refused POST /oidc/confirm means; `title` of a wrong code says how many attempts are left. */
 export const confirmFailure = (status: number | undefined, code: string, title: string): ConfirmFailure => {
-	if (status === 400 && code === 'invalid_code') return { kind: 'retry', message: title.trim() ? `That code isn’t right. ${title.trim()}` : 'That code isn’t right.' };
-	if (status === 410) return { kind: 'restart', message: 'The code expired. Start again to get a new one.' };
-	if (status === 429) return { kind: 'restart', message: 'Too many tries. Start again later to get a new code.' };
-	return { kind: 'failed', message: 'The address couldn’t be confirmed. Please try again later.' };
+	if (status === 400 && code === 'invalid_code') return { kind: 'retry', message: title.trim() ? t('That code isn’t right. {detail}', { detail: title.trim() }) : t('That code isn’t right.') };
+	if (status === 410) return { kind: 'restart', message: t('The code expired. Start again to get a new one.') };
+	if (status === 429) return { kind: 'restart', message: t('Too many tries. Start again later to get a new code.') };
+	return { kind: 'failed', message: t('The address couldn’t be confirmed. Please try again later.') };
 };
 
 /** What a refused POST /oidc/confirm/email means. */
 export const confirmEmailFailure = (status: number | undefined, code: string, title: string): ConfirmFailure => {
-	if (status === 400 && code === 'invalid_email') return { kind: 'retry', message: title.trim() ? `That address can’t be used. ${title.trim()}` : 'That address can’t be used.' };
+	if (status === 400 && code === 'invalid_email') return { kind: 'retry', message: title.trim() ? t('That address can’t be used. {detail}', { detail: title.trim() }) : t('That address can’t be used.') };
 	if (status === 410 || status === 429) return confirmFailure(status, code, '');
-	return { kind: 'failed', message: 'The code couldn’t be sent. Please try again later.' };
+	return { kind: 'failed', message: t('The code couldn’t be sent. Please try again later.') };
 };
 
 // ---- Connecting another provider to the signed-in account (POST /me/oidc-connect, …/finish) ----
@@ -487,7 +538,7 @@ export const connectStartHref = (apiBase: URL | string, raw: unknown): string | 
 };
 
 /** POST /me/oidc-connect, …/pending or …/finish refused for a session that isn't a recent sign-in on this website. */
-export const REAUTH_CONNECT_MESSAGE = 'For your security, sign in again on this website, then connect the account from your profile.';
+export const reauthConnectMessage = (): string => t('For your security, sign in again on this website, then connect the account from your profile.');
 
 export type ConnectStartFailure = { kind: 'unsupported' } | { kind: 'reauth'; message: string } | { kind: 'failed'; message: string };
 
@@ -495,10 +546,11 @@ export type ConnectStartFailure = { kind: 'unsupported' } | { kind: 'reauth'; me
 export const connectStartFailure = (status: number | undefined, code: string, providerLabel: string): ConnectStartFailure => {
 	if ((status === 404 || status === 405) && !code) return { kind: 'unsupported' };
 	// Also for a session of `procy login` or from before an upgrade: only a recent sign-in on the website connects.
-	if (status === 403 && code === 'reauth_required') return { kind: 'reauth', message: REAUTH_CONNECT_MESSAGE };
-	if (status === 409 && code === 'already_linked') return { kind: 'failed', message: `Your account already has a ${providerLabel} account connected.` };
-	if (status === 404) return { kind: 'failed', message: `${providerLabel} isn’t offered here any more. Reload the page.` };
-	return { kind: 'failed', message: `Connecting your ${providerLabel} account didn’t work. Please try again later.` };
+	const n = shownProviderName(providerLabel);
+	if (status === 403 && code === 'reauth_required') return { kind: 'reauth', message: reauthConnectMessage() };
+	if (status === 409 && code === 'already_linked') return { kind: 'failed', message: t('Your account already has a {provider} account connected.', { provider: n }) };
+	if (status === 404) return { kind: 'failed', message: t('{provider} isn’t offered here any more. Reload the page.', { provider: n }) };
+	return { kind: 'failed', message: t('Connecting your {provider} account didn’t work. Please try again later.', { provider: n }) };
 };
 
 /** POST /me/oidc-connect/finish → { data: identity }. */
@@ -508,14 +560,16 @@ export const parseConnectedIdentity = (raw: unknown): OidcIdentity | null => {
 };
 
 export const connectedMessage = (providerLabel: string, email: string): string =>
-	email ? `Connected ${providerLabel} (${email})` : `Connected ${providerLabel}`;
+	email
+		? t('Connected {provider} ({email})', { provider: shownProviderName(providerLabel), email })
+		: t('Connected {provider}', { provider: shownProviderName(providerLabel) });
 
 /** A refused POST /me/oidc-connect/finish. */
 export const connectFinishErrorMessage = (status: number | undefined, code: string, providerLabel: string): string => {
 	if (status === 403 && code === 'connect_mismatch') return oidcConnectErrorMessage('connect_mismatch', '', providerLabel);
 	if (status === 410) return oidcConnectErrorMessage('connect_expired', '', providerLabel);
 	if (status === 409 && code === 'account_mismatch') return oidcConnectErrorMessage('account_mismatch', '', providerLabel);
-	return `Connecting your ${providerLabel} account didn’t work. Please try again from your profile.`;
+	return connectFailedMessage(providerLabel);
 };
 
 // ---- Exchanging the sign-in code (POST /oidc/token) ----
@@ -538,21 +592,22 @@ export const oidcTokenOutcome = (raw: unknown, organizationSent = false): OidcTo
 		if (orgs) return { kind: 'choose-org', organizations: orgs };
 	}
 	if (token) return { kind: 'signed-in', token };
-	return { kind: 'failed', message: 'The server didn’t start a session. Please try again.' };
+	return { kind: 'failed', message: t('The server didn’t start a session. Please try again.') };
 };
 
 /** The message for a refused POST /oidc/token: 401 is an expired or used code, 403 the server's reason. */
 export const oidcTokenErrorMessage = (status: number | undefined, serverMessage: string): string => {
-	if (status === 401) return 'The sign-in link expired. Please sign in again.';
-	if (status === 403) return serverMessage || 'This way of signing in isn’t allowed for this account here.';
-	return serverMessage || 'An error occurred. Please try again later.';
+	if (status === 401) return t('The sign-in link expired. Please sign in again.');
+	if (status === 403) return serverMessage || t('This way of signing in isn’t allowed for this account here.');
+	return serverMessage || t('An error occurred. Please try again later.');
 };
 
 /** POST /login (or /verify-2fa) refused a password sign-in: this account signs in with a provider. */
 export const isOidcRequiredError = (status: number | undefined, code: unknown): boolean =>
 	status === 403 && code === 'oidc_required';
 
-export const OIDC_REQUIRED_MESSAGE = `This account signs in with ${SSO_FALLBACK_NAME}.`;
+/** The note of a refused password sign-in when the providers aren't known. */
+export const oidcRequiredFallbackMessage = (): string => t('This account signs in with single sign-on.');
 
 /** The "remember me" choice survives the round trip to the provider in the tab's session storage. */
 export const OIDC_LIFETIME_KEY = 'orp2_oidc_lifetime';
@@ -582,17 +637,17 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  */
 export const signInLabel = (method: unknown, sso = 'Google'): string => {
 	switch (parseSignIn(method)) {
-		case 'both': return `Password and ${sso}`;
-		case 'password': return 'Password only';
-		case 'oidc': return `${capitalize(sso)} only`;
-		case 'service': return 'Service account (API tokens)';
+		case 'both': return sso === SSO_FALLBACK_NAME ? t('Password and single sign-on') : t('Password and {provider}', { provider: sso });
+		case 'password': return t('Password only');
+		case 'oidc': return sso === SSO_FALLBACK_NAME ? t('Single sign-on only') : t('{provider} only', { provider: capitalize(sso) });
+		case 'service': return t('Service account (API tokens)');
 		default: return '';
 	}
 };
 
 /** How the current session signed in (GET /me → auth_method); `providerLabel`: the name of its provider. */
 export const authMethodLabel = (method: unknown, providerLabel = 'Google'): string =>
-	method === 'oidc' ? providerLabel : method === 'password' ? 'Password' : '';
+	method === 'oidc' ? shownProviderName(providerLabel) : method === 'password' ? t('Password') : '';
 
 /** The platform operators' organization: its members sign in with a provider only. */
 export const SYSTEM_ORG = '_system';
@@ -621,9 +676,9 @@ export const isServiceAccount = (signIn: unknown): boolean => signIn === 'servic
 /** A service account's name: any login without spaces, at most 200 characters. Null when acceptable. */
 export const serviceAccountNameError = (name: string): string | null => {
 	const v = name.trim();
-	if (!v) return 'Enter a name, such as ci-rollout.';
-	if (/\s/.test(v)) return 'A name has no spaces.';
-	if (v.length > 200) return 'At most 200 characters.';
+	if (!v) return t('Enter a name, such as ci-rollout.');
+	if (/\s/.test(v)) return t('A name has no spaces.');
+	if (v.length > 200) return t('At most 200 characters.');
 	return null;
 };
 
@@ -646,14 +701,19 @@ export const parseOrgSignIn = (raw: unknown): OrgSignIn | null => {
  * The names an organization's "require sign-in with a provider" setting is about: the labels of GET
  * /organization/sign-in, else (older servers) those of the sign-in providers ("Google").
  */
+const orgProviderNames = (orgLabels: readonly string[]): string => joinOr([...new Set(orgLabels.map(shortProviderLabel).filter(Boolean))]);
+
+/** Shown only (translated "single sign-on" when nothing is known): compare with requiredProvidersNamed. */
 export const requiredProviderNames = (orgLabels: readonly string[], list: readonly OidcProviderEntry[]): string =>
-	joinOr([...new Set(orgLabels.map(shortProviderLabel).filter(Boolean))]) || ssoNames(list);
+	orgProviderNames(orgLabels) || ssoNames(list);
+
+/** Whether requiredProviderNames names providers (else it is the "single sign-on" fallback). */
+export const requiredProvidersNamed = (orgLabels: readonly string[], list: readonly OidcProviderEntry[]): boolean =>
+	!!orgProviderNames(orgLabels) || ssoNamed(list);
 
 /** "Require Google or Microsoft sign-in" (or "Require single sign-on" when nothing is known). */
-export const requireOidcTitle = (orgLabels: readonly string[], list: readonly OidcProviderEntry[]): string => {
-	const names = requiredProviderNames(orgLabels, list);
-	return names === SSO_FALLBACK_NAME ? `Require ${SSO_FALLBACK_NAME}` : `Require ${names} sign-in`;
-};
+export const requireOidcTitle = (orgLabels: readonly string[], list: readonly OidcProviderEntry[]): string =>
+	requiredProvidersNamed(orgLabels, list) ? t('Require {names} sign-in', { names: requiredProviderNames(orgLabels, list) }) : t('Require single sign-on');
 
 // ---- Linked sign-in identities (GET /users/{id}/oidc-identities, GET /me/oidc-identities) ----
 
@@ -684,9 +744,12 @@ export const parseOidcIdentities = (raw: unknown): OidcIdentity[] => {
 	});
 };
 
-/** "A", "A and B", "A, B and C". */
-const joinAnd = (names: readonly string[]): string =>
-	names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+/** "A", "A and B", "A, B and C" (in another language, its own way of listing). */
+const joinAnd = (names: readonly string[]): string => {
+	if (names.length <= 1) return names[0] ?? '';
+	if (language() !== 'en') return new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(names);
+	return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+};
 
 /**
  * Which providers a member has linked ("Google and Microsoft linked"), from their identities; one organization can
@@ -694,7 +757,7 @@ const joinAnd = (names: readonly string[]): string =>
  */
 export const linkedProvidersLabel = (identities: readonly OidcIdentity[]): string => {
 	const names = [...new Set(identities.map(i => i.providerLabel).filter(Boolean))];
-	return names.length ? `${joinAnd(names)} linked` : 'Single sign-on (not linked yet)';
+	return names.length ? t('{names} linked', { names: joinAnd(names.map(shownProviderName)) }) : t('Single sign-on (not linked yet)');
 };
 
 /**
@@ -703,8 +766,9 @@ export const linkedProvidersLabel = (identities: readonly OidcIdentity[]): strin
  */
 export const linkedProviderIdsLabel = (list: readonly OidcProviderEntry[], ids: readonly string[]): string => {
 	const names = [...new Set(ids.map(id => list.find(p => p.id === id)).filter(p => !!p).map(p => providerName(p)))];
-	return names.length ? `${joinAnd(names)} linked` : 'Sign-in linked';
+	return names.length ? t('{names} linked', { names: joinAnd(names.map(shownProviderName)) }) : t('Sign-in linked');
 };
 
 /** "Google or Microsoft sign-in", or "single sign-on" when no provider is known (`names`: ssoNames). */
-export const ssoSignInPhrase = (names: string): string => (names === SSO_FALLBACK_NAME ? SSO_FALLBACK_NAME : `${names} sign-in`);
+export const ssoSignInPhrase = (names: string): string =>
+	(names === SSO_FALLBACK_NAME || names === shownProviderName(SSO_FALLBACK_NAME) ? shownProviderName(SSO_FALLBACK_NAME) : t('{names} sign-in', { names }));

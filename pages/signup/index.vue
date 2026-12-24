@@ -11,24 +11,24 @@
 					class="h-4 w-4 animate-spin"
 					aria-hidden="true"
 				/>
-				Loading…
+				{{ t('Loading…') }}
 			</div>
 
 			<!-- This server has no signup -->
 			<template v-else-if="config === null">
 				<div>
 					<h1 class="text-2xl font-bold tracking-tight text-app-text">
-						Signup isn’t open
+						{{ t('Signup isn’t open') }}
 					</h1>
 					<p class="mt-1.5 text-sm text-app-text-3">
-						{{ loadError || 'This server doesn’t offer self-service signup. Ask your administrator for an account.' }}
+						{{ loadError || t('This server doesn’t offer self-service signup. Ask your administrator for an account.') }}
 					</p>
 				</div>
 				<AppButton
 					to="/auth"
 					variant="secondary"
 				>
-					Back to sign in
+					{{ t('Back to sign in') }}
 				</AppButton>
 			</template>
 
@@ -42,28 +42,32 @@
 						<MailCheck class="h-6 w-6" />
 					</span>
 					<h1 class="text-2xl font-bold tracking-tight text-app-text">
-						Check your email
+						{{ t('Check your email') }}
 					</h1>
 					<p class="mt-1.5 text-sm text-app-text-3">
-						If <span class="font-medium text-app-text">{{ sentTo }}</span> can sign up, we sent it a link to confirm the
-						address. Open it to choose your password and create
-						<span class="font-medium text-app-text">{{ form.organization.trim() }}</span>. The link works once and expires
-						in a day.
+						<AppRich :text="t('If {email} can sign up, we sent it a link to confirm the address. Open it to choose your password and create {organization}. The link works once and expires in a day.')">
+							<template #email>
+								<span class="font-medium text-app-text">{{ sentTo }}</span>
+							</template>
+							<template #organization>
+								<span class="font-medium text-app-text">{{ form.organization.trim() }}</span>
+							</template>
+						</AppRich>
 					</p>
 				</div>
 				<ul class="flex flex-col gap-2 text-[13px] text-app-text-3">
-					<li>Nothing arrived after a few minutes? Look in your spam folder.</li>
-					<li>Already have an account with this address? The email tells you to sign in instead.</li>
+					<li>{{ t('Nothing arrived after a few minutes? Look in your spam folder.') }}</li>
+					<li>{{ t('Already have an account with this address? The email tells you to sign in instead.') }}</li>
 				</ul>
 				<div class="flex flex-col gap-3">
 					<AppButton to="/auth">
-						Go to sign in
+						{{ t('Go to sign in') }}
 					</AppButton>
 					<AppButton
 						variant="ghost"
 						@click="startOver"
 					>
-						Use another address
+						{{ t('Use another address') }}
 					</AppButton>
 				</div>
 			</template>
@@ -77,11 +81,11 @@
 			>
 				<div>
 					<h1 class="text-2xl font-bold tracking-tight text-app-text">
-						Create your organization
+						{{ t('Create your organization') }}
 					</h1>
 					<p class="mt-1.5 text-sm text-app-text-3">
-						You become its first administrator.<template v-if="config.trialDays">
-							Free for {{ config.trialDays }} days, no payment method needed to start.
+						{{ t('You become its first administrator.') }}<template v-if="config.trialDays">
+							{{ tn('Free for {n} days, no payment method needed to start.', 'Free for {n} days, no payment method needed to start.', config.trialDays) }}
 						</template>
 					</p>
 				</div>
@@ -91,7 +95,7 @@
 						<label
 							for="signup-org"
 							class="text-[13px] font-medium text-app-text-2"
-						>Organization name</label>
+						>{{ t('Organization name') }}</label>
 						<input
 							id="signup-org"
 							ref="orgInput"
@@ -136,7 +140,7 @@
 										v-else
 										:type="p.type"
 									/>
-									{{ p.buttonLabel }}
+									{{ shownSignupLabel(p.buttonLabel) }}
 								</button>
 							</div>
 							<div
@@ -155,7 +159,7 @@
 							aria-hidden="true"
 						>
 							<span class="h-px flex-1 bg-app-border" />
-							or use your email address
+							{{ t('or use your email address') }}
 							<span class="h-px flex-1 bg-app-border" />
 						</div>
 					</template>
@@ -167,7 +171,7 @@
 						<label
 							for="signup-email"
 							class="text-[13px] font-medium text-app-text-2"
-						>Work email</label>
+						>{{ t('Work email') }}</label>
 						<input
 							id="signup-email"
 							v-model="form.email"
@@ -189,7 +193,7 @@
 							v-else
 							id="signup-email-help"
 							class="text-[13px] text-app-text-3"
-						>It becomes your login. We email it a link to confirm the address and choose a password.</span>
+						>{{ t('It becomes your login. We email it a link to confirm the address and choose a password.') }}</span>
 					</div>
 					<SignupCaptcha
 						v-if="config.captcha && config.emailSignup"
@@ -224,45 +228,52 @@
 							class="h-4 w-4 animate-spin"
 							aria-hidden="true"
 						/>
-						Create organization
+						{{ t('Create organization') }}
 					</button>
+					<!-- The legal pages are in English only: other languages say so. -->
 					<p class="text-center text-[13px] text-app-text-3">
-						By creating an organization, you agree to the
-						<NuxtLink
-							to="/terms"
-							:class="consentLink"
-						>Terms of Service</NuxtLink>
-						and the
-						<NuxtLink
-							to="/privacy"
-							:class="consentLink"
-						>Privacy Policy</NuxtLink>.
+						<AppRich :text="language() === 'en' ? t('By creating an organization, you agree to the {terms} and the {privacy}.') : t('By creating an organization, you agree to the {terms} and the {privacy} (both in English).')">
+							<template #terms>
+								<NuxtLink
+									to="/terms"
+									:class="consentLink"
+									hreflang="en"
+								>{{ t('Terms of Service') }}</NuxtLink>
+							</template>
+							<template #privacy>
+								<NuxtLink
+									to="/privacy"
+									:class="consentLink"
+									hreflang="en"
+								>{{ t('Privacy Policy') }}</NuxtLink>
+							</template>
+						</AppRich>
 					</p>
 					<p
 						v-if="config.requireApproval"
 						class="text-center text-[13px] text-app-text-3"
 					>
-						New organizations are reviewed by a person before they open. We email you when yours is ready.
+						{{ t('New organizations are reviewed by a person before they open. We email you when yours is ready.') }}
 					</p>
 					<p class="text-center text-sm text-app-text-3">
-						Have an account?
+						{{ t('Have an account?') }}
 						<NuxtLink
 							to="/auth"
 							class="font-medium text-app-accent underline-offset-2 hover:underline"
-						>Sign in</NuxtLink>
+						>{{ t('Sign in') }}</NuxtLink>
 					</p>
 				</div>
 			</form>
 		</div>
 		<p class="text-center text-sm">
 			<NuxtLink
-				to="/"
+				:to="homePath(language())"
 				class="inline-flex items-center gap-1.5 rounded text-app-text-3 underline-offset-2 hover:text-app-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 			>
 				<ArrowLeft
 					class="h-4 w-4"
 					aria-hidden="true"
-				/>Back to home
+				/>{{ t('Back to home') }}
 			</NuxtLink>
 		</p>
 	</div>
@@ -275,14 +286,16 @@ import ProviderLogo from '~/components/ProviderLogo.vue';
 import PreviewNotice from '~/components/PreviewNotice.vue';
 import SignupCaptcha from '~/components/signup/SignupCaptcha.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { googleSignupHref, joinOr, providerName } from '~/utils/oidc';
+import { homePath } from '~/utils/homePath';
+import { language, t, tn } from '~/utils/i18n';
+import { googleSignupHref, joinOr, providerName, shownProviderName } from '~/utils/oidc';
 import {
-	readSavedOrganization, saveOrganization, signupErrorMessage, signupOrgParam, signupProviderHelp, signupProviders, validateSignup, type SignupConfig, type SignupForm,
-	type SignupProvider,
+	readSavedOrganization, saveOrganization, shownSignupLabel, signupErrorMessage, signupLanguageField, signupOrgParam, signupProviderHelp, signupProviders, validateSignup,
+	withSignupLanguage, type SignupConfig, type SignupForm, type SignupProvider,
 } from '~/utils/signup';
 
 definePageMeta({ layout: 'auth' });
-useHead({ title: 'Sign up' });
+useHead({ title: () => t('Sign up') });
 
 const { $api } = useNuxtApp();
 
@@ -294,7 +307,7 @@ onMounted(async () => {
 		config.value = await $api.signup.config();
 	}
 	catch (e) {
-		loadError.value = `Couldn’t reach the server: ${apiErrorMessage(e)}`;
+		loadError.value = t('Couldn’t reach the server: {message}', { message: apiErrorMessage(e) });
 		config.value = null;
 	}
 });
@@ -344,7 +357,7 @@ const submit = async () => {
 	error.value = '';
 	if (Object.keys(errors.value).length || sending.value || !config.value) return;
 	if (config.value.captcha && !captchaToken.value) {
-		error.value = 'Complete the verification first.';
+		error.value = t('Complete the verification first.');
 		return;
 	}
 	sending.value = true;
@@ -353,6 +366,8 @@ const submit = async () => {
 			email: form.email.trim(),
 			organization: form.organization.trim(),
 			...(captchaToken.value ? { captcha: captchaToken.value } : {}),
+			// Only to servers that take it (older ones refuse unknown fields).
+			...signupLanguageField(config.value, language()),
 		});
 		sentTo.value = form.email.trim();
 	}
@@ -379,7 +394,7 @@ const startOver = () => {
 const runtimeConfig = useRuntimeConfig();
 const providers = computed(() => signupProviders(config.value));
 /** "Google", "Google or Microsoft": who confirms the address. */
-const providerNames = computed(() => joinOr([...new Set(providers.value.map(p => providerName({ id: p.id, type: p.type, buttonLabel: p.buttonLabel, loginUrl: '' })))]));
+const providerNames = computed(() => joinOr([...new Set(providers.value.map(p => shownProviderName(providerName({ id: p.id, type: p.type, buttonLabel: p.buttonLabel, loginUrl: '' }))))]));
 const providerHelp = computed(() => signupProviderHelp(providerNames.value, providers.value));
 const orgInput = ref<HTMLInputElement | null>(null);
 /** The id of the provider the browser is leaving for, else null. */
@@ -392,7 +407,7 @@ const continueWith = (p: SignupProvider | undefined) => {
 		return;
 	}
 	leaving.value = p.id;
-	window.location.assign(googleSignupHref(apiBaseUrl(runtimeConfig.public.apiUrl), p.signupUrl, form.organization));
+	window.location.assign(withSignupLanguage(googleSignupHref(apiBaseUrl(runtimeConfig.public.apiUrl), p.signupUrl, form.organization), language()));
 };
 
 // Back from the provider with the browser's back button (page cache): the buttons work again.

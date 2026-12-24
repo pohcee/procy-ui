@@ -12,14 +12,18 @@
 				<ShieldCheck class="h-6 w-6" />
 			</span>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Verify it’s you
+				{{ t('Verify it’s you') }}
 			</h1>
 			<p class="mt-1.5 text-sm text-app-text-3">
 				<template v-if="sendTo">
-					We’ve sent a verification code to <span class="font-medium text-app-text">{{ sendTo }}</span>. Enter it below.
+					<AppRich :text="t('We’ve sent a verification code to {address}. Enter it below.')">
+						<template #address>
+							<span class="font-medium text-app-text">{{ sendTo }}</span>
+						</template>
+					</AppRich>
 				</template>
 				<template v-else>
-					Enter the code from your authenticator app.
+					{{ t('Enter the code from your authenticator app.') }}
 				</template>
 			</p>
 		</div>
@@ -28,7 +32,7 @@
 			<label
 				for="code"
 				class="text-[13px] font-medium text-app-text-2"
-			>Verification code</label>
+			>{{ t('Verification code') }}</label>
 			<input
 				id="code"
 				v-model="code"
@@ -65,8 +69,8 @@
 				<span
 					v-if="loading"
 					class="sr-only"
-				>Verifying…</span>
-				Verify
+				>{{ t('Verifying…') }}</span>
+				{{ t('Verify') }}
 			</button>
 			<div class="flex items-center justify-between gap-2">
 				<button
@@ -78,7 +82,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Back to sign in
+					{{ t('Back to sign in') }}
 				</button>
 				<button
 					type="button"
@@ -86,7 +90,7 @@
 					class="inline-flex h-11 items-center rounded-[10px] px-3 text-sm font-medium text-app-link transition-colors hover:bg-app-hover disabled:pointer-events-none disabled:opacity-50"
 					@click="handleResend"
 				>
-					Resend code
+					{{ t('Resend code') }}
 				</button>
 			</div>
 		</div>
@@ -95,6 +99,8 @@
 
 <script setup lang="ts">
 import { ArrowLeft, CircleAlert, LoaderCircle, ShieldCheck } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 const store = useTokenStore();
 const { errors, loading } = storeToRefs(store);

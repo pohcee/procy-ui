@@ -21,7 +21,7 @@
 				<MailCheck class="h-6 w-6" />
 			</span>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Confirm your email address
+				{{ t('Confirm your email address') }}
 			</h1>
 			<p
 				v-if="!info && !restart"
@@ -31,7 +31,7 @@
 					class="h-4 w-4 animate-spin"
 					aria-hidden="true"
 				/>
-				Checking this sign-in…
+				{{ t('Checking this sign-in…') }}
 			</p>
 		</div>
 		<div
@@ -53,7 +53,7 @@
 			<label
 				for="oidc-confirm-email"
 				class="text-[13px] font-medium text-app-text-2"
-			>Work email address</label>
+			>{{ t('Work email address') }}</label>
 			<input
 				id="oidc-confirm-email"
 				v-model="typed"
@@ -75,7 +75,7 @@
 			<label
 				for="oidc-confirm-code"
 				class="text-[13px] font-medium text-app-text-2"
-			>Code</label>
+			>{{ t('Code') }}</label>
 			<input
 				id="oidc-confirm-code"
 				v-model="code"
@@ -107,7 +107,7 @@
 			v-if="restart"
 			:to="restartTo"
 		>
-			Start again
+			{{ t('Start again') }}
 		</AppButton>
 		<button
 			v-else-if="info"
@@ -121,10 +121,10 @@
 				aria-hidden="true"
 			/>
 			<template v-if="step === 'email'">
-				{{ sending ? 'Sending…' : 'Send the code' }}
+				{{ sending ? t('Sending…') : t('Send the code') }}
 			</template>
 			<template v-else>
-				{{ sending ? 'Confirming…' : 'Confirm' }}
+				{{ sending ? t('Confirming…') : t('Confirm') }}
 			</template>
 		</button>
 	</form>
@@ -133,6 +133,7 @@
 <script setup lang="ts">
 import { CircleAlert, LoaderCircle, MailCheck, ShieldAlert } from 'lucide-vue-next';
 import { httpStatusOf } from '~/utils/apiStatus';
+import { t } from '~/utils/i18n';
 import {
 	confirmCodeReady, confirmEmailFailure, confirmFailure, confirmLocation, firstApiError, normalizeConfirmCode, typedEmailReady, type ConfirmFailure,
 } from '~/utils/oidc';
@@ -183,7 +184,7 @@ const sendEmail = async () => {
 	try {
 		await $api.auth.oidcConfirmEmail(props.token, typed.value.trim());
 		// The address the code went to, from the server.
-		if (await loadInfo() && step.value === 'email') refusal.value = 'The code couldn’t be sent. Please try again later.';
+		if (await loadInfo() && step.value === 'email') refusal.value = t('The code couldn’t be sent. Please try again later.');
 	}
 	catch (e: unknown) {
 		const { code: errorCode, title } = firstApiError(e);
@@ -208,7 +209,7 @@ const submit = async () => {
 			if (new URL(location).pathname === window.location.pathname) window.location.reload();
 			return;
 		}
-		refusal.value = 'The address couldn’t be confirmed. Please try again later.';
+		refusal.value = t('The address couldn’t be confirmed. Please try again later.');
 	}
 	catch (e: unknown) {
 		const { code: errorCode, title } = firstApiError(e);

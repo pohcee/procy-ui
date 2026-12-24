@@ -173,7 +173,7 @@ import Modal from '~/components/Modal.vue';
 import { randomPassword } from '@/lib/utils';
 import type { User, UserGroup } from '~/types';
 import { t } from '~/utils/i18n';
-import { parseSignIn, passwordAllowed, serviceAccountNameError, signInLabel, SIGN_IN_METHODS, ssoSignInPhrase, type SignInMethod } from '~/utils/oidc';
+import { parseSignIn, passwordAllowed, serviceAccountNameError, signInLabel, SIGN_IN_METHODS, ssoNamed, type SignInMethod } from '~/utils/oidc';
 
 const uid = useId();
 const isOpen = ref(false);
@@ -239,8 +239,8 @@ const signInHelp = computed(() => {
 	}
 	// Never which provider: one organization can have Google and Microsoft members alike.
 	const names = signInProviders.ssoNames.value;
-	// ssoSignInPhrase gives "single sign-on" itself when no provider is known, else "<names> sign-in".
-	const known = ssoSignInPhrase(names) !== names;
+	// Whether a provider is known: else names is "single sign-on".
+	const known = ssoNamed(signInProviders.providers.value);
 	if (props.orgRequiresOidc) {
 		return known ? t('This organization requires {names} sign-in.', { names }) : t('This organization requires {names}.', { names });
 	}

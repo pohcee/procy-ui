@@ -6,15 +6,15 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Sign in the Procy CLI"
-			description="Approve a sign-in that procy login started in a terminal. The CLI gets a session for your login in the current organization."
+			:title="t('Sign in the Procy CLI')"
+			:description="t('Approve a sign-in that procy login started in a terminal. The CLI gets a session for your login in the current organization.')"
 		>
 			<div class="flex w-full max-w-[640px] flex-col gap-4">
 				<!-- No code yet (or not a valid one): type it. -->
 				<AppCard
 					v-if="!code"
-					title="Enter the code"
-					description="The code the CLI shows, such as ABCD-EFGH."
+					:title="t('Enter the code')"
+					:description="t('The code the CLI shows, such as ABCD-EFGH.')"
 				>
 					<form
 						class="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -25,7 +25,7 @@
 							<label
 								for="cli-code"
 								class="text-[13px] font-medium text-app-text-2"
-							>Code</label>
+							>{{ t('Code') }}</label>
 							<input
 								id="cli-code"
 								ref="codeInput"
@@ -45,7 +45,7 @@
 							>
 						</div>
 						<AppButton type="submit">
-							Continue
+							{{ t('Continue') }}
 						</AppButton>
 					</form>
 					<p
@@ -68,7 +68,7 @@
 							class="h-4 w-4 animate-spin"
 							aria-hidden="true"
 						/>
-						Loading the sign-in request…
+						{{ t('Loading the sign-in request…') }}
 					</div>
 				</AppCard>
 
@@ -113,13 +113,13 @@
 							variant="secondary"
 							@click="load"
 						>
-							Try again
+							{{ t('Try again') }}
 						</AppButton>
 						<AppButton
 							variant="secondary"
 							@click="enterAnother"
 						>
-							Enter another code
+							{{ t('Enter another code') }}
 						</AppButton>
 					</div>
 				</AppCard>
@@ -133,10 +133,10 @@
 						{{ question }}
 					</h2>
 					<p class="mt-1 text-sm text-app-text-3">
-						Approve only if you started procy login yourself and the code matches the one in your terminal.
+						{{ t('Approve only if you started procy login yourself and the code matches the one in your terminal.') }}
 					</p>
 					<p class="mt-1 text-sm font-medium text-app-text">
-						Never approve a code that someone else sent you.
+						{{ t('Never approve a code that someone else sent you.') }}
 					</p>
 
 					<div
@@ -149,45 +149,46 @@
 							aria-hidden="true"
 						/>
 						<p>
-							This sign-in was started from a different network (IP {{ request.ip || 'unknown' }}). Only approve if you
-							started procy login yourself on that machine. Never approve a code someone sent you.
+							{{ request.ip
+								? t('This sign-in was started from a different network (IP {ip}). Only approve if you started procy login yourself on that machine. Never approve a code someone sent you.', { ip: request.ip })
+								: t('This sign-in was started from a different network (IP unknown). Only approve if you started procy login yourself on that machine. Never approve a code someone sent you.') }}
 						</p>
 					</div>
 
 					<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[10px] bg-app-surface-2 p-4 text-[13px]">
 						<dt class="text-app-text-3">
-							Code
+							{{ t('Code') }}
 						</dt>
 						<dd class="font-mono text-[15px] font-semibold tracking-wider text-app-text">
 							{{ request.userCode }}
 						</dd>
 						<dt class="text-app-text-3">
-							Client
+							{{ t('Client') }}
 						</dt>
 						<dd class="break-words text-app-text">
 							{{ request.clientName || 'Procy CLI' }}
 						</dd>
 						<dt class="text-app-text-3">
-							IP address
+							{{ t('IP address') }}
 						</dt>
 						<dd class="font-mono text-app-text">
 							{{ request.ip || '—' }}
 						</dd>
 						<dt class="text-app-text-3">
-							User agent
+							{{ t('User agent') }}
 						</dt>
 						<dd class="break-all font-mono text-app-text">
 							{{ request.userAgent || '—' }}
 						</dd>
 						<dt class="text-app-text-3">
-							Requested
+							{{ t('Requested') }}
 						</dt>
 						<dd class="text-app-text">
-							<time :datetime="request.createdAt">{{ formatRequestTime(request.createdAt) || '—' }}</time>
+							<time :datetime="request.createdAt">{{ formatRequestTime(request.createdAt, intlLocale()) || '—' }}</time>
 						</dd>
 						<template v-if="orgName">
 							<dt class="text-app-text-3">
-								Organization
+								{{ t('Organization') }}
 							</dt>
 							<dd class="text-app-text">
 								{{ orgName }}
@@ -202,7 +203,7 @@
 						<label
 							for="cli-confirm-code"
 							class="text-[13px] font-medium text-app-text-2"
-						>Type the code shown in your terminal to approve</label>
+						>{{ t('Type the code shown in your terminal to approve') }}</label>
 						<input
 							id="cli-confirm-code"
 							:value="confirmTyped"
@@ -223,7 +224,7 @@
 							:class="['text-[13px]', confirmMismatch ? 'text-app-danger' : 'text-app-text-3']"
 							aria-live="polite"
 						>
-							{{ confirmMismatch ? 'That isn’t the code of this request. Type the code your terminal shows.' : 'Approve is enabled once the code matches.' }}
+							{{ confirmMismatch ? t('That isn’t the code of this request. Type the code your terminal shows.') : t('Approve is enabled once the code matches.') }}
 						</p>
 					</div>
 
@@ -245,13 +246,13 @@
 							:disabled="!!busy"
 							@click="answer('deny')"
 						>
-							{{ busy === 'deny' ? 'Denying…' : 'Deny' }}
+							{{ busy === 'deny' ? t('Denying…') : t('Deny') }}
 						</AppButton>
 						<AppButton
 							:disabled="!!busy || !canApprove"
 							@click="answer('approve')"
 						>
-							{{ busy === 'approve' ? 'Approving…' : 'Approve' }}
+							{{ busy === 'approve' ? t('Approving…') : t('Approve') }}
 						</AppButton>
 					</div>
 				</AppCard>
@@ -267,9 +268,10 @@ import {
 	CLI_LOGIN_PATH, cliLoginErrorMessage, closedMessage, formatCodeInput, formatRequestTime, needsTypedCode,
 	normalizeUserCode, typedCodeMatches, type CliLoginRequest,
 } from '~/utils/cliLogin';
+import { intlLocale, t } from '~/utils/i18n';
 
 // The code is a one-time secret: no referrer for anything linked from here.
-useHead({ title: 'Sign in the Procy CLI', meta: [{ name: 'referrer', content: 'no-referrer' }] });
+useHead({ title: () => t('Sign in the Procy CLI'), meta: [{ name: 'referrer', content: 'no-referrer' }] });
 
 const route = useRoute();
 const router = useRouter();
@@ -285,8 +287,13 @@ const code = computed(() => normalizeUserCode(route.query.code));
 const login = computed(() => profileStore.profile?.username || '');
 const orgName = computed(() => current.value?.name || '');
 const question = computed(() => {
-	const who = login.value || 'your login';
-	return orgName.value ? `Sign in the Procy CLI as ${who} in ${orgName.value}?` : `Sign in the Procy CLI as ${who}?`;
+	const who = login.value;
+	if (orgName.value) {
+		return who
+			? t('Sign in the Procy CLI as {login} in {organization}?', { login: who, organization: orgName.value })
+			: t('Sign in the Procy CLI as your login in {organization}?', { organization: orgName.value });
+	}
+	return who ? t('Sign in the Procy CLI as {login}?', { login: who }) : t('Sign in the Procy CLI as your login?');
 });
 
 type Result = { kind: 'approved' | 'denied' | 'closed' | 'error'; title: string; text: string; retry?: boolean };
@@ -324,7 +331,7 @@ const failWith = (e: unknown, retry = false) => {
 	const gone = status === 404 || status === 410;
 	result.value = {
 		kind: 'error',
-		title: gone ? 'Code not found or expired' : 'Couldn’t load the sign-in request',
+		title: gone ? t('Code not found or expired') : t('Couldn’t load the sign-in request'),
 		text: cliLoginErrorMessage(status, apiErrorTitle(e)),
 		retry: retry && !gone && status !== 400,
 	};
@@ -341,7 +348,7 @@ const load = async () => {
 	try {
 		const req = await $api.cliLogin.get(c);
 		if (!req) {
-			result.value = { kind: 'error', title: 'Couldn’t load the sign-in request', text: 'The server sent an answer this page doesn’t understand.', retry: true };
+			result.value = { kind: 'error', title: t('Couldn’t load the sign-in request'), text: t('The server sent an answer this page doesn’t understand.'), retry: true };
 			return;
 		}
 		const closed = closedMessage(req);
@@ -365,18 +372,23 @@ const answer = async (action: 'approve' | 'deny') => {
 	try {
 		if (action === 'approve') {
 			await $api.cliLogin.approve(req.userCode);
-			result.value = { kind: 'approved', title: 'The CLI is signed in', text: 'The CLI is signed in. You can close this tab.' };
+			result.value = { kind: 'approved', title: t('The CLI is signed in'), text: t('The CLI is signed in. You can close this tab.') };
 		}
 		else {
 			await $api.cliLogin.deny(req.userCode);
-			result.value = { kind: 'denied', title: 'Denied', text: 'Denied. The CLI was not signed in. You can close this tab.' };
+			result.value = { kind: 'denied', title: t('Denied'), text: t('Denied. The CLI was not signed in. You can close this tab.') };
 		}
 	}
 	catch (e) {
 		const status = httpStatusOf(e);
 		// Gone meanwhile (expired, answered elsewhere): the request can't be answered any more.
 		if (status === 404 || status === 410 || status === 409) failWith(e);
-		else actionError.value = `Couldn’t ${action} the sign-in: ${cliLoginErrorMessage(status, apiErrorTitle(e))}`;
+		else {
+			const message = cliLoginErrorMessage(status, apiErrorTitle(e));
+			actionError.value = action === 'approve'
+				? t('Couldn’t approve the sign-in: {error}', { error: message })
+				: t('Couldn’t deny the sign-in: {error}', { error: message });
+		}
 	}
 	finally {
 		busy.value = null;
@@ -385,20 +397,26 @@ const answer = async (action: 'approve' | 'deny') => {
 
 // Typing a code.
 const typed = ref(typeof route.query.code === 'string' ? formatCodeInput(route.query.code) : '');
-const typedError = ref(typeof route.query.code === 'string' && route.query.code && !normalizeUserCode(route.query.code) ? 'That isn’t a complete code. A code has 8 letters and digits, such as ABCD-EFGH.' : '');
+/** What is wrong with the typed code: an incomplete one of the address, or none typed when sent. */
+const typedProblem = ref<'incomplete' | 'missing' | ''>(typeof route.query.code === 'string' && route.query.code && !normalizeUserCode(route.query.code) ? 'incomplete' : '');
+const typedError = computed(() => {
+	if (typedProblem.value === 'incomplete') return t('That isn’t a complete code. A code has 8 letters and digits, such as ABCD-EFGH.');
+	if (typedProblem.value === 'missing') return t('Enter the 8 letters and digits the CLI shows, such as ABCD-EFGH.');
+	return '';
+});
 const codeInput = ref<HTMLInputElement | null>(null);
 
 const onType = (ev: Event) => {
 	const el = ev.target as HTMLInputElement;
 	typed.value = formatCodeInput(el.value);
 	el.value = typed.value;
-	typedError.value = '';
+	typedProblem.value = '';
 };
 
 const submitCode = async () => {
 	const c = normalizeUserCode(typed.value);
 	if (!c) {
-		typedError.value = 'Enter the 8 letters and digits the CLI shows, such as ABCD-EFGH.';
+		typedProblem.value = 'missing';
 		codeInput.value?.focus();
 		return;
 	}
@@ -407,7 +425,7 @@ const submitCode = async () => {
 
 const enterAnother = async () => {
 	typed.value = '';
-	typedError.value = '';
+	typedProblem.value = '';
 	await router.replace({ path: CLI_LOGIN_PATH });
 	await nextTick();
 	codeInput.value?.focus();
