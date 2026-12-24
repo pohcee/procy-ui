@@ -121,7 +121,7 @@ const allSections: NavSection[] = [
 				label: 'Settings',
 				to: '/profile',
 				icon: Settings,
-				match: ['/users', '/user-groups', '/client-access', '/client-groups', '/vault', '/api-tokens', '/info', '/organization', '/agent-access'],
+				match: ['/users', '/user-groups', '/device-credentials', '/device-groups', '/client-access', '/client-groups', '/vault', '/api-tokens', '/info', '/organization', '/agent-access'],
 			},
 		],
 	},

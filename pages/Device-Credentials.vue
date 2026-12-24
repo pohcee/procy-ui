@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		heading="Client access"
-		description="Credentials that rport clients use to connect to this server."
+		heading="Device credentials"
+		description="The credentials devices use to connect to Procy. Who can reach a device is set in device groups and on the device."
 	>
 		<template #actions>
 			<AppButton @click="addClientAccess?.open()">
@@ -9,25 +9,25 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add access
+				Add credential
 			</AppButton>
 		</template>
 
 		<div class="relative w-full max-w-md">
 			<label
-				for="client-access-search"
+				for="device-credentials-search"
 				class="sr-only"
-			>Search for a client ID</label>
+			>Search for a credential ID</label>
 			<Search
 				class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-text-3"
 				aria-hidden="true"
 			/>
 			<input
-				id="client-access-search"
+				id="device-credentials-search"
 				v-model="filter"
 				class="st-ctl !pl-9 !pr-11"
 				type="text"
-				placeholder="Search for a client ID"
+				placeholder="Search for a credential ID"
 				autocomplete="off"
 				@keyup.enter="handleFilterList"
 			>
@@ -50,7 +50,7 @@
 				v-if="pending && !response"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading client credentials…
+				Loading device credentials…
 			</div>
 			<div
 				v-else-if="!response?.data?.length"
@@ -61,10 +61,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					{{ filter ? 'No matching client IDs' : 'No client credentials yet' }}
+					{{ filter ? 'No matching credentials' : 'No device credentials yet' }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					{{ filter ? 'Try a different search.' : 'Add access to let a new client connect.' }}
+					{{ filter ? 'Try a different search.' : 'Add a credential to let a new device connect.' }}
 				</p>
 			</div>
 			<template v-else>
@@ -72,7 +72,7 @@
 					<thead>
 						<tr>
 							<th scope="col">
-								Client ID
+								Credential ID
 							</th>
 							<th scope="col">
 								Password
@@ -95,7 +95,7 @@
 									<span class="max-w-[320px] truncate font-mono text-[13px]">{{ client.id }}</span>
 									<button
 										type="button"
-										:aria-label="`Copy client ID ${client.id}`"
+										:aria-label="`Copy credential ID ${client.id}`"
 										:title="copiedKey === `id:${client.id}` ? 'Copied to clipboard' : 'Copy to clipboard'"
 										class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 										@click="copyValue(`id:${client.id}`, client.id)"
@@ -154,7 +154,7 @@
 					>
 						<dl class="grid min-w-0 flex-1 grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
 							<dt class="text-xs text-app-text-3">
-								Client ID
+								Credential ID
 							</dt>
 							<dd class="truncate font-mono text-[13px] font-medium text-app-text">
 								{{ client.id }}
@@ -162,7 +162,7 @@
 							<dd>
 								<button
 									type="button"
-									:aria-label="`Copy client ID ${client.id}`"
+									:aria-label="`Copy credential ID ${client.id}`"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 									@click="copyValue(`id:${client.id}`, client.id)"
 								>
@@ -224,7 +224,7 @@
 
 		<Modal
 			v-model="delConfirm"
-			title="Delete client access?"
+			title="Delete device credential?"
 			ok-text="Delete"
 			cancel-text="Cancel"
 			:show-cancel="true"
@@ -232,7 +232,7 @@
 		>
 			<p class="text-sm text-app-text-2">
 				Do you want to delete the credentials <span class="font-mono font-semibold text-app-text">{{ activeClient?.id }}</span>?
-				Clients using them can no longer connect.
+				Devices using them can no longer connect.
 			</p>
 		</Modal>
 		<Modal
@@ -249,8 +249,8 @@
 					aria-hidden="true"
 				/>
 				<div class="flex flex-col gap-1">
-					<p>These credentials are currently in use by a connected client.</p>
-					<p>Deleting them will disconnect the client immediately. Do you want to proceed?</p>
+					<p>These credentials are currently in use by a connected device.</p>
+					<p>Deleting them will disconnect the device immediately. Do you want to proceed?</p>
 				</div>
 			</div>
 		</Modal>
@@ -348,7 +348,7 @@ const deleteClientAccess = async (client_auth_id: string) => {
 	if (inUse) return;
 	snackbar.add({
 		type: 'success',
-		text: 'Client Auth ID deleted successfully',
+		text: 'Device credential deleted',
 	});
 	await refresh();
 };
@@ -358,7 +358,7 @@ const forceDelete = async (client_auth_id: string, force: boolean) => {
 	forceDeleteConfirm.value = false;
 	snackbar.add({
 		type: 'success',
-		text: 'Client Auth ID deleted successfully',
+		text: 'Device credential deleted',
 	});
 	await refresh();
 };
@@ -380,7 +380,7 @@ const copyValue = (key: string, value: string) => {
 };
 
 const rowActions = (client: ClientAuth) => [
-	{ label: 'Install client', icon: Wrench, action: () => triggerInstall(client) },
+	{ label: 'Install on a device', icon: Wrench, action: () => triggerInstall(client) },
 	{ label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(client) },
 ];
 </script>
