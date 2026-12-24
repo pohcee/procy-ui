@@ -8,15 +8,15 @@
 		class="flex flex-col"
 	>
 		<h3 class="mb-1 mt-[18px] text-[13px] font-semibold text-app-text-3">
-			Accepts connections from
+			{{ t('Accepts connections from') }}
 		</h3>
 		<div class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5">
-			<span class="text-[13px] text-app-text-3">The Procy server</span>
-			<span :class="['text-[13px] font-medium', accepts.acceptFromServer ? 'text-app-text' : 'text-app-warn']">{{ accepts.acceptFromServer ? 'Yes' : 'No' }}</span>
+			<span class="text-[13px] text-app-text-3">{{ t('The Procy server') }}</span>
+			<span :class="['text-[13px] font-medium', accepts.acceptFromServer ? 'text-app-text' : 'text-app-warn']">{{ accepts.acceptFromServer ? t('Yes') : t('No') }}</span>
 		</div>
 		<div class="flex justify-between gap-3 py-2.5">
-			<span class="text-[13px] text-app-text-3">People with procy</span>
-			<span :class="['text-[13px] font-medium', accepts.acceptPeople ? 'text-app-text' : 'text-app-warn']">{{ accepts.acceptPeople ? 'Yes' : 'No' }}</span>
+			<span class="text-[13px] text-app-text-3">{{ t('People with procy') }}</span>
+			<span :class="['text-[13px] font-medium', accepts.acceptPeople ? 'text-app-text' : 'text-app-warn']">{{ accepts.acceptPeople ? t('Yes') : t('No') }}</span>
 		</div>
 		<div
 			v-if="!accepts.acceptFromServer"
@@ -26,7 +26,7 @@
 			<CommandLine
 				v-if="accepts.acceptPeople && wayIn"
 				:command="wayIn"
-				:label="`the procy command for ${device.name || device.id}`"
+				:label="t('the procy command for {device}', { device: device.name || device.id })"
 			/>
 		</div>
 		<p
@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import CommandLine from '~/components/drives/CommandLine.vue';
 import type { Client } from '~/types';
 import { mainSessionKind } from '~/utils/connectSession';

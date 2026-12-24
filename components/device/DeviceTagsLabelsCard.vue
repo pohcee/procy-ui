@@ -1,5 +1,5 @@
 <template>
-	<AppCard title="Tags & labels">
+	<AppCard :title="t('Tags & labels')">
 		<template #actions>
 			<AppButton
 				variant="secondary"
@@ -10,7 +10,7 @@
 					class="h-3.5 w-3.5"
 					aria-hidden="true"
 				/>
-				Edit
+				{{ t('Edit') }}
 			</AppButton>
 		</template>
 		<div
@@ -41,7 +41,7 @@
 			v-else
 			class="text-[13px] text-app-text-3"
 		>
-			No tags or labels yet.
+			{{ t('No tags or labels yet.') }}
 		</p>
 		<TagsLabelDialog
 			v-model="isModalOpen"
@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Pencil, Tag } from 'lucide-vue-next';
 import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
 import type { Client } from '~/types';
@@ -68,9 +69,9 @@ const labels = computed(() => {
 });
 
 const tags = computed(() => {
-	const t = internalClient.value?.tags;
-	if (!t) return [];
-	return t;
+	const list = internalClient.value?.tags;
+	if (!list) return [];
+	return list;
 });
 const openTagsLabel = () => {
 	isModalOpen.value = true;

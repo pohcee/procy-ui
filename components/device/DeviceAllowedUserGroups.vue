@@ -1,5 +1,5 @@
 <template>
-	<AppCard title="Allowed user groups">
+	<AppCard :title="t('Allowed user groups')">
 		<template #actions>
 			<AppButton
 				variant="secondary"
@@ -9,7 +9,7 @@
 					class="h-3.5 w-3.5"
 					aria-hidden="true"
 				/>
-				Edit
+				{{ t('Edit') }}
 			</AppButton>
 		</template>
 		<div class="flex flex-wrap items-center gap-1.5 text-[13px] text-app-text">
@@ -22,4 +22,5 @@
 
 <script setup lang="ts">
 import { Pencil } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 </script>

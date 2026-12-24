@@ -4,7 +4,7 @@
 			v-if="mounts.length === 0"
 			class="flex h-full min-h-[260px] w-full items-center justify-center text-[13px] text-app-text-3"
 		>
-			No monitoring data available for this period.
+			{{ t('No monitoring data available for this period.') }}
 		</p>
 		<Line
 			v-else
@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import {
 	CategoryScale,
 	Chart as ChartJS,

@@ -1,19 +1,19 @@
 <template>
-	<AppCard title="Updates status">
+	<AppCard :title="t('Updates status')">
 		<template #actions>
 			<AppButton
 				v-if="online"
 				variant="secondary"
 				size="sm"
 				:disabled="isRefreshing"
-				title="Ask the device to check for updates again"
+				:title="t('Ask the device to check for updates again')"
 				@click="refreshStatus"
 			>
 				<RefreshCw
 					:class="['h-3.5 w-3.5', isRefreshing ? 'animate-spin' : '']"
 					aria-hidden="true"
 				/>
-				{{ isRefreshing ? 'Refreshing…' : 'Refresh' }}
+				{{ isRefreshing ? t('Refreshing…') : t('Refresh') }}
 			</AppButton>
 			<AppButton
 				v-else
@@ -26,7 +26,7 @@
 					:class="['h-3.5 w-3.5', isLoading ? 'animate-spin' : '']"
 					aria-hidden="true"
 				/>
-				Reload
+				{{ t('Reload') }}
 			</AppButton>
 		</template>
 		<div v-if="device?.updates_status != null">
@@ -34,17 +34,17 @@
 				<div class="flex flex-col gap-2 text-[13px]">
 					<div class="flex items-center gap-2">
 						<span class="inline-flex h-6 min-w-[32px] items-center justify-center rounded-full bg-app-blue-bg px-2 text-xs font-semibold text-app-blue">{{ device.updates_status.updates_available }}</span>
-						<span class="font-medium text-app-text">Updates</span>
+						<span class="font-medium text-app-text">{{ t('Updates') }}</span>
 					</div>
 					<div class="flex items-center gap-2">
 						<span class="inline-flex h-6 min-w-[32px] items-center justify-center rounded-full bg-app-warn-bg px-2 text-xs font-semibold text-app-warn">{{ device.updates_status.security_updates_available }}</span>
-						<span class="font-medium text-app-text">Security updates</span>
+						<span class="font-medium text-app-text">{{ t('Security updates') }}</span>
 					</div>
 					<div
 						v-if="device.updates_status.reboot_pending"
 						class="font-semibold text-app-warn"
 					>
-						Reboot pending
+						{{ t('Reboot pending') }}
 					</div>
 				</div>
 				<AppButton
@@ -52,11 +52,11 @@
 					size="sm"
 					@click="viewUpdates"
 				>
-					More details
+					{{ t('More details') }}
 				</AppButton>
 			</div>
 			<p class="mt-5 text-xs text-app-text-3">
-				Last status from {{ formatedDate(String(device.updates_status.refreshed)) }}
+				{{ t('Last status from {date}', { date: formatedDate(String(device.updates_status.refreshed)) }) }}
 			</p>
 		</div>
 		<div
@@ -69,14 +69,14 @@
 				aria-hidden="true"
 			/>
 			<div>
-				The client version does not support update supervision, or update supervision is disabled.
+				{{ t('The client version does not support update supervision, or update supervision is disabled.') }}
 			</div>
 		</div>
 		<Modal
 			v-model="updateConfirm"
-			:title="`Available updates for ${device?.name}`"
-			ok-text="Ok"
-			cancel-text="Cancel"
+			:title="t('Available updates for {device}', { device: String(device?.name) })"
+			:ok-text="t('Ok')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="updateConfirm = false"
 		>
@@ -88,19 +88,19 @@
 								scope="col"
 								class="border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 							>
-								Title
+								{{ t('Title') }}
 							</th>
 							<th
 								scope="col"
 								class="border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 							>
-								Security
+								{{ t('Security') }}
 							</th>
 							<th
 								scope="col"
 								class="border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 							>
-								Description
+								{{ t('Description') }}
 							</th>
 						</tr>
 					</thead>
@@ -122,7 +122,7 @@
 										class="h-3.5 w-3.5"
 										aria-hidden="true"
 									/>
-									SECURITY
+									{{ t('SECURITY') }}
 								</span>
 								<span
 									v-else
@@ -138,7 +138,7 @@
 								colspan="3"
 								class="px-3 py-8 text-center text-[13px] text-app-text-3"
 							>
-								No pending updates.
+								{{ t('No pending updates.') }}
 							</td>
 						</tr>
 					</tbody>
@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import { formatedDate } from '~/lib/utils';

@@ -12,13 +12,12 @@
 	>
 		<div class="flex flex-col gap-3.5 text-sm text-app-text-2">
 			<p v-if="deletable.length">
-				{{ deletable.length === 1 ? 'This removes the device' : `This removes ${deletable.length} devices` }}
-				and {{ deletable.length === 1 ? 'its' : 'their' }} details from this server.
+				{{ tn('This removes the device and its details from this server.', 'This removes {n} devices and their details from this server.', deletable.length) }}
 			</p>
 			<ul
 				v-if="deletable.length"
 				class="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto"
-				aria-label="Devices to delete"
+				:aria-label="t('Devices to delete')"
 			>
 				<li
 					v-for="d in deletable"
@@ -30,12 +29,11 @@
 			</ul>
 			<template v-if="effects.deleted.length">
 				<p>
-					Also deletes {{ effects.deleted.length === 1 ? 'this tunnel between devices, which has' : `these ${effects.deleted.length} tunnels between devices, which have` }}
-					no other entry or exit device:
+					{{ tn('Also deletes this tunnel between devices, which has no other entry or exit device:', 'Also deletes these {n} tunnels between devices, which have no other entry or exit device:', effects.deleted.length) }}
 				</p>
 				<ul
 					class="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto"
-					aria-label="Tunnels between devices to delete"
+					:aria-label="t('Tunnels between devices to delete')"
 				>
 					<li
 						v-for="d in effects.deleted"
@@ -48,12 +46,11 @@
 			</template>
 			<template v-if="effects.reduced.length">
 				<p>
-					{{ effects.reduced.length === 1 ? 'This tunnel between devices keeps' : `These ${effects.reduced.length} tunnels between devices keep` }}
-					working through {{ effects.reduced.length === 1 ? 'its' : 'their' }} other devices:
+					{{ tn('This tunnel between devices keeps working through its other devices:', 'These {n} tunnels between devices keep working through their other devices:', effects.reduced.length) }}
 				</p>
 				<ul
 					class="flex max-h-32 flex-col gap-1 overflow-y-auto"
-					aria-label="Tunnels between devices that keep working"
+					:aria-label="t('Tunnels between devices that keep working')"
 				>
 					<li
 						v-for="r in effects.reduced"
@@ -79,10 +76,10 @@
 				class="rounded-lg bg-app-warn-bg px-3 py-2 text-[13px] text-app-warn"
 			>
 				<template v-if="deletable.length">
-					{{ online.length === 1 ? '1 selected device is' : `${online.length} selected devices are` }} online and will be kept.
+					{{ tn('{n} selected device is online and will be kept.', '{n} selected devices are online and will be kept.', online.length) }}
 				</template>
 				<template v-else>
-					{{ online.length === 1 ? 'This device is' : 'These devices are' }} online. Only offline devices can be deleted: stop or uninstall the client first.
+					{{ tn('This device is online. Only offline devices can be deleted: stop or uninstall the client first.', 'These devices are online. Only offline devices can be deleted: stop or uninstall the client first.', online.length) }}
 				</template>
 			</p>
 			<template v-if="deletable.length">
@@ -90,21 +87,23 @@
 					v-if="canRevoke"
 					v-model="revoke"
 				>
-					Also revoke {{ credentialIds.length === 1 ? 'its client credentials' : 'their client credentials' }}
-					<span class="font-mono text-xs">({{ credentialIds.join(', ') }})</span>
-					so {{ deletable.length === 1 ? 'it' : 'they' }} can't connect again
+					<AppRich :text="revokeText">
+						<template #ids>
+							<span class="font-mono text-xs">({{ credentialIds.join(', ') }})</span>
+						</template>
+					</AppRich>
 				</OpCheckbox>
 				<p
 					v-if="canRevoke && revoke"
 					class="text-[13px] text-app-text-3"
 				>
-					Credentials still used by other devices are kept.
+					{{ t('Credentials still used by other devices are kept.') }}
 				</p>
 				<p
 					v-if="!canRevoke || !revoke"
 					class="text-[13px] text-app-text-3"
 				>
-					If {{ deletable.length === 1 ? 'the client connects' : 'a client connects' }} again, the device reappears in the list.
+					{{ deletable.length === 1 ? t('If the client connects again, the device reappears in the list.') : t('If a client connects again, the device reappears in the list.') }}
 				</p>
 			</template>
 		</div>
@@ -116,7 +115,7 @@
 					:disabled="busy"
 					@click="close"
 				>
-					{{ deletable.length ? 'Cancel' : 'Close' }}
+					{{ deletable.length ? t('Cancel') : t('Close') }}
 				</AppButton>
 				<AppButton
 					v-if="deletable.length"
@@ -129,7 +128,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					{{ busy ? 'Deleting…' : deletable.length === 1 ? 'Delete device' : `Delete ${deletable.length} devices` }}
+					{{ busy ? t('Deleting…') : deletable.length === 1 ? t('Delete device') : t('Delete {n} devices', { n: deletable.length }) }}
 				</AppButton>
 			</div>
 		</template>
@@ -137,6 +136,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, tn } from '~/utils/i18n';
 import { Trash2 } from 'lucide-vue-next';
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpDialog from '~/components/operate/OpDialog.vue';
@@ -178,8 +178,12 @@ const effects = computed(() => deviceDeletionEffects(doors.value ?? [], deletabl
 /** Which devices a tunnel loses when several are deleted, and which device becomes first. */
 function reducedText(r: DoorReduced): string {
 	const parts: string[] = [];
-	if (deletable.value.length > 1) parts.push(`without ${listNames(r.removed)}`);
-	for (const m of r.movedUp) parts.push(`${m.name} becomes the first ${m.role} device`);
+	if (deletable.value.length > 1) parts.push(t('without {devices}', { devices: listNames(r.removed) }));
+	for (const m of r.movedUp) {
+		parts.push(m.role === 'entry'
+			? t('{device} becomes the first entry device', { device: m.name })
+			: t('{device} becomes the first exit device', { device: m.name }));
+	}
 	return parts.join('; ');
 }
 
@@ -198,9 +202,22 @@ async function loadDoors() {
 
 const title = computed(() => {
 	const n = props.devices.length;
-	if (!deletable.value.length) return n === 1 ? `Can't delete ${props.devices[0]?.name || props.devices[0]?.id}` : 'Can\'t delete these devices';
-	if (n === 1) return `Delete ${props.devices[0]?.name || props.devices[0]?.id}?`;
-	return `Delete ${n} devices?`;
+	const name = String(props.devices[0]?.name || props.devices[0]?.id);
+	if (!deletable.value.length) return n === 1 ? t('Can\'t delete {device}', { device: name }) : t('Can\'t delete these devices');
+	if (n === 1) return t('Delete {device}?', { device: name });
+	return t('Delete {n} devices?', { n });
+});
+
+/** The revoke choice; {ids} is a slot. Several credentials go with several devices. */
+const revokeText = computed(() => {
+	if (credentialIds.value.length === 1) {
+		return deletable.value.length === 1
+			? t('Also revoke its client credentials {ids} so it can\'t connect again')
+			: t('Also revoke its client credentials {ids} so they can\'t connect again');
+	}
+	return deletable.value.length === 1
+		? t('Also revoke their client credentials {ids} so it can\'t connect again')
+		: t('Also revoke their client credentials {ids} so they can\'t connect again');
 });
 
 watch(() => props.modelValue, (open) => {

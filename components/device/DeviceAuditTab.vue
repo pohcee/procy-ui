@@ -1,21 +1,21 @@
 <template>
 	<div class="flex flex-col gap-4">
 		<AppCard
-			title="Audit log"
-			description="Recorded actions on this device."
+			:title="t('Audit log')"
+			:description="t('Recorded actions on this device.')"
 			flush
 		>
 			<div
 				v-if="pending"
 				class="py-12 text-center text-sm text-app-text-3"
 			>
-				Loading audit log…
+				{{ t('Loading audit log…') }}
 			</div>
 			<div
 				v-else-if="entries.length === 0"
 				class="py-12 text-center text-sm text-app-text-3"
 			>
-				No audit entries for this client.
+				{{ t('No audit entries for this client.') }}
 			</div>
 			<div
 				v-else
@@ -25,12 +25,12 @@
 					<thead>
 						<tr class="bg-app-surface-2">
 							<th
-								v-for="col in ['Timestamp', 'Username', 'Application', 'Action']"
-								:key="col"
+								v-for="col in [{ id: 'timestamp', label: t('Timestamp') }, { id: 'username', label: t('Username') }, { id: 'application', label: t('Application') }, { id: 'action', label: t('Action') }]"
+								:key="col.id"
 								scope="col"
 								class="border-b border-app-border whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 							>
-								{{ col }}
+								{{ col.label }}
 							</th>
 						</tr>
 					</thead>
@@ -61,12 +61,12 @@
 				class="flex items-center justify-between gap-3 bg-app-surface-2 px-4 py-3 text-[13px] text-app-text-3"
 			>
 				<span>
-					Showing {{ 1 + page * ITEMS_PER_PAGE }} to {{ entries.length + page * ITEMS_PER_PAGE }} of {{ response?.meta?.count ?? 0 }} results
+					{{ t('Showing {from} to {to} of {total} results', { from: 1 + page * ITEMS_PER_PAGE, to: entries.length + page * ITEMS_PER_PAGE, total: response?.meta?.count ?? 0 }) }}
 				</span>
 				<div class="flex items-center gap-1">
 					<button
 						type="button"
-						aria-label="Previous page"
+						:aria-label="t('Previous page')"
 						:disabled="page === 0"
 						class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-40"
 						@click="previous"
@@ -78,7 +78,7 @@
 					</button>
 					<button
 						type="button"
-						aria-label="Next page"
+						:aria-label="t('Next page')"
 						:disabled="disabledNext"
 						class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-40"
 						@click="next"
@@ -95,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { useDateFormat } from '@vueuse/core';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 

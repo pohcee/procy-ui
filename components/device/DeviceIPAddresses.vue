@@ -1,5 +1,5 @@
 <template>
-	<AppCard title="IP addresses">
+	<AppCard :title="t('IP addresses')">
 		<div class="flex flex-col">
 			<div
 				v-for="family in families"
@@ -23,17 +23,17 @@
 					<span
 						v-else
 						class="text-[13px] text-app-text-3"
-					>None reported</span>
+					>{{ t('None reported') }}</span>
 				</div>
 				<button
 					v-if="family.list.length > 1"
 					type="button"
 					:aria-expanded="family.expanded"
-					:aria-label="family.expanded ? `Show only the first ${family.label} address` : `Show all ${family.list.length} ${family.label} addresses`"
+					:aria-label="family.expanded ? t('Show only the first {family} address', { family: family.label }) : t('Show all {n} {family} addresses', { n: family.list.length, family: family.label })"
 					class="h-7 flex-none self-start rounded-md px-2 text-xs font-medium text-app-link hover:bg-app-hover"
 					@click="family.toggle"
 				>
-					{{ family.expanded ? 'Less' : `+${family.list.length - 1} more` }}
+					{{ family.expanded ? t('Less') : t('+{n} more', { n: family.list.length - 1 }) }}
 				</button>
 			</div>
 		</div>
@@ -41,6 +41,8 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
+
 const props = withDefaults(defineProps<{
 	ipv4?: string[];
 	ipv6?: string[];

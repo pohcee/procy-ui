@@ -1,5 +1,5 @@
 <template>
-	<AppCard title="Groups">
+	<AppCard :title="t('Groups')">
 		<div
 			v-if="groups?.length"
 			class="flex flex-wrap gap-1.5"
@@ -21,12 +21,13 @@
 			v-else
 			class="text-[13px] text-app-text-3"
 		>
-			This device is not in any client group.
+			{{ t('This device is not in any client group.') }}
 		</p>
 	</AppCard>
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Boxes } from 'lucide-vue-next';
 
 defineProps<{

@@ -4,7 +4,7 @@
 			v-if="disks.length === 0"
 			class="text-[13px] text-app-text-3"
 		>
-			No disk data available.
+			{{ t('No disk data available.') }}
 		</p>
 		<ul
 			v-else
@@ -19,12 +19,12 @@
 					<span class="flex-none font-semibold text-app-text">{{ disk.usedPercent.toFixed(1) }}%</span>
 				</div>
 				<UsageMeter
-					:label="`${disk.mount} used`"
+					:label="t('{mount} used', { mount: disk.mount })"
 					:value="disk.usedPercent"
 					class="mt-1.5"
 				/>
 				<div class="mt-1 text-xs text-app-text-3">
-					{{ bytesToSize(disk.total - disk.free) }} of {{ bytesToSize(disk.total) }} used
+					{{ t('{used} of {total} used', { used: bytesToSize(disk.total - disk.free), total: bytesToSize(disk.total) }) }}
 				</div>
 			</li>
 		</ul>
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import UsageMeter from '~/components/device/UsageMeter.vue';
 import { bytesToSize } from '~/lib/utils';
 import type { DiskUsage } from '~/types';

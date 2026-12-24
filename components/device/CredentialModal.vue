@@ -3,7 +3,7 @@
 	<SettingsDialog
 		v-model="isOpen"
 		:title="title"
-		:submit-text="isSaving ? 'Saving…' : existing ? 'Save' : 'Add'"
+		:submit-text="isSaving ? t('Saving…') : existing ? t('Save') : t('Add')"
 		:submit-disabled="isSaving"
 		wide
 		@submit="save"
@@ -23,7 +23,7 @@
 
 		<fieldset v-if="!existing && !typeFixed">
 			<legend class="st-label mb-1.5">
-				Type
+				{{ t('Type') }}
 			</legend>
 			<div class="flex flex-wrap gap-x-5">
 				<label
@@ -50,7 +50,7 @@
 			<label
 				class="st-label"
 				:for="`${uid}-address`"
-			>Address</label>
+			>{{ t('Address') }}</label>
 			<input
 				:id="`${uid}-address`"
 				v-model="form.address"
@@ -66,7 +66,7 @@
 			<span
 				:id="`${uid}-address-help`"
 				:class="problems.address ? 'st-error' : 'st-help'"
-			>{{ problems.address || 'As the device reaches it. For a folder that this device shares itself, \\\\localhost\\name.' }}</span>
+			>{{ problems.address || t('As the device reaches it. For a folder that this device shares itself, \\\\localhost\\name.') }}</span>
 		</div>
 
 		<div class="st-grid2">
@@ -74,7 +74,7 @@
 				<label
 					class="st-label"
 					:for="`${uid}-username`"
-				>Username</label>
+				>{{ t('Username') }}</label>
 				<input
 					:id="`${uid}-username`"
 					v-model="form.username"
@@ -99,7 +99,7 @@
 				<label
 					class="st-label"
 					:for="`${uid}-domain`"
-				>Domain <span class="font-normal text-app-text-3">(optional)</span></label>
+				>{{ t('Domain') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 				<input
 					:id="`${uid}-domain`"
 					v-model="form.domain"
@@ -114,7 +114,7 @@
 				<label
 					class="st-label"
 					:for="`${uid}-label`"
-				>Label <span class="font-normal text-app-text-3">(optional)</span></label>
+				>{{ t('Label') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 				<input
 					:id="`${uid}-label`"
 					v-model="form.label"
@@ -127,7 +127,7 @@
 
 		<fieldset>
 			<legend class="st-label mb-1.5">
-				Sign in with
+				{{ t('Sign in with') }}
 			</legend>
 			<div class="flex flex-wrap gap-x-5">
 				<label
@@ -149,7 +149,7 @@
 				v-if="form.secretKind === 'none'"
 				class="st-help mt-1"
 			>
-				Only the username is saved. Procy asks for the password when connecting.
+				{{ t('Only the username is saved. Procy asks for the password when connecting.') }}
 			</p>
 		</fieldset>
 
@@ -160,7 +160,7 @@
 			<label
 				class="st-label"
 				:for="`${uid}-password`"
-			>{{ hasSaved ? 'New password' : 'Password' }}</label>
+			>{{ hasSaved ? t('New password') : t('Password') }}</label>
 			<input
 				:id="`${uid}-password`"
 				v-model="form.password"
@@ -173,7 +173,7 @@
 			<span
 				:id="`${uid}-password-help`"
 				:class="problems.password ? 'st-error' : 'st-help'"
-			>{{ problems.password || (hasSaved ? 'Leave empty to keep the saved password.' : 'Stored encrypted in the vault.') }}</span>
+			>{{ problems.password || (hasSaved ? t('Leave empty to keep the saved password.') : t('Stored encrypted in the vault.')) }}</span>
 		</div>
 
 		<template v-else-if="form.secretKind === 'private_key'">
@@ -182,19 +182,19 @@
 					<label
 						class="st-label"
 						:for="`${uid}-key`"
-					>{{ hasSaved ? 'New private key' : 'Private key' }}</label>
+					>{{ hasSaved ? t('New private key') : t('Private key') }}</label>
 					<AppButton
 						variant="secondary"
 						size="sm"
 						@click="fileInput?.click()"
 					>
-						Choose file
+						{{ t('Choose file') }}
 					</AppButton>
 					<input
 						ref="fileInput"
 						type="file"
 						class="hidden"
-						aria-label="Private key file"
+						:aria-label="t('Private key file')"
 						tabindex="-1"
 						@change="readKeyFile"
 					>
@@ -215,13 +215,13 @@
 				<span
 					:id="`${uid}-key-help`"
 					:class="problems.privateKey ? 'st-error' : 'st-help'"
-				>{{ problems.privateKey || (hasSaved ? 'Leave empty to keep the saved key. A saved key is never shown.' : 'Stored encrypted in the vault and never shown again.') }}</span>
+				>{{ problems.privateKey || (hasSaved ? t('Leave empty to keep the saved key. A saved key is never shown.') : t('Stored encrypted in the vault and never shown again.')) }}</span>
 			</div>
 			<div class="st-field">
 				<label
 					class="st-label"
 					:for="`${uid}-passphrase`"
-				>Passphrase of the key <span class="font-normal text-app-text-3">(if it has one)</span></label>
+				>{{ t('Passphrase of the key') }} <span class="font-normal text-app-text-3">{{ t('(if it has one)') }}</span></label>
 				<input
 					:id="`${uid}-passphrase`"
 					v-model="form.passphrase"
@@ -236,7 +236,7 @@
 			<label
 				class="st-label"
 				:for="`${uid}-group`"
-			>Who can use it</label>
+			>{{ t('Who can use it') }}</label>
 			<select
 				:id="`${uid}-group`"
 				v-model="form.requiredGroup"
@@ -244,22 +244,22 @@
 				:aria-describedby="`${uid}-group-help`"
 			>
 				<option value="">
-					Everyone with tunnel access
+					{{ t('Everyone with tunnel access') }}
 				</option>
 				<option
 					v-for="group in groups"
 					:key="group"
 					:value="group"
 				>
-					Only members of {{ group }}
+					{{ t('Only members of {group}', { group }) }}
 				</option>
 			</select>
 			<span
 				:id="`${uid}-group-help`"
 				:class="notInGroup ? 'text-xs font-medium text-app-warn' : 'st-help'"
 			>{{ notInGroup
-				? `You aren’t in ${form.requiredGroup}, so you won’t see this credential after saving it.`
-				: 'They can connect with it. Seeing a password needs the vault permission.' }}</span>
+				? t('You aren’t in {group}, so you won’t see this credential after saving it.', { group: form.requiredGroup })
+				: t('They can connect with it. Seeing a password needs the vault permission.') }}</span>
 		</div>
 
 		<div v-if="form.type === 'smb'">
@@ -270,13 +270,13 @@
 					class="st-check"
 					:aria-describedby="`${uid}-readonly-help`"
 				>
-				Read only
+				{{ t('Read only') }}
 			</label>
 			<p
 				:id="`${uid}-readonly-help`"
 				class="st-help pl-[28px]"
 			>
-				Nobody who maps it can change files.
+				{{ t('Nobody who maps it can change files.') }}
 			</p>
 		</div>
 		<div v-else>
@@ -289,7 +289,7 @@
 					:aria-describedby="isDefaultLocked ? `${uid}-default-help` : undefined"
 					@change="form.default = ($event.target as HTMLInputElement).checked"
 				>
-				Default for {{ typeLabel(form.type) }}
+				{{ t('Default for {type}', { type: typeLabel(form.type) }) }}
 			</label>
 			<p
 				v-if="isDefaultLocked"
@@ -297,8 +297,8 @@
 				class="st-help pl-[28px]"
 			>
 				{{ existing?.default && hasOthers
-					? 'To change it, make another credential the default.'
-					: `The only ${typeLabel(form.type)} credential is always the default.` }}
+					? t('To change it, make another credential the default.')
+					: t('The only {type} credential is always the default.', { type: typeLabel(form.type) }) }}
 			</p>
 		</div>
 
@@ -313,7 +313,7 @@
 					class="h-4 w-4 transition-transform group-open:rotate-90"
 					aria-hidden="true"
 				/>
-				More: {{ form.type === 'ssh' ? 'address, port, first command' : remoteDesktop ? 'address, port, security, keyboard' : 'address, port' }}
+				{{ form.type === 'ssh' ? t('More: address, port, first command') : remoteDesktop ? t('More: address, port, security, keyboard') : t('More: address, port') }}
 			</summary>
 			<div class="mt-3 flex flex-col gap-4">
 				<div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_9rem]">
@@ -321,13 +321,13 @@
 						<label
 							class="st-label"
 							:for="`${uid}-host`"
-						>Address</label>
+						>{{ t('Address') }}</label>
 						<input
 							:id="`${uid}-host`"
 							v-model="form.host"
 							:class="['st-ctl font-mono', { 'st-invalid': problems.host }]"
 							type="text"
-							placeholder="This device"
+							:placeholder="t('This device')"
 							autocomplete="off"
 							autocapitalize="none"
 							spellcheck="false"
@@ -337,13 +337,13 @@
 						<span
 							:id="`${uid}-host-help`"
 							:class="problems.host ? 'st-error' : 'st-help'"
-						>{{ problems.host || 'Or another host on its network. The credential is used only at this address.' }}</span>
+						>{{ problems.host || t('Or another host on its network. The credential is used only at this address.') }}</span>
 					</div>
 					<div class="st-field">
 						<label
 							class="st-label"
 							:for="`${uid}-port`"
-						>Port</label>
+						>{{ t('Port') }}</label>
 						<input
 							:id="`${uid}-port`"
 							v-model="form.port"
@@ -370,7 +370,7 @@
 					<label
 						class="st-label"
 						:for="`${uid}-command`"
-					>First command <span class="font-normal text-app-text-3">(optional)</span></label>
+					>{{ t('First command') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 					<input
 						:id="`${uid}-command`"
 						v-model="form.firstCommand"
@@ -384,14 +384,14 @@
 					<span
 						:id="`${uid}-command-help`"
 						class="st-help"
-					>Typed into the terminal after signing in. Don’t put a password here: it isn’t hidden.</span>
+					>{{ t('Typed into the terminal after signing in. Don’t put a password here: it isn’t hidden.') }}</span>
 				</div>
 				<template v-else-if="remoteDesktop">
 					<div class="st-field">
 						<label
 							class="st-label"
 							:for="`${uid}-security`"
-						>Security</label>
+						>{{ t('Security') }}</label>
 						<select
 							:id="`${uid}-security`"
 							v-model="form.security"
@@ -399,34 +399,34 @@
 							:aria-describedby="`${uid}-security-help`"
 						>
 							<option value="">
-								Require NLA on Windows
+								{{ t('Require NLA on Windows') }}
 							</option>
 							<option value="nla">
-								Always require NLA
+								{{ t('Always require NLA') }}
 							</option>
 							<option value="tls">
-								Allow a machine without NLA
+								{{ t('Allow a machine without NLA') }}
 							</option>
 						</select>
 						<span
 							:id="`${uid}-security-help`"
 							:class="form.security === 'tls' ? 'text-xs font-medium text-app-warn' : 'st-help'"
 						>{{ form.security === 'tls'
-							? 'Without network level authentication only the remembered certificate protects this password. Better turn NLA on in Windows; Linux (xrdp) doesn’t have it.'
-							: 'Network level authentication (NLA) checks the sign-in before a desktop is opened. Windows offers it, Linux (xrdp) doesn’t.' }}</span>
+							? t('Without network level authentication only the remembered certificate protects this password. Better turn NLA on in Windows; Linux (xrdp) doesn’t have it.')
+							: t('Network level authentication (NLA) checks the sign-in before a desktop is opened. Windows offers it, Linux (xrdp) doesn’t.') }}</span>
 					</div>
 					<div class="st-field">
 						<label
 							class="st-label"
 							:for="`${uid}-keyboard`"
-						>Keyboard</label>
+						>{{ t('Keyboard') }}</label>
 						<select
 							:id="`${uid}-keyboard`"
 							v-model="form.keyboard"
 							class="st-ctl"
 						>
 							<option value="">
-								As each person has it
+								{{ t('As each person has it') }}
 							</option>
 							<option
 								v-for="k in DESKTOP_KEYBOARDS"
@@ -445,13 +445,13 @@
 								class="st-check"
 								:aria-describedby="`${uid}-console-help`"
 							>
-							Connect to the console session
+							{{ t('Connect to the console session') }}
 						</label>
 						<p
 							:id="`${uid}-console-help`"
 							class="st-help pl-[28px]"
 						>
-							Administrators only: for administration of a Windows Server (mstsc /admin).
+							{{ t('Administrators only: for administration of a Windows Server (mstsc /admin).') }}
 						</p>
 					</div>
 				</template>
@@ -461,6 +461,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { ChevronRight, CircleAlert } from 'lucide-vue-next';
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
 import {
@@ -503,20 +504,20 @@ const tried = ref(false);
 const problems = computed<CredentialProblems>(() => (tried.value ? credentialProblems(form, existing.value) : {}));
 
 const types = computed<{ value: CredentialType; label: string }[]>(() => [
-	{ value: 'ssh', label: 'SSH (terminal)' },
-	{ value: 'rdp', label: 'RDP (remote desktop)' },
-	...(drives.value ? [{ value: 'smb' as const, label: 'SMB (shared drive)' }] : []),
+	{ value: 'ssh', label: t('SSH (terminal)') },
+	{ value: 'rdp', label: t('RDP (remote desktop)') },
+	...(drives.value ? [{ value: 'smb' as const, label: t('SMB (shared drive)') }] : []),
 ]);
 const title = computed(() => {
-	if (existing.value?.type === 'smb') return `Edit ${addressText(existing.value)}`;
-	if (existing.value) return `Edit ${accountName(existing.value)} (${typeLabel(existing.value.type)})`;
-	return typeFixed.value && form.type === 'smb' ? 'Add shared drive' : 'Add credential';
+	if (existing.value?.type === 'smb') return t('Edit {address}', { address: addressText(existing.value) });
+	if (existing.value) return t('Edit {account} ({type})', { account: accountName(existing.value), type: typeLabel(existing.value.type) });
+	return typeFixed.value && form.type === 'smb' ? t('Add shared drive') : t('Add credential');
 });
 
 const secretKinds = computed<{ value: CredentialSecretKind; label: string }[]>(() => [
-	{ value: 'password', label: 'Password' },
-	...(form.type === 'ssh' ? [{ value: 'private_key' as const, label: 'Private key' }] : []),
-	{ value: 'none', label: 'Ask each time' },
+	{ value: 'password', label: t('Password') },
+	...(form.type === 'ssh' ? [{ value: 'private_key' as const, label: t('Private key') }] : []),
+	{ value: 'none', label: t('Ask each time') },
 ]);
 watch(() => form.type, (type) => {
 	if (type !== 'ssh' && form.secretKind === 'private_key') form.secretKind = 'password';
@@ -569,7 +570,7 @@ const readKeyFile = async (event: Event) => {
 	input.value = ''; // so the same file can be chosen again
 	if (!file) return;
 	if (file.size > MAX_KEY_FILE_BYTES) {
-		error.value = `${file.name} is too large to be a private key.`;
+		error.value = t('{file} is too large to be a private key.', { file: file.name });
 		return;
 	}
 	error.value = '';
@@ -599,7 +600,10 @@ const save = async () => {
 		const input = credentialInput(form, existing.value);
 		if (existing.value) await $api.credentials.update(props.clientId, existing.value.id, input);
 		else await $api.credentials.create(props.clientId, input);
-		snackbar.add({ type: 'success', text: `${form.type === 'smb' ? 'Shared drive' : 'Credential'} ${existing.value ? 'saved' : 'added'}` });
+		const text = form.type === 'smb'
+			? (existing.value ? t('Shared drive saved') : t('Shared drive added'))
+			: (existing.value ? t('Credential saved') : t('Credential added'));
+		snackbar.add({ type: 'success', text });
 		isOpen.value = false;
 		emit('saved');
 	}
