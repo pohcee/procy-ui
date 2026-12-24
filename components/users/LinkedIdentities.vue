@@ -17,8 +17,12 @@
 		>
 			<ProviderLogo :type="typeOf(identity.provider)" />
 			<div class="min-w-0 flex-1">
-				<p class="text-sm font-medium text-app-text">
+				<p class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-app-text">
 					{{ identity.providerLabel }}
+					<span
+						v-if="current && identity.provider === current"
+						class="st-chip"
+					>This session</span>
 				</p>
 				<p class="truncate text-[13px] text-app-text-3">
 					<span v-if="identity.email">{{ identity.email }} · </span>linked {{ timeAgo(identity.linkedAt) }}<template v-if="identity.lastLoginAt">
@@ -55,7 +59,9 @@ withDefaults(defineProps<{
 	/** The provider id being unlinked. */
 	busy?: string;
 	emptyText?: string;
-}>(), { canUnlink: false, busy: '', emptyText: 'No sign-in account is linked yet.' });
+	/** The provider id the viewer's own session signed in with: its row says so. */
+	current?: string;
+}>(), { canUnlink: false, busy: '', emptyText: 'No sign-in account is linked yet.', current: '' });
 
 const emit = defineEmits<{ (e: 'unlink', identity: OidcIdentity): void }>();
 

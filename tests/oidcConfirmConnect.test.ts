@@ -131,7 +131,7 @@ describe('the account connection fragment', () => {
 	});
 	it('words connect errors as a connection', () => {
 		assert.match(oidcConnectErrorMessage('access_denied', '', 'Okta'), /Connecting.*Okta.*canceled/);
-		assert.match(oidcConnectErrorMessage('account_mismatch', '', 'Okta'), /another Procy account/);
+		assert.match(oidcConnectErrorMessage('account_mismatch', '', 'Okta'), /another Procy user/);
 		assert.match(oidcConnectErrorMessage('weird', 'crafted', 'Okta'), /Connecting.*Okta/);
 		assert.doesNotMatch(oidcConnectErrorMessage('weird', 'crafted', 'Okta'), /crafted/);
 		assert.match(oidcConnectErrorMessage('reauth_required', '', 'Okta'), /sign in again/i);
@@ -181,7 +181,7 @@ describe('finishing a connection', () => {
 	it('explains refusals', () => {
 		assert.match(connectFinishErrorMessage(403, 'connect_mismatch', 'Okta'), /another/);
 		assert.match(connectFinishErrorMessage(410, 'connect_expired', 'Okta'), /expired/);
-		assert.match(connectFinishErrorMessage(409, 'account_mismatch', 'Okta'), /This Okta account is linked to another Procy account, or yours already has one/);
+		assert.match(connectFinishErrorMessage(409, 'account_mismatch', 'Okta'), /This Okta account already opens another Procy user, or this user has a Okta account already/);
 		assert.match(connectFinishErrorMessage(500, '', 'Okta'), /Okta/);
 	});
 });

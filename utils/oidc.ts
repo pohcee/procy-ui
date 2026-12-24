@@ -332,7 +332,7 @@ export const oidcErrorMessage = (reason: string, description = '', providerLabel
 const connectErrorMessages = (n: string): Record<string, string> => ({
 	access_denied: `Connecting your ${n} account was canceled.`,
 	invalid_state: 'This account connection expired or was started in another browser. Start it again from your profile.',
-	account_mismatch: `This ${n} account is linked to another Procy account, or yours already has one.`,
+	account_mismatch: `This ${n} account already opens another Procy user, or this user has a ${n} account already. Nothing was changed.`,
 	already_linked: `Your account already has a ${n} account connected.`,
 	connect_expired: 'The account connection took too long and expired. Start it again from your profile.',
 	server_error: `The server couldn’t connect your ${n} account. Please try again later.`,

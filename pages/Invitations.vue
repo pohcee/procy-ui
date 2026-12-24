@@ -85,6 +85,13 @@
 									>{{ inv.id }} · </span>
 									{{ invitedLine(inv) }}
 								</p>
+								<!-- The operators' organization: accepting gives power over every organization. -->
+								<p
+									v-if="inv.id === SYSTEM_ORG"
+									class="mt-1.5 text-[13px] text-app-warn"
+								>
+									Accepting makes you a platform operator. {{ OPERATOR_POWERS }}
+								</p>
 							</div>
 							<div class="flex shrink-0 gap-2">
 								<AppButton
@@ -113,7 +120,8 @@
 import { Building2, CircleCheck, MailPlus } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
-import type { MyInvitation } from '~/utils/membership';
+import { OPERATOR_POWERS, type MyInvitation } from '~/utils/membership';
+import { SYSTEM_ORG } from '~/utils/oidc';
 import { isUnconfirmedEmailError } from '~/utils/signup';
 
 useHead({ title: 'Invitations' });

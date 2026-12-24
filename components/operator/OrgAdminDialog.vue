@@ -33,7 +33,7 @@
 				You are now an administrator of <span class="font-semibold">{{ orgName }}</span>. Open it below, or later from
 				the organization menu at the bottom left. When you sign in, you choose which organization to open.
 			</span>
-			<span v-else-if="outcome.kind === 'google'">
+			<span v-else-if="outcome.kind === 'no-password'">
 				<span class="font-semibold">{{ outcome.username }}</span> is an administrator of
 				<span class="font-semibold">{{ orgName }}</span> and can sign in with {{ ssoNames }} now. There is no password.
 			</span>
@@ -223,7 +223,7 @@ const showTwoFa = computed(() => showAdminTwoFa({
 const title = computed(() => {
 	switch (outcome.value?.kind) {
 		case 'new-account': return 'Administrator created';
-		case 'google': return 'Administrator added';
+		case 'no-password': return 'Administrator added';
 		case 'joined': return `You administer ${orgName.value}`;
 		case 'pending': return 'Invitation sent';
 		default: return `Add an administrator to ${orgName.value}`;

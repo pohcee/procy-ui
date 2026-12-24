@@ -25,7 +25,7 @@
 				<Link2 class="h-6 w-6" />
 			</span>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Connect this account?
+				Add this way to sign in?
 			</h1>
 			<p
 				class="mt-1.5 text-sm text-app-text-2"
@@ -34,15 +34,35 @@
 				{{ connectQuestion(pendingAccount, connectUsername) }}
 			</p>
 			<p class="mt-1.5 text-sm text-app-text-3">
-				Once connected, that account can sign in as you. Connect it only if it is yours.
+				Once added, signing in with that account opens {{ connectUsername || 'this Procy user' }}. Add it only if it is yours.
 			</p>
+		</div>
+		<!-- Another address than the login: it may be someone else's user here (or another person's account). -->
+		<div
+			v-if="otherAddress"
+			class="flex flex-col gap-3 rounded-[10px] border border-app-warn/30 bg-app-warn-bg p-3 text-[13px] text-app-warn"
+			role="note"
+		>
+			<span>
+				This account’s address is <span class="font-semibold">{{ otherAddress }}</span>, not
+				<span class="font-semibold">{{ connectUsername }}</span>. Signing in with it will open {{ connectUsername }},
+				not a Procy user of {{ otherAddress }}.
+			</span>
+			<label class="flex cursor-pointer items-start gap-2.5 text-app-text">
+				<input
+					v-model="otherAddressOk"
+					type="checkbox"
+					class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
+				>
+				<span>Both addresses are mine, and I want this account to open {{ connectUsername }}.</span>
+			</label>
 		</div>
 		<div class="flex flex-col gap-3">
 			<AppButton
-				:disabled="connectBusy"
+				:disabled="connectBusy || (!!otherAddress && !otherAddressOk)"
 				@click="confirmConnect"
 			>
-				{{ connectBusy ? 'Connecting…' : 'Connect' }}
+				{{ connectBusy ? 'Adding…' : 'Add' }}
 			</AppButton>
 			<AppButton
 				variant="ghost"
@@ -56,7 +76,7 @@
 	<SignupLinkResult
 		v-else-if="connecting"
 		:state="connectFailure ? 'error' : 'working'"
-		:title="`Connecting ${providerLabel} didn’t work`"
+		:title="`Adding your ${providerLabel} account didn’t work`"
 		working-text="Checking the account…"
 	>
 		{{ connectFailure }}
@@ -133,7 +153,7 @@ import {
 	adminConsentHref, adminConsentProvider, CONNECT_RETURN_TO, connectedMessage, lifetimeParam, OIDC_LIFETIME_KEY, oidcConnectErrorMessage,
 	oidcErrorMessage, parseOidcFragment, type OidcFragment,
 } from '~/utils/oidc';
-import { connectQuestion, finishConnect, loadPendingConnect, type ConnectFailure, type ProviderAccount } from '~/utils/oidcAccount';
+import { connectAddressMismatch, connectQuestion, finishConnect, loadPendingConnect, type ConnectFailure, type ProviderAccount } from '~/utils/oidcAccount';
 
 definePageMeta({ layout: 'auth' });
 // The sign-in code is in the fragment (never sent to a server); still, no referrer for the pages linked from here.
@@ -169,6 +189,9 @@ const connectNeedsSignIn = ref(false);
 const pendingAccount = ref<ProviderAccount | null>(null);
 const connectUsername = ref('');
 const connectBusy = ref(false);
+/** The account's address when it isn't the login; the person confirms that both are theirs. */
+const otherAddress = computed(() => (pendingAccount.value ? connectAddressMismatch(pendingAccount.value, connectUsername.value) : ''));
+const otherAddressOk = ref(false);
 const connectReturnTo = ref(CONNECT_RETURN_TO);
 let connectCode = '';
 
@@ -230,7 +253,7 @@ const reviewConnect = async () => {
 
 /** The person clicked "Connect": links the identity to the signed-in account (POST /me/oidc-connect/finish). */
 const confirmConnect = async () => {
-	if (connectBusy.value || !pendingAccount.value) return;
+	if (connectBusy.value || !pendingAccount.value || (otherAddress.value && !otherAddressOk.value)) return;
 	connectBusy.value = true;
 	try {
 		const result = await finishConnect($api.profile, connectCode, pendingAccount.value.providerLabel);

@@ -1,9 +1,11 @@
 <template>
 	<SettingsLayout
-		heading="Users"
-		:description="organizations
-			? 'Members of this organization, and the groups that grant their permissions here.'
-			: 'People who can sign in to this server, and the groups that grant their permissions.'"
+		:heading="systemOrg ? 'Operators' : 'Users'"
+		:description="systemOrg
+			? `Platform operators of this server. They manage every organization, sign in with ${signInProviders.ssoName.value} only and are always administrators here.`
+			: organizations
+				? 'Members of this organization, and the groups that grant their permissions here.'
+				: 'People who can sign in to this server, and the groups that grant their permissions.'"
 	>
 		<template #actions>
 			<AppButton
@@ -17,8 +19,19 @@
 				/>
 				Add service account
 			</AppButton>
+			<!-- Operators are added through the operator API: the organization routes aren't served to them. -->
 			<AppButton
-				v-if="organizations"
+				v-if="systemOrg"
+				@click="operatorOpen = true"
+			>
+				<UserPlus
+					class="h-4 w-4"
+					aria-hidden="true"
+				/>
+				Add operator
+			</AppButton>
+			<AppButton
+				v-else-if="organizations"
 				@click="inviteOpen = true"
 			>
 				<UserPlus
@@ -41,7 +54,7 @@
 
 		<!-- Accounts can belong to several organizations: say what can and can't be changed here. -->
 		<div
-			v-if="organizations"
+			v-if="organizations && !systemOrg"
 			class="flex items-start gap-2.5 rounded-xl border border-app-border bg-app-surface px-4 py-3 text-[13px] text-app-text-2"
 		>
 			<Info
@@ -251,8 +264,13 @@
 		</AppCard>
 
 		<PendingInvitations
-			v-if="organizations"
+			v-if="organizations && !systemOrg"
 			ref="pendingRef"
+		/>
+		<!-- Older servers (0.36 and before) don't list the operators' invitations. -->
+		<OperatorInvitations
+			v-if="systemOrg && operatorMembers"
+			ref="operatorInvitationsRef"
 		/>
 
 		<AddUser
@@ -265,13 +283,47 @@
 			:account-note="organizations ? 'For a member who also belongs to other organizations, only its owner can change the password or login name: change its groups here.' : undefined"
 			@save="handleUserSave"
 		/>
+		<AddOperatorDialog
+			v-if="systemOrg"
+			v-model="operatorOpen"
+			:pending-listed="operatorMembers"
+			@added="onOperatorAdded"
+		/>
 		<InviteMemberDialog
-			v-if="organizations"
+			v-if="organizations && !systemOrg"
 			v-model="inviteOpen"
 			:groups="userGroups ?? []"
 			@invited="onInvited"
 		/>
 		<Modal
+			v-if="systemOrg"
+			v-model="delConfirm"
+			:title="lastOperator ? 'This is the only operator' : 'Remove this operator?'"
+			:ok-text="lastOperator ? 'OK' : 'Remove operator'"
+			cancel-text="Cancel"
+			:show-cancel="!lastOperator"
+			@ok="lastOperator ? (delConfirm = false) : activeUser && deleteUser(activeUser.username)"
+		>
+			<p
+				v-if="lastOperator"
+				class="text-sm text-app-text-2"
+			>
+				<span class="font-semibold text-app-text">{{ activeUser?.username }}</span> is the only platform operator, so they
+				can't be removed. Add another operator first.
+			</p>
+			<p
+				v-else
+				class="text-sm text-app-text-2"
+			>
+				<span class="font-semibold text-app-text">{{ activeUser?.username }}</span> stops being a platform operator at
+				once: they lose the operator console, and their sessions and API tokens here end. Their account and their
+				memberships of other organizations stay.<template v-if="activeUser?.username === profile?.username">
+					This is you: you can't undo it yourself.
+				</template>
+			</p>
+		</Modal>
+		<Modal
+			v-else
 			v-model="delConfirm"
 			:title="organizations ? 'Remove from the organization?' : 'Delete user?'"
 			:ok-text="organizations ? 'Remove' : 'Delete'"
@@ -313,11 +365,13 @@
 import { Bot, CircleAlert, FileKey, Info, KeyRound, Pencil, Copy, Laptop, Link2Off, Plus, Trash2, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-vue-next';
 import { useClipboard } from '@vueuse/core';
 import AddUser from '@/components/users/AddUser.vue';
+import AddOperatorDialog from '~/components/users/AddOperatorDialog.vue';
 import InviteMemberDialog from '~/components/users/InviteMemberDialog.vue';
+import OperatorInvitations from '~/components/users/OperatorInvitations.vue';
 import LinkedIdentitiesDialog from '~/components/users/LinkedIdentitiesDialog.vue';
 import PendingInvitations from '~/components/users/PendingInvitations.vue';
-import { isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, type InviteOutcome } from '~/utils/membership';
-import { isServiceAccount, isSystemOrg, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
+import { canRemoveOperator, isMemberNow, isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, type InviteOutcome } from '~/utils/membership';
+import { isServiceAccount, isSystemOrg, SYSTEM_ORG, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
 import ManageSessionModal from '~/components/users/ManageSessionModal.vue';
@@ -328,13 +382,21 @@ const { copy } = useClipboard();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 // Postgres servers: accounts may belong to several organizations (members, invitations).
-const { organizations, operator, sshKeys } = useCapabilities();
+const { organizations, operator, operatorMembers, sshKeys } = useCapabilities();
+const { profile } = storeToRefs(useProfile());
 const statusStore = useStatusStore();
 const { current } = useMembership();
 const inviteOpen = ref(false);
 const pendingRef = ref<InstanceType<typeof PendingInvitations> | null>(null);
 // Members the server said belong to other organizations too (learned from a refused change).
 const sharedLogins = ref(new Set<string>());
+
+const operatorOpen = ref(false);
+const operatorInvitationsRef = ref<InstanceType<typeof OperatorInvitations> | null>(null);
+const onOperatorAdded = async (outcome: InviteOutcome) => {
+	if (isMemberNow(outcome)) await refresh();
+	else await operatorInvitationsRef.value?.reload();
+};
 
 const onInvited = async (outcome: InviteOutcome) => {
 	if (outcome.kind !== 'pending') await refresh();
@@ -398,6 +460,8 @@ const oidcEnabled = computed(() => orgSignIn.value?.oidcEnabled ?? statusStore.s
 
 const delConfirm = ref(false);
 const activeUser = ref<User | null>(null);
+// The operators' organization keeps one operator at least (the server refuses it too).
+const lastOperator = computed(() => !!activeUser.value && !canRemoveOperator(users.value ?? [], activeUser.value.username));
 const userSessions = ref<UserSession[]>([]);
 
 const addUserModal = ref<InstanceType<typeof AddUser> | null>(null);
@@ -488,11 +552,15 @@ const triggerDelete = (user: User) => {
 const deleteUser = async (activeUsername: string) => {
 	try {
 		delConfirm.value = false;
-		await $api.users.delete(activeUsername);
+		// Newer servers: the operator API, audited as the operators' change and never the last one.
+		if (systemOrg.value && operatorMembers.value) await $api.operator.removeAdmin(SYSTEM_ORG, activeUsername);
+		else await $api.users.delete(activeUsername);
 		await refresh();
 		snackbar.add({
 			type: 'success',
-			text: organizations.value ? `Removed ${activeUsername} from the organization` : 'User deleted successfully',
+			text: systemOrg.value
+				? `${activeUsername} is no longer an operator`
+				: organizations.value ? `Removed ${activeUsername} from the organization` : 'User deleted successfully',
 		});
 	}
 	catch (e) {
@@ -506,7 +574,8 @@ const deleteUser = async (activeUsername: string) => {
 
 const rowActions = (user: User) => [
 	...(isServiceAccount(user.sign_in) ? [{ label: 'API tokens', icon: KeyRound, action: () => serviceTokens.value?.open(user.username) }] : []),
-	{ label: 'Edit', icon: Pencil, action: () => addUserModal.value?.openForEdit(user, sharedLogins.value.has(user.username)) },
+	// Operators are always administrators here: nothing to edit.
+	...(systemOrg.value ? [] : [{ label: 'Edit', icon: Pencil, action: () => addUserModal.value?.openForEdit(user, sharedLogins.value.has(user.username)) }]),
 	{ label: 'Copy username', icon: Copy, action: () => copy(user.username) },
 	// a service account has no sessions and no sign-in account
 	...(isServiceAccount(user.sign_in) ? [] : [{ label: 'Manage sessions', icon: Laptop, action: () => openManageSessionModal(user) }]),
@@ -516,14 +585,16 @@ const rowActions = (user: User) => [
 	// Newer servers list the linked accounts, one per provider; older ones unlink at once, as before.
 	...(user.oidc_linked && !isServiceAccount(user.sign_in)
 		? [{
-				label: severalProviders.value ? 'Sign-in accounts' : `Unlink ${signInProviders.ssoName.value} account`,
+				label: severalProviders.value ? 'Ways to sign in' : `Unlink ${signInProviders.ssoName.value} account`,
 				icon: Link2Off,
 				action: () => identitiesDialog.value?.open(user.username),
 			}]
 		: []),
-	organizations.value
-		? { label: 'Remove from organization', icon: UserMinus, danger: true, action: () => triggerDelete(user) }
-		: { label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(user) },
+	systemOrg.value
+		? { label: 'Remove operator', icon: UserMinus, danger: true, action: () => triggerDelete(user) }
+		: organizations.value
+			? { label: 'Remove from organization', icon: UserMinus, danger: true, action: () => triggerDelete(user) }
+			: { label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(user) },
 ];
 
 interface ApiErrorLike {

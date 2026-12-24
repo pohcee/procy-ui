@@ -94,7 +94,7 @@ describe('inviteOutcome', () => {
 		assert.equal(inviteOutcome(undefined, 'who').username, 'who');
 	});
 	it('is google for a new account without a password, joined for an operator adding itself', () => {
-		assert.deepEqual(inviteOutcome({ data: { organization: 'acme', username: 'g@x.test', new_account: true, no_password: true } }), { kind: 'google', username: 'g@x.test', organization: 'acme' });
+		assert.deepEqual(inviteOutcome({ data: { organization: 'acme', username: 'g@x.test', new_account: true, no_password: true } }), { kind: 'no-password', username: 'g@x.test', organization: 'acme' });
 		assert.deepEqual(inviteOutcome({ organization: 'acme', username: 'op@x.test', joined: true }), { kind: 'joined', username: 'op@x.test', organization: 'acme' });
 		assert.equal(isMemberNow({ kind: 'joined', username: 'a', organization: 'b' }), true);
 		assert.equal(isMemberNow({ kind: 'pending', username: 'a', organization: 'b' }), false);
@@ -110,13 +110,13 @@ describe('inviteOutcome', () => {
 describe('invitation emails', () => {
 	it('keeps whether the server emailed the login', () => {
 		assert.deepEqual(inviteOutcome({ data: { organization: 'acme', username: 'g@x.test', new_account: true, no_password: true, notified: true } }),
-			{ kind: 'google', username: 'g@x.test', organization: 'acme', notified: true });
+			{ kind: 'no-password', username: 'g@x.test', organization: 'acme', notified: true });
 		assert.equal(inviteOutcome({ pending: true, username: 'e@x.test', notified: false }).notified, undefined);
 	});
 	it('says what happened to the email', () => {
 		assert.match(inviteEmailNote({ kind: 'pending', username: 'e@x.test', organization: 'a', notified: true }), /emailed e@x.test a link/);
 		assert.match(inviteEmailNote({ kind: 'new-account', username: 'n@x.test', organization: 'a', password: 'p', notified: true }), /doesn't hold the password/);
-		assert.match(inviteEmailNote({ kind: 'google', username: 'g@x.test', organization: 'a' }), /No email was sent/);
+		assert.match(inviteEmailNote({ kind: 'no-password', username: 'g@x.test', organization: 'a' }), /No email was sent/);
 		assert.equal(inviteEmailNote({ kind: 'joined', username: 'me@x.test', organization: 'a' }), '');
 	});
 });
