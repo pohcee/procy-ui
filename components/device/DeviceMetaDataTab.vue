@@ -243,7 +243,10 @@
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				<AppRich :text="t('Delete {key} from {device}? This can’t be undone.', { device: clientName })">
+				<AppRich
+					:text="t('Delete {key} from {device}? This can’t be undone.')"
+					:params="{ device: clientName }"
+				>
 					<template #key>
 						<span class="font-mono font-semibold text-app-text">{{ pendingDelete?.key }}</span>
 					</template>

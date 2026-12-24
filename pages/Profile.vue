@@ -627,7 +627,7 @@
 					</div>
 					<div v-if="mySignIn">
 						<dt class="st-label">
-							{{ t('{provider} account', { provider: capitalize(sso) }) }}
+							{{ t('{provider} account', { provider: capitalize(shownProviderName(sso)) }) }}
 						</dt>
 						<dd class="mt-1 text-app-text">
 							{{ profile.oidc_linked ? t('Linked') : t('Not linked yet: it is linked the first time you sign in with {providers}.', { providers: ssoAll }) }}
@@ -639,7 +639,7 @@
 					class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 					role="note"
 				>
-					{{ t('Platform operators sign in with {provider} only, with any account listed above. There is no password.', { provider: sso }) }}
+					{{ t('Platform operators sign in with {provider} only, with any account listed above. There is no password.', { provider: shownProviderName(sso) }) }}
 				</p>
 				<form
 					v-else-if="mySignIn"
@@ -671,7 +671,7 @@
 						>
 							{{ severalProviders
 								? t('“{option}” is available once one of these accounts is linked.', { option: signInLabel('oidc', sso) })
-								: t('“{option}” is available once your {provider} account is linked.', { option: signInLabel('oidc', sso), provider: sso }) }}
+								: t('“{option}” is available once your {provider} account is linked.', { option: signInLabel('oidc', sso), provider: shownProviderName(sso) }) }}
 						</p>
 					</fieldset>
 					<p
@@ -718,6 +718,7 @@ import {
 	authMethodLabel, CONNECT_RETURN_TO, connectableProviders, connectStartFailure, connectStartHref, firstApiError, isSystemOrg,
 	OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, providerName, removePasswordOffer, signInLabel, type OidcIdentity, type OidcProviderEntry,
 	type OwnSignInMethod,
+	shownProviderName,
 } from '~/utils/oidc';
 import { keyCount, OPTIONAL_PASSPHRASE, passwordChangeWarning } from '~/utils/sshKeys';
 import { LANGUAGES, parseLanguage, t } from '~/utils/i18n';

@@ -5,7 +5,7 @@
  */
 import { apiErrorTitle } from './apiError.ts';
 import { apiErrorCode } from './billing.ts';
-import { t, tc, tn } from './i18n.ts';
+import { language, t, tc, tn } from './i18n.ts';
 import { procyCommand, procyForwardCommand } from './ownApp.ts';
 
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null);
@@ -235,7 +235,8 @@ export const PORTS_MESSAGES: Record<string, string> = {
 export const portsErrorMessage = (err: unknown): string | null => {
 	const code = apiErrorCode(err);
 	if (!(code in PORTS_MESSAGES)) return null;
-	return apiErrorTitle(err) || PORTS_MESSAGES[code]!;
+	// The server words them in English
+	return (language() === 'en' && apiErrorTitle(err)) || PORTS_MESSAGES[code]!;
 };
 
 /** Why a tunnel for the user's own app couldn't open, when the public ports setting is the reason; else null. */

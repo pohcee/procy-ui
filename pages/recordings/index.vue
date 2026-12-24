@@ -326,8 +326,9 @@
 			>
 				<AppRich
 					:text="isDesktopRecording(deleting)
-						? t('The recording of the remote desktop of {name} by {who}, started {started}, is deleted for good. The deletion is written to the audit log.', { who: recordingWho(deleting), started: deleting.startedAt ? formatStarted(deleting.startedAt) : '' })
-						: t('The recording of {name} by {who}, started {started}, is deleted for good. The deletion is written to the audit log.', { who: recordingWho(deleting), started: deleting.startedAt ? formatStarted(deleting.startedAt) : '' })"
+						? t('The recording of the remote desktop of {name} by {who}, started {started}, is deleted for good. The deletion is written to the audit log.')
+						: t('The recording of {name} by {who}, started {started}, is deleted for good. The deletion is written to the audit log.')"
+					:params="{ who: recordingWho(deleting), started: deleting.startedAt ? formatStarted(deleting.startedAt) : '' }"
 				>
 					<template #name>
 						<span class="font-mono text-app-text">{{ deleting.clientName || deleting.clientId }}</span>

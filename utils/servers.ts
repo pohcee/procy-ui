@@ -5,7 +5,6 @@
  * fields become null/0/[] rather than errors, so an older or newer server still renders. Pure functions with no
  * Vue or Nuxt imports, tested in tests/servers.test.ts.
  */
-import { intlLocale } from './i18n.ts';
 import { lastDays, utcDay, type InOut } from './operatorConsole.ts';
 
 type Obj = Record<string, unknown>;
@@ -328,7 +327,7 @@ export const earliestMeteredSince = (nodes: ServerNode[]): string | null =>
 /** "Nov 26, 2026" for a YYYY-MM-DD day (UTC), or ''. */
 export const dayLabel = (day: string | null | undefined): string => {
 	if (!day || !DAY_RE.test(day)) return '';
-	return new Intl.DateTimeFormat(intlLocale('en-US'), { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+	return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 };
 
 /** The console page of one server. */

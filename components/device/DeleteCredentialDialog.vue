@@ -12,7 +12,10 @@
 			v-if="credential && shared"
 			class="text-sm text-app-text-2"
 		>
-			<AppRich :text="t('Delete {address} and its sign-in {account} from {device}? The files on it stay, but nobody can map it with this sign-in any more. This can’t be undone.', { device: clientName })">
+			<AppRich
+				:text="t('Delete {address} and its sign-in {account} from {device}? The files on it stay, but nobody can map it with this sign-in any more. This can’t be undone.')"
+				:params="{ device: clientName }"
+			>
 				<template #address>
 					<span class="break-all font-mono font-semibold text-app-text">{{ addressText(credential) }}</span>
 				</template>
@@ -25,7 +28,10 @@
 			v-else-if="credential"
 			class="text-sm text-app-text-2"
 		>
-			<AppRich :text="t('Delete the {type} credential {account} from {device}? Nobody can connect with it any more. This can’t be undone.', { type: typeLabel(credential.type), device: clientName })">
+			<AppRich
+				:text="t('Delete the {type} credential {account} from {device}? Nobody can connect with it any more. This can’t be undone.')"
+				:params="{ type: typeLabel(credential.type), device: clientName }"
+			>
 				<template #account>
 					<span class="break-all font-mono font-semibold text-app-text">{{ accountName(credential) }}</span>
 				</template>

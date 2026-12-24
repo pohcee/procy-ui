@@ -17,8 +17,9 @@
 			<p>
 				<AppRich
 					:text="online
-						? t('{device} is now in {organization}. It reconnects there by itself within about half a minute.', { device: deviceName })
-						: t('{device} is now in {organization}.', { device: deviceName })"
+						? t('{device} is now in {organization}. It reconnects there by itself within about half a minute.')
+						: t('{device} is now in {organization}.')"
+					:params="{ device: deviceName }"
 				>
 					<template #organization>
 						<span class="font-medium text-app-text">{{ targetName }}</span>

@@ -44,7 +44,10 @@
 			role="note"
 		>
 			<span>
-				<AppRich :text="t('This account’s address is {address}, not {login}. Signing in with it will open {user}, not a Procy user of {other}.', { user: connectUsername, other: otherAddress })">
+				<AppRich
+					:text="t('This account’s address is {address}, not {login}. Signing in with it will open {user}, not a Procy user of {other}.')"
+					:params="{ user: connectUsername, other: otherAddress }"
+				>
 					<template #address>
 						<span class="font-semibold">{{ otherAddress }}</span>
 					</template>

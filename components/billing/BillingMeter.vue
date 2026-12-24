@@ -23,7 +23,7 @@
 			:aria-valuenow="Number.isFinite(meter.ratio) ? Math.round((meter.ratio ?? 0) * 100) : 100"
 			aria-valuemin="0"
 			aria-valuemax="100"
-			:aria-valuetext="of ? t('{value} of {total}', { value, total: of }) : value"
+			:aria-valuetext="unlimited ? `${value} ${t('of no limit')}` : of ? t('{value} of {total}', { value, total: of }) : value"
 		>
 			<span
 				:class="['block h-full rounded-full transition-[width]', toneBar[meter.tone]]"

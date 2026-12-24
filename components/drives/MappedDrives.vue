@@ -97,7 +97,10 @@
 				class="flex flex-col gap-3 text-sm text-app-text-2"
 			>
 				<p class="[overflow-wrap:anywhere]">
-					<AppRich :text="disconnectText(pending)">
+					<AppRich
+						:text="disconnectText(pending)"
+						:params="disconnectParams(pending)"
+					>
 						<template #drive>
 							<span class="font-mono font-medium text-app-text">{{ driveTitle(pending) }}</span>
 						</template>
@@ -142,18 +145,18 @@ const ask = (drive: Drive) => {
 	picked.value = drive;
 	asking.value = true;
 };
-/** What disconnecting changes; {drive} is a slot. */
+/** What disconnecting changes; {drive} is a slot, the rest disconnectParams(). */
 const disconnectText = (drive: Drive): string => {
-	const params = { folder: drive.mounted_as, computer: drive.computer, user: drive.user };
 	if (drive.mounted_as) {
 		return drive.computer
-			? t('{drive} will no longer be {folder} on {computer} of {user}.', params)
-			: t('{drive} will no longer be {folder} on the computer of {user}.', params);
+			? t('{drive} will no longer be {folder} on {computer} of {user}.')
+			: t('{drive} will no longer be {folder} on the computer of {user}.');
 	}
 	return drive.computer
-		? t('{drive} will no longer be mapped on {computer} of {user}.', params)
-		: t('{drive} will no longer be mapped on the computer of {user}.', params);
+		? t('{drive} will no longer be mapped on {computer} of {user}.')
+		: t('{drive} will no longer be mapped on the computer of {user}.');
 };
+const disconnectParams = (drive: Drive) => ({ folder: drive.mounted_as, computer: drive.computer, user: drive.user });
 let busy = false;
 const confirm = async () => {
 	if (!pending.value || busy) return;

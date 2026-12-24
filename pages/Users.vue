@@ -380,7 +380,7 @@ import {
 	canRemoveOperator, isMemberNow, isSharedAccountRefusal, operatorMemberHint, operatorMemberMark, operatorRemovedNote, type InviteOutcome,
 } from '~/utils/membership';
 import { t } from '~/utils/i18n';
-import { isServiceAccount, isSystemOrg, SYSTEM_ORG, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, signInLabel } from '~/utils/oidc';
+import { isServiceAccount, isSystemOrg, SYSTEM_ORG, linkedProviderIdsLabel, linkedProvidersLabel, parseSignIn, shownProviderName, signInLabel } from '~/utils/oidc';
 import type { User, UserPayload, UserSession } from '~/types';
 import Modal from '~/components/Modal.vue';
 import ManageSessionModal from '~/components/users/ManageSessionModal.vue';
@@ -458,7 +458,7 @@ const linkedChip = (user: User) => {
 const notLinkedYet = (user: User) => severalProviders.value && (user.sign_in === 'oidc' || user.sign_in === 'both');
 const linkedTitle = computed(() => (severalProviders.value
 	? t('A sign-in account is linked to this login.')
-	: t('A {name} account is linked to this login.', { name: signInProviders.ssoName.value })));
+	: t('A {name} account is linked to this login.', { name: shownProviderName(signInProviders.ssoName.value) })));
 const identitiesDialog = ref<InstanceType<typeof LinkedIdentitiesDialog> | null>(null);
 const onIdentitiesChanged = async () => {
 	linkedNames.value = {};
@@ -607,7 +607,7 @@ const rowActions = (user: User) => [
 	// Newer servers list the linked accounts, one per provider; older ones unlink at once, as before.
 	...(user.oidc_linked && !isServiceAccount(user.sign_in)
 		? [{
-				label: severalProviders.value ? t('Ways to sign in') : t('Unlink {name} account', { name: signInProviders.ssoName.value }),
+				label: severalProviders.value ? t('Ways to sign in') : t('Unlink {name} account', { name: shownProviderName(signInProviders.ssoName.value) }),
 				icon: Link2Off,
 				action: () => identitiesDialog.value?.open(user.username),
 			}]

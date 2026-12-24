@@ -95,7 +95,7 @@
 <script setup lang="ts">
 import { ExternalLink, RotateCw } from 'lucide-vue-next';
 import type { Status } from '~/types';
-import { t, tc } from '~/utils/i18n';
+import { language, t, tc } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const config = useRuntimeConfig();
@@ -115,7 +115,7 @@ const serverRows = computed<InfoRow[]>(() => {
 	const s = serverStatus.value;
 	const show = (value: unknown) => (value === undefined || value === null || value === '' ? '—' : String(value));
 	// The server's own names for them
-	const named = (value?: string) => ({ 'Read Only': t('Read only'), 'Read Write': t('Read and write'), 'Static Credentials': t('Static credentials') })[value ?? ''] ?? show(value);
+	const named = (value?: string) => (language() === 'en' ? undefined : { 'Read Only': t('Read only'), 'Read Write': t('Read and write'), 'Static Credentials': t('Static credentials') }[value ?? '']) ?? show(value);
 	return [
 		{ label: t('Clients auth mode'), value: named(s?.clients_auth_mode), kind: 'chip' },
 		{ label: t('Clients auth source'), value: named(s?.clients_auth_source) },
