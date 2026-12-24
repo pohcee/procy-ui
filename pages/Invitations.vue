@@ -2,7 +2,7 @@
 	<new-page-wrapper>
 		<AppPage
 			title="Invitations"
-			description="Organizations that invited your account. Accepting makes you a member with the groups of the invitation; your password and two-factor settings stay the same."
+			description="Organizations that invited your account. Accepting makes you a member with the groups of the invitation; how you sign in stays the same."
 		>
 			<AppCard
 				v-if="!available || invitations === null"
