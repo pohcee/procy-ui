@@ -65,7 +65,7 @@
 				<AppButton
 					v-else
 					variant="secondary"
-					:aria-label="t('Remove {name}', { name: key.name })"
+					:aria-label="tc('key', 'Remove {name}', { name: key.name })"
 					@click="confirming = key.id"
 				>
 					<Trash2

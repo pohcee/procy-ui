@@ -7,7 +7,7 @@
 			<template #actions>
 				<OpSegmented
 					v-model="view"
-					:label="t('View')"
+					:label="tc('layout', 'View')"
 					:options="VIEWS"
 				/>
 				<AppButton
@@ -137,7 +137,7 @@ import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
 import type { Drive } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { t, tn } from '~/utils/i18n';
+import { t, tc, tn } from '~/utils/i18n';
 import { BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, viewOfQuery, type TunnelFilter, type TunnelStart } from '~/utils/tunnelList';
 
 useHead({ title: () => t('Tunnels') });

@@ -24,7 +24,7 @@
 
 <script setup lang="ts">
 import { Ban, CircleAlert, CircleCheck, CircleQuestionMark } from 'lucide-vue-next';
-import { t, tn } from '~/utils/i18n';
+import { t, tc, tn } from '~/utils/i18n';
 import { CONNECTION_STATUS_LABELS, type ConnectionStatus } from '~/utils/tunnelActivity';
 import { formatCount } from '~/utils/usage';
 
@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<{ status: ConnectionStatus | ''; attempts
 const hint = computed(() => {
 	if (props.door) {
 		if (props.status === 'allowed') return t('The address is in the tunnel’s allowed sources');
-		if (props.status === 'denied') return props.attempts > 1 ? tn('Refused, {n} attempt in this minute', 'Refused, {n} attempts in this minute', props.attempts) : t('Refused');
+		if (props.status === 'denied') return props.attempts > 1 ? tn('Refused, {n} attempt in this minute', 'Refused, {n} attempts in this minute', props.attempts) : tc('connection', 'Refused');
 		if (props.status === 'failed') return t('Allowed, but the connection couldn’t be made');
 	}
 	if (props.status === 'allowed') return t('The tunnel’s IP allow-list let this address in');

@@ -209,7 +209,7 @@ import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { fitSize, IDLE_CAP_MS, MAX_COLS, MAX_ROWS, RecordingPlayer, SPEEDS, type IndexEntry } from '~/utils/recordingPlayer';
 import DesktopRecordingPlayer from '~/components/recordings/DesktopRecordingPlayer.vue';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 import {
 	desktopRecordedText, formatRecordingDuration, formatWhen, integrityLimit, integrityText, isDesktopRecording, missingPartsText, recordedScreen,
 	recordingEndLine, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording,
@@ -251,7 +251,7 @@ const details = computed(() => {
 		{ label: t('State'), value: r.state ? RECORDING_STATE_TEXT[r.state].label : t('Unknown'), mono: false },
 		{ label: t('Started'), value: when(r.startedAt), mono: false },
 		{ label: t('Ended'), value: r.endedAt ? when(r.endedAt) : t('Still open'), mono: false },
-		{ label: t('Duration'), value: formatRecordingDuration(r.durationMs), mono: false },
+		{ label: tc('recording', 'Duration'), value: formatRecordingDuration(r.durationMs), mono: false },
 		...(isDesktopRecording(r)
 			? [
 					{ label: t('Screen'), value: r.width && r.height ? `${r.width}×${r.height}` : t('Unknown'), mono: false },

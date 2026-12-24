@@ -80,7 +80,7 @@
 	"Device data reloaded": "Datos del dispositivo recargados",
 	"Device list": "Lista de dispositivos",
 	"Device list settings": "Ajustes de la lista de dispositivos",
-	"Device not found": "Dispositivo no encontrado",
+	"Device not found": "No se encontró el dispositivo",
 	"Device sections": "Secciones del dispositivo",
 	"Devices you starred in this browser": "Dispositivos que marcaste con una estrella en este navegador",
 	"Do you want to delete the credentials {id}?": "¿Quieres eliminar las credenciales {id}?",
@@ -153,7 +153,7 @@
 	"No output.": "Sin salida.",
 	"No pairing service is configured on the server. Enable the [pairing] section in rportd.conf.": "No hay ningún servicio de emparejamiento configurado en el servidor. Activa la sección [pairing] en rportd.conf.",
 	"No results": "Sin resultados",
-	"Not reported": "No informado",
+	"Not reported": "Sin informar",
 	"Nothing saved yet": "Aún no hay nada guardado",
 	"Offline · {seen}": "Sin conexión · {seen}",
 	"Older than the newest client ({version})": "Anterior al cliente más reciente ({version})",
@@ -271,7 +271,7 @@
 	"auditlog@@permission": "registro de auditoría",
 	"e.g. admins, operators": "p. ej., admins, operators",
 	"e.g. production": "p. ej., production",
-	"exit {code}": "código {code}",
+	"exit {code}": "código de salida {code}",
 	"generate a random ID": "genera un ID aleatorio",
 	"monitoring@@permission": "monitorización",
 	"newest is {version}": "la más reciente es {version}",
@@ -296,8 +296,8 @@
 		"other": "{n} dispositivos"
 	},
 	"{n} failed||{n} failed": {
-		"one": "{n} fallido",
-		"other": "{n} fallidos"
+		"one": "{n} con error",
+		"other": "{n} con error"
 	},
 	"{n} hidden by filters||{n} hidden by filters": {
 		"one": "{n} oculto por los filtros",

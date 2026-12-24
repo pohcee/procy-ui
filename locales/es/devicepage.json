@@ -141,7 +141,7 @@
 	"Edit {address}": "Editar {address}",
 	"Enter a folder such as /var/www.": "Introduce una carpeta como /var/www.",
 	"Enter a folder such as C:\\Data.": "Introduce una carpeta como C:\\Data.",
-	"Enter a port from 1 to 65535.": "Introduce un puerto entre 1 y 65535.",
+	"Enter a port from 1 to 65535.": "Escribe un puerto del 1 al 65535.",
 	"Enter a username.": "Introduce un nombre de usuario.",
 	"Enter only a host name or IP address.": "Introduce solo un nombre de host o una dirección IP.",
 	"Enter the password.": "Introduce la contraseña.",

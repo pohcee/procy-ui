@@ -49,9 +49,9 @@
 	"Check your internet connection. If other pages work, a proxy or firewall may be blocking websockets.": "Prüfen Sie Ihre Internetverbindung. Wenn andere Seiten funktionieren, blockiert möglicherweise ein Proxy oder eine Firewall WebSockets.",
 	"Choose a mode.": "Wählen Sie einen Modus.",
 	"Chosen for this device": "Für dieses Gerät gewählt",
-	"Clear": "Leeren",
 	"Clear filters": "Filter zurücksetzen",
 	"Clear the selection": "Auswahl aufheben",
+	"Clear@@uploads": "Leeren",
 	"Close files": "Dateien schließen",
 	"Close search": "Suche schließen",
 	"Close settings": "Einstellungen schließen",
@@ -108,7 +108,7 @@
 	"Download started. Keep this terminal open until your browser has finished it.": "Download gestartet. Lassen Sie dieses Terminal geöffnet, bis Ihr Browser ihn abgeschlossen hat.",
 	"Download the output": "Ausgabe herunterladen",
 	"Download {name}": "{name} herunterladen",
-	"Duration": "Dauer",
+	"Duration@@recording": "Dauer",
 	"Each line may run as a command as soon as it is pasted.": "Jede Zeile kann beim Einfügen sofort als Befehl ausgeführt werden.",
 	"Ended": "Beendet",
 	"English (UK)": "Englisch (UK)",
@@ -136,7 +136,7 @@
 	"French (Belgian)": "Französisch (Belgien)",
 	"French (Canadian)": "Französisch (Kanada)",
 	"French (Swiss)": "Französisch (Schweiz)",
-	"From": "Von",
+	"From@@date": "Von",
 	"Full screen": "Vollbild",
 	"Full screen (F)": "Vollbild (F)",
 	"German": "Deutsch",
@@ -297,8 +297,8 @@
 	"Rename": "Umbenennen",
 	"Replace": "Ersetzen",
 	"Replace the file on the device?": "Datei auf dem Gerät ersetzen?",
-	"Required": "Erforderlich",
 	"Required by the organization": "Von der Organisation vorgeschrieben",
+	"Required@@recording": "Erforderlich",
 	"Right": "Rechts",
 	"Romanian": "Rumänisch",
 	"SSH key": "SSH-Schlüssel",
@@ -442,12 +442,12 @@
 	"This sign-in is gone": "Diese Anmeldung gibt es nicht mehr",
 	"This terminal was larger than {size} at times; it is shown cut to that size.": "Dieses Terminal war zeitweise größer als {size}; es wird auf diese Größe beschnitten angezeigt.",
 	"This window": "Dieses Fenster",
-	"To": "Bis",
+	"To@@date": "Bis",
 	"Too many open sessions": "Zu viele offene Sitzungen",
 	"Too many open terminals": "Zu viele offene Terminals",
 	"Touch": "Berührung",
 	"Touch directly": "Direkt berühren",
-	"Try different filters, or clear them.": "Versuchen Sie andere Filter, oder setzen Sie sie zurück.",
+	"Try different filters, or clear them.": "Versuchen Sie andere Filter oder setzen Sie sie zurück.",
 	"Try now": "Jetzt versuchen",
 	"Turkish-Q": "Türkisch-Q",
 	"Twice a second at most": "Höchstens zweimal pro Sekunde",
@@ -492,7 +492,7 @@
 	"missing from storage": "fehlt im Speicher",
 	"name or {example}": "Name oder {example}",
 	"the device": "das Gerät",
-	"the procy command": "den procy-Befehl",
+	"the procy command": "der procy-Befehl",
 	"{desktops} that isn’t recorded is open on this server; other servers may have more. Ending them ends them on every server.||{desktops} that aren’t recorded are open on this server; other servers may have more. Ending them ends them on every server.": {
 		"one": "Auf diesem Server ist {desktops} ohne Aufzeichnung geöffnet; auf anderen Servern können es mehr sein. Beim Beenden werden sie auf allen Servern beendet.",
 		"other": "Auf diesem Server sind {desktops} ohne Aufzeichnung geöffnet; auf anderen Servern können es mehr sein. Beim Beenden werden sie auf allen Servern beendet."
@@ -528,8 +528,8 @@
 		"other": "{n} fehlgeschlagen"
 	},
 	"{n} more||{n} more": {
-		"one": "{n} weitere",
-		"other": "{n} weitere"
+		"one": "noch {n}",
+		"other": "noch {n}"
 	},
 	"{n} not uploaded||{n} not uploaded": {
 		"one": "{n} nicht hochgeladen",

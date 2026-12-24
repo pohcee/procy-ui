@@ -7,7 +7,7 @@
  * functions with no Vue or Nuxt imports, tested in tests/recordings.test.ts.
  */
 
-import { intlLocale, t, tn } from './i18n.ts';
+import { intlLocale, t, tc, tn } from './i18n.ts';
 
 type Obj = Record<string, unknown>;
 
@@ -40,13 +40,13 @@ const isMode = (v: unknown): v is RecordingSettingsMode => (RECORDING_MODES as r
 export const DESKTOP_MODE_TEXT: Record<RecordingSettingsMode, { label: string; line: string }> = {
 	off: labelled(() => t('Off'), () => t('Remote desktops aren’t recorded.')),
 	on: labelled(() => t('Record when possible'), () => t('If recording can’t start or stops, the desktop goes on unrecorded, and the person is told.')),
-	required: labelled(() => t('Required'), () => t('A desktop that can’t be recorded doesn’t open, and one whose recording stops ends.')),
+	required: labelled(() => tc('recording', 'Required'), () => t('A desktop that can’t be recorded doesn’t open, and one whose recording stops ends.')),
 };
 
 export const RECORDING_MODE_TEXT: Record<RecordingSettingsMode, { label: string; line: string }> = {
 	off: labelled(() => t('Off'), () => t('Terminal sessions aren’t recorded.')),
 	on: labelled(() => t('Record when possible'), () => t('If recording can’t start or fails, the session goes on unrecorded, and the person is told.')),
-	required: labelled(() => t('Required'), () => t('A session that can’t be recorded doesn’t start, and one whose recording fails ends.')),
+	required: labelled(() => tc('recording', 'Required'), () => t('A session that can’t be recorded doesn’t start, and one whose recording fails ends.')),
 };
 
 export const VAULT_STATES = ['unlocked', 'locked', 'not_set_up'] as const;

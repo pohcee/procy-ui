@@ -103,7 +103,7 @@
 				type="checkbox"
 				class="st-check"
 			>
-			{{ t('Enabled') }}
+			{{ tc('tool', 'Enabled') }}
 		</label>
 
 		<!-- Script -->
@@ -706,7 +706,7 @@ import {
 	approvalChoices, HTTP_METHODS, MAX_RESPONSE_BYTES, MAX_HTTP_TIMEOUT_SEC, newerVersion, newTool, pathPrefixProblem,
 	setToolKind, sudoSystems, toolProblems, writeMethods, type Agent, type Tool, type ToolKind,
 } from '~/utils/agentAccess';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 
 defineProps<{ agents: Agent[] }>();
 const emit = defineEmits<{ (e: 'saved', tool: Tool): void }>();

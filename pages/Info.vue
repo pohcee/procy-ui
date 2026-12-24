@@ -95,7 +95,7 @@
 <script setup lang="ts">
 import { ExternalLink, RotateCw } from 'lucide-vue-next';
 import type { Status } from '~/types';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const config = useRuntimeConfig();
@@ -120,7 +120,7 @@ const serverRows = computed<InfoRow[]>(() => {
 		{ label: t('Clients connected'), value: show(s?.clients_connected) },
 		{ label: t('Clients disconnected'), value: show(s?.clients_disconnected) },
 		{ label: t('Users auth source'), value: show(s?.users_auth_source), kind: 'chip' },
-		{ label: t('Two-factor authentication'), value: s?.two_fa_enabled ? t('Enabled') : t('Disabled'), kind: 'status', on: !!s?.two_fa_enabled },
+		{ label: t('Two-factor authentication'), value: s?.two_fa_enabled ? tc('two-factor', 'Enabled') : tc('two-factor', 'Disabled'), kind: 'status', on: !!s?.two_fa_enabled },
 		{ label: t('Two-factor delivery method'), value: show(s?.two_fa_delivery_method) },
 		{ label: t('Fingerprint'), value: show(s?.fingerprint), kind: 'mono' },
 		{ label: t('Version'), value: show(s?.version), kind: 'mono' },

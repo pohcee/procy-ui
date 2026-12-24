@@ -110,7 +110,7 @@
 						/>
 					</OpField>
 					<OpField
-						:label="t('From')"
+						:label="tc('date', 'From')"
 						for-id="rec-since"
 					>
 						<OpInput
@@ -120,7 +120,7 @@
 						/>
 					</OpField>
 					<OpField
-						:label="t('To')"
+						:label="tc('date', 'To')"
 						for-id="rec-until"
 					>
 						<OpInput
@@ -348,7 +348,7 @@ import OpInput from '~/components/operate/OpInput.vue';
 import OpPagination from '~/components/operate/OpPagination.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
-import { t, tn } from '~/utils/i18n';
+import { t, tc, tn } from '~/utils/i18n';
 import {
 	desktopRecordedText, desktopsNotRecordedWarning, emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, isDesktopRecording,
 	missingPartsText, notRecorded, parseRecordingQuery, recordedScreen, RECORDING_KIND_FILTER_TEXT, RECORDING_KIND_FILTERS, recordingKindLabel,
@@ -421,8 +421,8 @@ const desktops = computed(() => !!settings.value?.desktop);
 const desktopsOffText = computed(() => desktopsNotRecordedWarning(settings.value));
 const kindOptions = computed(() => RECORDING_KIND_FILTERS.map(k => ({ value: k || ANY, label: RECORDING_KIND_FILTER_TEXT[k] })));
 const columns = computed(() => (desktops.value
-	? [t('Device'), t('Kind'), t('User'), t('Started'), t('Duration'), t('Size'), t('State'), '']
-	: [t('Device'), t('User'), t('Started'), t('Duration'), t('Size'), t('State'), '']));
+	? [t('Device'), t('Kind'), t('User'), t('Started'), tc('recording', 'Duration'), t('Size'), t('State'), '']
+	: [t('Device'), t('User'), t('Started'), tc('recording', 'Duration'), t('Size'), t('State'), '']));
 let settingsLoaded: Promise<void> | null = null;
 const loadSettings = () => settingsLoaded ??= (async () => {
 	try {

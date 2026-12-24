@@ -62,7 +62,7 @@
 							<span
 								v-if="!tl.enabled"
 								class="st-chip"
-							>{{ t('Disabled') }}</span>
+							>{{ tc('tool', 'Disabled') }}</span>
 							<span
 								v-if="tl.approval === 'never'"
 								class="inline-block rounded-md bg-app-danger-bg px-2 py-0.5 text-xs font-medium text-app-danger"
@@ -114,7 +114,7 @@
 import { Pencil, Plus, Trash2, Wrench } from 'lucide-vue-next';
 import ToolEditor from '~/components/agentAccess/ToolEditor.vue';
 import type { Agent, Tool } from '~/utils/agentAccess';
-import { t, tn } from '~/utils/i18n';
+import { t, tc, tn } from '~/utils/i18n';
 
 const props = defineProps<{ agents: Agent[]; tools: Tool[]; loading: boolean; error: string }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();

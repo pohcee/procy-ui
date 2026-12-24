@@ -270,7 +270,7 @@
 	"e.g. Nightly cleanup": "p. ex. Nettoyage nocturne",
 	"e.g. Restart nginx": "p. ex. Redémarrer nginx",
 	"e.g. {example}": "p. ex. {example}",
-	"exit {code}": "sortie {code}",
+	"exit {code}": "code de sortie {code}",
 	"in {dir}": "dans {dir}",
 	"interpreter": "interpréteur",
 	"minute hour day month weekday, e.g. {example}": "minute heure jour mois jour de la semaine, p. ex. {example}",

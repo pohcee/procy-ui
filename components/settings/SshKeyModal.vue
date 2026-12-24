@@ -51,7 +51,7 @@
 						:key="org.id"
 					>
 						<span class="font-medium text-app-text">{{ t('{organization}:', { organization: org.name || org.id || t('All') }) }}</span>
-						{{ org.added ? t('added') : t('not added, {reason}', { reason: String(org.reason) }) }}
+						{{ org.added ? tc('key', 'added') : t('not added, {reason}', { reason: String(org.reason) }) }}
 					</li>
 				</ul>
 			</div>
@@ -314,7 +314,7 @@ import { CircleAlert, Copy } from 'lucide-vue-next';
 import AppRich from '~/components/app/AppRich.vue';
 import type { AddedSshKey, PassphraseRule, SshKey } from '~/types';
 import { copyText } from '~/utils/clipboard';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 import {
 	emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyErrorMessage, sshKeyInput, sshKeyProblems,
 	type SshKeyForm, type SshKeyProblems,

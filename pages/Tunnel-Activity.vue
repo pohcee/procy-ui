@@ -356,7 +356,7 @@ const STATUS_OPTIONS = computed(() => [
 	{ value: 'denied,failed', label: t('Denied or failed') },
 ]);
 const STATE_OPTIONS = computed(() => [
-	{ value: ANY, label: t('Any state') },
+	{ value: ANY, label: tc('connection', 'Any state') },
 	{ value: 'active', label: tc('connection', 'Active') },
 	{ value: 'closed', label: tc('connection', 'Closed') },
 	{ value: 'lost', label: tc('connection', 'Lost') },

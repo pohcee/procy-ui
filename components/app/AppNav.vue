@@ -1,6 +1,6 @@
 <template>
 	<nav
-		:aria-label="t('Primary')"
+		:aria-label="tc('navigation', 'Primary')"
 		class="flex flex-col gap-6"
 	>
 		<div
@@ -53,7 +53,7 @@
 import type { Component } from 'vue';
 import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, CirclePlay, Settings, ShieldCheck, Terminal, Waypoints } from 'lucide-vue-next';
 import type { Capability } from '~/composables/useCapabilities';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 
 /** Public documentation; absolute so it also works on servers that don't host the docs. */
 const DOCS_URL = 'https://procy.sh/docs/';

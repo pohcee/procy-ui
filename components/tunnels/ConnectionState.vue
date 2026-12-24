@@ -20,12 +20,12 @@
 </template>
 
 <script setup lang="ts">
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 import { CONNECTION_STATE_LABELS, type ConnectionState } from '~/utils/tunnelActivity';
 
 const props = defineProps<{ state: ConnectionState | ''; duration?: string; live?: boolean }>();
 
 const hint = computed(() => (props.state
-	? { active: t('Still open'), closed: t('Ended'), lost: t('No end was recorded: the server that carried it restarted or went away') }[props.state]
+	? { active: tc('connection', 'Still open'), closed: tc('connection', 'Ended'), lost: t('No end was recorded: the server that carried it restarted or went away') }[props.state]
 	: undefined));
 </script>

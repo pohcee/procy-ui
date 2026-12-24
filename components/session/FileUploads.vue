@@ -17,7 +17,7 @@
 				class="h-11 flex-none rounded-lg px-3 text-[13px] font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text"
 				@click="active ? emit('cancelAll') : emit('clear')"
 			>
-				{{ active ? t('Cancel all') : t('Clear') }}
+				{{ active ? t('Cancel all') : tc('uploads', 'Clear') }}
 			</button>
 		</div>
 		<ul
@@ -95,7 +95,7 @@
 
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
-import { t, tn } from '~/utils/i18n';
+import { t, tc, tn } from '~/utils/i18n';
 import { showName } from '~/utils/sessionFiles';
 import { isActive, uploadSummary, type UploadItem } from '~/utils/uploadQueue';
 import { formatBytes } from '~/utils/usage';

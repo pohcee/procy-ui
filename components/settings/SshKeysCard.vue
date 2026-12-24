@@ -79,7 +79,7 @@
 							{{ key.fingerprint }}
 						</p>
 						<p class="mt-1 text-xs text-app-text-3">
-							{{ loginText(key) }} · {{ key.last_used_at ? t('last used {time}', { time: ago(key.last_used_at) }) : t('never used') }}
+							{{ loginText(key) }} · {{ key.last_used_at ? t('last used {time}', { time: ago(key.last_used_at) }) : tc('key', 'never used') }}
 						</p>
 					</div>
 					<SettingsRowActions
@@ -124,7 +124,7 @@ import Modal from '~/components/Modal.vue';
 import AppRich from '~/components/app/AppRich.vue';
 import SshKeyModal from '~/components/settings/SshKeyModal.vue';
 import type { PassphraseRule, SshKey } from '~/types';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 import { ago } from '~/utils/ago';
 import { loginText, sshKeyErrorMessage } from '~/utils/sshKeys';
 
