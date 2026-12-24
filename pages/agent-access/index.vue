@@ -4,27 +4,27 @@
 -->
 <template>
 	<SettingsLayout
-		heading="AI agents"
-		description="Let AI agents call the tools you publish, on the devices you pick, and nothing else."
+		:heading="t('AI agents')"
+		:description="t('Let AI agents call the tools you publish, on the devices you pick, and nothing else.')"
 	>
 		<p
 			v-if="!profileReady || (isAdmin && !access.loaded.value)"
 			class="py-10 text-center text-sm text-app-text-3"
 			role="status"
 		>
-			Loading…
+			{{ t('Loading…') }}
 		</p>
 		<div
 			v-else-if="!isAdmin"
 			class="rounded-xl border border-app-border bg-app-surface px-6 py-12 text-center text-sm text-app-text-3"
 		>
-			Only administrators manage AI agents.
+			{{ t('Only administrators manage AI agents.') }}
 		</div>
 		<div
 			v-else-if="!access.available.value"
 			class="rounded-xl border border-app-border bg-app-surface px-6 py-12 text-center text-sm text-app-text-3"
 		>
-			This server doesn’t have AI agent access.
+			{{ t('This server doesn’t have AI agent access.') }}
 		</div>
 		<template v-else>
 			<!-- The switch -->
@@ -40,17 +40,17 @@
 						id="agents-switch-label"
 						class="text-[15px] font-semibold text-app-text"
 					>
-						{{ enabled ? 'Agents can call tools' : 'Agents are stopped' }}
+						{{ enabled ? t('Agents can call tools') : t('Agents are stopped') }}
 					</p>
 					<p
 						id="agents-switch-help"
 						class="mt-0.5 text-[13px] text-app-text-3"
 					>
 						<template v-if="enabled">
-							Stopping all agents cuts their running calls on every server within seconds.
+							{{ t('Stopping all agents cuts their running calls on every server within seconds.') }}
 						</template>
 						<template v-else>
-							No agent can call a tool. Turn it on when the tools and agents below are ready.
+							{{ t('No agent can call a tool. Turn it on when the tools and agents below are ready.') }}
 						</template>
 						{{ lastChange }}
 					</p>
@@ -72,7 +72,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Stop all agents
+					{{ t('Stop all agents') }}
 				</AppButton>
 				<button
 					type="button"
@@ -95,40 +95,39 @@
 			</section>
 			<Modal
 				v-model="confirmStop"
-				title="Stop all agents?"
-				ok-text="Stop all agents"
-				cancel-text="Cancel"
+				:title="t('Stop all agents?')"
+				:ok-text="t('Stop all agents')"
+				:cancel-text="t('Cancel')"
 				:show-cancel="true"
 				:ok-disabled="switching"
 				@ok="stop"
 			>
 				<p class="text-sm text-app-text-2">
-					Every agent’s running calls are cut on every server within seconds, and no agent can call a tool until you
-					turn this back on. A script already running on a device isn’t stopped there; it runs to its time limit.
+					{{ t('Every agent’s running calls are cut on every server within seconds, and no agent can call a tool until you turn this back on. A script already running on a device isn’t stopped there; it runs to its time limit.') }}
 				</p>
 			</Modal>
 
 			<!-- Tabs -->
 			<div
 				role="tablist"
-				aria-label="AI agents"
+				:aria-label="t('AI agents')"
 				class="flex gap-1 overflow-x-auto border-b border-app-border"
 			>
 				<button
-					v-for="t in TABS"
-					:id="`agents-tab-${t.id}`"
-					:key="t.id"
+					v-for="tb in tabs"
+					:id="`agents-tab-${tb.id}`"
+					:key="tb.id"
 					type="button"
 					role="tab"
-					:aria-selected="tab === t.id"
-					:aria-controls="`agents-panel-${t.id}`"
+					:aria-selected="tab === tb.id"
+					:aria-controls="`agents-panel-${tb.id}`"
 					:class="[
 						'-mb-px h-11 shrink-0 border-b-2 px-3.5 text-sm transition-colors',
-						tab === t.id ? 'border-app-accent font-semibold text-app-text' : 'border-transparent font-medium text-app-text-3 hover:text-app-text',
+						tab === tb.id ? 'border-app-accent font-semibold text-app-text' : 'border-transparent font-medium text-app-text-3 hover:text-app-text',
 					]"
-					@click="tab = t.id"
+					@click="tab = tb.id"
 				>
-					{{ t.label }}
+					{{ tb.label }}
 				</button>
 			</div>
 			<div
@@ -170,16 +169,17 @@ import AgentsPanel from '~/components/agentAccess/AgentsPanel.vue';
 import ConnectPanel from '~/components/agentAccess/ConnectPanel.vue';
 import ToolsPanel from '~/components/agentAccess/ToolsPanel.vue';
 import type { Agent, Tool } from '~/utils/agentAccess';
+import { intlLocale, t } from '~/utils/i18n';
 
-useHead({ title: 'AI agents' });
+useHead({ title: () => t('AI agents') });
 
 type TabId = 'agents' | 'tools' | 'activity' | 'connect';
-const TABS: { id: TabId; label: string }[] = [
-	{ id: 'agents', label: 'Agents' },
-	{ id: 'tools', label: 'Tools' },
-	{ id: 'activity', label: 'Activity' },
-	{ id: 'connect', label: 'Connect' },
-];
+const tabs = computed((): { id: TabId; label: string }[] => [
+	{ id: 'agents', label: t('Agents') },
+	{ id: 'tools', label: t('Tools') },
+	{ id: 'activity', label: t('Activity') },
+	{ id: 'connect', label: t('Connect') },
+]);
 
 const { $api } = useNuxtApp();
 const route = useRoute();
@@ -190,7 +190,7 @@ const access = useAgentAccess();
 
 /** The tab is in the address (?tab=tools), so it can be linked and survives a reload. */
 const tab = computed<TabId>({
-	get: () => (TABS.some(t => t.id === route.query.tab) ? route.query.tab as TabId : 'agents'),
+	get: () => (tabs.value.some(tb => tb.id === route.query.tab) ? route.query.tab as TabId : 'agents'),
 	set: (id) => {
 		void router.replace({ query: { ...route.query, tab: id === 'agents' ? undefined : id } });
 	},
@@ -200,7 +200,9 @@ const enabled = computed(() => access.settings.value?.enabled === true);
 const lastChange = computed(() => {
 	const s = access.settings.value;
 	if (!s?.updated_by) return '';
-	return `Last changed by ${s.updated_by}${s.updated_at ? `, ${new Date(s.updated_at).toLocaleString()}` : ''}.`;
+	return s.updated_at
+		? t('Last changed by {who}, {when}.', { who: s.updated_by, when: new Date(s.updated_at).toLocaleString(intlLocale()) })
+		: t('Last changed by {who}.', { who: s.updated_by });
 });
 const switching = ref(false);
 const switchError = ref('');
@@ -211,10 +213,10 @@ const setEnabled = async (on: boolean) => {
 	switchError.value = '';
 	try {
 		access.setSettings(await $api.agentAccess.saveSettings(on));
-		snackbar.add({ type: 'success', text: on ? 'Agents can call tools' : 'All agents stopped' });
+		snackbar.add({ type: 'success', text: on ? t('Agents can call tools') : t('All agents stopped') });
 	}
 	catch (e) {
-		switchError.value = `Couldn’t change it: ${apiErrorMessage(e)}`;
+		switchError.value = t('Couldn’t change it: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		switching.value = false;
@@ -239,7 +241,7 @@ const loadLists = async () => {
 		[agents.value, tools.value] = await Promise.all([$api.agentAccess.agents(), $api.agentAccess.tools()]);
 	}
 	catch (e) {
-		error.value = `Couldn’t load agents and tools: ${apiErrorMessage(e)}`;
+		error.value = t('Couldn’t load agents and tools: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		loading.value = false;

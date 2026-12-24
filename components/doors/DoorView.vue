@@ -9,7 +9,7 @@
 			class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-4 text-sm text-app-warn"
 			role="status"
 		>
-			{{ DOOR_INTO_GATED }} Review it.
+			{{ doorIntoGated() }} Review it.
 		</p>
 		<AppCard>
 			<div class="flex flex-col gap-4">
@@ -236,7 +236,7 @@ import {
 	deviceStatus, DOORS_CLAIM, DOORS_DOCS_URL, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE, doorStatus, isGroup, osKind,
 	sourceText, type Door, type DoorDevice,
 } from '~/utils/doors';
-import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
+import { doorIntoGated, leadsIntoGated } from '~/utils/accessRequests';
 import type { Client } from '~/types';
 import { activityLink } from '~/utils/tunnelActivity';
 import { formatBytes, formatCount } from '~/utils/usage';

@@ -86,7 +86,7 @@ import { ChevronDown, Lock, Monitor, SquareTerminal } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import { useOwnApp, useSavedSessions, useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
-import { NEEDS_REQUEST } from '~/utils/accessRequests';
+import { needsRequestText } from '~/utils/accessRequests';
 import { connectPath, mainSessionKind, otherConnection } from '~/utils/connectSession';
 import { appName } from '~/utils/ownApp';
 import { refusesServer, refusesServerText } from '~/utils/publicPorts';
@@ -140,7 +140,7 @@ const mainProps = computed(() => {
 		return {
 			'to': `/dashboard/${encodeURIComponent(props.device.id)}#access-request`,
 			'aria-label': row ? `${label.value}: ${deviceName.value} needs an approved access request` : undefined,
-			'title': row ? 'Needs an approved access request. Ask on the device page.' : NEEDS_REQUEST,
+			'title': row ? 'Needs an approved access request. Ask on the device page.' : needsRequestText(),
 		};
 	}
 	const name = row

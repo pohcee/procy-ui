@@ -27,8 +27,9 @@
 					</template>
 				</h3>
 				<p class="mt-0.5 text-[13px] text-app-text-3">
-					{{ request.requested_by || 'Someone' }} asked {{ formatWhen(request.created_at, now) }}
-					{{ askedFor(request) }}
+					{{ request.requested_by
+						? t('{who} asked {when} {duration}', { who: request.requested_by, when: formatWhen(request.created_at, now), duration: askedFor(request) })
+						: t('Someone asked {when} {duration}', { when: formatWhen(request.created_at, now), duration: askedFor(request) }) }}
 				</p>
 			</div>
 			<span :class="['inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold', toneClass]">
@@ -42,7 +43,7 @@
 
 		<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
 			<dt class="text-app-text-3">
-				Device
+				{{ t('Device') }}
 			</dt>
 			<dd class="min-w-0 truncate text-app-text">
 				<NuxtLink
@@ -53,14 +54,14 @@
 				</NuxtLink>
 			</dd>
 			<dt class="text-app-text-3">
-				Access to
+				{{ t('Access to') }}
 			</dt>
 			<dd :class="isRecordedKind(request.kind) ? 'text-app-text' : 'font-mono text-app-text'">
 				{{ scopeLabel(request) }}
 			</dd>
 			<template v-if="isRecordedKind(request.kind)">
 				<dt class="sr-only">
-					What it allows
+					{{ t('What it allows') }}
 				</dt>
 				<dd class="col-span-2 text-app-text-3">
 					{{ kindAllows(request.kind) }} {{ kindLimits(request.kind) }}
@@ -68,12 +69,12 @@
 						v-if="showRecordings"
 						:to="approvalRecordingsPath(request.id)"
 						class="text-app-link hover:underline"
-					>Its recordings</NuxtLink>
+					>{{ t('Its recordings') }}</NuxtLink>
 				</dd>
 			</template>
 			<template v-if="request.decided_by">
 				<dt class="text-app-text-3">
-					{{ request.state === 'denied' ? 'Denied by' : 'Approved by' }}
+					{{ request.state === 'denied' ? t('Denied by') : t('Approved by') }}
 				</dt>
 				<dd class="text-app-text">
 					{{ request.decided_by }}{{ request.decided_at ? `, ${formatWhen(request.decided_at, now)}` : '' }}
@@ -81,7 +82,7 @@
 			</template>
 			<template v-if="request.comment">
 				<dt class="text-app-text-3">
-					Comment
+					{{ t('Comment') }}
 				</dt>
 				<dd class="whitespace-pre-wrap break-words text-app-text">
 					{{ request.comment }}
@@ -89,20 +90,23 @@
 			</template>
 			<template v-if="request.state === 'approved' && request.active && request.ends_at">
 				<dt class="text-app-text-3">
-					Ends
+					{{ t('Ends') }}
 				</dt>
 				<dd class="text-app-text">
 					{{ formatWhen(request.ends_at, now) }}
-					<span class="font-mono text-app-text-3">({{ formatCountdown(msLeft(request.ends_at, now)) }} left)</span>
+					<span class="font-mono text-app-text-3">{{ t('({time} left)', { time: formatCountdown(msLeft(request.ends_at, now)) }) }}</span>
 				</dd>
 			</template>
 			<template v-else-if="request.ended_at">
 				<dt class="text-app-text-3">
-					Ended
+					{{ t('Ended') }}
 				</dt>
 				<dd class="text-app-text">
-					{{ formatWhen(request.ended_at, now) }}<template v-if="request.ended_by && request.end_reason !== 'expired'">
-						by {{ request.ended_by }}
+					<template v-if="request.ended_by && request.end_reason !== 'expired'">
+						{{ t('{when} by {who}', { when: formatWhen(request.ended_at, now), who: request.ended_by }) }}
+					</template>
+					<template v-else>
+						{{ formatWhen(request.ended_at, now) }}
 					</template>
 				</dd>
 			</template>
@@ -120,9 +124,9 @@
 			class="mt-4 flex flex-wrap items-center gap-3 border-t border-app-border pt-4"
 		>
 			<AppButton :to="requestPath(request.id)">
-				Review
+				{{ t('Review') }}
 			</AppButton>
-			<span class="text-[13px] text-app-text-3">An AI agent’s request is decided on its page, after reading what it would run.</span>
+			<span class="text-[13px] text-app-text-3">{{ t('An AI agent’s request is decided on its page, after reading what it would run.') }}</span>
 		</div>
 
 		<!-- Approvers decide a pending request. -->
@@ -137,7 +141,7 @@
 					<span
 						:id="`${uid}-minutes`"
 						class="st-label"
-					>Approve for</span>
+					>{{ t('Approve for') }}</span>
 					<div
 						class="flex items-center gap-2"
 						role="group"
@@ -149,11 +153,11 @@
 							type="number"
 							min="0"
 							inputmode="numeric"
-							aria-label="Hours"
+							:aria-label="t('Hours')"
 							:disabled="!!busy"
 							@input="minutes = joinMinutes(($event.target as HTMLInputElement).value, split.minutes)"
 						>
-						<span class="text-sm text-app-text-3">h</span>
+						<span class="text-sm text-app-text-3">{{ tc('hours, after a number', 'h') }}</span>
 						<input
 							:value="split.minutes"
 							class="st-ctl w-20"
@@ -161,18 +165,18 @@
 							min="0"
 							max="59"
 							inputmode="numeric"
-							aria-label="Minutes"
+							:aria-label="t('Minutes')"
 							:disabled="!!busy"
 							@input="minutes = joinMinutes(split.hours, ($event.target as HTMLInputElement).value)"
 						>
-						<span class="text-sm text-app-text-3">min</span>
+						<span class="text-sm text-app-text-3">{{ tc('minutes, after a number', 'min') }}</span>
 					</div>
 				</div>
 				<div class="st-field min-w-[200px] flex-1">
 					<label
 						class="st-label"
 						:for="`${uid}-comment`"
-					>Comment (optional)</label>
+					>{{ t('Comment (optional)') }}</label>
 					<input
 						:id="`${uid}-comment`"
 						v-model="comment"
@@ -193,7 +197,7 @@
 				<span
 					:id="`${uid}-as`"
 					class="st-label"
-				>Approve as</span>
+				>{{ t('Approve as') }}</span>
 				<label
 					v-for="k in narrowTo"
 					:key="k"
@@ -208,7 +212,7 @@
 						:disabled="!!busy || !!unavailableAs(k)"
 					>
 					<span class="min-w-0">
-						<span class="block text-sm text-app-text">{{ k === request.kind ? `As asked: ${kindLabel(k)}` : kindLabel(k) }}</span>
+						<span class="block text-sm text-app-text">{{ k === request.kind ? t('As asked: {kind}', { kind: kindLabel(k) }) : kindLabel(k) }}</span>
 						<span
 							v-if="unavailableAs(k) || (k === approveAs && k !== request.kind && isRecordedKind(k))"
 							class="block text-[13px] text-app-text-3"
@@ -232,17 +236,17 @@
 					<label
 						:for="`${uid}-recorded`"
 						class="text-sm text-app-text"
-					>Allow a recorded terminal only</label>
+					>{{ t('Allow a recorded terminal only') }}</label>
 					<p
 						:id="`${uid}-recorded-help`"
 						class="mt-0.5 text-[13px] text-app-text-3"
 					>
-						{{ RECORDED_TERMINAL_ALLOWS }} {{ RECORDED_TERMINAL_LIMITS }}
+						{{ recordedTerminalAllows() }} {{ recordedTerminalLimits() }}
 					</p>
 				</div>
 			</div>
 			<p class="text-[13px] text-app-text-3">
-				{{ durationError || `As long as asked, or less. It starts now, and open sessions end when it ends.` }}
+				{{ durationError || t('As long as asked, or less. It starts now, and open sessions end when it ends.') }}
 			</p>
 			<p
 				v-if="agentBlock"
@@ -256,7 +260,7 @@
 					type="submit"
 					:disabled="!!busy || !!durationError || !!agentBlock"
 				>
-					{{ busy === 'approve' ? 'Approving…' : 'Approve' }}
+					{{ busy === 'approve' ? t('Approving…') : t('Approve') }}
 				</AppButton>
 				<AppButton
 					type="button"
@@ -264,7 +268,7 @@
 					:disabled="!!busy"
 					@click="decide('deny')"
 				>
-					{{ busy === 'deny' ? 'Denying…' : 'Deny' }}
+					{{ busy === 'deny' ? t('Denying…') : t('Deny') }}
 				</AppButton>
 			</div>
 		</form>
@@ -272,7 +276,7 @@
 			v-else-if="request.state === 'pending' && !request.can_end"
 			class="mt-4 text-[13px] text-app-text-3"
 		>
-			Waiting for an approver.
+			{{ t('Waiting for an approver.') }}
 		</p>
 
 		<div
@@ -285,12 +289,12 @@
 				:disabled="!!busy"
 				@click="end"
 			>
-				{{ busy === 'end' ? (request.state === 'pending' ? 'Cancelling…' : 'Ending…') : (request.state === 'pending' ? 'Cancel request' : 'End now') }}
+				{{ busy === 'end' ? (request.state === 'pending' ? t('Cancelling…') : t('Ending…')) : (request.state === 'pending' ? t('Cancel request') : t('End now')) }}
 			</AppButton>
 			<span
 				v-if="request.state === 'approved'"
 				class="text-[13px] text-app-text-3"
-			>Open sessions end within half a minute.</span>
+			>{{ t('Open sessions end within half a minute.') }}</span>
 		</div>
 
 		<p
@@ -308,10 +312,11 @@ import { useIntervalFn, useNow } from '@vueuse/core';
 import AgentRequestDetails from '~/components/agentAccess/AgentRequestDetails.vue';
 import { agentApproveBlock, type AgentRequestDetails as Details } from '~/utils/agentAccess';
 import {
-	RECORDED_TERMINAL_ALLOWS, RECORDED_TERMINAL_LIMITS, approvableKinds, approveBody, askedFor, durationProblem, formatCountdown, formatWhen,
-	isRecordedKind, joinMinutes, kindAllows, kindLimits, kindName, kindUnavailable, msLeft, requestPath, scopeLabel, splitMinutes, stateLabel,
+	approvableKinds, approveBody, askedFor, durationProblem, formatCountdown, formatWhen,
+	isRecordedKind, joinMinutes, kindAllows, kindLimits, kindName, kindUnavailable, msLeft, recordedTerminalAllows, recordedTerminalLimits, requestPath, scopeLabel, splitMinutes, stateLabel,
 	type AccessKind, type AccessRequest, type KindChoice,
 } from '~/utils/accessRequests';
+import { t, tc } from '~/utils/i18n';
 import { approvalRecordingsPath } from '~/utils/recordings';
 
 const props = defineProps<{ request: AccessRequest; link?: boolean }>();
@@ -323,7 +328,12 @@ const snackbar = useSnackbar();
 const nowRef = useNow({ scheduler: cb => useIntervalFn(cb, 1000) });
 const now = computed(() => nowRef.value.getTime());
 
-const title = computed(() => `${props.request.client_name || props.request.client_id}: ${props.request.kind === 'device' && !props.request.service ? 'whole device' : scopeLabel(props.request)}`);
+const title = computed(() => {
+	const device = props.request.client_name || props.request.client_id;
+	return props.request.kind === 'device' && !props.request.service
+		? t('{device}: whole device', { device })
+		: t('{device}: {access}', { device, access: scopeLabel(props.request) });
+});
 
 const { recordedTerminalAccess, recordedDesktopAccess, sessionRecording } = useCapabilities();
 const { can } = usePermissions();
@@ -339,7 +349,7 @@ const narrowTo = computed((): AccessKind[] => (recordedDesktopAccess.value && !p
 	? approvableKinds(props.request.kind)
 	: []));
 const approveAs = ref<AccessKind>(props.request.kind);
-const kindLabel = (k: AccessKind) => (isRecordedKind(k) ? kindName(k) : props.request.service ? 'Only this service' : 'Whole device');
+const kindLabel = (k: AccessKind) => (isRecordedKind(k) ? kindName(k) : props.request.service ? t('Only this service') : t('Whole device'));
 const kindChoices = ref<KindChoice[] | null>(null);
 /** Why it can't be approved as a kind now ('' for what was asked: the server says why, if so). */
 const unavailableAs = (k: AccessKind) => (k === props.request.kind ? '' : kindUnavailable(kindChoices.value, k));
@@ -379,7 +389,7 @@ const onDetails = (d: Details | null, err: string) => {
 };
 const agentBlock = computed(() => {
 	if (!isAgent.value) return '';
-	if (detailsError.value === 'loading') return 'Approve is off until the details below have loaded.';
+	if (detailsError.value === 'loading') return t('Approve is off until the details below have loaded.');
 	return agentApproveBlock(details.value, detailsError.value);
 });
 
@@ -417,13 +427,20 @@ const decide = (what: 'approve' | 'deny') => {
 			detailsHash: isAgent.value && details.value ? details.value.details_hash : undefined,
 		})), approvedText());
 	}
-	return run('deny', () => $api.accessRequests.deny(id, note ? { comment: note } : {}), 'Denied');
+	return run('deny', () => $api.accessRequests.deny(id, note ? { comment: note } : {}), t('Denied'));
 };
 
 const approvedText = () => {
-	if (narrowTo.value.length > 1) return approveAs.value !== props.request.kind && isRecordedKind(approveAs.value) ? `Approved as ${kindName(approveAs.value).toLowerCase()}` : 'Approved';
-	return recordedOnly.value ? 'Approved as a recorded terminal only' : 'Approved';
+	if (narrowTo.value.length > 1) {
+		if (approveAs.value === props.request.kind || !isRecordedKind(approveAs.value)) return t('Approved');
+		return {
+			recorded_terminal: () => t('Approved as recorded terminal only'),
+			recorded_desktop: () => t('Approved as recorded remote desktop only'),
+			recorded_session: () => t('Approved as recorded terminal and desktop only'),
+		}[approveAs.value]();
+	}
+	return recordedOnly.value ? t('Approved as a recorded terminal only') : t('Approved');
 };
 
-const end = () => run('end', () => $api.accessRequests.end(props.request.id), props.request.state === 'pending' ? 'Request cancelled' : 'Access ended');
+const end = () => run('end', () => $api.accessRequests.end(props.request.id), props.request.state === 'pending' ? t('Request cancelled') : t('Access ended'));
 </script>

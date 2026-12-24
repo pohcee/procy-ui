@@ -11,7 +11,7 @@
 				variant="secondary"
 				size="sm"
 				class="shrink-0 self-start"
-				:aria-label="label ? `Copy ${label}` : 'Copy'"
+				:aria-label="label ? t('Copy {label}', { label }) : t('Copy')"
 				@click="copy(text)"
 			>
 				<Check
@@ -24,7 +24,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				{{ copied ? 'Copied' : 'Copy' }}
+				{{ copied ? t('Copied') : t('Copy') }}
 			</AppButton>
 		</div>
 	</div>
@@ -33,6 +33,7 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
 import { Check, Copy } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 defineProps<{ text: string; label?: string }>();
 const { copy, copied } = useClipboard({ legacy: true });

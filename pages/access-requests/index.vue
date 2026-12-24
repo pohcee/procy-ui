@@ -5,8 +5,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Access requests"
-			description="Time-limited access to devices that need an approved request. Open sessions end when the approval ends. Administrators keep their access."
+			:title="t('Access requests')"
+			:description="t('Time-limited access to devices that need an approved request. Open sessions end when the approval ends. Administrators keep their access.')"
 		>
 			<template #actions>
 				<AppButton
@@ -15,7 +15,7 @@
 					:disabled="loading"
 					@click="load"
 				>
-					Refresh
+					{{ t('Refresh') }}
 				</AppButton>
 			</template>
 
@@ -23,33 +23,33 @@
 				v-if="access.loaded.value && !access.available.value"
 				class="rounded-xl border border-app-border bg-app-surface px-6 py-12 text-center text-sm text-app-text-3"
 			>
-				This server doesn’t have access requests.
+				{{ t('This server doesn’t have access requests.') }}
 			</div>
 			<template v-else>
 				<div
 					role="tablist"
-					aria-label="Requests"
+					:aria-label="t('Requests')"
 					class="flex gap-1 border-b border-app-border"
 				>
 					<button
-						v-for="t in TABS"
-						:id="`ar-tab-${t.id}`"
-						:key="t.id"
+						v-for="tb in tabs"
+						:id="`ar-tab-${tb.id}`"
+						:key="tb.id"
 						type="button"
 						role="tab"
-						:aria-selected="tab === t.id"
-						:aria-controls="`ar-panel-${t.id}`"
+						:aria-selected="tab === tb.id"
+						:aria-controls="`ar-panel-${tb.id}`"
 						:class="[
 							'-mb-px h-11 border-b-2 px-3.5 text-sm transition-colors',
-							tab === t.id ? 'border-app-accent font-semibold text-app-text' : 'border-transparent font-medium text-app-text-3 hover:text-app-text',
+							tab === tb.id ? 'border-app-accent font-semibold text-app-text' : 'border-transparent font-medium text-app-text-3 hover:text-app-text',
 						]"
-						@click="tab = t.id"
+						@click="tab = tb.id"
 					>
-						{{ t.label }}
+						{{ tb.label }}
 						<span
-							v-if="groups[t.id].length"
+							v-if="groups[tb.id].length"
 							class="ml-1 rounded-full bg-app-chip px-1.5 text-xs text-app-text-2"
-						>{{ groups[t.id].length }}</span>
+						>{{ groups[tb.id].length }}</span>
 					</button>
 				</div>
 
@@ -64,20 +64,20 @@
 						class="rounded-[10px] bg-app-danger-bg px-3 py-2 text-sm text-app-danger"
 						role="alert"
 					>
-						Couldn’t load the requests: {{ error }}
+						{{ t('Couldn’t load the requests: {error}', { error }) }}
 					</p>
 					<p
 						v-else-if="loading && !list"
 						class="py-10 text-center text-sm text-app-text-3"
 						role="status"
 					>
-						Loading requests…
+						{{ t('Loading requests…') }}
 					</p>
 					<p
 						v-else-if="!groups[tab].length"
 						class="rounded-xl border border-app-border bg-app-surface px-6 py-10 text-center text-sm text-app-text-3"
 					>
-						{{ EMPTY[tab] }}
+						{{ emptyText(tab) }}
 					</p>
 					<AccessRequestCard
 						v-for="r in groups[tab]"
@@ -95,19 +95,20 @@
 <script setup lang="ts">
 import AccessRequestCard from '~/components/accessRequests/AccessRequestCard.vue';
 import { partitionRequests, type AccessRequest, type RequestTab } from '~/utils/accessRequests';
+import { t } from '~/utils/i18n';
 
-useHead({ title: 'Access requests' });
+useHead({ title: () => t('Access requests') });
 
-const TABS: { id: RequestTab; label: string }[] = [
-	{ id: 'pending', label: 'Pending' },
-	{ id: 'active', label: 'Running' },
-	{ id: 'past', label: 'Past' },
-];
-const EMPTY: Record<RequestTab, string> = {
-	pending: 'No requests wait for an answer.',
-	active: 'No approval is running.',
-	past: 'No earlier requests.',
-};
+const tabs = computed((): { id: RequestTab; label: string }[] => [
+	{ id: 'pending', label: t('Pending') },
+	{ id: 'active', label: t('Running') },
+	{ id: 'past', label: t('Past') },
+]);
+const emptyText = (tb: RequestTab): string => ({
+	pending: () => t('No requests wait for an answer.'),
+	active: () => t('No approval is running.'),
+	past: () => t('No earlier requests.'),
+}[tb])();
 
 const { $api } = useNuxtApp();
 const access = useAccessRequests();

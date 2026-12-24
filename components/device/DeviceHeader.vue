@@ -112,7 +112,7 @@
 						v-if="canMapDrives"
 						variant="teal"
 						:disabled="drivesRefused"
-						:title="drivesRefused ? drivesRefusedText : needsRequest ? NEEDS_REQUEST : undefined"
+						:title="drivesRefused ? drivesRefusedText : needsRequest ? needsRequestText() : undefined"
 						@click="emit('action', 'drives')"
 					>
 						<component
@@ -125,7 +125,7 @@
 					<AppButton
 						v-if="canCreateTunnels"
 						variant="secondary"
-						:title="needsRequest ? NEEDS_REQUEST : undefined"
+						:title="needsRequest ? needsRequestText() : undefined"
 						@click="emit('action', 'tunnel')"
 					>
 						<component
@@ -138,7 +138,7 @@
 					<!-- One main button: the terminal or remote desktop, where it is offered. -->
 					<AppButton
 						:variant="connectable ? 'secondary' : 'primary'"
-						:title="needsRequest ? NEEDS_REQUEST : undefined"
+						:title="needsRequest ? needsRequestText() : undefined"
 						@click="emit('action', 'command')"
 					>
 						<component
@@ -166,7 +166,7 @@
 					v-if="canMapDrives"
 					type="button"
 					:disabled="drivesRefused"
-					:title="drivesRefused ? drivesRefusedText : needsRequest ? NEEDS_REQUEST : undefined"
+					:title="drivesRefused ? drivesRefusedText : needsRequest ? needsRequestText() : undefined"
 					class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-teal-button text-[15px] font-semibold text-white hover:bg-app-teal-button-hover disabled:cursor-not-allowed disabled:opacity-50"
 					@click="emit('action', 'drives')"
 				>
@@ -183,7 +183,7 @@
 						'inline-flex h-12 items-center justify-center gap-2 rounded-xl text-[15px]',
 						connectable ? 'border border-app-border-strong bg-app-surface font-medium text-app-text hover:bg-app-hover' : 'bg-app-accent font-semibold text-white hover:bg-app-accent-hover',
 					]"
-					:title="needsRequest ? NEEDS_REQUEST : undefined"
+					:title="needsRequest ? needsRequestText() : undefined"
 					@click="emit('action', 'command')"
 				>
 					<component
@@ -197,7 +197,7 @@
 					v-if="canCreateTunnels"
 					type="button"
 					class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-app-border-strong bg-app-surface text-[15px] font-medium text-app-text hover:bg-app-hover"
-					:title="needsRequest ? NEEDS_REQUEST : undefined"
+					:title="needsRequest ? needsRequestText() : undefined"
 					@click="emit('action', 'tunnel')"
 				>
 					<component
@@ -221,7 +221,7 @@ import ConnectButton from '~/components/device/ConnectButton.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import { isClientOnline, osLabel, relativeTime, useFavoriteDevices } from '~/components/device/deviceHelpers';
 import { refusesServer } from '~/utils/publicPorts';
-import { NEEDS_REQUEST } from '~/utils/accessRequests';
+import { needsRequestText } from '~/utils/accessRequests';
 import { useSessionMethods } from '~/composables/useOwnApp';
 import type { Client } from '~/types';
 

@@ -3,7 +3,7 @@
 	<div class="flex flex-col gap-3">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<p class="text-[13px] text-app-text-3">
-				An agent sees only the tools published to it, with its own tokens and limits.
+				{{ t('An agent sees only the tools published to it, with its own tokens and limits.') }}
 			</p>
 			<AppButton
 				size="sm"
@@ -13,7 +13,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add agent
+				{{ t('Add agent') }}
 			</AppButton>
 		</div>
 		<p
@@ -29,7 +29,7 @@
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 				role="status"
 			>
-				Loading agents…
+				{{ t('Loading agents…') }}
 			</p>
 			<div
 				v-else-if="!agents.length"
@@ -40,10 +40,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					No agents yet
+					{{ t('No agents yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					Add one for each AI agent or client you connect, so each has its own token and limits.
+					{{ t('Add one for each AI agent or client you connect, so each has its own token and limits.') }}
 				</p>
 			</div>
 			<ul
@@ -61,7 +61,7 @@
 							<span
 								v-if="!a.enabled"
 								class="st-chip"
-							>Disabled</span>
+							>{{ t('Disabled') }}</span>
 						</p>
 						<p
 							v-if="a.description"
@@ -70,7 +70,7 @@
 							{{ a.description }}
 						</p>
 						<p class="mt-0.5 text-xs text-app-text-3">
-							{{ a.rate_per_minute }} calls per minute · {{ a.max_concurrent }} at once · {{ toolCount(a.id) }}
+							{{ tn('{n} calls per minute', '{n} calls per minute', a.rate_per_minute) }} · {{ t('{n} at once', { n: a.max_concurrent }) }} · {{ toolCount(a.id) }}
 						</p>
 					</div>
 					<AppButton
@@ -82,11 +82,11 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Tokens
+						{{ t('Tokens') }}
 					</AppButton>
 					<SettingsRowActions
 						:items="rowActions(a)"
-						:label="`Actions for ${a.name}`"
+						:label="t('Actions for {name}', { name: a.name })"
 					/>
 				</li>
 			</ul>
@@ -99,15 +99,18 @@
 		<AgentTokensModal ref="tokensModal" />
 		<Modal
 			v-model="deleteOpen"
-			title="Delete agent?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete agent?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				Delete <span class="font-mono font-semibold text-app-text">{{ deleting?.name }}</span>? Its tokens stop
-				working.
+				<AppRich :text="t('Delete {name}? Its tokens stop working.')">
+					<template #name>
+						<span class="font-mono font-semibold text-app-text">{{ deleting?.name }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</Modal>
 	</div>
@@ -118,6 +121,7 @@ import { Bot, KeyRound, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import AgentModal from '~/components/agentAccess/AgentModal.vue';
 import AgentTokensModal from '~/components/agentAccess/AgentTokensModal.vue';
 import type { Agent, Tool } from '~/utils/agentAccess';
+import { t, tn } from '~/utils/i18n';
 
 const props = defineProps<{ agents: Agent[]; tools: Tool[]; loading: boolean; error: string }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -130,26 +134,26 @@ const deleteOpen = ref(false);
 const deleting = ref<Agent | null>(null);
 
 const toolCount = (id: string) => {
-	const n = props.tools.filter(t => t.agent_ids.includes(id)).length;
-	return n === 1 ? '1 tool' : `${n} tools`;
+	const n = props.tools.filter(tool => tool.agent_ids.includes(id)).length;
+	return tn('{n} tool', '{n} tools', n);
 };
 
 const confirmDelete = async () => {
 	if (!deleting.value) return;
 	try {
 		await $api.agentAccess.deleteAgent(deleting.value.id);
-		snackbar.add({ type: 'success', text: 'Agent deleted' });
+		snackbar.add({ type: 'success', text: t('Agent deleted') });
 		deleteOpen.value = false;
 		emit('changed');
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t delete the agent: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t delete the agent: {error}', { error: apiErrorMessage(e) }) });
 	}
 };
 
 const rowActions = (a: Agent) => [
-	{ label: 'Edit', icon: Pencil, action: () => agentModal.value?.openForEdit(a) },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => {
+	{ label: t('Edit'), icon: Pencil, action: () => agentModal.value?.openForEdit(a) },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => {
 		deleting.value = a;
 		deleteOpen.value = true;
 	} },
