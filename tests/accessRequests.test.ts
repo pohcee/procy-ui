@@ -214,9 +214,9 @@ describe('devices held in a group', () => {
 		assert.equal(parseHeld('<!DOCTYPE html>'), null, 'an older server');
 	});
 	it('say why they still need approval', () => {
-		assert.match(heldNote('site'), /no longer matches the client group site/);
+		assert.match(heldNote('site'), /no longer matches the device group site/);
 		assert.match(heldNote('site'), /still needs approval/);
-		assert.match(heldNote('site', true), /credential of a device held in the client group site/, 'a new client ID');
+		assert.match(heldNote('site', true), /credential of a device held in the device group site/, 'a new client ID');
 		assert.match(heldNote('site', true), /still needs approval/);
 	});
 	it('ask for a credential per device', () => {

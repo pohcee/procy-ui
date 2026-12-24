@@ -60,10 +60,12 @@ export const useCapabilities = () => {
 	const operatorMembers = computed(() => statusStore.isEnabled('operator_members'));
 	/** The other operators are emailed when an operator is added, invited or removed (opt-in: only an explicit `operator_change_emails: true` counts; older servers don't). */
 	const operatorChangeEmails = computed(() => statusStore.isEnabled('operator_change_emails'));
+	/** Device group previews, who can reach a device, and user groups' members and device groups (opt-in: only an explicit `device_access: true` counts). */
+	const deviceAccess = computed(() => statusStore.isEnabled('device_access'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
-		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails,
+		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails, deviceAccess,
 	};
 };

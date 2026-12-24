@@ -29,7 +29,7 @@ export const newPasswordErrorMessage = (err: unknown): string => {
 	const e = err as { status?: number; statusCode?: number } | null;
 	const code = apiErrorCode(err);
 	if (code === 'ERR_CODE_CLIENT_AUTH_NOT_FOUND' || e?.status === 404 || e?.statusCode === 404) {
-		return 'This client access no longer exists.';
+		return 'This device credential no longer exists.';
 	}
 	if (code === 'ERR_CODE_CLIENT_AUTH_PASSWORD_NOT_SUPPORTED' || code === 'ERR_CODE_CLIENT_AUTH_RO'
 		|| code === 'ERR_CODE_CLIENT_AUTH_SINGLE') {

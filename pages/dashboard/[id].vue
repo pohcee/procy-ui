@@ -324,7 +324,7 @@ async function onAction(action: string) {
 			selectTab('audit');
 			break;
 		case 'client-access':
-			navigateTo(`/client-access#${device.value?.client_auth_id}`);
+			navigateTo(`/device-credentials#${device.value?.client_auth_id}`);
 			break;
 		case 'move':
 			isMoveOpen.value = true;

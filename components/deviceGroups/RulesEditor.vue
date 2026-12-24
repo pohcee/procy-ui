@@ -1,0 +1,383 @@
+<!--
+	Which devices a device group takes: chosen devices, devices with tags, or custom rules (every rule must match).
+	Rules the form can't show open as JSON. The form is replaced as a whole on each change (v-model).
+-->
+<template>
+	<div class="flex flex-col gap-4">
+		<div
+			v-if="form.mode !== 'json' || !form.jsonReason"
+			role="radiogroup"
+			aria-label="How the group chooses its devices"
+			class="grid grid-cols-1 gap-2 sm:grid-cols-3"
+		>
+			<label
+				v-for="m in MODES"
+				:key="m.value"
+				:class="[
+					'flex min-h-[44px] cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-2.5 transition-colors hover:bg-app-hover',
+					form.mode === m.value ? 'border-app-accent bg-app-accent/5 shadow-[inset_0_0_0_1px_rgb(var(--app-accent))]' : 'border-app-border-strong',
+					disabled ? 'pointer-events-none opacity-60' : '',
+				]"
+			>
+				<input
+					type="radio"
+					:name="`${uid}-mode`"
+					:value="m.value"
+					:checked="form.mode === m.value"
+					:disabled="disabled"
+					class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
+					@change="setMode(m.value)"
+				>
+				<span class="min-w-0">
+					<span class="block text-sm font-medium text-app-text">{{ m.label }}</span>
+					<span class="block text-[13px] text-app-text-3">{{ m.line }}</span>
+				</span>
+			</label>
+		</div>
+
+		<!-- Chosen devices -->
+		<DevicePicker
+			v-if="form.mode === 'devices'"
+			:model-value="form.clientIds"
+			:devices="devices"
+			:loading="devicesLoading"
+			:error="devicesError"
+			@update:model-value="update({ clientIds: $event })"
+		/>
+
+		<!-- Devices with tags -->
+		<div
+			v-else-if="form.mode === 'tags'"
+			class="flex flex-col gap-3"
+		>
+			<div class="st-field">
+				<label
+					class="st-label"
+					:for="`${uid}-tags`"
+				>Tags</label>
+				<ChipInput
+					:id="`${uid}-tags`"
+					:model-value="form.tags"
+					:suggestions="tagSuggestions"
+					:disabled="disabled"
+					placeholder="Type a tag and press Enter, e.g. ci"
+					:describedby="`${uid}-tags-help`"
+					@update:model-value="update({ tags: $event })"
+				/>
+				<span
+					:id="`${uid}-tags-help`"
+					class="st-help"
+				>Tags are set on each device’s page. <code class="font-mono">*</code> matches any text; case doesn’t matter.</span>
+			</div>
+			<OperatorChoice
+				v-if="form.tags.length > 1"
+				:model-value="form.tagOperator"
+				:name="`${uid}-tagop`"
+				:disabled="disabled"
+				@update:model-value="update({ tagOperator: $event })"
+			/>
+			<p
+				v-if="!form.tags.length"
+				class="text-[13px] text-app-warn"
+			>
+				Add at least one tag: without one, the group matches no device.
+			</p>
+		</div>
+
+		<!-- Custom rules -->
+		<div
+			v-else-if="form.mode === 'custom'"
+			class="flex flex-col gap-3"
+		>
+			<p class="text-[13px] font-medium text-app-text-2">
+				Devices that match <strong class="text-app-text">all</strong> of these rules
+				<span class="font-normal text-app-text-3">— within a rule, any one value is enough. <code class="font-mono">*</code> matches any text; case doesn’t matter.</span>
+			</p>
+			<ul class="flex flex-col gap-2">
+				<li
+					v-for="(row, i) in form.rows"
+					:key="row.uid"
+					class="flex flex-col gap-2 rounded-[10px] border border-app-border bg-app-surface p-3"
+				>
+					<div class="flex flex-wrap items-start gap-2">
+						<div class="w-full sm:w-44">
+							<label
+								:for="`${uid}-field-${row.uid}`"
+								class="sr-only"
+							>Rule {{ i + 1 }}: what to match</label>
+							<select
+								:id="`${uid}-field-${row.uid}`"
+								class="st-ctl"
+								:value="row.field"
+								:disabled="disabled"
+								@change="setRow(i, { field: ($event.target as HTMLSelectElement).value as RuleField, values: [], key: '' })"
+							>
+								<option
+									v-for="f in fieldsFor(row)"
+									:key="f"
+									:value="f"
+								>
+									{{ RULE_LABELS[f] }}
+								</option>
+							</select>
+						</div>
+						<div
+							v-if="row.field === 'label'"
+							class="w-full sm:w-40"
+						>
+							<label
+								:for="`${uid}-key-${row.uid}`"
+								class="sr-only"
+							>Label key</label>
+							<input
+								:id="`${uid}-key-${row.uid}`"
+								:value="row.key"
+								class="st-ctl font-mono"
+								:list="`${uid}-labelkeys`"
+								placeholder="Label key, e.g. site"
+								autocomplete="off"
+								:disabled="disabled"
+								@input="setRow(i, { key: ($event.target as HTMLInputElement).value })"
+							>
+						</div>
+						<div
+							v-if="row.field === 'tag' && row.values.length > 1"
+							class="w-full sm:w-32"
+						>
+							<label
+								:for="`${uid}-op-${row.uid}`"
+								class="sr-only"
+							>Which tags</label>
+							<select
+								:id="`${uid}-op-${row.uid}`"
+								class="st-ctl"
+								:value="row.operator"
+								:disabled="disabled"
+								@change="setRow(i, { operator: ($event.target as HTMLSelectElement).value as TagOperator })"
+							>
+								<option value="or">
+									Any of
+								</option>
+								<option value="and">
+									All of
+								</option>
+							</select>
+						</div>
+						<div class="min-w-0 flex-1 basis-60">
+							<ChipInput
+								:model-value="row.values"
+								:suggestions="suggestionsFor(row.field, devices, row.key.trim())"
+								:aria-label="`Values of rule ${i + 1} (${RULE_LABELS[row.field]})`"
+								:placeholder="placeholderFor(row.field)"
+								:disabled="disabled"
+								:invalid="!row.values.length"
+								@update:model-value="setRow(i, { values: $event })"
+							/>
+						</div>
+						<button
+							type="button"
+							:aria-label="`Remove rule ${i + 1} (${RULE_LABELS[row.field]})`"
+							:disabled="disabled"
+							class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-danger"
+							@click="removeRow(i)"
+						>
+							<Trash2
+								class="h-4 w-4"
+								aria-hidden="true"
+							/>
+						</button>
+					</div>
+					<p
+						v-if="!row.values.length"
+						class="text-[13px] text-app-warn"
+					>
+						No values: this rule matches no device. Add a value, or remove the rule.
+					</p>
+					<p
+						v-else-if="row.field === 'connection_state'"
+						class="text-[13px] text-app-text-3"
+					>
+						Devices join and leave the group as they go online and offline, and so does who can reach them.
+					</p>
+				</li>
+			</ul>
+			<datalist :id="`${uid}-labelkeys`">
+				<option
+					v-for="k in labelKeys"
+					:key="k"
+					:value="k"
+				/>
+			</datalist>
+			<div class="flex flex-wrap items-center gap-2">
+				<AppButton
+					variant="secondary"
+					size="sm"
+					:disabled="disabled"
+					@click="addRow"
+				>
+					<Plus
+						class="h-4 w-4"
+						aria-hidden="true"
+					/>
+					Add rule
+				</AppButton>
+				<p
+					v-if="!form.rows.length"
+					class="text-[13px] text-app-warn"
+				>
+					A group without rules matches no device.
+				</p>
+			</div>
+		</div>
+
+		<!-- JSON -->
+		<div
+			v-else
+			class="flex flex-col gap-2"
+		>
+			<p
+				v-if="form.jsonReason"
+				class="rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2"
+			>
+				{{ form.jsonReason }} The rules are shown as they are stored{{ jsonEditing ? '' : ', and saving other changes keeps them' }}.
+			</p>
+			<label
+				:for="`${uid}-json`"
+				class="st-label"
+			>Rules (JSON)</label>
+			<textarea
+				:id="`${uid}-json`"
+				:value="form.json"
+				rows="8"
+				spellcheck="false"
+				:readonly="!jsonEditing || disabled"
+				:class="['st-ctl', jsonError ? 'st-invalid' : '']"
+				:aria-describedby="jsonError ? `${uid}-json-error` : undefined"
+				@input="update({ json: ($event.target as HTMLTextAreaElement).value })"
+			/>
+			<p
+				v-if="jsonError"
+				:id="`${uid}-json-error`"
+				class="text-[13px] text-app-danger"
+			>
+				{{ jsonError }}
+			</p>
+			<div class="flex flex-wrap gap-2">
+				<AppButton
+					v-if="!jsonEditing"
+					variant="secondary"
+					size="sm"
+					:disabled="disabled"
+					@click="jsonEditing = true"
+				>
+					Edit as JSON
+				</AppButton>
+				<AppButton
+					v-if="backToForm"
+					variant="ghost"
+					size="sm"
+					:disabled="disabled"
+					@click="useForm"
+				>
+					Use the form
+				</AppButton>
+			</div>
+		</div>
+
+		<div
+			v-if="form.mode !== 'json'"
+			class="flex justify-end"
+		>
+			<button
+				type="button"
+				class="text-[13px] text-app-link hover:underline disabled:opacity-60"
+				:disabled="disabled"
+				@click="setMode('json')"
+			>
+				Edit as JSON
+			</button>
+		</div>
+	</div>
+</template>
+
+<script setup lang="ts">
+import { Plus, Trash2 } from 'lucide-vue-next';
+import ChipInput from './ChipInput.vue';
+import DevicePicker from './DevicePicker.vue';
+import OperatorChoice from './OperatorChoice.vue';
+import {
+	RULE_FIELDS, RULE_LABELS, formFromParams, formProblem, labelKeysOf, newRow, paramsFromForm, suggestionsFor, switchMode, unsupportedReason,
+	type DeviceValues, type RawParams, type RuleField, type RuleRow, type RulesForm, type RulesMode, type TagOperator,
+} from '~/utils/clientGroup';
+
+const props = withDefaults(defineProps<{
+	devices: (DeviceValues & { connection_state?: string })[];
+	devicesLoading?: boolean;
+	devicesError?: string;
+	/** The group's stored rules, when editing (shapes are kept from them). */
+	original?: RawParams | null;
+	/** The server matches label rules (an older one would drop them silently). */
+	labelsAvailable?: boolean;
+	disabled?: boolean;
+}>(), { devicesLoading: false, devicesError: '', original: null, labelsAvailable: false, disabled: false });
+
+const form = defineModel<RulesForm>({ required: true });
+
+const uid = useId();
+const MODES: { value: RulesMode; label: string; line: string }[] = [
+	{ value: 'devices', label: 'Chosen devices', line: 'Pick devices one by one.' },
+	{ value: 'tags', label: 'Devices with tags', line: 'Every device with a tag, now and later.' },
+	{ value: 'custom', label: 'Custom rules', line: 'Match on OS, hostname, labels and more.' },
+];
+
+const update = (patch: Partial<RulesForm>) => {
+	form.value = { ...form.value, ...patch };
+};
+const setMode = (mode: RulesMode) => {
+	form.value = switchMode(form.value, mode, props.original);
+	jsonEditing.value = mode === 'json';
+};
+
+// JSON: read-only until "Edit as JSON" when the form can't show the rules.
+const jsonEditing = ref(form.value.mode === 'json' && !form.value.jsonReason);
+watch(() => form.value.mode, (mode, was) => {
+	if (mode === 'json' && was !== 'json' && !form.value.jsonReason) jsonEditing.value = true;
+});
+const jsonError = computed(() => (form.value.mode === 'json' ? formProblem(form.value) : ''));
+const parsedJson = computed<RawParams | null>(() => {
+	if (form.value.mode !== 'json' || jsonError.value) return null;
+	return paramsFromForm(form.value);
+});
+const backToForm = computed(() => !!parsedJson.value && !unsupportedReason(parsedJson.value));
+const useForm = () => {
+	form.value = formFromParams(parsedJson.value);
+	jsonEditing.value = false;
+};
+
+const tagSuggestions = computed(() => suggestionsFor('tag', props.devices));
+const labelKeys = computed(() => labelKeysOf(props.devices));
+
+/** The rule kinds a row may switch to: each once (labels once per key); labels only where the server matches them. */
+const fieldsFor = (row: RuleRow): RuleField[] => {
+	const used = new Set(form.value.rows.filter(r => r !== row && r.field !== 'label').map(r => r.field));
+	return RULE_FIELDS.filter(f => f === row.field || (!used.has(f) && (f !== 'label' || props.labelsAvailable)));
+};
+
+const setRow = (i: number, patch: Partial<RuleRow>) => {
+	const rows = form.value.rows.map((r, j) => (j === i ? { ...r, ...patch } : r));
+	update({ rows });
+};
+const removeRow = (i: number) => update({ rows: form.value.rows.filter((_, j) => j !== i) });
+const addRow = () => {
+	const used = new Set(form.value.rows.map(r => r.field));
+	const field = RULE_FIELDS.find(f => !used.has(f) && (f !== 'label' || props.labelsAvailable)) ?? (props.labelsAvailable ? 'label' : 'tag');
+	update({ rows: [...form.value.rows, newRow(field)] });
+};
+
+const PLACEHOLDERS: Partial<Record<RuleField, string>> = {
+	tag: 'e.g. ci', label: 'e.g. lab-*', client_id: 'e.g. web-01', name: 'e.g. web-*', hostname: 'e.g. web-*.example.com',
+	os_family: 'e.g. linux*', os: 'e.g. *ubuntu*', os_kernel: 'e.g. linux', os_arch: 'e.g. amd64', ipv4: 'e.g. 10.0.*',
+	ipv6: 'e.g. fd00:*', address: 'e.g. 203.0.113.*', version: 'e.g. 1.*', client_auth_id: 'e.g. ci-*', connection_state: 'connected',
+};
+const placeholderFor = (field: RuleField) => `${PLACEHOLDERS[field] ?? ''}, then Enter`;
+</script>

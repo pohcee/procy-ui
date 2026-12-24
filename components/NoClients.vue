@@ -22,7 +22,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add Client Access
+				Add a device
 			</AppButton>
 		</section>
 	</div>

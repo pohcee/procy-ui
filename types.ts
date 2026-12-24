@@ -124,11 +124,15 @@ export interface ClientGroupParams {
 	address?: string[] | null;
 	client_auth_id?: string[] | null;
 	connection_state?: string[] | null;
+	/** Label key → patterns (servers with `device_access`). */
+	label?: Record<string, string[]> | null;
 }
 export interface ClientGroup {
 	id: string;
 	description: string;
 	num_clients: number;
+	/** Members online now (when asked for in fields[client_groups]). */
+	num_clients_connected?: number;
 	clients_ids?: string[];
 	client_ids?: string[];
 	params?: ClientGroupParams | null;
@@ -234,6 +238,8 @@ export interface ServerCapabilities {
 	operator_members?: boolean;
 	/** The other operators (and one removed) are emailed when an operator is added, invited or removed (opt-in). */
 	operator_change_emails?: boolean;
+	/** Device groups' rule preview, who can reach a device, user groups' members and device groups (opt-in). */
+	device_access?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

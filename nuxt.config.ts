@@ -94,7 +94,9 @@ export default defineNuxtConfig({
 				'/', '/login',
 				// /local-doors leads to /tunnels now. One tunnel's page (/tunnels/<id>) is served through the fallback.
 				'/execute', '/schedules', '/tunnels', '/local-doors', '/library', '/audits',
-				'/profile', '/users', '/user-groups', '/client-access', '/client-groups',
+				'/profile', '/users', '/user-groups', '/user-groups/edit', '/device-credentials', '/device-groups', '/device-groups/edit',
+				// The old names of Device credentials and Device groups: the app sends them on with their query and hash.
+				'/client-access', '/client-groups',
 				'/vault', '/api-tokens', '/info', '/dashboard', '/auth',
 				'/usage', '/invitations', '/billing', '/organization',
 				// One access request (/access-requests/<id>, the emails link to it) is served through the fallback.

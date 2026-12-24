@@ -458,7 +458,7 @@ export const RECORDED_DESKTOP_APPROVAL = 'Your approval is for this recorded rem
 	+ 'Copy and paste are off, since they aren’t recorded.';
 
 /** When the groups of a device allow different recorded sessions, and so nothing. */
-export const GROUPS_ALLOW_NOTHING = 'This device’s client groups allow different recorded sessions, so together they allow '
+export const GROUPS_ALLOW_NOTHING = 'The groups of this device allow different recorded sessions, so together they allow '
 	+ 'none, and no request can be approved. Ask an administrator.';
 
 /**
@@ -617,8 +617,8 @@ export const parseHeld = (raw: unknown): HeldDevice[] | null => {
 /** Why a held device still needs approval. */
 export const heldNote = (groupId: string, viaAuth = false): string =>
 	(viaAuth
-		? `This client ID signs in with the credential of a device held in the client group ${groupId}, so it can be the same machine, and still needs approval under it. `
-		: `This device no longer matches the client group ${groupId} by what it reports about itself, and still needs approval under it. `)
+		? `This client ID signs in with the credential of a device held in the device group ${groupId}, so it can be the same machine, and still needs approval under it. `
+		: `This device no longer matches the device group ${groupId} by what it reports about itself, and still needs approval under it. `)
 	+ 'If the change was meant, release it; if not, find out who changed the device.';
 
 /** The reminder, when approval is on, of what a credential holds. */

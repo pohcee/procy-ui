@@ -1,6 +1,6 @@
 <template>
 	<!--
-		Pick the devices a job runs on: individual devices, client groups, or devices by tags
+		Pick the devices a job runs on: individual devices, device groups, or devices by tags
 		(the server accepts one targeting mode at a time). Selected items show as removable chips;
 		the field below searches and adds more.
 	-->
@@ -147,7 +147,7 @@
 			v-else-if="mode === 'groups' && groups.length === 0 && loaded"
 			class="text-xs text-app-text-3"
 		>
-			No client groups defined yet.
+			No device groups defined yet.
 		</p>
 	</div>
 </template>
