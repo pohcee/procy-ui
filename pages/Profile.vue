@@ -2,8 +2,8 @@
 	<SettingsLayout>
 		<!-- Preferences: General (theme first), Open sessions in, Terminal, Remote desktop. Saved as they are changed. -->
 		<AppCard
-			title="Preferences"
-			:description="preferences.onServer ? 'Apply to you only, in every browser you use.' : 'Apply to you only.'"
+			:title="t('Preferences')"
+			:description="preferences.onServer ? t('Apply to you only, in every browser you use.') : t('Apply to you only.')"
 		>
 			<form
 				class="flex flex-col gap-4"
@@ -12,14 +12,14 @@
 				@change.capture="noteGroup"
 			>
 				<PreferencesHeading
-					title="General"
+					:title="t('General')"
 					:state="saveStatusOf('general')"
 					:error="preferences.saveError"
 					@retry="preferences.flush()"
 				/>
 				<fieldset class="flex flex-col gap-2">
 					<legend class="st-label mb-2">
-						Theme
+						{{ t('Theme') }}
 					</legend>
 					<div class="grid grid-cols-3 gap-2 sm:gap-2.5">
 						<label
@@ -68,8 +68,8 @@
 					</div>
 					<p class="st-help">
 						{{ preferences.theme === 'auto'
-							? 'System (default) follows your device’s light or dark setting and switches with it.'
-							: preferences.onServer ? 'Overrides your device setting.' : 'Overrides your device setting in this browser.' }}
+							? t('System (default) follows your device’s light or dark setting and switches with it.')
+							: preferences.onServer ? t('Overrides your device setting.') : t('Overrides your device setting in this browser.') }}
 					</p>
 				</fieldset>
 
@@ -107,7 +107,7 @@
 						<label
 							class="st-label"
 							for="pref-history"
-						>Command history max entries</label>
+						>{{ t('Command history max entries') }}</label>
 						<input
 							id="pref-history"
 							v-model="commandHistoryDraft"
@@ -123,7 +123,7 @@
 						<span
 							id="pref-history-help"
 							:class="commandHistoryInvalid ? 'st-error' : 'st-help'"
-						>{{ commandHistoryInvalid ? 'Enter a whole number from 0 to 200.' : '0 – 200' }}</span>
+						>{{ commandHistoryInvalid ? t('Enter a whole number from 0 to 200.') : '0 – 200' }}</span>
 					</div>
 				</div>
 
@@ -134,13 +134,13 @@
 				>
 					<div>
 						<PreferencesHeading
-							title="Open sessions in"
+							:title="t('Open sessions in')"
 							:state="saveStatusOf('open-in')"
 						/>
 						<p class="st-help mt-1">
-							What the main button of a device opens. The menu beside it has the other way. Kept in this browser only.
+							{{ t('What the main button of a device opens. The menu beside it has the other way. Kept in this browser only.') }}
 							<template v-if="browserTerminal && openInChoices.some(c => c.kind === 'rdp' && !c.browser)">
-								Remote desktops in the browser aren’t switched on for this server yet.
+								{{ t('Remote desktops in the browser aren’t switched on for this server yet.') }}
 							</template>
 						</p>
 					</div>
@@ -165,10 +165,10 @@
 									v-if="choice.browser"
 									value="browser"
 								>
-									The browser
+									{{ t('The browser') }}
 								</option>
 								<option value="app">
-									My own {{ appName(choice.kind) }}
+									{{ choice.kind === 'rdp' ? t('My own remote desktop app') : t('My own SSH app') }}
 								</option>
 							</select>
 						</div>
@@ -181,7 +181,7 @@
 					class="mt-2 flex flex-col gap-4"
 				>
 					<PreferencesHeading
-						title="Terminal"
+						:title="t('Terminal')"
 						:state="saveStatusOf('terminal')"
 						:error="preferences.saveError"
 						@retry="preferences.flush()"
@@ -194,7 +194,7 @@
 					class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
 				>
 					<h3 class="st-group-title">
-						SSH keys
+						{{ t('SSH keys') }}
 					</h3>
 					<p class="flex items-center gap-1.5 text-sm text-app-text-2">
 						<template v-if="sshKeyList">
@@ -203,10 +203,10 @@
 						<button
 							type="button"
 							class="-my-2 min-h-11 rounded-lg font-medium text-app-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
-							aria-label="Manage SSH keys"
+							:aria-label="t('Manage SSH keys')"
 							@click="showSshKeys()"
 						>
-							Manage
+							{{ t('Manage') }}
 						</button>
 					</p>
 				</div>
@@ -216,7 +216,7 @@
 					class="mt-2 flex flex-col gap-4"
 				>
 					<PreferencesHeading
-						title="Remote desktop"
+						:title="t('Remote desktop')"
 						:state="saveStatusOf('rdp')"
 						:error="preferences.saveError"
 						@retry="preferences.flush()"
@@ -243,16 +243,16 @@
 								false-value="false"
 								class="st-check"
 							>
-							Use Secure Shell Extension for Chrome
+							{{ t('Use Secure Shell Extension for Chrome') }}
 						</label>
 						<p class="st-help pl-[28px]">
-							Launch SSH connections directly in your browser.
+							{{ t('Launch SSH connections directly in your browser.') }}
 							<a
 								href="https://chrome.google.com/webstore/detail/secure-shell-app/iodihamcpbpeioajjeobimgagajmlibd"
 								class="text-app-link underline-offset-2 hover:underline"
 								target="_blank"
 								rel="noopener noreferrer"
-							>Requires the Secure Shell extension for Chrome.</a>
+							>{{ t('Requires the Secure Shell extension for Chrome.') }}</a>
 						</p>
 					</div>
 				</div>
@@ -270,7 +270,7 @@
 
 		<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
 			<!-- Profile -->
-			<AppCard title="Profile">
+			<AppCard :title="t('Profile')">
 				<template #actions>
 					<AppButton
 						variant="ghost"
@@ -281,7 +281,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Reload
+						{{ t('Reload') }}
 					</AppButton>
 				</template>
 				<form
@@ -292,7 +292,7 @@
 						<label
 							class="st-label"
 							for="profile-username"
-						>Username</label>
+						>{{ t('Username') }}</label>
 						<input
 							id="profile-username"
 							:value="profile.username"
@@ -305,13 +305,13 @@
 						<span
 							id="profile-username-help"
 							class="st-help"
-						>The username can’t be changed.</span>
+						>{{ t('The username can’t be changed.') }}</span>
 					</div>
 					<div class="st-field">
 						<label
 							class="st-label"
 							for="profile-sendto"
-						>Two-factor send to</label>
+						>{{ t('Two-factor send to') }}</label>
 						<input
 							id="profile-sendto"
 							v-model="twoFaSendTo"
@@ -325,17 +325,17 @@
 						v-if="profile.has_password === false"
 						class="st-help"
 					>
-						You sign in with {{ ssoAll }}. You have no password.
+						{{ t('You sign in with {providers}. You have no password.', { providers: ssoAll }) }}
 					</p>
 					<template v-else-if="showPasswordChange">
 						<h3 class="mt-1 text-sm font-semibold text-app-text">
-							Change password
+							{{ t('Change password') }}
 						</h3>
 						<div class="st-field">
 							<label
 								class="st-label"
 								for="oldPassword"
-							>Current password</label>
+							>{{ t('Current password') }}</label>
 							<input
 								id="oldPassword"
 								v-model="oldPassword"
@@ -348,7 +348,7 @@
 							<label
 								class="st-label"
 								for="newPassword"
-							>New password</label>
+							>{{ t('New password') }}</label>
 							<input
 								id="newPassword"
 								v-model="newPassword"
@@ -361,7 +361,7 @@
 							<label
 								class="st-label"
 								for="confirmPassword"
-							>Confirm new password</label>
+							>{{ t('Confirm new password') }}</label>
 							<input
 								id="confirmPassword"
 								v-model="confirmPassword"
@@ -374,11 +374,11 @@
 								v-if="passwordMismatch"
 								class="st-error"
 								role="alert"
-							>Passwords do not match</span>
+							>{{ t('Passwords do not match') }}</span>
 							<span
 								v-else
 								class="st-help"
-							>Leave the password fields empty to keep your current password.</span>
+							>{{ t('Leave the password fields empty to keep your current password.') }}</span>
 						</div>
 						<p
 							v-if="wantsPasswordChange && keysWarning"
@@ -394,7 +394,7 @@
 							variant="secondary"
 							:disabled="isSavingProfile || (wantsPasswordChange && (!oldPassword || !newPassword || newPassword !== confirmPassword))"
 						>
-							Update profile
+							{{ t('Update profile') }}
 						</AppButton>
 					</div>
 				</form>
@@ -406,12 +406,12 @@
 					class="mt-5 flex scroll-mt-20 flex-col gap-3 border-t border-app-border-subtle pt-4"
 				>
 					<h3 class="text-sm font-semibold text-app-text">
-						Remove password
+						{{ t('Remove password') }}
 					</h3>
 					<p class="text-[13px] text-app-text-2">
-						You sign in with {{ ssoAll }}. A password is another way in that you don’t need.
+						{{ t('You sign in with {providers}. A password is another way in that you don’t need.', { providers: ssoAll }) }}
 						<template v-if="removeOffer === 'sign-in-first'">
-							To remove it, sign in with {{ ssoAll }} first: this session signed in with the password.
+							{{ t('To remove it, sign in with {providers} first: this session signed in with the password.', { providers: ssoAll }) }}
 						</template>
 					</p>
 					<p
@@ -429,35 +429,33 @@
 							:disabled="removingPassword"
 							@click="removeOpen = true"
 						>
-							{{ removingPassword ? 'Removing…' : 'Remove password' }}
+							{{ removingPassword ? t('Removing…') : t('Remove password') }}
 						</AppButton>
 						<AppButton
 							v-else
 							variant="secondary"
 							@click="signInAgain"
 						>
-							Sign out and sign in again
+							{{ t('Sign out and sign in again') }}
 						</AppButton>
 					</div>
 				</div>
 				<Modal
 					v-model="removeOpen"
-					title="Remove your password?"
-					ok-text="Remove password"
-					cancel-text="Cancel"
+					:title="t('Remove your password?')"
+					:ok-text="t('Remove password')"
+					:cancel-text="t('Cancel')"
 					:show-cancel="true"
 					@ok="removePassword"
 				>
 					<p class="text-sm text-app-text-2">
-						You then sign in with {{ ssoAll }} only, in all your organizations. Your other sessions are signed out;
-						this one stays. SSH keys without a passphrase that were added while somebody else may have known your
-						password are deleted. Keys with a passphrase stay.
+						{{ t('You then sign in with {providers} only, in all your organizations. Your other sessions are signed out; this one stays. SSH keys without a passphrase that were added while somebody else may have known your password are deleted. Keys with a passphrase stay.', { providers: ssoAll }) }}
 					</p>
 				</Modal>
 			</AppCard>
 
 			<!-- Two-factor authentication -->
-			<AppCard title="Two-factor authentication">
+			<AppCard :title="t('Two-factor authentication')">
 				<div class="flex flex-col gap-4">
 					<div
 						v-if="totpUnavailable"
@@ -467,26 +465,26 @@
 							class="mt-px h-[18px] w-[18px] shrink-0 text-app-text-3"
 							aria-hidden="true"
 						/>
-						Authenticator app 2FA is not enabled on this server.
+						{{ t('Authenticator app 2FA is not enabled on this server.') }}
 					</div>
 					<template v-else-if="totpSetup">
 						<p class="text-[13px] text-app-text-2">
-							Scan this QR code with your authenticator app. It will be required from your next login.
+							{{ t('Scan this QR code with your authenticator app. It will be required from your next login.') }}
 						</p>
 						<div class="self-start rounded-xl border border-app-border bg-white p-2.5">
 							<img
 								:src="totpSetup.qr"
-								alt="Authenticator app QR code"
+								:alt="t('Authenticator app QR code')"
 								class="block h-40 w-40"
 							>
 						</div>
 						<div class="st-field">
-							<span class="st-label">Or enter this secret manually</span>
+							<span class="st-label">{{ t('Or enter this secret manually') }}</span>
 							<code class="break-all rounded-[10px] border border-app-border bg-app-surface-2 px-3 py-2.5 font-mono text-[13px] text-app-text">{{ totpSetup.secret }}</code>
 						</div>
 						<div>
 							<AppButton @click="totpSetup = null">
-								Done
+								{{ t('Done') }}
 							</AppButton>
 						</div>
 					</template>
@@ -497,8 +495,8 @@
 								aria-hidden="true"
 							/>
 							<div>
-								<strong class="font-semibold text-app-text">Authenticator app linked.</strong>
-								A code from your app is required at sign-in.
+								<strong class="font-semibold text-app-text">{{ t('Authenticator app linked.') }}</strong>
+								{{ t('A code from your app is required at sign-in.') }}
 							</div>
 						</div>
 						<div>
@@ -507,7 +505,7 @@
 								class="!text-app-danger"
 								@click="disableTotp"
 							>
-								Disable authenticator app
+								{{ t('Disable authenticator app') }}
 							</AppButton>
 						</div>
 					</template>
@@ -518,12 +516,16 @@
 								aria-hidden="true"
 							/>
 							<div>
-								<strong class="font-semibold text-app-text">No authenticator app linked.</strong>
+								<strong class="font-semibold text-app-text">{{ t('No authenticator app linked.') }}</strong>
 								<template v-if="profile.two_fa_send_to">
-									Codes are sent to <span class="font-medium text-app-text">{{ profile.two_fa_send_to }}</span> instead.
+									<AppRich :text="t('Codes are sent to {address} instead.')">
+										<template #address>
+											<span class="font-medium text-app-text">{{ profile.two_fa_send_to }}</span>
+										</template>
+									</AppRich>
 								</template>
 								<template v-else>
-									Link one for a second sign-in factor.
+									{{ t('Link one for a second sign-in factor.') }}
 								</template>
 							</div>
 						</div>
@@ -532,7 +534,7 @@
 								variant="secondary"
 								@click="enableTotp"
 							>
-								Enable authenticator app
+								{{ t('Enable authenticator app') }}
 							</AppButton>
 						</div>
 					</template>
@@ -546,7 +548,7 @@
 		-->
 		<AppCard
 			v-if="mySignIn || sessionMethod"
-			title="Ways to sign in"
+			:title="t('Ways to sign in')"
 		>
 			<div class="flex flex-col gap-4">
 				<!-- Newer servers: each linked account, one per provider. -->
@@ -555,19 +557,23 @@
 					class="flex flex-col gap-2"
 				>
 					<p class="text-sm text-app-text-2">
-						Use any of these accounts to sign in as <span class="font-semibold text-app-text">{{ profile.username }}</span>.
-						Each one opens this same Procy user.
+						<AppRich :text="t('Use any of these accounts to sign in as {username}.')">
+							<template #username>
+								<span class="font-semibold text-app-text">{{ profile.username }}</span>
+							</template>
+						</AppRich>
+						{{ t('Each one opens this same Procy user.') }}
 					</p>
 					<LinkedIdentities
 						:identities="myIdentities"
 						:current="profile.auth_method === 'oidc' ? (profile.auth_provider ?? '') : ''"
-						:empty-text="`None yet: an account is added the first time you sign in with ${ssoAll}.`"
+						:empty-text="t('None yet: an account is added the first time you sign in with {providers}.', { providers: ssoAll })"
 					/>
 					<p
 						v-if="profile.auth_method === 'password'"
 						class="text-[13px] text-app-text-3"
 					>
-						This session signed in with a password.
+						{{ t('This session signed in with a password.') }}
 					</p>
 					<!-- Newer servers: add an account of another configured provider (POST /me/oidc-connect). -->
 					<div
@@ -583,11 +589,11 @@
 								@click="startConnect(p)"
 							>
 								<ProviderLogo :type="p.type" />
-								{{ connectBusy === p.id ? 'Opening…' : `Add a ${providerName(p)} account` }}
+								{{ connectBusy === p.id ? t('Opening…') : t('Add a {provider} account', { provider: providerName(p) }) }}
 							</AppButton>
 						</div>
 						<p class="st-help">
-							Optional: another way to sign in as this same user, {{ profile.username }}.
+							{{ t('Optional: another way to sign in as this same user, {username}.', { username: profile.username }) }}
 						</p>
 					</div>
 					<div
@@ -602,7 +608,7 @@
 							size="sm"
 							@click="signInAgain"
 						>
-							Sign out and sign in again
+							{{ t('Sign out and sign in again') }}
 						</AppButton>
 					</div>
 				</div>
@@ -613,18 +619,18 @@
 				>
 					<div v-if="sessionMethod">
 						<dt class="st-label">
-							This session
+							{{ t('This session') }}
 						</dt>
 						<dd class="mt-1 text-app-text">
-							Signed in with {{ profile.auth_method === 'oidc' ? sessionMethod : 'a password' }}
+							{{ profile.auth_method === 'oidc' ? t('Signed in with {method}', { method: sessionMethod }) : t('Signed in with a password') }}
 						</dd>
 					</div>
 					<div v-if="mySignIn">
 						<dt class="st-label">
-							{{ capitalize(sso) }} account
+							{{ t('{provider} account', { provider: capitalize(sso) }) }}
 						</dt>
 						<dd class="mt-1 text-app-text">
-							{{ profile.oidc_linked ? 'Linked' : `Not linked yet: it is linked the first time you sign in with ${ssoAll}.` }}
+							{{ profile.oidc_linked ? t('Linked') : t('Not linked yet: it is linked the first time you sign in with {providers}.', { providers: ssoAll }) }}
 						</dd>
 					</div>
 				</dl>
@@ -633,7 +639,7 @@
 					class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 					role="note"
 				>
-					Platform operators sign in with {{ sso }} only, with any account listed above. There is no password.
+					{{ t('Platform operators sign in with {provider} only, with any account listed above. There is no password.', { provider: sso }) }}
 				</p>
 				<form
 					v-else-if="mySignIn"
@@ -642,7 +648,7 @@
 				>
 					<fieldset class="flex flex-col gap-2">
 						<legend class="st-label mb-2">
-							How you sign in
+							{{ t('How you sign in') }}
 						</legend>
 						<label
 							v-for="option in signInOptions"
@@ -663,7 +669,9 @@
 							v-if="!profile.oidc_linked"
 							class="st-help"
 						>
-							“{{ signInLabel('oidc', sso) }}” is available once {{ severalProviders ? 'one of these accounts' : `your ${sso} account` }} is linked.
+							{{ severalProviders
+								? t('“{option}” is available once one of these accounts is linked.', { option: signInLabel('oidc', sso) })
+								: t('“{option}” is available once your {provider} account is linked.', { option: signInLabel('oidc', sso), provider: sso }) }}
 						</p>
 					</fieldset>
 					<p
@@ -679,7 +687,7 @@
 							variant="secondary"
 							:disabled="savingSignIn || signInChoice === mySignIn"
 						>
-							Save sign-in method
+							{{ t('Save sign-in method') }}
 						</AppButton>
 					</div>
 				</form>
@@ -695,6 +703,7 @@ import { storeToRefs } from 'pinia';
 import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
+import AppRich from '~/components/app/AppRich.vue';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
 import LinkedIdentities from '~/components/users/LinkedIdentities.vue';
 import ProviderLogo from '~/components/ProviderLogo.vue';
@@ -703,7 +712,6 @@ import DesktopPreferences from '~/components/settings/DesktopPreferences.vue';
 import SshKeysCard from '~/components/settings/SshKeysCard.vue';
 import TerminalPreferences from '~/components/settings/TerminalPreferences.vue';
 import { useOpenSessionsIn, useSessionMethods } from '~/composables/useOwnApp';
-import { appName } from '~/utils/ownApp';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
@@ -712,6 +720,7 @@ import {
 	type OwnSignInMethod,
 } from '~/utils/oidc';
 import { keyCount, OPTIONAL_PASSPHRASE, passwordChangeWarning } from '~/utils/sshKeys';
+import { LANGUAGES, parseLanguage, t } from '~/utils/i18n';
 import type { PassphraseRule, SshKey } from '~/types';
 import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
 
@@ -770,7 +779,7 @@ const startConnect = async (p: OidcProviderEntry) => {
 			window.location.assign(href);
 			return;
 		}
-		connectError.value = `Connecting your ${providerName(p)} account didn’t work. Please try again later.`;
+		connectError.value = t('Connecting your {provider} account didn’t work. Please try again later.', { provider: providerName(p) });
 	}
 	catch (e: unknown) {
 		const failure = connectStartFailure(httpStatusOf(e), firstApiError(e).code, providerName(p));
@@ -805,11 +814,11 @@ const saveSignIn = async () => {
 	signInError.value = '';
 	try {
 		await $api.profile.setSignIn(signInChoice.value);
-		snackbar.add({ type: 'success', text: `Sign-in method saved: ${signInLabel(signInChoice.value, sso.value)}` });
+		snackbar.add({ type: 'success', text: t('Sign-in method saved: {method}', { method: signInLabel(signInChoice.value, sso.value) }) });
 		await store.fetchProfile();
 	}
 	catch (e) {
-		signInError.value = `Couldn't change how you sign in: ${apiErrorMessage(e)}`;
+		signInError.value = t('Couldn\'t change how you sign in: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		savingSignIn.value = false;
@@ -837,7 +846,7 @@ const removePassword = async () => {
 	removeError.value = '';
 	try {
 		await $api.profile.removePassword();
-		snackbar.add({ type: 'success', text: 'Password removed' });
+		snackbar.add({ type: 'success', text: t('Password removed') });
 		oldPassword.value = '';
 		newPassword.value = '';
 		confirmPassword.value = '';
@@ -847,9 +856,9 @@ const removePassword = async () => {
 		const status = httpStatusOf(e);
 		if (status === 404 || status === 405) {
 			removeSupported.value = false;
-			snackbar.add({ type: 'error', text: 'This server can’t remove passwords yet.' });
+			snackbar.add({ type: 'error', text: t('This server can’t remove passwords yet.') });
 		}
-		else removeError.value = `Couldn’t remove your password: ${apiErrorMessage(e)}`;
+		else removeError.value = t('Couldn’t remove your password: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		removingPassword.value = false;
@@ -859,11 +868,11 @@ const removePassword = async () => {
 // Mini previews of each theme (fixed colours: they depict the themes themselves).
 const LIGHT = { bg: '#F5F6F8', line: '#D5DAE1' };
 const DARK = { bg: '#0B0F14', line: '#2E3947' };
-const themeOptions: { value: ThemePreference; label: string; preview: typeof LIGHT[] }[] = [
-	{ value: 'auto', label: 'System', preview: [LIGHT, DARK] },
-	{ value: 'light', label: 'Light', preview: [LIGHT, { bg: '#FFFFFF', line: '#D5DAE1' }] },
-	{ value: 'dark', label: 'Dark', preview: [DARK, { bg: '#121821', line: '#2E3947' }] },
-];
+const themeOptions = computed((): { value: ThemePreference; label: string; preview: typeof LIGHT[] }[] => [
+	{ value: 'auto', label: t('System'), preview: [LIGHT, DARK] },
+	{ value: 'light', label: t('Light'), preview: [LIGHT, { bg: '#FFFFFF', line: '#D5DAE1' }] },
+	{ value: 'dark', label: t('Dark'), preview: [DARK, { bg: '#121821', line: '#2E3947' }] },
+]);
 
 // ---- The user's SSH keys ----
 const offersSshKeys = computed(() => sshKeys.value && !systemOrg.value);
@@ -907,7 +916,7 @@ const openSessionsIn = useOpenSessionsIn();
 const { appOffered, offered, methodFor } = useSessionMethods();
 const openInChoices = computed(() => [
 	{ kind: 'ssh' as const, label: 'SSH', browser: offered('ssh').browser },
-	{ kind: 'rdp' as const, label: 'Remote desktop', browser: offered('rdp').browser },
+	{ kind: 'rdp' as const, label: t('Remote desktop'), browser: offered('rdp').browser },
 ]);
 
 // "Saved" shows for a moment after each change. The fields kept in this browser are saved at once.
@@ -955,14 +964,14 @@ const handleSaveProfile = async () => {
 			two_fa_send_to: twoFaSendTo.value,
 			...(wantsPasswordChange.value ? { password: newPassword.value, old_password: oldPassword.value } : {}),
 		});
-		snackbar.add({ type: 'success', text: 'Profile updated' });
+		snackbar.add({ type: 'success', text: t('Profile updated') });
 		oldPassword.value = '';
 		newPassword.value = '';
 		confirmPassword.value = '';
 		await Promise.all([store.fetchProfile(), reloadSshKeys()]);
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to update profile' });
+		snackbar.add({ type: 'error', text: t('Failed to update profile') });
 	}
 	finally {
 		isSavingProfile.value = false;
@@ -993,7 +1002,7 @@ const enableTotp = async () => {
 		totpEnrolled.value = true;
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to generate authenticator secret' });
+		snackbar.add({ type: 'error', text: t('Failed to generate authenticator secret') });
 	}
 };
 
@@ -1001,10 +1010,10 @@ const disableTotp = async () => {
 	try {
 		await $api.profile.deleteTotP();
 		totpEnrolled.value = false;
-		snackbar.add({ type: 'success', text: 'Authenticator app disabled' });
+		snackbar.add({ type: 'success', text: t('Authenticator app disabled') });
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to disable authenticator app' });
+		snackbar.add({ type: 'error', text: t('Failed to disable authenticator app') });
 	}
 };
 

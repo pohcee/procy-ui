@@ -2,20 +2,23 @@
 	<!-- A service account's API tokens (administrators): it never signs in, so it can't manage them itself. -->
 	<SettingsDialog
 		v-model="isOpen"
-		:title="`API tokens of ${owner ?? ''}`"
+		:title="t('API tokens of {user}', { user: owner ?? '' })"
 		@close="close"
 	>
 		<p class="text-[13px] text-app-text-2">
-			A service account never signs in. Jobs send one of its tokens with basic authentication as
-			<code class="font-mono text-app-text">{{ owner }}:&lt;token&gt;</code>. To rotate, create a new token, switch the
-			job to it, then revoke the old one.
+			<AppRich :text="t('A service account never signs in. Jobs send one of its tokens with basic authentication as {format}.')">
+				<template #format>
+					<code class="font-mono text-app-text">{{ owner }}:&lt;token&gt;</code>
+				</template>
+			</AppRich>
+			{{ t('To rotate, create a new token, switch the job to it, then revoke the old one.') }}
 		</p>
 
 		<div
 			v-if="loading && !tokens"
 			class="py-6 text-center text-sm text-app-text-3"
 		>
-			Loading tokens…
+			{{ t('Loading tokens…') }}
 		</div>
 		<p
 			v-else-if="error"
@@ -28,7 +31,7 @@
 			v-else-if="!tokens?.length"
 			class="rounded-[10px] border border-dashed border-app-border px-3 py-5 text-center text-[13px] text-app-text-3"
 		>
-			No tokens yet. Create one for the job that uses this account.
+			{{ t('No tokens yet. Create one for the job that uses this account.') }}
 		</p>
 		<ul
 			v-else
@@ -53,20 +56,20 @@
 						variant="secondary"
 						@click="confirming = null"
 					>
-						Keep
+						{{ t('Keep') }}
 					</AppButton>
 					<AppButton
 						variant="danger"
 						:disabled="revoking"
 						@click="revoke(token)"
 					>
-						Revoke
+						{{ t('Revoke') }}
 					</AppButton>
 				</template>
 				<AppButton
 					v-else
 					variant="secondary"
-					:aria-label="`Revoke ${token.name}`"
+					:aria-label="t('Revoke {name}', { name: token.name })"
 					@click="confirming = token.prefix"
 				>
 					<Trash2
@@ -86,11 +89,11 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				New token
+				{{ t('New token') }}
 			</AppButton>
 			<div class="flex-1" />
 			<AppButton @click="close">
-				Done
+				{{ t('Done') }}
 			</AppButton>
 		</template>
 	</SettingsDialog>
@@ -105,6 +108,7 @@
 import { Plus, Trash2 } from 'lucide-vue-next';
 import ApiTokenModal from '~/components/custom/ApiTokenModal.vue';
 import type { APIToken } from '~/types';
+import { t } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
@@ -128,7 +132,7 @@ const load = async () => {
 		if (owner.value === who) tokens.value = res.data ?? [];
 	}
 	catch (e) {
-		if (owner.value === who) error.value = `Couldn't load the tokens: ${apiErrorMessage(e)}`;
+		if (owner.value === who) error.value = t('Couldn\'t load the tokens: {message}', { message: apiErrorMessage(e) });
 	}
 	finally {
 		loading.value = false;
@@ -136,11 +140,11 @@ const load = async () => {
 };
 
 const expiryText = (value: Date | string | null | undefined): string => {
-	if (!value) return 'never expires';
+	if (!value) return t('never expires');
 	const d = new Date(value);
 	if (Number.isNaN(d.getTime())) return '';
 	const day = d.toISOString().slice(0, 10);
-	return d.getTime() < Date.now() ? `expired ${day}` : `expires ${day}`;
+	return d.getTime() < Date.now() ? t('expired {date}', { date: day }) : t('expires {date}', { date: day });
 };
 
 const revoke = async (token: APIToken) => {
@@ -148,12 +152,12 @@ const revoke = async (token: APIToken) => {
 	revoking.value = true;
 	try {
 		await $api.users.deleteToken(owner.value, token.prefix);
-		snackbar.add({ type: 'success', text: `Revoked ${token.name}` });
+		snackbar.add({ type: 'success', text: t('Revoked {name}', { name: token.name }) });
 		confirming.value = null;
 		await load();
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn't revoke the token: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn\'t revoke the token: {message}', { message: apiErrorMessage(e) }) });
 	}
 	finally {
 		revoking.value = false;

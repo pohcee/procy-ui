@@ -1,8 +1,15 @@
 import { HttpFactory } from '~/repository/factory';
 import { parseDeletion, parseEmailStatus, type EmailStatus, type OrgDeletion } from '~/utils/signup';
 import { httpStatusOf } from '~/utils/apiStatus';
+import { parseLanguage, type LanguageCode } from '~/utils/i18n';
 import { parseOrgSignIn, type OrgSignIn } from '~/utils/oidc';
 import { parseImpact, parsePublicPorts, type PortsImpact, type PortsMode, type PublicPortsSetting } from '~/utils/publicPorts';
+
+/** An organization's language as the server sends it: '' is English. */
+const orgLanguageOf = (v: unknown): LanguageCode | '' => {
+	const code = parseLanguage(v);
+	return code && code !== 'en' ? code : '';
+};
 
 /**
  * The signed-in account's email confirmation, and its organization's export and deletion (servers with
@@ -48,6 +55,28 @@ class AccountModule extends HttpFactory {
 	async setOrgSignIn(requireOidc: boolean): Promise<OrgSignIn | null> {
 		const raw = await this.call<unknown>('PUT', '/api/v1/organization/sign-in', { require_oidc: requireOidc });
 		return parseOrgSignIn(raw) ?? { requireOidc, oidcEnabled: true, providers: [] };
+	}
+
+	/**
+	 * GET /organization/language → { data: { language } } (administrators): the organization's default language, '' for
+	 * English, or null when the server has no such setting or doesn't show it to this user (403/404/405).
+	 */
+	async orgLanguage(): Promise<LanguageCode | '' | null> {
+		try {
+			const raw = await this.call<{ data?: { language?: unknown } }>('GET', '/api/v1/organization/language');
+			return orgLanguageOf(raw?.data?.language);
+		}
+		catch (e) {
+			const status = httpStatusOf(e);
+			if (status === 403 || status === 404 || status === 405) return null;
+			throw e;
+		}
+	}
+
+	/** PUT /organization/language { language } ('' = English): the language of emails to members who chose none. */
+	async setOrgLanguage(language: LanguageCode | ''): Promise<LanguageCode | ''> {
+		const raw = await this.call<{ data?: { language?: unknown } } | null>('PUT', '/api/v1/organization/language', { language });
+		return raw?.data ? orgLanguageOf(raw.data.language) : language;
 	}
 
 	/**

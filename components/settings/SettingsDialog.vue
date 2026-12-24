@@ -32,7 +32,7 @@
 				</h3>
 				<button
 					type="button"
-					aria-label="Close"
+					:aria-label="t('Close')"
 					class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 					@click="close"
 				>
@@ -51,14 +51,14 @@
 						variant="secondary"
 						@click="close"
 					>
-						Cancel
+						{{ t('Cancel') }}
 					</AppButton>
 					<div class="flex-1" />
 					<AppButton
 						type="submit"
 						:disabled="submitDisabled"
 					>
-						{{ submitText }}
+						{{ submitText ?? t('Save') }}
 					</AppButton>
 				</slot>
 			</div>
@@ -67,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { X } from 'lucide-vue-next';
 import { BaseModal } from '~/components/ui/base-modal';
 
@@ -77,7 +78,6 @@ const props = withDefaults(defineProps<{
 	submitDisabled?: boolean;
 	wide?: boolean;
 }>(), {
-	submitText: 'Save',
 	submitDisabled: false,
 	wide: false,
 });

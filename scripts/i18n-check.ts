@@ -15,7 +15,7 @@ import { compileTemplate, parse } from 'vue/compiler-sfc';
 import { type Catalog, LANGUAGES } from '../utils/i18n.ts';
 
 /** Not translated: tests, the components of the UI kit, the operator console, the legal pages. */
-const EXCLUDED = /^(tests|scripts|components\/ui|components\/operator|components\/operate|components\/legal|pages\/operator)\/|^(pages\/(terms|privacy|security)\.vue|utils\/(legal|operatorConsole|i18n)\.ts|nuxt\.config\.ts|.*\.d\.ts|types\.ts)$/;
+const EXCLUDED = /^(tests|scripts|components\/ui|components\/operator|components\/operate|components\/legal|pages\/operator)\/|^(pages\/(terms|privacy|security)\.vue|components\/users\/(AddOperatorDialog|OperatorInvitations)\.vue|utils\/(legal|operatorConsole|i18n)\.ts|nuxt\.config\.ts|.*\.d\.ts|types\.ts)$/;
 /** The same in every language. */
 const NAMES = new Set(['Procy', 'GitHub', 'SSH', 'RDP', 'VNC', 'SFTP', 'HTTP', 'HTTPS', 'TCP', 'UDP', 'IPv4', 'IPv6', 'Google', 'Microsoft', 'Windows', 'Linux', 'macOS', 'PowerShell', 'Bash', 'JSON', 'YAML', 'CSV', 'API', 'CPU', 'URL', 'ID', 'IP', 'Stripe', 'Taco', 'cmd', 'sudo']);
 const ATTRIBUTES = new Set(['title', 'label', 'placeholder', 'aria-label', 'alt', 'description', 'text', 'hint', 'subtitle', 'help', 'confirm-label', 'confirm-text', 'empty', 'message']);

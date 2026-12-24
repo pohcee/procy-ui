@@ -5,7 +5,7 @@
 		confirmed only when asked to send a link.
 	-->
 	<AppCard
-		:title="compact ? undefined : 'Email address'"
+		:title="compact ? undefined : t('Email address')"
 		:class="compact ? 'border-app-blue/30 bg-app-blue-bg/40' : ''"
 	>
 		<div class="flex flex-col gap-3 text-sm">
@@ -18,7 +18,7 @@
 					class="mt-px h-4 w-4 shrink-0"
 					aria-hidden="true"
 				/>
-				<span><span class="font-medium">{{ result.login }}</span> is confirmed.</span>
+				<span><AppRich :text="t('{login} is confirmed.')"><template #login><span class="font-medium">{{ result.login }}</span></template></AppRich></span>
 			</p>
 			<p
 				v-else-if="result?.sent"
@@ -29,15 +29,15 @@
 					class="mt-px h-4 w-4 shrink-0 text-app-blue"
 					aria-hidden="true"
 				/>
-				<span>We sent a link to <span class="font-medium text-app-text">{{ result.login }}</span>. Open it while signed in as this account; it works once.</span>
+				<span><AppRich :text="t('We sent a link to {login}. Open it while signed in as this account; it works once.')"><template #login><span class="font-medium text-app-text">{{ result.login }}</span></template></AppRich></span>
 			</p>
 			<p
 				v-else
 				class="text-app-text-2"
 			>
 				{{ compact
-					? 'Joining another organization needs a confirmed email address. Accounts an administrator created start unconfirmed.'
-					: 'Invitations into other organizations, and accepting them, need a confirmed email address. Accounts an administrator created start unconfirmed; one you signed up with is confirmed.' }}
+					? t('Joining another organization needs a confirmed email address. Accounts an administrator created start unconfirmed.')
+					: t('Invitations into other organizations, and accepting them, need a confirmed email address. Accounts an administrator created start unconfirmed; one you signed up with is confirmed.') }}
 			</p>
 			<p
 				v-if="error"
@@ -53,7 +53,7 @@
 					:disabled="sending"
 					@click="send"
 				>
-					{{ sending ? 'Sending…' : result?.sent ? 'Send another link' : 'Confirm my email address' }}
+					{{ sending ? t('Sending…') : result?.sent ? t('Send another link') : t('Confirm my email address') }}
 				</AppButton>
 			</div>
 		</div>
@@ -62,6 +62,8 @@
 
 <script setup lang="ts">
 import { CircleCheck, MailCheck } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 import { emailConfirmErrorMessage, type EmailStatus } from '~/utils/signup';
 
 defineProps<{ compact?: boolean }>();
