@@ -107,7 +107,7 @@
 	"Delete {key} from {device}? This can’t be undone.": "Excluir {key} de {device}? Isso não pode ser desfeito.",
 	"Delete {n} devices": "Excluir {n} dispositivos",
 	"Delete {n} devices?": "Excluir {n} dispositivos?",
-	"Deleted {devices} and revoked {credentials}": "{devices} excluído(s) e {credentials} revogada(s)",
+	"Deleted {devices} and revoked {credentials}": "Excluídos: {devices}. Revogadas: {credentials}.",
 	"Deleted {n} device||Deleted {n} devices": {
 		"one": "{n} dispositivo excluído",
 		"other": "{n} dispositivos excluídos"
@@ -429,7 +429,7 @@
 		"one": "Este dispositivo está online. Só dispositivos offline podem ser excluídos: pare ou desinstale o cliente primeiro.",
 		"other": "Estes dispositivos estão online. Só dispositivos offline podem ser excluídos: pare ou desinstale o cliente primeiro."
 	},
-	"This device still signs in with its {entry} entry, {username}.": "Este dispositivo ainda entra com a entrada {entry}, {username}.",
+	"This device still signs in with its {entry} entry, {username}.": "Este dispositivo ainda faz login com a entrada {entry}, {username}.",
 	"This device wasn’t found, or you don’t have access to it.": "Este dispositivo não foi encontrado ou você não tem acesso a ele.",
 	"This doesn’t look like a private key.": "Isso não parece uma chave privada.",
 	"This is the public key. Use the private one, the file without .pub.": "Esta é a chave pública. Use a privada, o arquivo sem .pub.",
@@ -503,7 +503,7 @@
 	"asks for the password": "pede a senha",
 	"checked {time}": "verificado {time}",
 	"default@@credential": "padrão",
-	"e.g. root": "por exemplo, root",
+	"e.g. root": "ex.: root",
 	"encrypted": "criptografada",
 	"for {shell}": "para {shell}",
 	"from {ip}": "de {ip}",

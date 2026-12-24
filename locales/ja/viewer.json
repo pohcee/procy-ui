@@ -145,7 +145,7 @@
 	"Going to {time}… ({percent}%) A jump far ahead takes a moment: the screen is rebuilt from an earlier point.": "{time}に移動しています…（{percent}%）大きく先へ移動すると、前の時点から画面を再構成するため少し時間がかかります。",
 	"Hide the key bar": "キーバーを隠す",
 	"Hungarian": "ハンガリー語",
-	"Identity changed": "識別情報が変更",
+	"Identity changed": "識別情報が変更されました",
 	"If recording can’t start or fails, the session goes on unrecorded, and the person is told.": "録画を開始できない場合や失敗した場合、セッションは録画なしで続行され、本人に通知されます。",
 	"If recording can’t start or stops, the desktop goes on unrecorded, and the person is told.": "録画を開始できない場合や停止した場合、デスクトップは録画なしで続行され、本人に通知されます。",
 	"Incomplete or changed": "不完全または変更あり",

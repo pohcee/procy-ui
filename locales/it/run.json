@@ -169,8 +169,8 @@
 	"Runs on several devices, newest first. Open one for the result of each device.": "Esecuzioni su più dispositivi, dalla più recente. Aprine una per vedere il risultato di ogni dispositivo.",
 	"Runs on this device": "Esecuzioni su questo dispositivo",
 	"Runs on {n} device and {groups} group(s).||Runs on {n} devices and {groups} group(s).": {
-		"one": "Viene eseguita su {n} dispositivo e {groups} gruppo/i.",
-		"other": "Viene eseguita su {n} dispositivi e {groups} gruppo/i."
+		"one": "Viene eseguita su {n} dispositivo e su gruppi: {groups}.",
+		"other": "Viene eseguita su {n} dispositivi e su gruppi: {groups}."
 	},
 	"Runs on {n} device.||Runs on {n} devices.": {
 		"one": "Viene eseguita su {n} dispositivo.",

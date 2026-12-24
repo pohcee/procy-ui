@@ -2,7 +2,7 @@
 	"(devices with all selected)": "（選択したすべてを持つデバイス）",
 	"(outdated)": "（古いバージョン）",
 	"API token": "APIトークン",
-	"Access:": "アクセス:",
+	"Access:": "アクセス：",
 	"Actions for {name}": "{name}の操作",
 	"Active filters": "有効なフィルター",
 	"Add Client Access": "クライアントアクセスを追加",
@@ -196,15 +196,15 @@
 	"Search name, ID, IP, tag…": "名前、ID、IP、タグで検索…",
 	"Search the library": "ライブラリを検索",
 	"Search…": "検索…",
-	"Security updates": "セキュリティ更新",
-	"Security updates pending": "保留中のセキュリティ更新",
+	"Security updates": "セキュリティアップデート",
+	"Security updates pending": "保留中のセキュリティアップデート",
 	"Security@@column": "セキュリティ",
 	"Select all {n} shown||Select all {n} shown": {
 		"other": "表示中の{n}件をすべて選択"
 	},
 	"Select the devices shown": "表示中のデバイスを選択",
 	"Select {name}": "{name}を選択",
-	"Select...": "選択...",
+	"Select...": "選択…",
 	"Selected devices": "選択したデバイス",
 	"Selected targets": "選択した対象",
 	"Send it with basic authentication as {credentials}.": "Basic認証で{credentials}として送信してください。",
@@ -222,7 +222,7 @@
 	"Sort by ip address": "IPアドレスで並べ替え",
 	"Sort by security": "セキュリティで並べ替え",
 	"Sort by status": "状態で並べ替え",
-	"Sort by updates": "更新で並べ替え",
+	"Sort by updates": "アップデートで並べ替え",
 	"Spacious, with tags": "ゆったり（タグ付き）",
 	"Started {ago}": "{ago}に開始",
 	"Starting the run… Results appear as each device finishes.": "実行を開始しています…各デバイスが終了すると結果が表示されます。",
@@ -234,7 +234,7 @@
 	"The client group was saved, but not its access request setting: {error}": "クライアントグループは保存されましたが、アクセス申請の設定は保存されませんでした：{error}",
 	"The clients themselves are not affected.": "クライアント自体には影響しません。",
 	"The install link is only valid for a limited time.": "インストールリンクの有効期限は限られています。",
-	"The installer also adds the {command} command. On the device:": "インストーラーは{command}コマンドも追加します。デバイス上で:",
+	"The installer also adds the {command} command. On the device:": "インストーラーは{command}コマンドも追加します。デバイス上で：",
 	"The password must be at least 12 characters long. Only alphanumeric and the following special characters _ + - . : are allowed.": "パスワードは12文字以上にしてください。使用できるのは英数字と次の記号のみです：_ + - . :",
 	"The password of this client access is stored only as a hash, so it can't be shown again. A new password replaces it. Any device already using the old password stops connecting until it is reinstalled or reconfigured with the new one.": "このクライアントアクセスのパスワードはハッシュとしてのみ保存されているため、再表示できません。新しいパスワードで置き換えます。古いパスワードを使用しているデバイスは、新しいパスワードで再インストールまたは再設定するまで接続できなくなります。",
 	"The server did not return the device list. Check your connection and try again.": "サーバーからデバイス一覧が返されませんでした。接続を確認して、もう一度お試しください。",
@@ -253,8 +253,8 @@
 	"Tunnels between devices still open": "開いたままのデバイス間トンネル",
 	"Type a tag and press Enter.": "タグを入力してEnterキーを押してください。",
 	"Update": "更新",
-	"Updates not reported": "更新情報なし",
-	"Updates pending": "保留中の更新",
+	"Updates not reported": "アップデート情報なし",
+	"Updates pending": "保留中のアップデート",
 	"Use meaningful names as ID to organize your clients better or {generate} instead.": "クライアントを整理しやすいよう、IDには分かりやすい名前を使用してください。または{generate}。",
 	"User group created": "ユーザーグループを作成しました",
 	"User group updated": "ユーザーグループを更新しました",
@@ -312,7 +312,7 @@
 		"other": "{n}件実行中"
 	},
 	"{n} security update||{n} security updates": {
-		"other": "セキュリティ更新{n}件"
+		"other": "セキュリティアップデート{n}件"
 	},
 	"{n} selected||{n} selected": {
 		"other": "{n}件選択"
@@ -332,5 +332,5 @@
 	"{n} without result||{n} without result": {
 		"other": "{n}件結果なし"
 	},
-	"{platform}:": "{platform}:"
+	"{platform}:": "{platform}："
 }

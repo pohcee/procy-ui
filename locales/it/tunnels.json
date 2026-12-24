@@ -34,7 +34,7 @@
 	"Allowed sources": "Origini consentite",
 	"Allowed, but the connection couldn’t be made": "Consentita, ma non è stato possibile stabilire la connessione",
 	"Allowed, but the device couldn’t be reached": "Consentita, ma il dispositivo non era raggiungibile",
-	"Allowed, but the device didn’t answer": "Consentite, ma il dispositivo non ha risposto",
+	"Allowed, but the device didn’t answer": "Consentita, ma il dispositivo non ha risposto",
 	"Allowed@@connection": "Consentita",
 	"An IP list allows by address: everyone behind an allowed address, such as an office’s NAT, can connect.": "Un elenco di IP consente per indirizzo: chiunque si trovi dietro un indirizzo consentito, come il NAT di un ufficio, può connettersi.",
 	"An address of the entry device.": "Un indirizzo del dispositivo di ingresso.",
@@ -43,7 +43,7 @@
 	"Any device": "Qualsiasi dispositivo",
 	"Any program on this device": "Qualsiasi programma su questo dispositivo",
 	"Any server": "Qualsiasi server",
-	"Any state@@connection": "Qualsiasi condizione",
+	"Any state@@connection": "Qualsiasi stato",
 	"Any status": "Qualsiasi stato",
 	"Anyone on the internet who finds this port can reach the device.": "Chiunque su internet trovi questa porta può raggiungere il dispositivo.",
 	"Anyone on this network": "Chiunque su questa rete",
@@ -473,7 +473,7 @@
 	"Tunnel {tunnel}": "Tunnel {tunnel}",
 	"Tunnel {tunnel} on {device}": "Tunnel {tunnel} su {device}",
 	"Tunnels between devices you can’t see aren’t listed.": "I tunnel tra dispositivi che non puoi vedere non sono elencati.",
-	"Tunnels need the tunnels permission. Ask an administrator to add you to a user group that has it.": "I tunnel richiedono l’autorizzazione “tunnels”. Chiedi a un amministratore di aggiungerti a un gruppo di utenti che la possiede.",
+	"Tunnels need the tunnels permission. Ask an administrator to add you to a user group that has it.": "I tunnel richiedono l’autorizzazione «Tunnel». Chiedi a un amministratore di aggiungerti a un gruppo di utenti che la possiede.",
 	"Tunnels that “{mode}” doesn’t allow close at once, with their open connections.": "I tunnel che «{mode}» non consente si chiudono subito, insieme alle loro connessioni aperte.",
 	"Tunnels, by the device they lead to": "Tunnel, per dispositivo di destinazione",
 	"Turn off": "Disattiva",
@@ -541,7 +541,7 @@
 	"min": "min",
 	"never closes": "non si chiude mai",
 	"offline": "offline",
-	"offline, last seen {time}": "offline, ultimo accesso {time}",
+	"offline, last seen {time}": "offline, visto l’ultima volta {time}",
 	"online": "online",
 	"opened by the device": "aperto dal dispositivo",
 	"opened by {person}": "aperto da {person}",
@@ -589,8 +589,8 @@
 		"other": "{n} dispositivi online"
 	},
 	"{n} drive mapped||{n} drives mapped": {
-		"one": "{n} unità connessa",
-		"other": "{n} unità connesse"
+		"one": "{n} unità mappata",
+		"other": "{n} unità mappate"
 	},
 	"{n} drive||{n} drives": {
 		"one": "{n} unità",
