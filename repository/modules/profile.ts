@@ -68,6 +68,14 @@ class ProfileModule extends HttpFactory {
 		await this.call(HttpMethod.PUT, `${this.RESOURCE}/sign-in`, { method });
 	}
 
+	/**
+	 * DELETE /me/password: the account then signs in with a provider only, in every organization. Needs a session that
+	 * signed in with a provider (403) and a linked provider account (409); 404/405 on older servers.
+	 */
+	async removePassword(): Promise<void> {
+		await this.call(HttpMethod.DELETE, `${this.RESOURCE}/password`, undefined);
+	}
+
 	async getTotP(): Promise<TotP> {
 		return this.call<TotP>(
 			HttpMethod.GET,
