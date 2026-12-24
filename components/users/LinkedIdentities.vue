@@ -24,7 +24,7 @@
 						class="st-chip"
 					>This session</span>
 				</p>
-				<p class="truncate text-[13px] text-app-text-3">
+				<p class="break-words text-[13px] text-app-text-3">
 					<span v-if="identity.email">{{ identity.email }} · </span>linked {{ timeAgo(identity.linkedAt) }}<template v-if="identity.lastLoginAt">
 						· last sign-in {{ timeAgo(identity.lastLoginAt) }}
 					</template>
