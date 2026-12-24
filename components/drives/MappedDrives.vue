@@ -8,7 +8,7 @@
 			id="mapped-drives"
 			class="px-[18px] py-3.5 text-[15px] font-semibold text-app-text"
 		>
-			Mapped now <span
+			{{ t('Mapped now') }} <span
 				v-if="state === 'ready'"
 				class="font-medium text-app-text-3"
 			>{{ drives.length }}</span>
@@ -17,27 +17,27 @@
 			v-if="state === 'loading'"
 			class="border-t border-app-border px-[18px] py-6 text-[13px] text-app-text-3"
 		>
-			Loading mapped drives…
+			{{ t('Loading mapped drives…') }}
 		</p>
 		<div
 			v-else-if="state === 'error'"
 			class="flex flex-wrap items-center gap-3 border-t border-app-border px-[18px] py-4"
 		>
 			<p class="min-w-0 flex-1 basis-60 text-[13px] text-app-text-2 [overflow-wrap:anywhere]">
-				Couldn’t load the mapped drives: {{ errorText }}
+				{{ t('Couldn’t load the mapped drives: {error}', { error: errorText }) }}
 			</p>
 			<AppButton
 				variant="secondary"
 				@click="$emit('retry')"
 			>
-				Try again
+				{{ t('Try again') }}
 			</AppButton>
 		</div>
 		<p
 			v-else-if="!drives.length"
 			class="border-t border-app-border px-[18px] py-6 text-[13px] text-app-text-3"
 		>
-			Nobody has mapped a drive from this device.
+			{{ t('Nobody has mapped a drive from this device.') }}
 		</p>
 		<ul v-else>
 			<li
@@ -64,8 +64,8 @@
 						{{ driveTitle(drive) }}
 					</p>
 					<p class="mt-0.5 text-xs leading-normal text-app-text-3 [overflow-wrap:anywhere]">
-						{{ driveWhere(drive, now) }}{{ drive.read_only ? ', read only' : '' }},
-						<span :class="drive.encrypted ? '' : 'font-medium text-app-warn'">{{ drive.encrypted ? 'encrypted' : 'not encrypted' }}</span>
+						{{ driveWhere(drive, now, intlLocale()) }}{{ drive.read_only ? `, ${t('read only')}` : '' }},
+						<span :class="drive.encrypted ? '' : 'font-medium text-app-warn'">{{ drive.encrypted ? t('encrypted') : t('not encrypted') }}</span>
 					</p>
 				</div>
 				<span
@@ -79,16 +79,16 @@
 					variant="secondary"
 					@click="ask(drive)"
 				>
-					Disconnect<span class="sr-only"> {{ drive.mounted_as }} of {{ drive.user }}</span>
+					{{ t('Disconnect') }}<span class="sr-only"> {{ t('{folder} of {user}', { folder: drive.mounted_as, user: drive.user }) }}</span>
 				</AppButton>
 			</li>
 		</ul>
 
 		<Modal
 			v-model="asking"
-			title="Disconnect this drive?"
-			ok-text="Disconnect"
-			cancel-text="Cancel"
+			:title="t('Disconnect this drive?')"
+			:ok-text="t('Disconnect')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirm"
 		>
@@ -97,8 +97,11 @@
 				class="flex flex-col gap-3 text-sm text-app-text-2"
 			>
 				<p class="[overflow-wrap:anywhere]">
-					<span class="font-mono font-medium text-app-text">{{ driveTitle(pending) }}</span>{{ ' ' }}
-					{{ pending.mounted_as ? `will no longer be ${pending.mounted_as}` : 'will no longer be mapped' }} on {{ pending.computer || 'the computer' }} of {{ pending.user }}.
+					<AppRich :text="disconnectText(pending)">
+						<template #drive>
+							<span class="font-mono font-medium text-app-text">{{ driveTitle(pending) }}</span>
+						</template>
+					</AppRich>
 				</p>
 				<p class="[overflow-wrap:anywhere]">
 					{{ unsavedNote(pending) }}
@@ -109,6 +112,7 @@
 </template>
 
 <script setup lang="ts">
+import { intlLocale, t } from '~/utils/i18n';
 import { HardDrive } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
 import type { Drive } from '~/types';
@@ -138,6 +142,18 @@ const ask = (drive: Drive) => {
 	picked.value = drive;
 	asking.value = true;
 };
+/** What disconnecting changes; {drive} is a slot. */
+const disconnectText = (drive: Drive): string => {
+	const params = { folder: drive.mounted_as, computer: drive.computer, user: drive.user };
+	if (drive.mounted_as) {
+		return drive.computer
+			? t('{drive} will no longer be {folder} on {computer} of {user}.', params)
+			: t('{drive} will no longer be {folder} on the computer of {user}.', params);
+	}
+	return drive.computer
+		? t('{drive} will no longer be mapped on {computer} of {user}.', params)
+		: t('{drive} will no longer be mapped on the computer of {user}.', params);
+};
 let busy = false;
 const confirm = async () => {
 	if (!pending.value || busy) return;
@@ -145,10 +161,10 @@ const confirm = async () => {
 	try {
 		await props.disconnect(pending.value);
 		asking.value = false;
-		snackbar.add({ type: 'success', text: 'Drive disconnected' });
+		snackbar.add({ type: 'success', text: t('Drive disconnected') });
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Could not disconnect the drive: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Could not disconnect the drive: {error}', { error: apiErrorMessage(e) }) });
 	}
 	finally {
 		busy = false;

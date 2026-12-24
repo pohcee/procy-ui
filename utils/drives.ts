@@ -4,6 +4,7 @@
  */
 import type { Credential, Drive } from '../types';
 import { accountName } from './credentials.ts';
+import { t, tn } from './i18n.ts';
 import { HIDDEN_CHARACTERS, isDeviceHost, parseShareAddress, shareSource, shareTitle, type ShareAddress } from './shareAddress.ts';
 import { cmdWord, posixWord, powershellWord } from './shellQuote.ts';
 import { formatBytes } from './usage.ts';
@@ -28,7 +29,7 @@ const windowsFolder = (typed: string): DriveSource | null => {
 /** Reads a folder of the device, or the address of a shared drive. */
 export const parseSource = (typed: string, windows: boolean): DriveSource | { problem: string } => {
 	const text = typed.trim();
-	const example = { problem: windows ? 'Enter a folder such as C:\\Data.' : 'Enter a folder such as /var/www.' };
+	const example = { problem: windows ? t('Enter a folder such as C:\\Data.') : t('Enter a folder such as /var/www.') };
 	if (HIDDEN_CHARACTERS.test(text)) return example;
 	if (/^(\/\/|\\\\|smb:)/i.test(text)) {
 		const address = parseShareAddress(text);
@@ -149,6 +150,7 @@ export const mountCommands = ({ device, source, system, account, readOnly, used 
 	const powershell = write(powershellWord, driveLetter(used));
 	const cmd = write(cmdWord, driveLetter(used))!;
 	if (powershell === cmd) return [{ shell: '', command: cmd }];
+	// i18n-ignore -- a key; MapCommand shows it translated
 	return [...(powershell ? [{ shell: 'PowerShell', command: powershell }] : []), { shell: 'Command Prompt', command: cmd }];
 };
 
@@ -159,7 +161,7 @@ export const fileSize = (bytes: number | null | undefined): string => formatByte
 
 export const driveTitle = (drive: Pick<Drive, 'kind' | 'host' | 'port' | 'share' | 'path'>): string => {
 	if (drive.kind === 'sftp') {
-		const path = drive.path || 'Home folder';
+		const path = drive.path || t('Home folder');
 		return isDeviceHost(drive.host) ? path : `${drive.host}${drive.port && drive.port !== 22 ? `:${drive.port}` : ''}:${path}`;
 	}
 	const disk = isDeviceHost(drive.host) && /^([a-z])\$$/i.exec(drive.share);
@@ -178,26 +180,40 @@ export const driveWhere = (drive: Drive, now: Date, locale?: string): string => 
 	const since = sinceText(drive.started_at, now, locale);
 	const bytes = (drive.bytes_read || 0) + (drive.bytes_written || 0);
 	return [
-		drive.computer ? `${drive.user} on ${drive.computer}` : drive.user,
-		since && `since ${since}`,
-		bytes ? fileSize(bytes) : 'nothing transferred yet',
+		drive.computer ? t('{user} on {computer}', { user: drive.user, computer: drive.computer }) : drive.user,
+		since && t('since {time}', { time: since }),
+		bytes ? fileSize(bytes) : t('nothing transferred yet'),
 	].filter(Boolean).join(', ');
 };
 
 /** The same in a line of the connection map. */
-export const mappedBy = (drive: Drive): string =>
-	`mapped by ${drive.user}${drive.mounted_as ? ` as ${drive.mounted_as}` : ''}${drive.computer ? ` on ${drive.computer}` : ''}`;
-
-const files = (n: number): string => `${n} ${n === 1 ? 'file' : 'files'}`;
+export const mappedBy = (drive: Drive): string => {
+	const params = { user: drive.user, folder: drive.mounted_as, computer: drive.computer };
+	if (drive.mounted_as) {
+		return drive.computer ? t('mapped by {user} as {folder} on {computer}', params) : t('mapped by {user} as {folder}', params);
+	}
+	return drive.computer ? t('mapped by {user} on {computer}', params) : t('mapped by {user}', params);
+};
 
 export const savedState = (drive: Pick<Drive, 'unsaved_files'>): { saved: boolean; text: string } =>
-	(drive.unsaved_files > 0 ? { saved: false, text: `${files(drive.unsaved_files)} not saved yet` } : { saved: true, text: 'All saved' });
+	(drive.unsaved_files > 0 ? { saved: false, text: tn('{n} file not saved yet', '{n} files not saved yet', drive.unsaved_files) } : { saved: true, text: t('All saved') });
 
 /** What disconnecting does to files that weren't sent yet. */
 export const unsavedNote = (drive: Pick<Drive, 'unsaved_files' | 'unsaved_bytes' | 'computer'>): string => {
-	const computer = drive.computer || 'that computer';
+	const { computer } = drive;
 	const n = drive.unsaved_files;
-	if (!(n > 0)) return `Everything is saved. Anything changed in the meantime stays on ${computer} and is sent when the drive is mapped again.`;
-	const size = drive.unsaved_bytes > 0 ? ` (${fileSize(drive.unsaved_bytes)})` : '';
-	return `${files(n)}${size} ${n === 1 ? 'isn’t' : 'aren’t'} saved yet. ${n === 1 ? 'It stays' : 'They stay'} on ${computer} and ${n === 1 ? 'is' : 'are'} sent when the drive is mapped again.`;
+	if (!(n > 0)) {
+		return computer
+			? t('Everything is saved. Anything changed in the meantime stays on {computer} and is sent when the drive is mapped again.', { computer })
+			: t('Everything is saved. Anything changed in the meantime stays on that computer and is sent when the drive is mapped again.');
+	}
+	const size = drive.unsaved_bytes > 0 ? fileSize(drive.unsaved_bytes) : '';
+	if (computer) {
+		return size
+			? tn('{n} file ({size}) isn’t saved yet. It stays on {computer} and is sent when the drive is mapped again.', '{n} files ({size}) aren’t saved yet. They stay on {computer} and are sent when the drive is mapped again.', n, { size, computer })
+			: tn('{n} file isn’t saved yet. It stays on {computer} and is sent when the drive is mapped again.', '{n} files aren’t saved yet. They stay on {computer} and are sent when the drive is mapped again.', n, { computer });
+	}
+	return size
+		? tn('{n} file ({size}) isn’t saved yet. It stays on that computer and is sent when the drive is mapped again.', '{n} files ({size}) aren’t saved yet. They stay on that computer and are sent when the drive is mapped again.', n, { size })
+		: tn('{n} file isn’t saved yet. It stays on that computer and is sent when the drive is mapped again.', '{n} files aren’t saved yet. They stay on that computer and are sent when the drive is mapped again.', n);
 };

@@ -3,7 +3,7 @@
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div
 				role="group"
-				aria-label="Monitoring period"
+				:aria-label="t('Monitoring period')"
 				class="inline-flex rounded-[10px] bg-app-muted p-[3px]"
 			>
 				<button
@@ -11,7 +11,7 @@
 					:key="option.value"
 					type="button"
 					:aria-pressed="selectedPeriod === option.value"
-					:aria-label="`Last ${option.label}`"
+					:aria-label="t('Last {period}', { period: option.label })"
 					:class="[
 						'h-[34px] rounded-lg px-3 text-[13px] font-medium transition-colors',
 						selectedPeriod === option.value
@@ -33,13 +33,13 @@
 					:class="['h-4 w-4', isLoading ? 'animate-spin' : '']"
 					aria-hidden="true"
 				/>
-				Reload
+				{{ t('Reload') }}
 			</AppButton>
 		</div>
 		<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 			<AppCard
-				title="CPU usage"
-				:description="`Percent of all cores · last ${selectedPeriod} h`"
+				:title="t('CPU usage')"
+				:description="t('Percent of all cores · last {hours} h', { hours: selectedPeriod })"
 			>
 				<DeviceMetricLineChart
 					:key="chartKey"
@@ -49,8 +49,8 @@
 				/>
 			</AppCard>
 			<AppCard
-				title="Memory usage"
-				:description="`Percent of total memory · last ${selectedPeriod} h`"
+				:title="t('Memory usage')"
+				:description="t('Percent of total memory · last {hours} h', { hours: selectedPeriod })"
 			>
 				<DeviceMetricLineChart
 					:key="chartKey"
@@ -60,8 +60,8 @@
 				/>
 			</AppCard>
 			<AppCard
-				title="Disk usage"
-				:description="`Percent used per mount point · last ${selectedPeriod} h`"
+				:title="t('Disk usage')"
+				:description="t('Percent used per mount point · last {hours} h', { hours: selectedPeriod })"
 				class="lg:col-span-2"
 			>
 				<DeviceDiskUsageChart
@@ -74,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { RefreshCw } from 'lucide-vue-next';
 import { useDeviceChartTheme } from '~/components/device/useDeviceChartTheme';
 import type { Client, ClientMetric, ClientMountpoint } from '~/types';
@@ -88,13 +89,7 @@ const clientStore = useClientStore();
 const { isDark, colors } = useDeviceChartTheme();
 const isLoading = ref(false);
 
-const periodOptions = [
-	{ value: '2', label: '2h' },
-	{ value: '6', label: '6h' },
-	{ value: '12', label: '12h' },
-	{ value: '24', label: '24h' },
-	{ value: '48', label: '48h' },
-];
+const periodOptions = computed(() => ['2', '6', '12', '24', '48'].map(value => ({ value, label: t('{hours}h', { hours: value }) })));
 const selectedPeriod = ref('12');
 
 // Bumped only after a fetch actually resolves, forcing the chart components to

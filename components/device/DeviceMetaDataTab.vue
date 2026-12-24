@@ -12,7 +12,7 @@
 		<!-- Loading -->
 		<AppCard v-else-if="state === 'loading'">
 			<p class="py-8 text-center text-sm text-app-text-3">
-				Checking the vault…
+				{{ t('Checking the vault…') }}
 			</p>
 		</AppCard>
 
@@ -20,7 +20,7 @@
 		<AppCard v-else-if="state === 'error'">
 			<div class="flex flex-col items-center gap-3 px-4 py-10 text-center">
 				<p class="text-sm font-medium text-app-text">
-					Couldn’t read the vault status.
+					{{ t('Couldn’t read the vault status.') }}
 				</p>
 				<p class="max-w-md text-[13px] text-app-text-3">
 					{{ errorText }}
@@ -29,7 +29,7 @@
 					variant="secondary"
 					@click="load"
 				>
-					Try again
+					{{ t('Try again') }}
 				</AppButton>
 			</div>
 		</AppCard>
@@ -44,12 +44,12 @@
 					/>
 				</span>
 				<h3 class="mt-4 text-lg font-semibold text-app-text">
-					The vault isn’t available
+					{{ t('The vault isn’t available') }}
 				</h3>
 				<p class="mt-1.5 max-w-md text-sm text-app-text-3">
 					{{ state === 'locked'
-						? 'The vault is locked. This server does not unlock it with a passphrase.'
-						: 'The vault is not set up. This server does not set it up with a passphrase.' }}
+						? t('The vault is locked. This server does not unlock it with a passphrase.')
+						: t('The vault is not set up. This server does not set it up with a passphrase.') }}
 				</p>
 			</div>
 		</AppCard>
@@ -64,16 +64,16 @@
 					/>
 				</span>
 				<h3 class="mt-4 text-lg font-semibold text-app-text">
-					The vault isn’t set up yet
+					{{ t('The vault isn’t set up yet') }}
 				</h3>
 				<p class="mt-1.5 max-w-md text-sm text-app-text-3">
-					Set a passphrase in Settings → Vault to start storing metadata and secrets for your devices.
+					{{ t('Set a passphrase in Settings → Vault to start storing metadata and secrets for your devices.') }}
 				</p>
 				<AppButton
 					class="mt-5"
 					to="/vault"
 				>
-					Set up the vault
+					{{ t('Set up the vault') }}
 				</AppButton>
 			</div>
 		</AppCard>
@@ -91,21 +91,21 @@
 					/>
 				</span>
 				<h3 class="mt-4 text-lg font-semibold text-app-text">
-					The vault is locked
+					{{ t('The vault is locked') }}
 				</h3>
 				<p class="mt-1.5 text-sm text-app-text-3">
-					Unlock it to see the metadata stored for {{ clientName }}.
+					{{ t('Unlock it to see the metadata stored for {device}.', { device: clientName }) }}
 				</p>
 				<label
 					for="meta-unlock-pass"
 					class="sr-only"
-				>Vault passphrase</label>
+				>{{ t('Vault passphrase') }}</label>
 				<input
 					id="meta-unlock-pass"
 					v-model="passphrase"
 					type="password"
 					autocomplete="current-password"
-					placeholder="Vault passphrase"
+					:placeholder="t('Vault passphrase')"
 					class="mt-5 h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface-2 px-3 text-sm text-app-text"
 				>
 				<AppButton
@@ -113,7 +113,7 @@
 					class="mt-3 w-full"
 					:disabled="!passphrase || unlocking"
 				>
-					{{ unlocking ? 'Unlocking…' : 'Unlock vault' }}
+					{{ unlocking ? t('Unlocking…') : t('Unlock vault') }}
 				</AppButton>
 			</form>
 		</AppCard>
@@ -122,8 +122,8 @@
 		<AppCard
 			v-else
 			flush
-			title="Notes and secrets"
-			:description="`Stored in the vault for ${clientName}.`"
+			:title="t('Notes and secrets')"
+			:description="t('Stored in the vault for {device}.', { device: clientName })"
 		>
 			<template #actions>
 				<AppButton
@@ -131,7 +131,7 @@
 					variant="secondary"
 					to="/vault"
 				>
-					All entries
+					{{ t('All entries') }}
 				</AppButton>
 				<AppButton
 					size="sm"
@@ -141,7 +141,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Add entry
+					{{ t('Add entry') }}
 				</AppButton>
 			</template>
 
@@ -149,17 +149,17 @@
 				v-if="itemsLoading"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading entries…
+				{{ t('Loading entries…') }}
 			</p>
 			<div
 				v-else-if="items.length === 0"
 				class="flex flex-col items-center gap-2 px-4 py-12 text-center"
 			>
 				<p class="text-sm font-medium text-app-text">
-					Nothing stored for this device yet
+					{{ t('Nothing stored for this device yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					{{ credentials ? 'Add licence keys or notes' : 'Add credentials, licence keys or notes' }} that belong to {{ clientName }}.
+					{{ credentials ? t('Add licence keys or notes that belong to {device}.', { device: clientName }) : t('Add credentials, licence keys or notes that belong to {device}.', { device: clientName }) }}
 				</p>
 			</div>
 			<ul
@@ -187,16 +187,16 @@
 						<code
 							v-if="revealed[item.id] !== undefined"
 							class="min-w-0 flex-1 whitespace-pre-wrap break-all rounded-lg bg-app-muted px-2.5 py-1.5 font-mono text-[13px] text-app-text"
-						>{{ revealed[item.id] || '(empty)' }}</code>
+						>{{ revealed[item.id] || t('(empty)') }}</code>
 						<span
 							v-else
 							class="flex-1 font-mono text-[13px] tracking-widest text-app-text-4"
-							aria-label="Hidden value"
+							:aria-label="t('Hidden value')"
 						>••••••••</span>
 						<button
 							type="button"
 							class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-							:aria-label="revealed[item.id] !== undefined ? `Hide ${item.key}` : `Show ${item.key}`"
+							:aria-label="revealed[item.id] !== undefined ? t('Hide {key}', { key: item.key }) : t('Show {key}', { key: item.key })"
 							@click="toggleReveal(item)"
 						>
 							<EyeOff
@@ -213,7 +213,7 @@
 						<button
 							type="button"
 							class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-							:aria-label="`Copy ${item.key}`"
+							:aria-label="t('Copy {key}', { key: item.key })"
 							@click="copyValue(item)"
 						>
 							<Copy
@@ -223,7 +223,7 @@
 						</button>
 						<SettingsRowActions
 							:items="rowActions(item)"
-							:label="`Actions for ${item.key}`"
+							:label="t('Actions for {name}', { name: item.key })"
 						/>
 					</div>
 				</li>
@@ -236,21 +236,25 @@
 		/>
 		<Modal
 			v-model="deleteOpen"
-			title="Delete vault entry?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete vault entry?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				Delete <span class="font-mono font-semibold text-app-text">{{ pendingDelete?.key }}</span> from {{ clientName }}?
-				This can’t be undone.
+				<AppRich :text="t('Delete {key} from {device}? This can’t be undone.', { device: clientName })">
+					<template #key>
+						<span class="font-mono font-semibold text-app-text">{{ pendingDelete?.key }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</Modal>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { intlLocale, t } from '~/utils/i18n';
 import { useClipboard } from '@vueuse/core';
 import { Copy, Eye, EyeOff, KeyRound, Lock, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import DeviceCredentials from '~/components/device/DeviceCredentials.vue';
@@ -301,7 +305,7 @@ const loadItems = async () => {
 			.sort((a, b) => a.key.localeCompare(b.key));
 	}
 	catch (error) {
-		snackbar.add({ type: 'error', text: apiError(error, 'Failed to load vault entries') });
+		snackbar.add({ type: 'error', text: apiError(error, t('Failed to load vault entries')) });
 	}
 	finally {
 		itemsLoading.value = false;
@@ -330,7 +334,7 @@ const load = async () => {
 		}
 	}
 	catch (error) {
-		errorText.value = apiError(error, 'The server didn’t return the vault status.');
+		errorText.value = apiError(error, t('The server didn’t return the vault status.'));
 		state.value = 'error';
 	}
 };
@@ -341,12 +345,12 @@ const unlock = async () => {
 	try {
 		await $api.vault.unlock(passphrase.value);
 		passphrase.value = '';
-		snackbar.add({ type: 'success', text: 'Vault unlocked' });
+		snackbar.add({ type: 'success', text: t('Vault unlocked') });
 		void credentialsCard.value?.loadLegacy();
 		await load();
 	}
 	catch (error) {
-		snackbar.add({ type: 'error', text: apiError(error, 'Failed to unlock the vault. Check the passphrase.') });
+		snackbar.add({ type: 'error', text: apiError(error, t('Failed to unlock the vault. Check the passphrase.')) });
 	}
 	finally {
 		unlocking.value = false;
@@ -359,7 +363,7 @@ const fetchValue = async (item: VaultItem): Promise<string | null> => {
 		return data.value ?? '';
 	}
 	catch (error) {
-		snackbar.add({ type: 'error', text: apiError(error, `Failed to read ${item.key}`) });
+		snackbar.add({ type: 'error', text: apiError(error, t('Failed to read {key}', { key: item.key })) });
 		return null;
 	}
 };
@@ -379,26 +383,26 @@ const copyValue = async (item: VaultItem) => {
 	const value = revealed.value[item.id] ?? await fetchValue(item);
 	if (value === null) return;
 	await copy(value);
-	snackbar.add({ type: 'success', text: `${item.key} copied` });
+	snackbar.add({ type: 'success', text: t('{key} copied', { key: item.key }) });
 };
 
 const confirmDelete = async () => {
 	if (!pendingDelete.value) return;
 	try {
 		await $api.vault.deleteItem(pendingDelete.value.id);
-		snackbar.add({ type: 'success', text: 'Vault entry deleted' });
+		snackbar.add({ type: 'success', text: t('Vault entry deleted') });
 		deleteOpen.value = false;
 		await onEntriesChanged();
 	}
 	catch (error) {
-		snackbar.add({ type: 'error', text: apiError(error, 'Failed to delete the entry') });
+		snackbar.add({ type: 'error', text: apiError(error, t('Failed to delete the entry')) });
 	}
 };
 
 const rowActions = (item: VaultItem) => [
-	{ label: 'Edit', icon: Pencil, action: () => itemModal.value?.openForEdit(item) },
+	{ label: t('Edit'), icon: Pencil, action: () => itemModal.value?.openForEdit(item) },
 	{
-		label: 'Delete',
+		label: t('Delete'),
 		icon: Trash2,
 		danger: true,
 		action: () => {
@@ -411,7 +415,7 @@ const rowActions = (item: VaultItem) => [
 const formatDate = (value: string | Date | null | undefined) => {
 	if (!value) return '—';
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+	return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 onMounted(load);

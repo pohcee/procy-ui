@@ -6,8 +6,8 @@
 	<AppCard
 		v-if="visible"
 		flush
-		title="Credentials"
-		:description="`Anyone who can open tunnels to ${clientName} can connect with these. Seeing a password needs the vault permission.`"
+		:title="t('Credentials')"
+		:description="t('Anyone who can open tunnels to {device} can connect with these. Seeing a password needs the vault permission.', { device: clientName })"
 	>
 		<template
 			v-if="canManage"
@@ -21,7 +21,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add
+				{{ t('Add') }}
 			</AppButton>
 		</template>
 
@@ -30,8 +30,14 @@
 			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-app-border-subtle bg-app-surface-2 px-4 py-3"
 		>
 			<p class="min-w-0 flex-1 basis-60 text-[13px] text-app-text-2">
-				This device still signs in with its <code class="font-mono text-app-text">ssh-user</code> entry,
-				<span class="break-all font-mono text-app-text">{{ legacyUsername }}</span>.
+				<AppRich :text="t('This device still signs in with its {entry} entry, {username}.')">
+					<template #entry>
+						<code class="font-mono text-app-text">ssh-user</code>
+					</template>
+					<template #username>
+						<span class="break-all font-mono text-app-text">{{ legacyUsername }}</span>
+					</template>
+				</AppRich>
 			</p>
 			<AppButton
 				variant="secondary"
@@ -39,7 +45,7 @@
 				:disabled="checkingLegacy"
 				@click="checkLegacy"
 			>
-				{{ checkingLegacy ? 'Checking…' : 'Move to credentials' }}
+				{{ checkingLegacy ? t('Checking…') : t('Move to credentials') }}
 			</AppButton>
 		</div>
 
@@ -47,21 +53,21 @@
 			v-if="state === 'loading'"
 			class="px-4 py-8 text-center text-sm text-app-text-3"
 		>
-			Loading credentials…
+			{{ t('Loading credentials…') }}
 		</p>
 		<div
 			v-else-if="state === 'error'"
 			class="flex flex-col items-center gap-3 px-4 py-8 text-center"
 		>
 			<p class="text-sm text-app-text-2">
-				Couldn’t load the credentials: {{ errorText }}
+				{{ t('Couldn’t load the credentials: {error}', { error: errorText }) }}
 			</p>
 			<AppButton
 				variant="secondary"
 				size="sm"
 				@click="load"
 			>
-				Try again
+				{{ t('Try again') }}
 			</AppButton>
 		</div>
 		<div
@@ -69,10 +75,10 @@
 			class="flex flex-col items-center gap-1.5 px-4 py-8 text-center"
 		>
 			<p class="text-sm font-medium text-app-text">
-				No credentials yet
+				{{ t('No credentials yet') }}
 			</p>
 			<p class="text-[13px] text-app-text-3">
-				{{ canManage ? 'Save a sign-in, and people can connect without typing it.' : 'You sign in with your own username and password when connecting.' }}
+				{{ canManage ? t('Save a sign-in, and people can connect without typing it.') : t('You sign in with your own username and password when connecting.') }}
 			</p>
 		</div>
 		<ul
@@ -92,7 +98,7 @@
 							<span
 								v-if="credential.default && credential.type !== 'smb'"
 								class="rounded-md bg-app-ok-bg px-2 py-0.5 text-xs font-medium text-app-ok"
-							>default</span>
+							>{{ tc('credential', 'default') }}</span>
 						</div>
 						<p
 							v-if="details(credential)"
@@ -128,7 +134,7 @@
 							v-if="shown[credential.id] !== undefined"
 							type="button"
 							class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
-							:aria-label="`Copy the password of ${accountName(credential)}`"
+							:aria-label="t('Copy the password of {account}', { account: accountName(credential) })"
 							@click="copyPassword(credential)"
 						>
 							<Copy
@@ -139,7 +145,7 @@
 						<button
 							type="button"
 							class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent disabled:opacity-50"
-							:aria-label="`${shown[credential.id] !== undefined ? 'Hide' : 'Show'} the password of ${accountName(credential)}`"
+							:aria-label="shown[credential.id] !== undefined ? t('Hide the password of {account}', { account: accountName(credential) }) : t('Show the password of {account}', { account: accountName(credential) })"
 							:disabled="revealing === credential.id"
 							@click="togglePassword(credential)"
 						>
@@ -152,7 +158,7 @@
 					</template>
 					<SettingsRowActions
 						:items="rowActions(credential)"
-						:label="`Actions for ${accountName(credential)}`"
+						:label="t('Actions for {name}', { name: accountName(credential) })"
 					/>
 				</div>
 			</li>
@@ -174,31 +180,31 @@
 
 		<SettingsDialog
 			v-model="convertOpen"
-			title="Move to credentials"
-			:submit-text="converting ? 'Moving…' : 'Move to credentials'"
+			:title="t('Move to credentials')"
+			:submit-text="converting ? t('Moving…') : t('Move to credentials')"
 			:submit-disabled="converting"
 			@submit="convertLegacy"
 		>
 			<template v-if="conversion && 'converted' in conversion">
 				<p class="text-sm text-app-text-2">
-					This creates the default SSH credential for {{ clientName }}:
+					{{ t('This creates the default SSH credential for {device}:', { device: clientName }) }}
 				</p>
 				<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-[10px] border border-app-border bg-app-surface-2 px-4 py-3 text-sm">
 					<dt class="text-app-text-3">
-						Username
+						{{ t('Username') }}
 					</dt>
 					<dd class="break-all font-mono text-app-text">
 						{{ conversion.converted.username }}
 					</dd>
 					<dt class="text-app-text-3">
-						Password
+						{{ t('Password') }}
 					</dt>
 					<dd class="text-app-text">
-						{{ conversion.converted.has_password ? 'Yes, from ssh-pass' : 'None' }}
+						{{ conversion.converted.has_password ? t('Yes, from ssh-pass') : t('None') }}
 					</dd>
 					<template v-if="conversion.converted.required_group">
 						<dt class="text-app-text-3">
-							User group
+							{{ t('User group') }}
 						</dt>
 						<dd class="text-app-text">
 							{{ conversion.converted.required_group }}
@@ -218,14 +224,14 @@
 					<p>{{ conversionNote(conversion.converted) }}</p>
 				</div>
 				<p class="text-[13px] text-app-text-3">
-					The old entries stay under Notes and secrets, because scripts may still read them.
+					{{ t('The old entries stay under Notes and secrets, because scripts may still read them.') }}
 				</p>
 			</template>
 			<p
 				v-else-if="conversion"
 				class="text-sm text-app-text-2"
 			>
-				{{ conversion.skipped }} Nothing was changed.
+				{{ conversion.skipped }} {{ t('Nothing was changed.') }}
 			</p>
 			<p
 				v-if="convertError"
@@ -240,7 +246,7 @@
 			>
 				<div class="flex-1" />
 				<AppButton @click="convertOpen = false">
-					Close
+					{{ t('Close') }}
 				</AppButton>
 			</template>
 		</SettingsDialog>
@@ -248,6 +254,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, tc } from '~/utils/i18n';
 import { useClipboard } from '@vueuse/core';
 import { Copy, Eye, EyeOff, Pencil, Plus, Star, Trash2, Users } from 'lucide-vue-next';
 import CredentialModal from '~/components/device/CredentialModal.vue';
@@ -336,8 +343,8 @@ watch([visible, () => props.clientId], ([isVisible]) => {
 const details = (c: Credential) => [
 	c.label,
 	addressText(c),
-	c.settings?.read_only ? 'Read only' : '',
-	c.required_group ? `Only members of ${c.required_group} can use this` : '',
+	c.settings?.read_only ? t('Read only') : '',
+	c.required_group ? t('Only members of {group} can use this', { group: c.required_group }) : '',
 ].filter(Boolean).join(' · ');
 
 const togglePassword = async (c: Credential) => {
@@ -361,7 +368,7 @@ const copyPassword = async (c: Credential) => {
 	const value = shown.value[c.id];
 	if (value === undefined) return;
 	await copy(value);
-	snackbar.add({ type: 'success', text: 'Password copied' });
+	snackbar.add({ type: 'success', text: t('Password copied') });
 };
 
 const modal = ref<InstanceType<typeof CredentialModal> | null>(null);
@@ -370,7 +377,7 @@ const deleteDialog = ref<InstanceType<typeof DeleteCredentialDialog> | null>(nul
 const makeDefault = async (c: Credential) => {
 	try {
 		await $api.credentials.update(props.clientId, c.id, defaultInput(c));
-		snackbar.add({ type: 'success', text: `${accountName(c)} is now the default for ${typeLabel(c.type)}` });
+		snackbar.add({ type: 'success', text: t('{account} is now the default for {type}', { account: accountName(c), type: typeLabel(c.type) }) });
 	}
 	catch (e) {
 		snackbar.add({ type: 'error', text: credentialErrorMessage(e) });
@@ -380,10 +387,10 @@ const makeDefault = async (c: Credential) => {
 
 // The default is what a terminal or desktop signs in with. A shared drive is picked by its address.
 const rowActions = (c: Credential) => [
-	{ label: 'Edit', icon: Pencil, action: () => modal.value?.openForEdit(c) },
-	...(c.default || c.type === 'smb' ? [] : [{ label: 'Make default', icon: Star, action: () => void makeDefault(c) }]),
+	{ label: t('Edit'), icon: Pencil, action: () => modal.value?.openForEdit(c) },
+	...(c.default || c.type === 'smb' ? [] : [{ label: t('Make default'), icon: Star, action: () => void makeDefault(c) }]),
 	{
-		label: 'Delete',
+		label: t('Delete'),
 		icon: Trash2,
 		danger: true,
 		action: () => deleteDialog.value?.openFor(c),
@@ -424,7 +431,7 @@ const convertLegacy = async () => {
 		}
 		else {
 			convertOpen.value = false;
-			snackbar.add({ type: 'success', text: `${result.converted.username} is now a credential` });
+			snackbar.add({ type: 'success', text: t('{username} is now a credential', { username: result.converted.username }) });
 		}
 		await load();
 	}

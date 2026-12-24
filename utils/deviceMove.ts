@@ -3,6 +3,7 @@
  * server's OpenAPI paths/clients_{client_id}_move.yaml). The user must be an administrator of both organizations;
  * the server checks the target. Pure helpers, tested in tests/deviceMove.test.ts.
  */
+import { t } from './i18n.ts';
 import { currentOrg, showOrgSwitcher, type OrgRef } from './membership.ts';
 
 /** The organizations a device of the current one can move to: every other one, by name. */
@@ -44,27 +45,27 @@ export const parseMovedClient = (raw: unknown): MovedClient | null => {
 };
 
 /** What moves with the device (shown in the confirmation). */
-export const MOVES_WITH_DEVICE = [
-	'The device, with its name, tags and reported details',
-	'Its client login, so it reconnects into the other organization by itself',
-	'Its stored tunnels',
+export const movesWithDevice = (): string[] => [
+	t('The device, with its name, tags and reported details'),
+	t('Its client login, so it reconnects into the other organization by itself'),
+	t('Its stored tunnels'),
 ];
 
 /** What stays in the current organization as history. */
-export const STAYS_AS_HISTORY = [
-	'Command and script results, schedules and job history',
-	'Monitoring data, tunnel activity and connection history',
-	'Usage up to now, and the audit log',
+export const staysAsHistory = (): string[] => [
+	t('Command and script results, schedules and job history'),
+	t('Monitoring data, tunnel activity and connection history'),
+	t('Usage up to now, and the audit log'),
 ];
 
 /** The confirmation's note about what the move changes on the device's side. */
 export const moveNotes = (online: boolean): string[] => [
-	...(online ? ['The device is online: its connection drops for a moment and it reconnects within about half a minute.'] : []),
-	'Its access rules (allowed user groups) are cleared: they name this organization’s groups.',
-	'Device groups here no longer include it.',
-	'The credentials saved for it are deleted: add them again in the other organization.',
+	...(online ? [t('The device is online: its connection drops for a moment and it reconnects within about half a minute.')] : []),
+	t('Its access rules (allowed user groups) are cleared: they name this organization’s groups.'),
+	t('Device groups here no longer include it.'),
+	t('The credentials saved for it are deleted: add them again in the other organization.'),
 ];
 
 /** Success message of a move. */
 export const movedMessage = (deviceName: string, target: OrgRef | undefined, targetId: string): string =>
-	`Moved ${deviceName} to ${target?.name || targetId}`;
+	t('Moved {device} to {organization}', { device: deviceName, organization: target?.name || targetId });

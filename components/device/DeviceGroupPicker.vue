@@ -9,7 +9,7 @@
 					? 'border-app-border-strong bg-app-surface text-app-text-2 hover:bg-app-hover'
 					: 'border-app-accent bg-app-accent/10 text-app-text hover:bg-app-accent/15',
 			]"
-			:aria-label="`Group: ${current?.label ?? modelValue}`"
+			:aria-label="t('Group: {group}', { group: current?.label ?? modelValue })"
 		>
 			<Star
 				v-if="modelValue === 'favorites'"
@@ -21,7 +21,7 @@
 				class="h-4 w-4 flex-none text-app-text-3"
 				aria-hidden="true"
 			/>
-			<span class="truncate">{{ modelValue === 'all' ? 'All groups' : current?.label ?? modelValue }}</span>
+			<span class="truncate">{{ modelValue === 'all' ? t('All groups') : current?.label ?? modelValue }}</span>
 			<span
 				v-if="current"
 				class="text-xs text-app-text-3"
@@ -44,12 +44,12 @@
 					<label
 						:for="searchId"
 						class="sr-only"
-					>Find a group</label>
+					>{{ t('Find a group') }}</label>
 					<input
 						:id="searchId"
 						v-model="search"
 						type="search"
-						placeholder="Find a group…"
+						:placeholder="t('Find a group…')"
 						class="h-9 w-full rounded-lg border border-app-border-strong bg-app-surface-2 px-2.5 text-[13px] text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25"
 					>
 				</div>
@@ -83,7 +83,7 @@
 						v-if="!shown.length"
 						class="px-2.5 py-2 text-[13px] text-app-text-3"
 					>
-						No group matches “{{ search }}”.
+						{{ t('No group matches “{search}”.', { search }) }}
 					</li>
 				</ul>
 			</PopoverContent>
@@ -92,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Check, ChevronDown, FolderTree, Star } from 'lucide-vue-next';
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 

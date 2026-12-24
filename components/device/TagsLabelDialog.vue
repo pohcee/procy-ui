@@ -1,9 +1,9 @@
 <template>
 	<Modal
 		v-model="internalIsOpen"
-		title="Tags & Labels"
-		ok-text="Close"
-		cancel-text="Cancel"
+		:title="t('Tags & Labels')"
+		:ok-text="t('Close')"
+		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		@close="close"
 		@ok="save"
@@ -18,7 +18,7 @@
 					class="h-8 w-8 animate-spin text-app-accent"
 					aria-hidden="true"
 				/>
-				<span class="sr-only">Saving…</span>
+				<span class="sr-only">{{ t('Saving…') }}</span>
 			</div>
 
 			<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -32,7 +32,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							Tags
+							{{ t('Tags') }}
 						</h3>
 						<button
 							type="button"
@@ -43,7 +43,7 @@
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							Add tag
+							{{ t('Add tag') }}
 						</button>
 					</div>
 					<ul class="flex flex-col">
@@ -57,7 +57,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-									:aria-label="`Edit tag ${tag}`"
+									:aria-label="t('Edit tag {tag}', { tag })"
 									@click="editTag(tag)"
 								>
 									<Pencil
@@ -68,7 +68,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-danger-bg hover:text-app-danger"
-									:aria-label="`Delete tag ${tag}`"
+									:aria-label="t('Delete tag {tag}', { tag })"
 									@click="deleteTag(tag)"
 								>
 									<Trash2
@@ -82,7 +82,7 @@
 							v-if="!modelValueClient?.tags?.length"
 							class="border-t border-app-border-subtle py-3 text-xs text-app-text-3"
 						>
-							No tags set
+							{{ t('No tags set') }}
 						</li>
 					</ul>
 				</section>
@@ -96,7 +96,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							Labels
+							{{ t('Labels') }}
 						</h3>
 						<button
 							type="button"
@@ -107,7 +107,7 @@
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							Add label
+							{{ t('Add label') }}
 						</button>
 					</div>
 					<ul class="flex flex-col">
@@ -124,7 +124,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-									:aria-label="`Edit label ${key}`"
+									:aria-label="t('Edit label {label}', { label: key })"
 									@click="editLabel(key, value)"
 								>
 									<Pencil
@@ -135,7 +135,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-danger-bg hover:text-app-danger"
-									:aria-label="`Delete label ${key}`"
+									:aria-label="t('Delete label {label}', { label: key })"
 									@click="deleteLabel(key)"
 								>
 									<Trash2
@@ -149,7 +149,7 @@
 							v-if="!modelValueClient?.labels || Object.keys(modelValueClient.labels).length === 0"
 							class="border-t border-app-border-subtle py-3 text-xs text-app-text-3"
 						>
-							No labels set
+							{{ t('No labels set') }}
 						</li>
 					</ul>
 				</section>
@@ -166,7 +166,7 @@
 					<label
 						for="tld-label-key"
 						class="text-[13px] font-medium text-app-text-2"
-					>Label key</label>
+					>{{ t('Label key') }}</label>
 					<input
 						id="tld-label-key"
 						v-model="currentLabelKey"
@@ -182,7 +182,7 @@
 					<label
 						for="tld-tag-name"
 						class="text-[13px] font-medium text-app-text-2"
-					>Tag name</label>
+					>{{ t('Tag name') }}</label>
 					<input
 						id="tld-tag-name"
 						v-model="currentTag"
@@ -198,7 +198,7 @@
 					<label
 						for="tld-label-value"
 						class="text-[13px] font-medium text-app-text-2"
-					>Label value</label>
+					>{{ t('Label value') }}</label>
 					<input
 						id="tld-label-value"
 						v-model="currentLabelValue"
@@ -221,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import type { PropType } from 'vue';
 import { Loader2, Pencil, Plus, Tag, Tags, Trash2 } from 'lucide-vue-next';
 import type { Client } from '~/types';
@@ -245,7 +246,7 @@ const currentLabelKey = ref('');
 const currentLabelValue = ref('');
 const originalLabelKey = ref('');
 
-const modeActionText = computed(() => (action.value === 'create' ? 'Add' : 'Save'));
+const modeActionText = computed(() => (action.value === 'create' ? t('Add') : t('Save')));
 
 const editTag = (tag: string) => {
 	originalTag.value = tag;

@@ -1,15 +1,15 @@
 <template>
 	<div class="flex flex-col gap-4">
 		<AppCard
-			title="Upload a file"
-			description="Copy a local file to this device."
+			:title="t('Upload a file')"
+			:description="t('Copy a local file to this device.')"
 		>
 			<div class="flex max-w-3xl flex-col gap-4">
 				<div class="flex flex-col gap-1.5">
 					<span
 						id="device-file-label"
 						class="text-[13px] font-medium text-app-text-2"
-					>Local file</span>
+					>{{ t('Local file') }}</span>
 					<label
 						for="device-file"
 						class="relative flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-app-border-strong bg-app-surface-2 px-4 py-4 text-center hover:bg-app-hover focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-app-accent"
@@ -25,7 +25,7 @@
 						<span
 							v-else
 							class="text-sm text-app-text-2"
-						>Choose a local file to upload</span>
+						>{{ t('Choose a local file to upload') }}</span>
 						<input
 							id="device-file"
 							ref="fileInputRef"
@@ -40,24 +40,24 @@
 					<label
 						for="device-file-dest"
 						class="text-[13px] font-medium text-app-text-2"
-					>Remote path</label>
+					>{{ t('Remote path') }}</label>
 					<input
 						id="device-file-dest"
 						v-model="dest"
 						class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface px-3 font-mono text-[13px] text-app-text placeholder:font-sans placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/30"
-						placeholder="/tmp/test.txt or C:\Windows\temp\test.txt"
+						:placeholder="t('/tmp/test.txt or C:\\Windows\\temp\\test.txt')"
 						type="text"
 						autocomplete="off"
 					>
 					<p class="text-xs text-app-text-3">
-						Folder and file name on the device.
+						{{ t('Folder and file name on the device.') }}
 					</p>
 				</div>
 
 				<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-app-border px-4 py-2.5">
 					<span class="flex flex-col">
-						<span class="text-sm font-medium text-app-text">Force overwrite</span>
-						<span class="text-xs text-app-text-3">Replace the file if it already exists (optional).</span>
+						<span class="text-sm font-medium text-app-text">{{ t('Force overwrite') }}</span>
+						<span class="text-xs text-app-text-3">{{ t('Replace the file if it already exists (optional).') }}</span>
 					</span>
 					<input
 						v-model="force"
@@ -74,8 +74,8 @@
 
 				<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-app-border px-4 py-2.5">
 					<span class="flex flex-col">
-						<span class="text-sm font-medium text-app-text">Sync</span>
-						<span class="text-xs text-app-text-3">Skip the copy when the destination already matches (optional).</span>
+						<span class="text-sm font-medium text-app-text">{{ t('Sync') }}</span>
+						<span class="text-xs text-app-text-3">{{ t('Skip the copy when the destination already matches (optional).') }}</span>
 					</span>
 					<input
 						v-model="sync"
@@ -99,7 +99,7 @@
 						aria-hidden="true"
 					/>
 					<p>
-						If sync is enabled, the client looks if a file already exists on the destination. If the md5 sum of the destination equals the md5 sum of the source, and if the ownership and mode are as desired (Linux only), the copy is skipped, and the process is considered successful.
+						{{ t('If sync is enabled, the client looks if a file already exists on the destination. If the md5 sum of the destination equals the md5 sum of the source, and if the ownership and mode are as desired (Linux only), the copy is skipped, and the process is considered successful.') }}
 					</p>
 				</div>
 
@@ -107,7 +107,7 @@
 					<label
 						for="device-file-mode"
 						class="text-[13px] font-medium text-app-text-2"
-					>Mode (optional)</label>
+					>{{ t('Mode (optional)') }}</label>
 					<input
 						id="device-file-mode"
 						v-model="mode"
@@ -117,7 +117,7 @@
 						autocomplete="off"
 					>
 					<p class="text-xs text-app-text-3">
-						Permissions of the remote file in four-digit numeric octal notation, e.g. 0500.
+						{{ t('Permissions of the remote file in four-digit numeric octal notation, e.g. 0500.') }}
 					</p>
 				</div>
 
@@ -126,7 +126,7 @@
 						<label
 							for="device-file-user"
 							class="text-[13px] font-medium text-app-text-2"
-						>User (optional)</label>
+						>{{ t('User (optional)') }}</label>
 						<input
 							id="device-file-user"
 							v-model="user"
@@ -141,7 +141,7 @@
 						<label
 							for="device-file-group"
 							class="text-[13px] font-medium text-app-text-2"
-						>Group (optional)</label>
+						>{{ t('Group (optional)') }}</label>
 						<input
 							id="device-file-group"
 							v-model="group"
@@ -161,7 +161,7 @@
 						aria-hidden="true"
 					/>
 					<p>
-						Specify the user and group the file should belong to. If not set, the file is owned by the user and group that runs the rport client.
+						{{ t('Specify the user and group the file should belong to. If not set, the file is owned by the user and group that runs the rport client.') }}
 					</p>
 				</div>
 
@@ -180,7 +180,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						{{ isUploading ? 'Uploading…' : 'Upload' }}
+						{{ isUploading ? t('Uploading…') : t('Upload') }}
 					</AppButton>
 				</div>
 			</div>
@@ -189,6 +189,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Info, Loader2, Upload } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -230,13 +231,13 @@ const upload = async () => {
 			force: force.value,
 			sync: sync.value,
 		});
-		snackbar.add({ type: 'success', text: 'File upload started' });
+		snackbar.add({ type: 'success', text: t('File upload started') });
 		selectedFile.value = null;
 		dest.value = '';
 		if (fileInputRef.value) fileInputRef.value.value = '';
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to upload file' });
+		snackbar.add({ type: 'error', text: t('Failed to upload file') });
 	}
 	finally {
 		isUploading.value = false;

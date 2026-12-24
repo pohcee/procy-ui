@@ -1,8 +1,8 @@
 <template>
 	<!-- Any other folder of the device, or a shared drive that isn't saved. -->
 	<SourceCard
-		title="Another folder"
-		description="Type which one."
+		:title="t('Another folder')"
+		:description="t('Type which one.')"
 		:mono="false"
 		:active="active"
 	>
@@ -15,7 +15,7 @@
 			<label
 				class="sr-only"
 				:for="`${uid}-path`"
-			>Folder or shared drive</label>
+			>{{ t('Folder or shared drive') }}</label>
 			<input
 				:id="`${uid}-path`"
 				ref="input"
@@ -34,7 +34,7 @@
 				:id="`${uid}-help`"
 				:class="problem ? 'st-error' : 'st-help'"
 				:role="problem ? 'alert' : undefined"
-			>{{ problem || 'Or a shared drive, such as \\\\nas\\projects.' }}</span>
+			>{{ problem || t('Or a shared drive, such as \\\\nas\\projects.') }}</span>
 		</form>
 		<template #action>
 			<AppButton
@@ -46,13 +46,14 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Map as drive
+				{{ t('Map as drive') }}
 			</AppButton>
 		</template>
 	</SourceCard>
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Laptop } from 'lucide-vue-next';
 import SourceCard from '~/components/drives/SourceCard.vue';
 import { parseSource, type DriveSource } from '~/utils/drives';

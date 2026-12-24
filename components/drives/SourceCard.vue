@@ -44,7 +44,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Map as drive<span class="sr-only"> {{ title }}</span>
+					{{ t('Map as drive') }}<span class="sr-only"> {{ title }}</span>
 				</AppButton>
 			</slot>
 		</div>
@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { HardDrive, Laptop } from 'lucide-vue-next';
 
 withDefaults(defineProps<{

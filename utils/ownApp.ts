@@ -7,6 +7,7 @@ import { apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
 import { apiErrorCode, billingErrorMessage } from './billing.ts';
 import { accountName, DEFAULT_PORT } from './credentials.ts';
+import { t, tn } from './i18n.ts';
 import { isDeviceHost } from './shareAddress.ts';
 import { isOpenToAny } from './tunnelActivity.ts';
 import type { Credential, Tunnel, TunnelPayload } from '../types';
@@ -18,7 +19,7 @@ export type SessionMethod = 'browser' | 'app';
 /** Tunnels close after this many minutes without a connection. */
 export const IDLE_MINUTES = 5;
 
-export const appName = (kind: SessionKind): string => (kind === 'rdp' ? 'remote desktop app' : 'SSH app');
+export const appName = (kind: SessionKind): string => (kind === 'rdp' ? t('remote desktop app') : t('SSH app'));
 
 /** The way a click opens a session: the preferred one, else the other, else null. Anything but 'app' is the default. */
 export const sessionMethod = (prefer: unknown, offered: { browser: boolean; app: boolean }): SessionMethod | null => {
@@ -66,10 +67,13 @@ export const reusableTunnel = (
 };
 
 /** Who can use the tunnel and when it closes. */
-export const tunnelAccessText = (t: Pick<Tunnel, 'acl' | 'idle_timeout_minutes'>, ip: string): string => {
-	const who = t.acl === ip ? `Only your current address, ${ip}, can connect.` : `These addresses can connect: ${t.acl}. Yours is ${ip}.`;
-	const minutes = t.idle_timeout_minutes;
-	return minutes > 0 ? `${who} The tunnel closes after ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} without a connection.` : who;
+export const tunnelAccessText = (tunnel: Pick<Tunnel, 'acl' | 'idle_timeout_minutes'>, ip: string): string => {
+	const who = tunnel.acl === ip
+		? t('Only your current address, {ip}, can connect.', { ip })
+		: t('These addresses can connect: {addresses}. Yours is {ip}.', { addresses: tunnel.acl, ip });
+	const minutes = tunnel.idle_timeout_minutes;
+	// i18n-ignore -- two sentences
+	return minutes > 0 ? `${who} ${tn('The tunnel closes after {n} minute without a connection.', 'The tunnel closes after {n} minutes without a connection.', minutes)}` : who;
 };
 
 // ---- Usernames ----
@@ -236,38 +240,38 @@ export const problemText = (err: unknown, { kind, deviceName }: { kind: SessionK
 	const status = httpStatusOf(err);
 	const billing = billingErrorMessage(code);
 
-	if (billing) return { title: 'Tunnels are paused for your organization', text: billing };
+	if (billing) return { title: t('Tunnels are paused for your organization'), text: billing };
 	if (code === 'unavailable') {
-		return { title: 'No tunnels on this server', text: 'This server doesn’t offer tunnels that your own apps can connect to. Its administrator can turn them on.' };
+		return { title: t('No tunnels on this server'), text: t('This server doesn’t offer tunnels that your own apps can connect to. Its administrator can turn them on.') };
 	}
 	if (code === 'ipv6') {
-		return { title: 'Your connection uses IPv6', text: 'Tunnels work with IPv4 addresses only. Connect over a network with IPv4, or open the tunnel yourself on the device’s Tunnels tab.' };
+		return { title: t('Your connection uses IPv6'), text: t('Tunnels work with IPv4 addresses only. Connect over a network with IPv4, or open the tunnel yourself on the device’s Tunnels tab.') };
 	}
 	if (code === 'no_ip') {
-		return { title: 'Your address is unknown', text: 'The server couldn’t tell which address you connect from, so the tunnel can’t be limited to it.' };
+		return { title: t('Your address is unknown'), text: t('The server couldn’t tell which address you connect from, so the tunnel can’t be limited to it.') };
 	}
 	if (code === 'ERR_CODE_REMOTE_PORT_NOT_OPEN') {
 		return kind === 'rdp'
-			? { title: 'Remote desktop doesn’t answer', text: `Turn on Remote Desktop on ${deviceName}. If it uses another port, save that port with the remote desktop credential on the device’s Meta-data tab.` }
-			: { title: 'SSH doesn’t answer', text: `${deviceName} has no SSH server running on this port. If it uses another port, save that port with the SSH credential on the device’s Meta-data tab.` };
+			? { title: t('Remote desktop doesn’t answer'), text: t('Turn on Remote Desktop on {device}. If it uses another port, save that port with the remote desktop credential on the device’s Meta-data tab.', { device: deviceName }) }
+			: { title: t('SSH doesn’t answer'), text: t('{device} has no SSH server running on this port. If it uses another port, save that port with the SSH credential on the device’s Meta-data tab.', { device: deviceName }) };
 	}
 	if (/no ports available/i.test(title)) {
-		return { title: 'The server has no free port', text: 'All its tunnel ports are in use. Close tunnels nobody needs on the Tunnels page, or try again in a few minutes.' };
+		return { title: t('The server has no free port'), text: t('All its tunnel ports are in use. Close tunnels nobody needs on the Tunnels page, or try again in a few minutes.') };
 	}
 	if (/not allowed by client/i.test(title)) {
-		return { title: 'The device doesn’t allow this tunnel', text: `The settings of the Procy client on ${deviceName} (tunnel_allowed in rport.conf) don’t include this port.` };
+		return { title: t('The device doesn’t allow this tunnel'), text: t('The settings of the Procy client on {device} (tunnel_allowed in rport.conf) don’t include this port.', { device: deviceName }) };
 	}
 	if (/paused/i.test(title)) {
-		return { title: `${deviceName} is paused`, text: 'The server doesn’t open tunnels to a paused device.' };
+		return { title: t('{device} is paused', { device: deviceName }), text: t('The server doesn’t open tunnels to a paused device.') };
 	}
 	if (status === 404 || /not connected/i.test(title)) {
-		return { title: `${deviceName} is offline`, text: 'Try again when the device is connected.' };
+		return { title: t('{device} is offline', { device: deviceName }), text: t('Try again when the device is connected.') };
 	}
 	if (status === 403) {
-		return { title: 'You can’t open tunnels to this device', text: 'You need the tunnels permission and access to the device. Ask an administrator of your organization.' };
+		return { title: t('You can’t open tunnels to this device'), text: t('You need the tunnels permission and access to the device. Ask an administrator of your organization.') };
 	}
 	if (!status && !title) {
-		return { title: 'Can’t reach the server', text: 'Check your internet connection and try again.' };
+		return { title: t('Can’t reach the server'), text: t('Check your internet connection and try again.') };
 	}
-	return { title: 'The tunnel couldn’t be opened', text: title || 'The server reported an error. Try again.' };
+	return { title: t('The tunnel couldn’t be opened'), text: title || t('The server reported an error. Try again.') };
 };

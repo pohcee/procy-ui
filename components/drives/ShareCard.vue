@@ -2,7 +2,7 @@
 	<!-- A saved shared drive. Its password is never shown. -->
 	<SourceCard
 		:title="share.title"
-		:description="credential.label || 'Shared drive'"
+		:description="credential.label || t('Shared drive')"
 		:active="active"
 		@map="$emit('map')"
 	>
@@ -13,7 +13,7 @@
 			<SettingsRowActions
 				class="-mr-2 -mt-1.5"
 				:items="actions"
-				:label="`Actions for ${share.title}`"
+				:label="t('Actions for {name}', { name: share.title })"
 			/>
 		</template>
 		<ul class="flex flex-col gap-1.5 text-xs text-app-text-3">
@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { Eye, Lock, Pencil, Trash2, Users } from 'lucide-vue-next';
 import SourceCard from '~/components/drives/SourceCard.vue';
 import { accountName } from '~/utils/credentials';
@@ -46,13 +47,18 @@ const credential = computed(() => props.share.credential);
 const facts = computed(() => {
 	const c = credential.value;
 	return [
-		{ icon: Lock, text: `Signs in as ${accountName(c)}, ${c.secret_kind === 'none' ? 'asks for the password' : 'password hidden'}` },
-		...(c.settings.read_only ? [{ icon: Eye, text: 'Read only for everyone who maps it' }] : []),
-		...(c.required_group ? [{ icon: Users, text: `Only for members of ${c.required_group}` }] : []),
+		{
+			icon: Lock,
+			text: c.secret_kind === 'none'
+				? t('Signs in as {account}, asks for the password', { account: accountName(c) })
+				: t('Signs in as {account}, password hidden', { account: accountName(c) }),
+		},
+		...(c.settings.read_only ? [{ icon: Eye, text: t('Read only for everyone who maps it') }] : []),
+		...(c.required_group ? [{ icon: Users, text: t('Only for members of {group}', { group: c.required_group }) }] : []),
 	];
 });
-const actions = [
-	{ label: 'Edit', icon: Pencil, action: () => emit('edit') },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => emit('delete') },
-];
+const actions = computed(() => [
+	{ label: t('Edit'), icon: Pencil, action: () => emit('edit') },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => emit('delete') },
+]);
 </script>
