@@ -147,7 +147,7 @@ const save = (patch: Partial<TerminalPreferences>) => preferences.saveTerminal(p
 const valueOf = (event: Event) => (event.target as HTMLSelectElement).value;
 
 // A colour scheme chosen in the terminal itself that isn't listed here stays selectable.
-const colorOptions = computed(() => (colors.some(c => c.value === terminal.colors)
-	? colors
-	: [...colors, { value: terminal.colors, label: terminal.colors }]));
+const colorOptions = computed(() => (colors.value.some(c => c.value === terminal.colors)
+	? colors.value
+	: [...colors.value, { value: terminal.colors, label: terminal.colors }]));
 </script>
