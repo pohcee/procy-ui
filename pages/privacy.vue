@@ -75,7 +75,7 @@
 				</li>
 				<li>
 					Recordings of terminals and remote desktops opened on the website, only if your organization turns recording on
-					or allows only recorded terminals on some devices. A recording holds what the screen showed, which can include
+					or allows only recorded terminals or recorded remote desktops on some devices. A recording holds what the screen showed, which can include
 					personal or confidential data, with who used the terminal or desktop, on which device and when. Of a remote
 					desktop it holds pictures of the screen, about once a second, and where the pointer was, never keys as typed,
 					the clipboard or sound. Connections through the procy program, tunnels and VNC aren’t recorded. The person sees

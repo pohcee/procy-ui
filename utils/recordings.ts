@@ -203,7 +203,7 @@ export const RECORDED_NOTICE = 'This session will be recorded. Keystrokes aren�
 /** What the terminal says before connecting where the organization records and this server doesn't, or can't now. */
 export const NOT_RECORDED_HERE = 'This server doesn’t record terminal sessions now, so this session won’t be recorded.';
 /** What a remote desktop says before it opens, '' when the organization doesn't record desktops (or the server can't). */
-export const DESKTOP_RECORDED_NOTICE = 'This remote desktop will be recorded: pictures of the screen and where the pointer is. Keys, the clipboard and sound aren’t recorded.';
+export const DESKTOP_RECORDED_NOTICE = 'This remote desktop will be recorded: pictures of the screen and where the pointer is. Keys as typed, the clipboard and sound aren’t recorded.';
 export const DESKTOP_NOT_RECORDED_HERE = 'This server can’t record remote desktops now, so this one won’t be recorded.';
 export const desktopRecordingNotice = (s: RecordingSettings | null): string => {
 	const d = s?.desktop;

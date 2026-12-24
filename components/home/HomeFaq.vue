@@ -83,7 +83,7 @@ const questions = computed<Question[]>(() => [
 	},
 	{
 		q: 'Are my sessions recorded?',
-		a: 'Only if your organization wants it. An administrator can turn on recording for terminals and for remote desktops opened on the website, each on its own, or allow only recorded terminals on certain devices, and the person sees that the session is recorded. A remote desktop is recorded as pictures of the screen, about once a second, and the pointer, never keys, the clipboard or sound. Not recorded: procy rdp and other connections through the procy program, tunnels, and VNC. Recordings are encrypted with your organization’s own key and deleted after the time you set. Commands you run on devices keep their output in the command history either way.',
+		a: 'Only if your organization wants it. An administrator can turn on recording for terminals and for remote desktops opened on the website, each on its own, or allow only recorded terminals or recorded remote desktops on certain devices, and the person sees that the session is recorded. A remote desktop is recorded as pictures of the screen, about once a second, and the pointer, never keys, the clipboard or sound. Not recorded: procy rdp and other connections through the procy program, tunnels, and VNC. Recordings are encrypted with your organization’s own key and deleted after the time you set. Commands you run on devices keep their output in the command history either way.',
 		link: { label: 'Recording sessions', href: '/docs/remote-access/session-recording/' },
 	},
 	{
