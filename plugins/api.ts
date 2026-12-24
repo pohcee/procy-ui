@@ -35,6 +35,7 @@ import SessionFilesModule from '~/repository/modules/sessionFiles';
 import RecordingsModule from '~/repository/modules/recordings';
 import AccessRequestsModule from '~/repository/modules/accessRequests';
 import AgentAccessModule from '~/repository/modules/agentAccess';
+import DeviceAccessModule from '~/repository/modules/deviceAccess';
 import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
@@ -72,6 +73,7 @@ interface IApiInstance {
 	recordings: RecordingsModule;
 	accessRequests: AccessRequestsModule;
 	agentAccess: AgentAccessModule;
+	deviceAccess: DeviceAccessModule;
 }
 
 /**
@@ -157,6 +159,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 		recordings: new RecordingsModule(apiFetcher),
 		accessRequests: new AccessRequestsModule(apiFetcher),
 		agentAccess: new AgentAccessModule(apiFetcher),
+		deviceAccess: new DeviceAccessModule(apiFetcher),
 	};
 
 	return {

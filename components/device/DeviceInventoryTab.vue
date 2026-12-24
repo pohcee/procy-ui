@@ -2,7 +2,6 @@
 	<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 		<div class="flex min-w-0 flex-col gap-4">
 			<DeviceRportClientCard :device="device" />
-			<DeviceGroupsCard :groups="device?.groups" />
 			<DeviceTagsLabelsCard :client="device" />
 			<DeviceOS :device="device" />
 		</div>
@@ -17,7 +16,6 @@
 				:ipv6="device?.ipv6"
 			/>
 			<DeviceUpdateStatus :device="device" />
-			<DeviceAllowedUserGroups />
 		</div>
 	</div>
 </template>

@@ -162,7 +162,7 @@ const items = computed<MenuItem[]>(() => {
 		favItem,
 		{ id: 'copy-id', label: 'Copy client ID', icon: ClipboardCopy },
 		{ id: 'audit', label: 'View audit log', icon: FileClock },
-		...(props.device?.client_auth_id ? [{ id: 'client-access', label: 'Client access credentials', icon: KeyRound }] : []),
+		...(props.device?.client_auth_id ? [{ id: 'device-credential', label: 'Device credential', icon: KeyRound }] : []),
 		...moveItems,
 		deleteItem,
 	];
