@@ -284,7 +284,7 @@ const confirmMessages = (n: string, noEmail: string): Record<string, string> => 
 	email_confirmation_unavailable: `${n} didn’t confirm your email address, and this server can’t send email to confirm it. ${noEmail}`,
 	confirmation_limited: 'Too many confirmation codes were asked for. Please try again later.',
 	confirmation_failed: 'The code wasn’t confirmed. Please start again.',
-	other_provider: `This account already signs in another way. Sign in that way, then connect ${n} from your profile.`,
+	other_provider: `This account already signs in another way. Sign in that way, then add your ${n} account under Ways to sign in in your profile.`,
 	reauth_required: 'For your security, sign in again before connecting an account.',
 	connect_mismatch: 'This account connection was started in another browser session. Start it again from your profile.',
 	email_required: `${n} didn’t send an email address for this account, and this server can’t send email to confirm one. ${noEmail}`,
