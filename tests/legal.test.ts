@@ -45,6 +45,13 @@ describe('legal facts', () => {
 		assert.ok(names.includes('Microsoft sign-in (Microsoft Corporation)'));
 		for (const p of ['/terms', '/privacy', '/security']) assert.match(read(`pages${p}.vue`), /Microsoft/, p);
 	});
+	it('say what a recording of a remote desktop holds, and what isn’t recorded', () => {
+		const privacy = read('pages/privacy.vue').replace(/\s+/g, ' ');
+		assert.match(privacy, /pictures of the screen, about once a second, and where the pointer was, never keys as typed, the clipboard or sound/);
+		assert.match(privacy, /Connections through the procy program, tunnels and VNC aren’t recorded/);
+		assert.match(privacy, /Recordings of terminals and remote desktops:<\/strong> 90 days/);
+		assert.ok(SUBPROCESSORS.find(s => s.name.startsWith('Google Cloud'))!.purpose.includes('recordings of remote desktops'));
+	});
 	it('carry a valid last-updated date', () => {
 		assert.match(LEGAL.lastUpdated, /^\d{4}-\d{2}-\d{2}$/);
 		assert.equal(formatLegalDate(LEGAL.lastUpdated), '24 December 2026');

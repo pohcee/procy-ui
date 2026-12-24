@@ -45,7 +45,7 @@
 				<OpEmpty
 					:icon="Lock"
 					title="You can’t see recordings"
-					description="Recordings need the “View terminal recordings” permission. Ask an administrator to add you to a user group that grants it."
+					description="Recordings need the “View recordings” permission. Ask an administrator to add you to a user group that grants it."
 				/>
 			</AppCard>
 
