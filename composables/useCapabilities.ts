@@ -56,10 +56,12 @@ export const useCapabilities = () => {
 	const doorMembers = computed(() => statusStore.isEnabled('door_members'));
 	/** The operators manage themselves through the operator API: invitations and removal (opt-in: only an explicit `operator_members: true` counts). */
 	const operatorMembers = computed(() => statusStore.isEnabled('operator_members'));
+	/** The other operators are emailed when an operator is added, invited or removed (opt-in: only an explicit `operator_change_emails: true` counts; older servers don't). */
+	const operatorChangeEmails = computed(() => statusStore.isEnabled('operator_change_emails'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
-		agentAccess, doorMembers, operatorMembers,
+		agentAccess, doorMembers, operatorMembers, operatorChangeEmails,
 	};
 };

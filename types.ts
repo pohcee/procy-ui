@@ -226,6 +226,8 @@ export interface ServerCapabilities {
 	door_members?: boolean;
 	/** The operator API manages the platform operators too: their members, invitations and removal (opt-in). */
 	operator_members?: boolean;
+	/** The other operators (and one removed) are emailed when an operator is added, invited or removed (opt-in). */
+	operator_change_emails?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
