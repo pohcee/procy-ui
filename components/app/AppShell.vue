@@ -20,7 +20,7 @@
 			/>
 			<button
 				type="button"
-				aria-label="Open menu"
+				:aria-label="t('Open menu')"
 				:aria-expanded="menuOpen"
 				class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-app-nav-hover"
 				@click="menuOpen = true"
@@ -47,13 +47,13 @@
 					class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-app-nav px-3.5 py-5 focus:outline-hidden data-[state=closed]:duration-150 data-[state=open]:duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left lg:hidden"
 				>
 					<DialogTitle class="sr-only">
-						Menu
+						{{ t('Menu') }}
 					</DialogTitle>
 					<div class="flex items-center justify-between px-1.5">
 						<AppBrand @click="menuOpen = false" />
 						<button
 							type="button"
-							aria-label="Close menu"
+							:aria-label="t('Close menu')"
 							class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-app-nav-hover"
 							@click="menuOpen = false"
 						>
@@ -79,6 +79,7 @@
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { Menu, X } from 'lucide-vue-next';
 import BillingBanners from '~/components/billing/BillingBanners.vue';
+import { t } from '~/utils/i18n';
 
 const menuOpen = ref(false);
 const route = useRoute();

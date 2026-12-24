@@ -20,7 +20,7 @@
 				aria-hidden="true"
 			/>
 			<p class="min-w-0 flex-1 basis-64 leading-5">
-				<span class="font-semibold">{{ b.title }}.</span>
+				<span class="font-semibold">{{ t('{title}.', { title: b.title }) }}</span>
 				{{ ' ' }}<span class="text-app-text-2">{{ b.text }}</span>
 			</p>
 			<div class="flex shrink-0 items-center gap-1.5">
@@ -31,7 +31,7 @@
 					class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-current/30 bg-app-surface px-3 text-[13px] font-semibold text-app-text hover:bg-app-hover disabled:opacity-50"
 					@click="act(b)"
 				>
-					{{ busy ? 'Opening…' : b.action.label }}
+					{{ busy ? t('Opening…') : b.action.label }}
 					<ExternalLink
 						class="h-3.5 w-3.5 opacity-60"
 						aria-hidden="true"
@@ -47,7 +47,7 @@
 				<button
 					v-if="b.dismissible"
 					type="button"
-					:aria-label="`Hide “${b.title}” for this session`"
+					:aria-label="t('Hide “{title}” for this session', { title: b.title })"
 					class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-black/5 hover:text-app-text dark:hover:bg-white/5"
 					@click="dismiss(b)"
 				>
@@ -65,6 +65,7 @@
 import { AlertTriangle, ExternalLink, Info, OctagonAlert, X } from 'lucide-vue-next';
 import { billingErrorMessage, type BillingBanner } from '~/utils/billing';
 import { billingRefusals } from '~/composables/useBilling';
+import { t } from '~/utils/i18n';
 
 const route = useRoute();
 const snackbar = useSnackbar();
@@ -93,7 +94,7 @@ const act = async (b: BillingBanner) => {
 		else if (b.action.kind === 'checkout' && account.value) await checkout(account.value.plan);
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn't open the payment page: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn\'t open the payment page: {error}', { error: apiErrorMessage(e) }) });
 	}
 	finally {
 		busy.value = false;

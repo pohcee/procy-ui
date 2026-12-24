@@ -1,5 +1,6 @@
 import type { Client } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
+import { t } from '~/utils/i18n';
 
 const POLL_INTERVAL_MS = 5000;
 const POLL_TIMEOUT_MS = 60000;
@@ -39,7 +40,7 @@ export const useUpdatesStatusRefresh = (device: () => Partial<Client> | null | u
 		}
 		catch (e) {
 			stop();
-			snackbar.add({ type: 'error', text: `Couldn't refresh the update status: ${apiErrorMessage(e)}` });
+			snackbar.add({ type: 'error', text: t('Couldn\'t refresh the update status: {error}', { error: apiErrorMessage(e) }) });
 			return;
 		}
 		const deadline = Date.now() + POLL_TIMEOUT_MS;
@@ -62,7 +63,7 @@ export const useUpdatesStatusRefresh = (device: () => Partial<Client> | null | u
 			}
 			if (Date.now() >= deadline) {
 				stop();
-				snackbar.add({ type: 'info', text: 'The device hasn’t reported a new update status yet. Check again in a minute.' });
+				snackbar.add({ type: 'info', text: t('The device hasn’t reported a new update status yet. Check again in a minute.') });
 				return;
 			}
 			timer = setTimeout(poll, POLL_INTERVAL_MS);

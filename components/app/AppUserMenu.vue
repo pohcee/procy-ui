@@ -8,12 +8,12 @@
 			>{{ initials }}</span>
 			<!-- Who is signed in. Profile/settings live under the "Settings" nav item. -->
 			<div class="min-w-0 flex-1">
-				<span class="block truncate text-[13px] font-semibold text-white">{{ username || 'Account' }}</span>
-				<span class="block text-xs text-[#8C96A5]">{{ operator ? 'Platform operator' : 'Signed in' }}</span>
+				<span class="block truncate text-[13px] font-semibold text-white">{{ username || t('Account') }}</span>
+				<span class="block text-xs text-[#8C96A5]">{{ operator ? t('Platform operator') : t('Signed in') }}</span>
 			</div>
 			<button
 				type="button"
-				aria-label="Log out"
+				:aria-label="t('Log out')"
 				:disabled="loggingOut"
 				class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#C9D1DC] hover:bg-app-nav-hover hover:text-white"
 				@click="logout"
@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import { LogOut } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 const emit = defineEmits<{ (e: 'navigate'): void }>();
 

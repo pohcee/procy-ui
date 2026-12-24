@@ -2,7 +2,7 @@
 	<!-- Closed billing periods (calendar months, UTC), newest first. Operators can approve a held period. -->
 	<AppCard
 		flush
-		:title="title"
+		:title="title ?? t('Past periods')"
 		:description="description"
 	>
 		<template
@@ -15,8 +15,8 @@
 			v-if="loading || error || !periods.length"
 			:icon="CalendarRange"
 			:loading="loading"
-			:title="error ? 'Couldn’t load the periods' : loading ? 'Loading periods…' : emptyTitle"
-			:description="error || (loading ? undefined : emptyText)"
+			:title="error ? t('Couldn’t load the periods') : loading ? t('Loading periods…') : (emptyTitle ?? t('No closed periods yet'))"
+			:description="error || (loading ? undefined : (emptyText ?? t('A month is closed two hours after it ends (UTC).')))"
 		/>
 		<template v-else>
 			<div class="hidden overflow-x-auto md:block">
@@ -55,7 +55,7 @@
 								<span
 									v-if="p.proration !== undefined && p.proration < 1 && p.proration > 0"
 									class="block text-xs font-normal text-app-text-3"
-								>from {{ formatDay(p.billed_from) }}</span>
+								>{{ t('from {date}', { date: formatDay(p.billed_from) }) }}</span>
 							</td>
 							<td class="border-b border-app-border-subtle px-3 py-3 text-[13px] text-app-text-2">
 								{{ p.plan }}
@@ -66,14 +66,14 @@
 								<span
 									v-if="p.extra_devices"
 									class="block text-xs text-app-text-3"
-								>{{ formatCount(p.extra_devices) }} extra</span>
+								>{{ t('{count} extra', { count: formatCount(p.extra_devices) }) }}</span>
 							</td>
 							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] text-app-text-2">
 								{{ periodTransferLabel(p) }}
 								<span
 									v-if="p.overage_gib"
 									class="block text-xs text-app-warn"
-								>{{ formatCount(p.overage_gib) }} GiB over</span>
+								>{{ t('{count} GiB over', { count: formatCount(p.overage_gib) }) }}</span>
 							</td>
 							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] text-app-text-2">
 								{{ formatCents(p.overage_cents) }}
@@ -86,7 +86,7 @@
 								<span
 									v-if="p.approved_by"
 									class="mt-1 block text-xs text-app-text-3"
-								>approved by {{ p.approved_by }}</span>
+								>{{ t('approved by {name}', { name: p.approved_by }) }}</span>
 							</td>
 							<td
 								v-if="approvable"
@@ -98,7 +98,7 @@
 									:disabled="approving === key(p)"
 									@click="emit('approve', p)"
 								>
-									{{ approving === key(p) ? 'Approving…' : 'Approve' }}
+									{{ approving === key(p) ? t('Approving…') : t('Approve') }}
 								</AppButton>
 							</td>
 						</tr>
@@ -119,7 +119,7 @@
 					</div>
 					<div class="flex flex-wrap items-center gap-2 text-xs text-app-text-3">
 						<BillingPill v-bind="periodStateInfo(p.state)" />
-						<span>{{ p.plan }} · {{ formatCount(p.billable_devices) }} devices · {{ periodTransferLabel(p) }}</span>
+						<span>{{ t('{plan} · {count} devices · {transfer}', { plan: p.plan ?? '', count: formatCount(p.billable_devices), transfer: periodTransferLabel(p) }) }}</span>
 					</div>
 					<AppButton
 						v-if="approvable && p.state === 'held'"
@@ -128,7 +128,7 @@
 						:disabled="approving === key(p)"
 						@click="emit('approve', p)"
 					>
-						{{ approving === key(p) ? 'Approving…' : `Approve ${formatCents(p.total_cents)}` }}
+						{{ approving === key(p) ? t('Approving…') : t('Approve {amount}', { amount: formatCents(p.total_cents) }) }}
 					</AppButton>
 				</li>
 			</ul>
@@ -141,6 +141,7 @@ import { CalendarRange } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import BillingPill from '~/components/billing/BillingPill.vue';
 import { formatCents, formatDay, periodMonth, periodStateInfo, periodTransferLabel, type BillingPeriod } from '~/utils/billing';
+import { t } from '~/utils/i18n';
 import { formatCount, monthLabel, orgLink } from '~/utils/usage';
 
 const props = withDefaults(defineProps<{
@@ -159,10 +160,11 @@ const props = withDefaults(defineProps<{
 	/** The period being approved (`org/YYYY-MM`). */
 	approving?: string | null;
 }>(), {
-	title: 'Past periods',
+	// The texts below by default: Past periods, No closed periods yet, A month is closed two hours after it ends (UTC).
+	title: undefined,
 	description: undefined,
-	emptyTitle: 'No closed periods yet',
-	emptyText: 'A month is closed two hours after it ends (UTC).',
+	emptyTitle: undefined,
+	emptyText: undefined,
 	error: null,
 	orgNames: undefined,
 	approving: null,
@@ -172,14 +174,14 @@ const emit = defineEmits<{ (e: 'approve', p: BillingPeriod): void }>();
 const key = (p: BillingPeriod) => `${p.organization}/${periodMonth(p.start)}`;
 
 const columns = computed(() => [
-	...(props.showOrg ? [{ label: 'Organization' }] : []),
-	{ label: 'Month' },
-	{ label: 'Plan' },
-	{ label: 'Billable devices', right: true },
-	{ label: 'Transfer', right: true },
-	{ label: 'Overage', right: true },
-	{ label: 'Total', right: true },
-	{ label: 'State' },
+	...(props.showOrg ? [{ label: t('Organization') }] : []),
+	{ label: t('Month') },
+	{ label: t('Plan') },
+	{ label: t('Billable devices'), right: true },
+	{ label: t('Transfer'), right: true },
+	{ label: t('Overage'), right: true },
+	{ label: t('Total'), right: true },
+	{ label: t('State') },
 	...(props.approvable ? [{ label: '', right: true }] : []),
 ]);
 </script>
