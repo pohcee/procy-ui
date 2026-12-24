@@ -26,7 +26,7 @@ const props = defineProps({
 	},
 	ariaLabel: {
 		type: String,
-		default: 'Code editor',
+		default: undefined,
 	},
 	placeholder: {
 		type: String,

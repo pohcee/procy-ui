@@ -1,8 +1,8 @@
 <template>
 	<SettingsDialog
 		v-model="isOpen"
-		:title="isEditing ? `Edit user group` : 'New user group'"
-		:submit-text="isEditing ? 'Update' : 'Create'"
+		:title="isEditing ? t('Edit user group') : t('New user group')"
+		:submit-text="isEditing ? t('Update') : t('Create')"
 		:submit-disabled="!name || isSaving"
 		@submit="save"
 	>
@@ -10,7 +10,7 @@
 			<label
 				class="st-label"
 				for="userGroupName"
-			>Group name</label>
+			>{{ t('Group name') }}</label>
 			<input
 				id="userGroupName"
 				v-model="name"
@@ -23,7 +23,7 @@
 		</div>
 		<fieldset class="flex flex-col gap-2">
 			<legend class="st-label mb-2">
-				Permissions
+				{{ t('Permissions') }}
 			</legend>
 			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 				<label
@@ -41,11 +41,11 @@
 						type="checkbox"
 						class="st-check"
 					>
-					{{ permissionLabels[permission] ?? permission }}
+					{{ permissionLabel(permission) }}
 				</label>
 			</div>
 			<p class="st-help">
-				On conflicting permissions, authorization wins over the denial.
+				{{ t('On conflicting permissions, authorization wins over the denial.') }}
 			</p>
 		</fieldset>
 	</SettingsDialog>
@@ -53,6 +53,7 @@
 
 <script setup lang="ts">
 import type { Permissions, UserGroup } from '~/types';
+import { t, tc } from '~/utils/i18n';
 
 const emit = defineEmits(['saved']);
 
@@ -66,10 +67,17 @@ const permissionKeys = computed<(keyof Permissions)[]>(() => [
 	...(sessionRecording.value ? ['recordings' as const] : []),
 ]);
 
-const permissionLabels: Partial<Record<keyof Permissions, string>> = {
-	commands: 'Run commands and scripts',
-	recordings: 'View recordings',
-};
+/** The checkbox of a permission; the others show their name (the first letter capitalized by CSS). */
+const permissionLabel = (key: keyof Permissions): string => ({
+	commands: t('Run commands and scripts'),
+	recordings: t('View recordings'),
+	monitoring: tc('permission', 'monitoring'),
+	scheduler: tc('permission', 'scheduler'),
+	tunnels: tc('permission', 'tunnels'),
+	uploads: tc('permission', 'uploads'),
+	vault: tc('permission', 'vault'),
+	auditlog: tc('permission', 'auditlog'),
+} as Partial<Record<keyof Permissions, string>>)[key] ?? key;
 
 const isOpen = ref(false);
 const isSaving = ref(false);
@@ -120,12 +128,12 @@ const save = async () => {
 	try {
 		const chosen = Object.fromEntries(permissionKeys.value.map(key => [key, !!permissions[key]])) as unknown as Permissions;
 		await $api.userGroups.save(name.value, { permissions: chosen });
-		snackbar.add({ type: 'success', text: `User group ${isEditing.value ? 'updated' : 'created'}` });
+		snackbar.add({ type: 'success', text: isEditing.value ? t('User group updated') : t('User group created') });
 		emit('saved');
 		close();
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to save user group' });
+		snackbar.add({ type: 'error', text: t('Failed to save user group') });
 	}
 	finally {
 		isSaving.value = false;

@@ -7,10 +7,11 @@
 			class="h-6 w-6 animate-spin text-app-accent"
 			aria-hidden="true"
 		/>
-		<span class="sr-only">Loading…</span>
+		<span class="sr-only">{{ t('Loading…') }}</span>
 	</span>
 </template>
 
 <script setup lang="ts">
 import { Loader2 } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 </script>

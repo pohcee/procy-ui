@@ -1,9 +1,9 @@
 <template>
 	<Modal
 		v-model="isOpen"
-		title="Install client"
-		ok-text="Close"
-		cancel-text="Cancel"
+		:title="t('Install client')"
+		:ok-text="t('Close')"
+		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		@close="close"
 		@ok="close"
@@ -17,7 +17,7 @@
 				class="h-8 w-8 animate-spin text-app-accent"
 				aria-hidden="true"
 			/>
-			<span class="sr-only">Loading installer…</span>
+			<span class="sr-only">{{ t('Loading installer…') }}</span>
 		</div>
 		<div
 			v-else
@@ -41,7 +41,7 @@
 					<button
 						type="button"
 						class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-						aria-label="Copy client ID"
+						:aria-label="t('Copy client ID')"
 						@click="copyValue(client?.id)"
 					>
 						<Copy
@@ -55,7 +55,7 @@
 					class="flex min-w-0 items-center gap-2 sm:justify-end"
 				>
 					<dt class="text-[13px] text-app-text-3">
-						Password
+						{{ t('Password') }}
 					</dt>
 					<dd class="min-w-0 truncate font-mono text-[13px] text-app-text">
 						{{ client?.password }}
@@ -63,7 +63,7 @@
 					<button
 						type="button"
 						class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-						aria-label="Copy client password"
+						:aria-label="t('Copy client password')"
 						@click="copyValue(client?.password)"
 					>
 						<Copy
@@ -77,7 +77,7 @@
 				v-if="passwordGenerated && !needsNewPassword"
 				class="-mt-3 text-xs text-app-text-3"
 			>
-				Copy the new password now: it can't be shown again.
+				{{ t('Copy the new password now: it can\'t be shown again.') }}
 			</p>
 			<div
 				v-if="needsNewPassword"
@@ -90,9 +90,7 @@
 						aria-hidden="true"
 					/>
 					<span class="min-w-0 flex-1">
-						The password of this client access is stored only as a hash, so it can't be shown again.
-						A new password replaces it. Any device already using the old password stops connecting
-						until it is reinstalled or reconfigured with the new one.
+						{{ t('The password of this client access is stored only as a hash, so it can\'t be shown again. A new password replaces it. Any device already using the old password stops connecting until it is reinstalled or reconfigured with the new one.') }}
 					</span>
 				</p>
 				<p
@@ -113,25 +111,25 @@
 							class="h-4 w-4 animate-spin"
 							aria-hidden="true"
 						/>
-						Generate a new password
+						{{ t('Generate a new password') }}
 					</AppButton>
 				</div>
 			</div>
 			<template v-else>
 				<div class="flex flex-col gap-1.5">
 					<p class="text-[13px] font-medium text-app-text-2">
-						How does the client connect?
+						{{ t('How does the client connect?') }}
 					</p>
 					<CustomThemedSelect
 						v-model="selectedConnectUrl"
-						label="Connect URL"
-						placeholder="Select..."
+						:label="t('Connect URL')"
+						:placeholder="t('Select...')"
 						:options="connectUrlOptions"
 					/>
 				</div>
 				<fieldset class="flex flex-col gap-1">
 					<legend class="mb-1 text-[13px] font-medium text-app-text-2">
-						Installer options
+						{{ t('Installer options') }}
 					</legend>
 					<label
 						v-for="option in INSTALLER_OPTIONS"
@@ -143,11 +141,11 @@
 							type="checkbox"
 							class="h-[18px] w-[18px] flex-none cursor-pointer rounded border-app-border-strong accent-app-accent"
 						>
-						<span v-if="option.id !== 'tacoscript'">{{ option.label }}</span>
-						<span v-else>Install Tacoscript along with the RPort client</span>
+						<span v-if="option.id !== 'tacoscript'">{{ optionLabel(option) }}</span>
+						<span v-else>{{ t('Install Tacoscript along with the RPort client') }}</span>
 					</label>
 					<p class="mt-1 text-xs text-app-text-3">
-						The install link is only valid for a limited time.
+						{{ t('The install link is only valid for a limited time.') }}
 					</p>
 				</fieldset>
 				<ClientsInstallationCommand
@@ -160,14 +158,18 @@
 					role="note"
 				>
 					<p>
-						The installer also adds the <code class="font-mono">procy</code> command. On the device:
+						<AppRich :text="t('The installer also adds the {command} command. On the device:')">
+							<template #command>
+								<code class="font-mono">procy</code>
+							</template>
+						</AppRich>
 					</p>
 					<p
 						v-for="hint in PROCY_SERVICE_HINTS"
 						:key="hint.platform"
 						class="flex flex-wrap items-center gap-x-1.5 gap-y-1"
 					>
-						<span class="font-medium text-app-text-2">{{ hint.label }}:</span>
+						<span class="font-medium text-app-text-2">{{ t('{platform}:', { platform: hint.label }) }}</span>
 						<span
 							v-for="command in hint.commands"
 							:key="command"
@@ -177,7 +179,7 @@
 							<button
 								type="button"
 								class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-								:aria-label="`Copy ${command}`"
+								:aria-label="t('Copy {command}', { command })"
 								@click="copyValue(command)"
 							>
 								<Copy
@@ -196,9 +198,11 @@
 <script setup lang="ts">
 import { AlertTriangle, Copy, Loader2 } from 'lucide-vue-next';
 import { useClipboard } from '@vueuse/core';
-import type { ClientAuth, INstallerOptionId, ServerStatus } from '~/types';
+import type { ClientAuth, INstallerOptionId, InstallerOption, ServerStatus } from '~/types';
 import { INSTALLER_OPTIONS } from '~/constants';
 import Modal from '~/components/Modal.vue';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 import { PROCY_SERVICE_HINTS, useInstaller } from '~/composables/useInstaller';
 import { installPasswordStep, newPasswordErrorMessage, newPasswordOf } from '~/utils/installPassword';
 
@@ -221,8 +225,17 @@ const snackbar = useSnackbar();
 const copyValue = async (value?: string) => {
 	if (!value) return;
 	await copy(value);
-	snackbar.add({ type: 'success', text: 'Copied to clipboard' });
+	snackbar.add({ type: 'success', text: t('Copied to clipboard') });
 };
+
+/** The label of an installer option, in the current language. */
+const optionLabel = (option: InstallerOption): string => ({
+	remote: t('Enable remote script and command'),
+	sudoright: t('Give remote scripts and command sudo rights'),
+	filetransfer: t('Enable file transfer'),
+	sudotransfer: t('Enable file transfer sudo rights'),
+	tacoscript: t('Install Tacoscript along with the RPort client'),
+} as Partial<Record<INstallerOptionId, string>>)[option.id] ?? option.label;
 
 const selectedOptions = ref<Partial<Record<INstallerOptionId, boolean>>>({});
 const connectUrlOptions = computed(() => (status.value?.connect_url ?? []).map((connect: string) => ({ value: connect, label: connect })));
@@ -316,7 +329,7 @@ async function updateInstaller() {
 		return;
 	}
 	if (!has('pairing')) {
-		installError.value = 'This server does not offer client pairing.';
+		installError.value = t('This server does not offer client pairing.');
 		return;
 	}
 
