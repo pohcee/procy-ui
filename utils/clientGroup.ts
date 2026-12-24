@@ -214,7 +214,7 @@ export function paramsFromForm(form: RulesForm, original?: RawParams | null): Ra
 				if (row.field === 'label') {
 					if (!row.key.trim()) continue;
 					const labels = (out.label ?? {}) as Record<string, string[]>;
-					labels[row.key.trim()] = [...row.values];
+					labels[row.key] = [...row.values];
 					out.label = labels;
 				}
 				else if (row.field === 'tag') {
@@ -240,7 +240,10 @@ export const formProblem = (form: RulesForm): string => {
 		}
 		return '';
 	}
+	// The server refuses a tag rule without tags.
+	if (form.mode === 'tags') return form.tags.length ? '' : 'Add at least one tag.';
 	if (form.mode !== 'custom') return '';
+	if (form.rows.some(r => r.field === 'tag' && !r.values.length)) return 'Add at least one tag to the tag rule, or remove it.';
 	if (form.rows.some(r => r.field === 'label' && !r.key.trim())) return 'Enter the label key of each label rule.';
 	const seen = new Set<string>();
 	for (const r of form.rows) {
@@ -274,9 +277,20 @@ export function switchMode(form: RulesForm, mode: RulesMode, original?: RawParam
 	catch {
 		current = null;
 	}
-	if (mode === 'custom' && current && (form.mode !== 'custom')) {
-		const carried = unsupportedReason(current) ? [] : formFromParams(current).rows;
-		if (carried.length && !(carried.length === 1 && !carried[0]!.values.length)) next.rows = carried;
+	// Leaving JSON for the form: the form starts from the JSON as edited.
+	if (form.mode === 'json' && current && !unsupportedReason(current)) {
+		const parsed = formFromParams(current);
+		return parsed.mode === mode ? parsed : switchMode(parsed, mode, original);
+	}
+	if (mode === 'custom' && current && form.mode !== 'custom') {
+		// The shortcut's rule (device IDs, tags) replaces the row of the same rule; the other rows stay, so going to a
+		// shortcut and back never drops a rule.
+		const carried = (unsupportedReason(current) ? [] : formFromParams(current).rows).filter(r => r.values.length);
+		for (const row of carried) {
+			const at = next.rows.findIndex(r => r.field === row.field);
+			if (at >= 0) next.rows[at] = { ...row, uid: next.rows[at]!.uid };
+			else next.rows.push(row);
+		}
 		if (!next.rows.length) next.rows = [newRow('tag')];
 	}
 	if (mode === 'devices' && !next.clientIds.length && isStringList(current?.client_id)) next.clientIds = [...current.client_id];

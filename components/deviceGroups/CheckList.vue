@@ -23,6 +23,7 @@
 				class="st-ctl !pl-9"
 				:placeholder="searchLabel"
 				autocomplete="off"
+				@keydown.enter.prevent
 			>
 		</div>
 		<ul

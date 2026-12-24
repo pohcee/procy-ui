@@ -235,7 +235,7 @@ import UserGroupPicker from '~/components/deviceGroups/UserGroupPicker.vue';
 import type { Client } from '~/types';
 import type { GroupPreview as Preview } from '~/repository/modules/groupAccess';
 import {
-	REPORTED_FIELDS_ONLY, clientGroupSavePayload, describeRules, formFromParams, formProblem, paramsFromForm, reportedFieldsOnly,
+	REPORTED_FIELDS_ONLY, clientGroupSavePayload, describeRules, formFromParams, formProblem, paramsFromForm, reportedFieldsOnly, sameParams,
 	type RawParams, type RulesForm,
 } from '~/utils/clientGroup';
 import {
@@ -362,13 +362,32 @@ onMounted(() => {
 	}
 });
 
-/** A group that matches nothing is saved only after a confirmation. */
-const matchesNothing = () => !!currentParams.value && (describeRules(currentParams.value).matchesNothing
-	|| (deviceAccess.value && preview.value?.total === 0));
+/**
+ * A group that matches nothing is saved only after a confirmation, when its rules are sent (new, or changed). The
+ * preview may still be on its way for the latest rules: then the server is asked here.
+ */
+const matchesNothing = async (): Promise<boolean> => {
+	const params = currentParams.value;
+	if (!params) return false;
+	if (isEditing.value && sameParams(params, original.value)) return false;
+	if (describeRules(params).matchesNothing) return true;
+	if (!deviceAccess.value) return false;
+	if (preview.value) return preview.value.total === 0;
+	try {
+		return (await $api.groupAccess.preview(params, isEditing.value ? groupId.value : undefined)).total === 0;
+	}
+	catch {
+		// The save gives the server's reason.
+		return false;
+	}
+};
 
-const save = () => {
+const save = async () => {
 	if (!groupId.value.trim() || rulesProblem.value || policyProblem.value || saving.value) return;
-	if (matchesNothing()) {
+	saving.value = true;
+	const empty = await matchesNothing();
+	saving.value = false;
+	if (empty) {
 		confirmEmptyOpen.value = true;
 		return;
 	}

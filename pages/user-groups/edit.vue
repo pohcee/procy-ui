@@ -60,7 +60,7 @@
 
 			<AppCard
 				title="Members"
-				:description="members.length === 1 ? '1 member' : `${members.length} members`"
+				:description="membersUnknown ? undefined : members.length === 1 ? '1 member' : `${members.length} members`"
 			>
 				<CheckList
 					v-if="canSetMembers"
@@ -71,6 +71,13 @@
 					empty="No users yet."
 					:disabled="saving"
 				/>
+				<p
+					v-else-if="membersUnknown"
+					role="alert"
+					class="text-[13px] text-app-danger"
+				>
+					Couldn’t load the users, so members can’t be changed here now. Reload the page to try again.
+				</p>
 				<template v-else>
 					<div class="flex flex-wrap gap-1.5">
 						<span
@@ -148,8 +155,15 @@
 								New device group for {{ name.trim() || 'this group' }}
 							</NuxtLink>
 						</div>
+						<p
+							v-if="clientGroupsUnknown"
+							role="alert"
+							class="text-[13px] text-app-danger"
+						>
+							Couldn’t load the device groups, so they can’t be changed here now. Reload the page to try again.
+						</p>
 						<CheckList
-							v-if="deviceAccess"
+							v-else-if="deviceAccess"
 							v-model="clientGroups"
 							:items="clientGroupItems"
 							search-label="Search device groups"
@@ -271,8 +285,12 @@ const savedClientGroups = ref<string[]>([]);
 const ownListDevices = ref<{ id: string; name: string }[]>([]);
 const numDevices = ref<number | null>(null);
 
+/** Couldn't be loaded: shown as unknown, and not editable (a save would replace what's there). */
+const membersUnknown = ref(false);
+const clientGroupsUnknown = ref(false);
+const existingNames = ref<string[]>([]);
 /** Members are set here on servers with device_access; elsewhere on the users page. */
-const canSetMembers = computed(() => deviceAccess.value);
+const canSetMembers = computed(() => deviceAccess.value && !membersUnknown.value);
 
 const userItems = computed<CheckItem[]>(() => users.value.map(u => ({
 	value: u.username,
@@ -296,10 +314,16 @@ const reachDescription = computed(() => {
 
 const load = async () => {
 	try {
-		const [u, g] = await Promise.all([
-			$api.groupAccess.allUsers().catch(() => [] as User[]),
-			operator.value ? Promise.resolve([] as ClientGroup[]) : $api.groupAccess.allClientGroups().catch(() => [] as ClientGroup[]),
+		const [loadedUsers, loadedGroups, names] = await Promise.all([
+			$api.groupAccess.allUsers().catch(() => null),
+			operator.value ? Promise.resolve([] as ClientGroup[]) : $api.groupAccess.allClientGroups().catch(() => null),
+			$api.userGroups.all().then(list => list.map(ug => ug.name)).catch(() => [] as string[]),
 		]);
+		existingNames.value = names;
+		membersUnknown.value = loadedUsers === null;
+		clientGroupsUnknown.value = loadedGroups === null;
+		const u: User[] = loadedUsers ?? [];
+		const g: ClientGroup[] = loadedGroups ?? [];
 		users.value = [...u].sort((a, b) => a.username.localeCompare(b.username));
 		allClientGroups.value = g;
 		if (editName) {
@@ -314,6 +338,9 @@ const load = async () => {
 					const a = await $api.groupAccess.userGroupAccess(editName);
 					members.value = [...(a.members ?? [])];
 					clientGroups.value = (a.client_groups ?? []).map(cg => cg.id);
+					membersUnknown.value = false;
+					// Still needed to choose from: without the list, only what's chosen could be shown.
+					if (loadedGroups === null) clientGroupsUnknown.value = true;
 					ownListDevices.value = a.devices ?? [];
 					numDevices.value = a.num_devices;
 				}
@@ -337,6 +364,11 @@ onMounted(load);
 const save = async () => {
 	const groupName = name.value.trim();
 	if (!groupName || saving.value) return;
+	// Saving is a PUT, which would overwrite a group of that name.
+	if (!isEditing.value && (groupName === ADMINISTRATORS || existingNames.value.includes(groupName))) {
+		snackbar.add({ type: 'error', text: `A user group named ${groupName} already exists. Open it from the list to change it.` });
+		return;
+	}
 	saving.value = true;
 	const editing = isEditing.value;
 	try {
@@ -353,7 +385,7 @@ const save = async () => {
 	if (!editing) await navigateTo({ query: { name: groupName } }, { replace: true });
 	const failed: string[] = [];
 	if (deviceAccess.value) {
-		if (!sameSet(members.value, savedMembers.value)) {
+		if (canSetMembers.value && !sameSet(members.value, savedMembers.value)) {
 			try {
 				await $api.groupAccess.setMembers(groupName, members.value);
 				savedMembers.value = [...members.value];
@@ -362,7 +394,7 @@ const save = async () => {
 				failed.push(`its members (${apiErrorMessage(e)})`);
 			}
 		}
-		if (!operator.value && !isAdministrators.value && !sameSet(clientGroups.value, savedClientGroups.value)) {
+		if (!operator.value && !isAdministrators.value && !clientGroupsUnknown.value && !sameSet(clientGroups.value, savedClientGroups.value)) {
 			try {
 				await $api.groupAccess.setClientGroups(groupName, clientGroups.value);
 				savedClientGroups.value = [...clientGroups.value];

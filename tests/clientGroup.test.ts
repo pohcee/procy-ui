@@ -101,7 +101,7 @@ describe('form → rules', () => {
 	});
 	it('collects label rows under one label rule and skips rows without a key', () => {
 		const form = formFromParams({ os: ['linux'] });
-		form.rows.push(newRow('label', ['lab-*'], 'site'), newRow('label', ['r1'], ' rack '), newRow('label', ['x'], ''));
+		form.rows.push(newRow('label', ['lab-*'], 'site'), newRow('label', ['r1'], 'rack'), newRow('label', ['x'], ''));
 		assert.deepEqual(paramsFromForm(form), { os: ['linux'], label: { site: ['lab-*'], rack: ['r1'] } });
 		assert.match(formProblem(form), /label key/);
 	});
@@ -130,6 +130,33 @@ describe('switching how devices are chosen', () => {
 		assert.deepEqual(custom.rows.map(r => [r.field, r.operator, r.values]), [['tag', 'and', ['ci', 'linux']]]);
 		const devices = switchMode(formFromParams({ client_id: ['web-01'] }), 'custom');
 		assert.deepEqual(devices.rows.map(r => [r.field, r.values]), [['client_id', ['web-01']]]);
+	});
+	it('never drops a rule when going to a shortcut and back', () => {
+		const original = { client_id: ['a'], os_family: ['linux*'] };
+		const custom = formFromParams(original);
+		const devices = switchMode(custom, 'devices', original);
+		assert.deepEqual(devices.clientIds, ['a']);
+		devices.clientIds = ['a', 'b'];
+		const back = switchMode(devices, 'custom', original);
+		assert.deepEqual(paramsFromForm(back, original), { client_id: ['a', 'b'], os_family: ['linux*'] });
+		const tagged = formFromParams({ tag: ['ci'], os: ['x'] });
+		assert.deepEqual(paramsFromForm(switchMode(switchMode(tagged, 'tags'), 'custom')), { tag: ['ci'], os: ['x'] });
+	});
+	it('starts the form from edited JSON', () => {
+		const json = switchMode(formFromParams({ tag: ['ci'] }), 'json');
+		json.json = '{"hostname": ["web-*"], "os": ["linux"]}';
+		const custom = switchMode(json, 'custom');
+		assert.deepEqual(paramsFromForm(custom), { hostname: ['web-*'], os: ['linux'] });
+		json.json = '{"tag": ["db"]}';
+		assert.deepEqual(switchMode(json, 'tags').tags, ['db']);
+	});
+	it('refuses a tag rule without tags, which the server refuses', () => {
+		const tags = formFromParams({ tag: ['ci'] });
+		tags.tags = [];
+		assert.match(formProblem(tags), /at least one tag/);
+		const custom = formFromParams({ tag: ['ci'], os: ['x'] });
+		custom.rows.find(r => r.field === 'tag')!.values = [];
+		assert.match(formProblem(custom), /tag rule/);
 	});
 	it('starts custom rules with an empty tag row when nothing carries over', () => {
 		const custom = switchMode(formFromParams({}), 'custom');

@@ -339,13 +339,15 @@ const triggerDelete = async (row: Row) => {
 	usageLoading.value = true;
 	try {
 		const a = await $api.groupAccess.userGroupAccess(row.name);
+		// The dialog may be about another group by now.
+		if (activeRow.value !== row) return;
 		usage.value = { members: a.members ?? [], clientGroups: (a.client_groups ?? []).map(g => g.id), devices: a.devices ?? [] };
 	}
 	catch {
 		// Keep what the table showed.
 	}
 	finally {
-		usageLoading.value = false;
+		if (activeRow.value === row) usageLoading.value = false;
 	}
 };
 

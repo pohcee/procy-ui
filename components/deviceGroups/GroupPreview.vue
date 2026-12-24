@@ -161,10 +161,12 @@ const run = async (params: RawParams) => {
 
 watch(() => [JSON.stringify(props.params), props.groupId], () => {
 	clearTimeout(timer);
-	if (!props.params) {
-		emit('result', null);
-		return;
-	}
+	// What was shown is for other rules now: drop any answer still on its way, and tell the page nothing is known.
+	controller?.abort();
+	seq++;
+	busy.value = false;
+	emit('result', null);
+	if (!props.params) return;
 	const params = props.params;
 	timer = setTimeout(() => run(params), 400);
 }, { immediate: true });
