@@ -562,7 +562,9 @@ const deleteUser = async (activeUsername: string) => {
 	try {
 		delConfirm.value = false;
 		// Newer servers: the operator API, audited as the operators' change and never the last one.
-		if (systemOrg.value && operatorMembers.value) await $api.operator.removeAdmin(SYSTEM_ORG, activeUsername);
+		// It knows only operators: a member without Administrators goes through the user API.
+		const isOperator = activeUser.value?.groups?.includes('Administrators');
+		if (systemOrg.value && operatorMembers.value && isOperator) await $api.operator.removeAdmin(SYSTEM_ORG, activeUsername);
 		else await $api.users.delete(activeUsername);
 		await refresh();
 		snackbar.add({
