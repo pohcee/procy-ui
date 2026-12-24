@@ -298,6 +298,11 @@
     body {
         @apply bg-background text-foreground font-sans antialiased;
     }
+
+    /* Japanese has no spaces to break at: headings and buttons break between phrases, not inside a word. */
+    :lang(ja) :is(h1, h2, h3, button, nav a) {
+        word-break: auto-phrase;
+    }
 }
 
 @layer utilities {

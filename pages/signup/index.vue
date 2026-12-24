@@ -85,7 +85,7 @@
 					</h1>
 					<p class="mt-1.5 text-sm text-app-text-3">
 						{{ t('You become its first administrator.') }}<template v-if="config.trialDays">
-							{{ tn('Free for {n} days, no payment method needed to start.', 'Free for {n} days, no payment method needed to start.', config.trialDays) }}
+							{{ language() === 'ja' ? '' : ' ' }}{{ tn('Free for {n} days, no payment method needed to start.', 'Free for {n} days, no payment method needed to start.', config.trialDays) }}
 						</template>
 					</p>
 				</div>

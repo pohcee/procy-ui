@@ -41,7 +41,7 @@
 				<div class="relative min-h-[200px] flex-1 overflow-y-auto px-5 py-4">
 					<slot />
 				</div>
-				<div class="flex items-center gap-2.5 border-t border-app-border bg-app-surface-2 px-5 py-3.5">
+				<div class="flex flex-wrap items-center gap-2.5 border-t border-app-border bg-app-surface-2 px-5 py-3.5">
 					<AppButton
 						v-if="showCancel"
 						variant="secondary"

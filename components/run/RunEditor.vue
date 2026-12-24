@@ -11,7 +11,7 @@
 		@keydown.meta.enter.prevent="emit('submit')"
 	>
 		<div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#222B37] px-3.5 py-2">
-			<div class="flex min-w-0 flex-1 items-center gap-1.5">
+			<div class="flex flex-1 items-center gap-1.5">
 				<slot name="leading" />
 				<label
 					:for="`${uid}-kind`"
