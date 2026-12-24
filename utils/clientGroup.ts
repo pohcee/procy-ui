@@ -133,6 +133,9 @@ export const unsupportedReason = (params: RawParams | null | undefined): string 
 };
 
 /** The form for a group's rules, in the mode that fits them best. */
+/** A pattern, not one device: `*` matches any text. */
+const hasWildcard = (v: string): boolean => v.includes('*');
+
 export function formFromParams(params: RawParams | null | undefined): RulesForm {
 	const form: RulesForm = { mode: 'devices', clientIds: [], tags: [], tagOperator: 'or', rows: [], json: '', jsonReason: '' };
 	const present = presentRules(params);
@@ -156,7 +159,7 @@ export function formFromParams(params: RawParams | null | undefined): RulesForm 
 		}
 	}
 	const only = present.length === 1 ? present[0]![0] : '';
-	if (only === 'client_id') {
+	if (only === 'client_id' && !form.rows[0]!.values.some(hasWildcard)) {
 		form.mode = 'devices';
 		form.clientIds = [...form.rows[0]!.values];
 	}
@@ -346,6 +349,7 @@ const ruleInWords = (k: string, v: unknown): { text: string; empty: boolean } =>
 	const label = (RULE_LABELS as Record<string, string>)[k] ?? k;
 	if (!isStringList(v)) return { text: t('a rule on {rule} (see JSON)', { rule: label }), empty: false };
 	if (!v.length) return { text: t('{rule} (no values)', { rule: label }), empty: true };
+	if (k === 'client_id' && v.some(hasWildcard)) return { text: t('Device ID {values}', { values: joinWith(v, 'or') }), empty: false };
 	if (k === 'client_id') {
 		return { text: v.length === 1 ? t('Device {id}', { id: v[0]! }) : tn('one of {n} chosen device', 'one of {n} chosen devices', v.length), empty: false };
 	}
@@ -356,7 +360,7 @@ const ruleInWords = (k: string, v: unknown): { text: string; empty: boolean } =>
 export function describeRules(params: RawParams | null | undefined): RulesSummary {
 	const present = presentRules(params);
 	if (!present.length) return { text: t('No rules — matches no device'), matchesNothing: true };
-	if (present.length === 1 && present[0]![0] === 'client_id' && isStringList(present[0]![1])) {
+	if (present.length === 1 && present[0]![0] === 'client_id' && isStringList(present[0]![1]) && !present[0]![1].some(hasWildcard)) {
 		const n = present[0]![1].length;
 		if (!n) return { text: t('No devices chosen — matches no device'), matchesNothing: true };
 		return { text: tn('{n} chosen device', '{n} chosen devices', n), matchesNothing: false };

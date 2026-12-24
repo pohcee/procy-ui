@@ -327,17 +327,22 @@ const originalLabelKey = ref('');
 
 const modeActionText = computed(() => (action.value === 'create' ? t('Add') : t('Save')));
 
+/** Put the cursor in the form's first field once it shows. */
+const focusField = (id: string) => nextTick(() => document.getElementById(id)?.focus());
+
 const editTag = (tag: string) => {
 	originalTag.value = tag;
 	currentTag.value = tag;
 	mode.value = 'tag';
 	action.value = 'edit';
+	focusField('tld-tag-name');
 };
 
 const addTag = () => {
 	currentTag.value = '';
 	mode.value = 'tag';
 	action.value = 'create';
+	focusField('tld-tag-name');
 };
 
 const currentTags = () => [...(internalClient.value?.tags ?? [])];
@@ -352,6 +357,7 @@ const addLabel = () => {
 	currentLabelValue.value = '';
 	mode.value = 'label';
 	action.value = 'create';
+	focusField('tld-label-key');
 };
 
 const editLabel = (key: string, value: string) => {
@@ -360,6 +366,7 @@ const editLabel = (key: string, value: string) => {
 	currentLabelValue.value = value;
 	mode.value = 'label';
 	action.value = 'edit';
+	focusField('tld-label-value');
 };
 
 const deleteLabel = async (key: string) => {

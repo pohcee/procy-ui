@@ -299,10 +299,15 @@ const existingNames = ref<string[]>([]);
 /** Members are set here on servers with device_access; elsewhere on the users page. */
 const canSetMembers = computed(() => deviceAccess.value && !membersUnknown.value);
 
+/** The user's other groups, beside the checkbox. */
+const alsoIn = (groups: string[], current: string): string | undefined => {
+	const others = groups.filter(g => g !== current);
+	return others.length ? t('Also in {groups}', { groups: others.join(', ') }) : undefined;
+};
 const userItems = computed<CheckItem[]>(() => users.value.map(u => ({
 	value: u.username,
 	label: u.username,
-	sublabel: (u.groups ?? []).filter(g => g !== name.value.trim()).join(', ') || undefined,
+	sublabel: alsoIn(u.groups ?? [], name.value.trim()),
 })));
 const clientGroupItems = computed<CheckItem[]>(() => allClientGroups.value.map((g) => {
 	const s = describeRules(g.params as RawParams | null);
