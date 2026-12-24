@@ -640,7 +640,7 @@ export const recordingBadge = (r: SessionRecording, desktop = false): { label: s
 	return {
 		label: 'Recorded',
 		title: desktop
-			? `This remote desktop is recorded${required}: pictures of the screen and where the pointer is. Keys, the clipboard and sound aren’t recorded.`
+			? `This remote desktop is recorded${required}: pictures of the screen and where the pointer is. Keys as typed, the clipboard and sound aren’t recorded.`
 			: `This session is recorded${required}. Keystrokes aren’t recorded as such, but whatever appears on screen, including typed text the shell echoes, is.`,
 		on: true,
 	};

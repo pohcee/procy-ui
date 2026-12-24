@@ -318,9 +318,9 @@ describe('remote desktops', () => {
 		assert.equal(desktopRecordingNotice(s({ mode: 'on', server_records: false })), DESKTOP_NOT_RECORDED_HERE);
 		assert.equal(desktopRecordingNotice(s({ mode: 'required', server_records: false })), '');
 		assert.equal(desktopRecordingNotice(parseRecordingSettings(settings({ mode: 'required' }))), '', 'terminals’ setting says nothing of desktops');
-		assert.match(DESKTOP_RECORDED_NOTICE, /Keys, the clipboard and sound aren’t recorded/);
+		assert.match(DESKTOP_RECORDED_NOTICE, /Keys as typed, the clipboard and sound aren’t recorded/);
 		assert.match(desktopRecordedText(2), /twice a second/);
-		assert.match(recordingBadge('required', true)!.title, /remote desktop is recorded, as this organization requires.*Keys, the clipboard and sound/);
+		assert.match(recordingBadge('required', true)!.title, /remote desktop is recorded, as this organization requires.*Keys as typed, the clipboard and sound/);
 		assert.match(recordingBadge('on')!.title, /shell echoes/);
 	});
 
