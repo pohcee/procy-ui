@@ -31,7 +31,7 @@ describe('rules → form', () => {
 		const form = formFromParams(stored({ tag: ['ci'], os_family: ['linux*'], label: { site: ['lab-*'], rack: ['r1'] } }));
 		assert.equal(form.mode, 'custom');
 		assert.deepEqual(form.rows.map(r => [r.field, r.key, r.values]), [
-			['os_family', '', ['linux*']], ['tag', '', ['ci']], ['label', 'site', ['lab-*']], ['label', 'rack', ['r1']],
+			['tag', '', ['ci']], ['label', 'site', ['lab-*']], ['label', 'rack', ['r1']], ['os_family', '', ['linux*']],
 		]);
 	});
 	it('opens a group without rules as an empty device choice', () => {
@@ -157,7 +157,7 @@ describe('rules in words', () => {
 		assert.equal(describeRules({ tag: ['ci', 'web', 'db'] }).text, 'Tagged ci, web or db');
 		assert.equal(describeRules({ tag: { and: ['ci', 'linux'] } }).text, 'Tagged all of ci, linux');
 		assert.equal(describeRules({ label: { site: ['lab-*'] } }).text, 'Label site = lab-*');
-		assert.equal(describeRules({ os: ['linux'], client_id: ['a', 'b'] }).text, 'OS linux and one of 2 chosen devices');
+		assert.equal(describeRules({ os: ['linux'], client_id: ['a', 'b'] }).text, 'One of 2 chosen devices and OS linux');
 		assert.equal(describeRules(stored({ hostname: ['web-*'] })).text, 'Hostname web-*');
 	});
 	it('warns about a group that matches no device', () => {

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { renamedPageRedirect } from '../utils/renamedPages.ts';
+import { hashTarget, renamedPageRedirect } from '../utils/renamedPages.ts';
 
 describe('renamed settings pages', () => {
 	it('lead client groups to device groups, keeping the query and the hash', () => {
@@ -18,5 +18,16 @@ describe('renamed settings pages', () => {
 		assert.equal(renamedPageRedirect({ path: '/device-groups' }), null);
 		assert.equal(renamedPageRedirect({ path: '/client-groups/x' }), null);
 		assert.equal(renamedPageRedirect({ path: '/user-groups' }), null);
+	});
+});
+
+describe('links to one group', () => {
+	it('read the group from the hash, decoded', () => {
+		assert.equal(hashTarget('#ci-runners'), 'ci-runners');
+		assert.equal(hashTarget('#ops%20team'), 'ops team');
+		assert.equal(hashTarget('#100%'), '100%');
+		assert.equal(hashTarget(''), '');
+		assert.equal(hashTarget('#'), '');
+		assert.equal(hashTarget(undefined), '');
 	});
 });

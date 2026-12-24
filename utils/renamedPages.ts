@@ -20,3 +20,15 @@ export function renamedPageRedirect(to: RouteLike): { path: string; query: Recor
 	if (!target) return null;
 	return { path: target, query: { ...(to.query ?? {}) }, hash: to.hash ?? '' };
 }
+
+/** The group a link's hash names (`#ci-runners`, `#ops%20team`), or '' when none. */
+export function hashTarget(hash: string | null | undefined): string {
+	const raw = (hash ?? '').replace(/^#/, '');
+	if (!raw) return '';
+	try {
+		return decodeURIComponent(raw);
+	}
+	catch {
+		return raw;
+	}
+}

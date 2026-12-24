@@ -238,9 +238,16 @@
 import { Boxes, Info, MonitorSmartphone, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-vue-next';
 import type { ClientGroup } from '~/types';
 import { describeRules, groupDevicesLink, type RawParams } from '~/utils/clientGroup';
+import { hashTarget } from '~/utils/renamedPages';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
+const route = useRoute();
+// The device page links to /device-groups#<id>: open that group.
+watch(() => route.hash, (hash) => {
+	const linked = hashTarget(hash);
+	if (linked) void navigateTo({ path: '/device-groups/edit', query: { id: linked } }, { replace: true });
+}, { immediate: true });
 const ITEMS_PER_PAGE = 20;
 const page = ref<number>(0);
 

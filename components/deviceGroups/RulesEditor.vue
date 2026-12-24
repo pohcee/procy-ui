@@ -8,7 +8,7 @@
 			v-if="form.mode !== 'json' || !form.jsonReason"
 			role="radiogroup"
 			aria-label="How the group chooses its devices"
-			class="grid grid-cols-1 gap-2 sm:grid-cols-3"
+			class="grid grid-cols-1 gap-2 md:grid-cols-3"
 		>
 			<label
 				v-for="m in MODES"
@@ -325,9 +325,9 @@ const form = defineModel<RulesForm>({ required: true });
 
 const uid = useId();
 const MODES: { value: RulesMode; label: string; line: string }[] = [
-	{ value: 'devices', label: 'Chosen devices', line: 'Pick devices one by one.' },
-	{ value: 'tags', label: 'Devices with tags', line: 'Every device with a tag, now and later.' },
-	{ value: 'custom', label: 'Custom rules', line: 'Match on OS, hostname, labels and more.' },
+	{ value: 'devices', label: 'Chosen devices', line: 'Pick them one by one.' },
+	{ value: 'tags', label: 'Devices with tags', line: 'Now and later.' },
+	{ value: 'custom', label: 'Custom rules', line: 'OS, labels, hostname…' },
 ];
 
 const update = (patch: Partial<RulesForm>) => {

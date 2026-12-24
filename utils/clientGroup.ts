@@ -85,7 +85,13 @@ const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every(
 
 /** The rules that are present (a `null` rule is the same as an absent one). */
 export const presentRules = (params: RawParams | null | undefined): [string, unknown][] =>
-	Object.entries(params ?? {}).filter(([, v]) => v !== null && v !== undefined);
+	Object.entries(params ?? {}).filter(([, v]) => v !== null && v !== undefined).sort(([a], [b]) => fieldOrder(a) - fieldOrder(b));
+
+/** Rules in the order the form lists them (tags and labels first); unknown ones last. */
+const fieldOrder = (k: string): number => {
+	const i = (RULE_FIELDS as readonly string[]).indexOf(k);
+	return i < 0 ? RULE_FIELDS.length : i;
+};
 
 /** A group without rules matches no device. */
 export const hasNoRules = (params: RawParams | null | undefined): boolean => presentRules(params).length === 0;

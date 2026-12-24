@@ -261,11 +261,18 @@
 import { CircleAlert, Info, Pencil, Plus, Trash2, UsersRound } from 'lucide-vue-next';
 import type { ClientGroup, User, UserGroup } from '~/types';
 import type { UserGroupAccess } from '~/repository/modules/groupAccess';
+import { hashTarget } from '~/utils/renamedPages';
 import { ADMINISTRATORS, clientGroupsAllowing, deleteConsequences, membersOf, reachesText, type UserGroupUsage } from '~/utils/userGroupAccess';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const { deviceAccess, operator } = useCapabilities();
+const route = useRoute();
+// The device page links to /user-groups#<name>: open that group.
+watch(() => route.hash, (hash) => {
+	const linked = hashTarget(hash);
+	if (linked) void navigateTo({ path: '/user-groups/edit', query: { name: linked } }, { replace: true });
+}, { immediate: true });
 
 const deleteConfirmOpen = ref(false);
 const deleting = ref(false);

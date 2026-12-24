@@ -42,7 +42,7 @@
 			:aria-describedby="describedby"
 			:disabled="disabled"
 			autocomplete="off"
-			class="h-8 min-w-[8rem] flex-1 bg-transparent px-1 font-mono text-[13px] text-app-text outline-hidden placeholder:font-sans placeholder:text-app-text-4"
+			class="h-8 min-w-[8rem] flex-1 border-0 bg-transparent px-1 shadow-none ring-0 focus:border-0 focus:shadow-none focus:ring-0 focus:outline-none font-mono text-[13px] text-app-text outline-hidden placeholder:font-sans placeholder:text-app-text-4"
 			@keydown.enter.prevent="commit"
 			@keydown="onKey"
 			@blur="commit"
