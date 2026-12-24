@@ -24,7 +24,7 @@
 						variant="secondary"
 						@click="emit('cancel')"
 					>
-						{{ cancelText }}
+						{{ cancelText ?? t('Cancel') }}
 					</AppButton>
 					<slot name="ok" />
 				</div>
@@ -35,8 +35,10 @@
 
 <script setup lang="ts">
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
+import { t } from '~/utils/i18n';
 
-withDefaults(defineProps<{ title: string; cancelText?: string }>(), { cancelText: 'Cancel' });
+/** `cancelText`: Cancel when left out. */
+defineProps<{ title: string; cancelText?: string }>();
 /** `opened`: it is on the screen; the focus is on "no", unless the caller moves it. */
 const emit = defineEmits<{ (e: 'cancel' | 'opened'): void }>();
 

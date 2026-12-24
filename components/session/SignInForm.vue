@@ -1,6 +1,6 @@
 <template>
 	<SessionCard
-		:title="`Sign in to ${deviceName}`"
+		:title="t('Sign in to {name}', { name: deviceName })"
 		:text="text"
 	>
 		<form
@@ -12,7 +12,7 @@
 				class="max-h-40 overflow-y-auto rounded-[10px] border border-app-border bg-app-surface-2 px-3 py-2.5 text-sm leading-relaxed text-app-text-2"
 			>
 				<p class="text-[13px] font-medium text-app-text-3">
-					Message from {{ deviceName }}
+					{{ t('Message from {name}', { name: deviceName }) }}
 				</p>
 				<p class="whitespace-pre-line break-words text-app-text">
 					{{ said }}
@@ -22,20 +22,20 @@
 				v-if="methods.length > 1"
 				id="sign-in-with"
 				v-model="method"
-				label="Sign in with"
+				:label="t('Sign in with')"
 				:options="methods"
 			/>
 			<SessionField
 				ref="userField"
 				v-model="name"
-				label="Username"
-				:placeholder="desktop ? 'name or DOMAIN\\name' : undefined"
+				:label="t('Username')"
+				:placeholder="desktop ? t('name or {example}', { example: 'DOMAIN\\name' }) : undefined"
 			/>
 			<SessionField
 				v-if="!method"
 				ref="passwordField"
 				v-model="password"
-				label="Password"
+				:label="t('Password')"
 				secret
 			/>
 			<label
@@ -47,21 +47,21 @@
 					type="checkbox"
 					class="h-[18px] w-[18px] rounded accent-app-accent"
 				>
-				Save to this device
+				{{ t('Save to this device') }}
 			</label>
 			<div class="flex gap-2.5">
 				<AppButton
 					variant="secondary"
 					@click="emit('cancel')"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<AppButton
 					type="submit"
 					class="flex-1"
 					:disabled="!name.trim() || (desktop && !password)"
 				>
-					Sign in
+					{{ t('Sign in') }}
 				</AppButton>
 			</div>
 		</form>
@@ -73,6 +73,7 @@ import ThemedSelect from '~/components/custom/ThemedSelect.vue';
 import SessionCard from '~/components/session/SessionCard.vue';
 import SessionField from '~/components/session/SessionField.vue';
 import type { SshKey } from '~/types';
+import { t } from '~/utils/i18n';
 
 /**
  * `text`: why it is asked. `desktop`: for a remote desktop, which takes a password only. For a terminal, `keys` are the
@@ -93,10 +94,10 @@ const save = ref(false);
 /** The id of an SSH key, or 0 for a password. */
 const method = ref(props.keyId ?? 0);
 const methods = computed(() => {
-	const own = props.keys.map(k => ({ value: k.id, label: `My key “${k.name}”` }));
+	const own = props.keys.map(k => ({ value: k.id, label: t('My key “{name}”', { name: k.name }) }));
 	// the list may be missing: it is still loading, or that failed
-	if (props.keyId && !props.keys.some(k => k.id === props.keyId)) own.unshift({ value: props.keyId, label: 'My key' });
-	return [{ value: 0, label: 'Password' }, ...own];
+	if (props.keyId && !props.keys.some(k => k.id === props.keyId)) own.unshift({ value: props.keyId, label: t('My key') });
+	return [{ value: 0, label: t('Password') }, ...own];
 });
 watch(method, (id) => {
 	const login = props.keys.find(k => k.id === id)?.username;

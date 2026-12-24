@@ -9,8 +9,8 @@
 			ref="input"
 			v-model="query"
 			type="text"
-			aria-label="Search the output"
-			placeholder="Search"
+			:aria-label="t('Search the output')"
+			:placeholder="t('Search')"
 			autocomplete="off"
 			autocapitalize="none"
 			spellcheck="false"
@@ -21,10 +21,10 @@
 		<span
 			class="min-w-14 flex-none text-center text-xs text-app-text-3"
 			aria-live="polite"
-		>{{ !query ? '' : count ? `${index < 0 ? '–' : index + 1} of ${count}` : 'None' }}</span>
+		>{{ !query ? '' : count ? t('{index} of {count}', { index: index < 0 ? '–' : index + 1, count }) : t('None') }}</span>
 		<button
 			type="submit"
-			aria-label="Previous match"
+			:aria-label="t('Previous match')"
 			class="inline-flex h-11 w-10 flex-none items-center justify-center text-app-text-2 hover:text-app-text"
 		>
 			<ChevronUp
@@ -34,7 +34,7 @@
 		</button>
 		<button
 			type="button"
-			aria-label="Next match"
+			:aria-label="t('Next match')"
 			class="inline-flex h-11 w-10 flex-none items-center justify-center text-app-text-2 hover:text-app-text"
 			@click="emit('find', query, 'next', false)"
 		>
@@ -45,7 +45,7 @@
 		</button>
 		<button
 			type="button"
-			aria-label="Close search"
+			:aria-label="t('Close search')"
 			class="inline-flex h-11 w-11 flex-none items-center justify-center text-app-text-2 hover:text-app-text"
 			@click="emit('close')"
 		>
@@ -59,6 +59,7 @@
 
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, X } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 defineProps<{ index: number; count: number }>();
 const emit = defineEmits<{

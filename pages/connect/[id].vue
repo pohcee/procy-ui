@@ -66,7 +66,7 @@
 				@resized="resizeSoon"
 				@sticky-used="releaseSticky"
 				@search="openSearch"
-				@copied="say('Copied')"
+				@copied="say(t('Copied'))"
 				@title="programTitle = $event"
 				@clipboard="onClipboard"
 				@paste="onPaste"
@@ -113,7 +113,7 @@
 						class="-my-1 -mr-3.5 h-11 flex-none rounded-full px-3.5 text-app-link hover:underline sm:h-9"
 						@click="session.retryNow()"
 					>
-						Try now
+						{{ t('Try now') }}
 					</button>
 				</div>
 				<!-- Before the session: the organization records terminals. -->
@@ -134,7 +134,7 @@
 					<span class="min-w-0">{{ notice }}</span>
 					<button
 						type="button"
-						aria-label="Dismiss"
+						:aria-label="t('Dismiss')"
 						class="-my-1.5 inline-flex h-8 w-8 flex-none items-center justify-center rounded-lg text-app-text-3 hover:text-app-text"
 						@click="notice = ''"
 					>
@@ -157,7 +157,7 @@
 					class="mt-5"
 					to="/dashboard"
 				>
-					Back to devices
+					{{ t('Back to devices') }}
 				</AppButton>
 			</SessionCard>
 			<OtherConnection
@@ -179,13 +179,13 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm text-app-text-2">
-					{{ state.kind === 'signing_in' ? `Signing in to ${deviceName}…` : `Connecting to ${deviceName}…` }}
+					{{ state.kind === 'signing_in' ? t('Signing in to {name}…', { name: deviceName }) : t('Connecting to {name}…', { name: deviceName }) }}
 				</p>
 				<AppButton
 					variant="ghost"
 					@click="session.disconnect()"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 			</div>
 			<SignInForm
@@ -271,14 +271,14 @@
 		<SessionDialog
 			v-if="files.question.value"
 			:key="files.question.value.key"
-			title="Replace the file on the device?"
-			cancel-text="Skip"
+			:title="t('Replace the file on the device?')"
+			:cancel-text="t('Skip')"
 			@cancel="answerReplace(false)"
 		>
 			<p class="break-all font-mono text-[13px] text-app-text">
 				{{ showName(joinPath(files.question.value.folder, files.question.value.name)) }}
 			</p>
-			<p>There is already a file with this name.</p>
+			<p>{{ t('There is already a file with this name.') }}</p>
 			<label
 				v-if="files.queue.rest"
 				class="flex min-h-11 cursor-pointer items-center gap-2.5 text-app-text"
@@ -288,11 +288,11 @@
 					type="checkbox"
 					class="h-[18px] w-[18px] rounded accent-app-accent"
 				>
-				Do the same for the rest of the files
+				{{ t('Do the same for the rest of the files') }}
 			</label>
 			<template #ok>
 				<AppButton @click="answerReplace(true)">
-					Replace
+					{{ t('Replace') }}
 				</AppButton>
 			</template>
 		</SessionDialog>
@@ -313,14 +313,14 @@
 		/>
 		<SessionDialog
 			v-if="clipboard !== null"
-			:title="`Let ${deviceName} copy to your clipboard?`"
-			cancel-text="Don’t allow"
+			:title="t('Let {name} copy to your clipboard?', { name: deviceName })"
+			:cancel-text="t('Don’t allow')"
 			@cancel="answerClipboard(false)"
 		>
-			<p>A program on the device wants to replace what is on your clipboard with this:</p>
+			<p>{{ t('A program on the device wants to replace what is on your clipboard with this:') }}</p>
 			<pre class="max-h-40 min-h-0 overflow-auto whitespace-pre-wrap break-all rounded-[10px] border border-app-border bg-app-surface-2 p-3 font-mono text-[13px] leading-normal text-app-text">{{ clipboard.slice(0, CLIPBOARD_SHOWN) }}</pre>
 			<p v-if="clipboard.length > CLIPBOARD_SHOWN">
-				Only the beginning is shown. The whole text has {{ clipboard.length.toLocaleString() }} characters.
+				{{ tn('Only the beginning is shown. The whole text has {n} character.', 'Only the beginning is shown. The whole text has {n} characters.', clipboard.length) }}
 			</p>
 			<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-app-text">
 				<input
@@ -328,20 +328,20 @@
 					type="checkbox"
 					class="h-[18px] w-[18px] rounded accent-app-accent"
 				>
-				Do the same for the rest of this window
+				{{ t('Do the same for the rest of this window') }}
 			</label>
 			<template #ok>
 				<AppButton @click="answerClipboard(true)">
-					Allow
+					{{ t('Allow') }}
 				</AppButton>
 			</template>
 		</SessionDialog>
 		<SessionDialog
 			v-if="link"
-			title="Open this link?"
+			:title="t('Open this link?')"
 			@cancel="closeLink"
 		>
-			<p>It was made by a program on {{ deviceName }} and leads to:</p>
+			<p>{{ t('It was made by a program on {name} and leads to:', { name: deviceName }) }}</p>
 			<p class="max-h-40 overflow-auto break-all rounded-[10px] border border-app-border bg-app-surface-2 p-3 font-mono text-[13px] text-app-text">
 				{{ link }}
 			</p>
@@ -352,7 +352,7 @@
 					rel="noopener noreferrer"
 					class="inline-flex h-11 items-center justify-center rounded-[10px] bg-app-accent px-4 text-sm font-semibold text-white hover:bg-app-accent-hover"
 					@click="closeLink"
-				>Open</a>
+				>{{ t('Open') }}</a>
 			</template>
 		</SessionDialog>
 	</div>
@@ -383,11 +383,12 @@ import { httpStatusOf } from '~/utils/apiStatus';
 import { copyText } from '~/utils/clipboard';
 import { connectPath, mainSessionKind, sessionStorageKey, targetFromQuery, type SessionTarget } from '~/utils/connectSession';
 import { wayInCommand } from '~/utils/publicPorts';
+import { t, tn } from '~/utils/i18n';
 import { keyPassphrases } from '~/utils/keyPassphrases';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { joinPath, showName } from '~/utils/sessionFiles';
 import { endMessage, sessionTitle, signInText } from '~/utils/sessionMessages';
-import { RECORDING_STOPPED, recordingNotice, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
+import { recordingNotice, recordingStopped, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
 import { needsPasteWarning, type KeyName, type Modifiers } from '~/utils/terminalKeys';
 import { isActive, uploadSummary } from '~/utils/uploadQueue';
 
@@ -417,7 +418,7 @@ const newHref = computed(() => router.resolve(connectPath(deviceId, { ...target.
 
 const device = ref<Client | null>(null);
 const missing = ref(false);
-const deviceName = computed(() => device.value?.name || (device.value ? deviceId : 'the device'));
+const deviceName = computed(() => device.value?.name || (device.value ? deviceId : t('the device')));
 if (!desktop) $api.clients.show(deviceId).then((r) => {
 	device.value = r.data as Client;
 }, (e) => {
@@ -447,18 +448,18 @@ const { session, state } = useRemoteSession({
 		if (!ready.resumed) keyPassphrases.worked(ready.keyId);
 		if (ready.gap) view.value?.cut();
 		if (ready.truncated) setTimeout(() => session.redraw(), 400);
-		if (ready.replaced) say('The earlier session had ended. This is a new one.');
-		else if (ready.gap) say('Some output from while you were away is missing.');
-		else if (ready.inputLost) say('The connection dropped while you were typing. Check whether your last input arrived.');
+		if (ready.replaced) say(t('The earlier session had ended. This is a new one.'));
+		else if (ready.gap) say(t('Some output from while you were away is missing.'));
+		else if (ready.inputLost) say(t('The connection dropped while you were typing. Check whether your last input arrived.'));
 		else if (ready.notice) say(ready.notice, 12_000);
-		else if (ready.recordedOnly && !ready.resumed) say('Your approval is for this recorded terminal only: it has no files panel, and it ends when the approval ends.', 12_000);
+		else if (ready.recordedOnly && !ready.resumed) say(t('Your approval is for this recorded terminal only: it has no files panel, and it ends when the approval ends.'), 12_000);
 		focusTerminal();
 	},
 	onKeyAdded: (_ok, message) => say(message, 12_000),
 	onRecording(_state, message) {
 		recording.value = 'stopped';
 		// The server's message says why.
-		say(message || RECORDING_STOPPED, 12_000);
+		say(message || recordingStopped(), 12_000);
 	},
 });
 /** Not "Recorded" once the session ended because its recording failed. */
@@ -476,9 +477,9 @@ const { mayConnect, phone } = useConnect();
 const { profileReady } = usePermissions();
 const statusStore = useStatusStore();
 const unavailable = computed(() => {
-	if (missing.value) return { title: 'Device not found', text: 'It may have been removed, or you don’t have access to it.' };
-	if (statusStore.status?.version && !browserTerminal.value) return { title: 'No terminals here', text: 'This server doesn’t offer terminals in the browser yet.' };
-	if (profileReady.value && !mayConnect.value) return { title: 'You can’t open terminals', text: 'This needs the Tunnels permission. Ask an administrator for it.' };
+	if (missing.value) return { title: t('Device not found'), text: t('It may have been removed, or you don’t have access to it.') };
+	if (statusStore.status?.version && !browserTerminal.value) return { title: t('No terminals here'), text: t('This server doesn’t offer terminals in the browser yet.') };
+	if (profileReady.value && !mayConnect.value) return { title: t('You can’t open terminals'), text: t('This needs the Tunnels permission. Ask an administrator for it.') };
 	return null;
 });
 watch(unavailable, (reason) => {
@@ -512,7 +513,7 @@ async function connect(resume = false, signIn: Pick<OpenRequest, 'username' | 'p
 	// The notice that the session is recorded comes before it, as far as the setting arrives in time.
 	await Promise.race([recordingLoaded, new Promise(done => setTimeout(done, 3000))]);
 	if (!view.value || unavailable.value) return;
-	if (hasOutput.value) view.value.divide('New session');
+	if (hasOutput.value) view.value.divide(t('New session'));
 	info.value = null;
 	recording.value = '';
 	programTitle.value = '';
@@ -591,7 +592,7 @@ function unlock(passphrase: string, remember: boolean) {
 const addingKey = ref(false);
 function addKey(keyId: number) {
 	closeAddKey();
-	say(session.addKey(keyId) ? 'Adding your key…' : 'Not added: the connection is away.');
+	say(session.addKey(keyId) ? t('Adding your key…') : t('Not added: the connection is away.'));
 }
 function closeAddKey() {
 	addingKey.value = false;
@@ -606,9 +607,9 @@ const pill = computed(() => {
 	if (unavailable.value || choosing.value) return '';
 	if (state.value.kind === 'reconnecting') {
 		const seconds = state.value.retryAt === null ? 0 : Math.ceil((state.value.retryAt - now.value) / 1000);
-		return seconds > 1 ? `Connection lost. Next try in ${seconds} s` : 'Connection lost. Reconnecting…';
+		return seconds > 1 ? t('Connection lost. Next try in {seconds} s', { seconds }) : t('Connection lost. Reconnecting…');
 	}
-	if (waiting.value && hasOutput.value) return state.value.kind === 'signing_in' ? 'Signing in…' : 'Connecting…';
+	if (waiting.value && hasOutput.value) return state.value.kind === 'signing_in' ? t('Signing in…') : t('Connecting…');
 	return '';
 });
 
@@ -619,7 +620,7 @@ useEventListener(window, 'beforeunload', (e) => {
 });
 onBeforeRouteLeave((to) => {
 	if (state.value.kind === 'ready' && to.path.startsWith('/dashboard')) {
-		snackbar.add({ type: 'info', text: 'The terminal stays open for 5 minutes. Go back to it to continue.' });
+		snackbar.add({ type: 'info', text: t('The terminal stays open for 5 minutes. Go back to it to continue.') });
 	}
 });
 function goBack() {
@@ -665,7 +666,7 @@ async function toggleFullscreen() {
 	try {
 		await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
 		// Chrome and Edge then hand over the shortcuts they keep otherwise. Holding Escape leaves full screen.
-		await keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN', 'Escape']);
+		await keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN', 'Escape']); // i18n-ignore: key codes
 	}
 	catch {
 		// Refused, or no such lock: full screen without it.
@@ -689,7 +690,7 @@ onBeforeUnmount(() => {
 });
 
 if (!desktop) useHead({
-	title: computed(() => sessionTitle(device.value?.name || 'Device', programTitle.value, state.value)),
+	title: computed(() => sessionTitle(device.value?.name || t('Device'), programTitle.value, state.value)),
 	titleTemplate: title => title ?? '',
 	htmlAttrs: { style: 'overscroll-behavior: none' },
 	// No zooming into the page, and the whole screen on phones with a notch.
@@ -712,7 +713,7 @@ function releaseSticky() {
 }
 
 const onData = (data: Uint8Array) => {
-	if (!session.input(data) && live.value) say('Not sent: the connection is away.');
+	if (!session.input(data) && live.value) say(t('Not sent: the connection is away.'));
 };
 function onKey(key: KeyName | { text: string }, mods: Modifiers) {
 	view.value?.press(key, mods);
@@ -754,7 +755,7 @@ async function onClipboard(text: string) {
 	if (!text || clipboardRule === 'deny' || clipboard.value !== null) return;
 	if (clipboardRule === 'allow') {
 		if (await navigator.clipboard?.writeText(text).then(() => true, () => false)) {
-			say('Copied');
+			say(t('Copied'));
 			return;
 		}
 	}
@@ -764,7 +765,7 @@ async function answerClipboard(allow: boolean) {
 	const text = clipboard.value;
 	clipboard.value = null;
 	if (rememberClipboard.value) clipboardRule = allow ? 'allow' : 'deny';
-	if (allow && text) say(await copyText(text) ? 'Copied' : 'The browser didn’t allow copying.');
+	if (allow && text) say(await copyText(text) ? t('Copied') : t('The browser didn’t allow copying.'));
 	focusTerminal();
 }
 
@@ -830,10 +831,10 @@ const change = (patch: Partial<TerminalPreferences>) => {
 async function saveDefault() {
 	if (await preferences.saveTerminal(changes.value)) {
 		changes.value = {};
-		say('Saved');
+		say(t('Saved'));
 	}
 	else {
-		say('Couldn’t save. Check your connection and try again.');
+		say(t('Couldn’t save. Check your connection and try again.'));
 	}
 }
 function closeSettings() {

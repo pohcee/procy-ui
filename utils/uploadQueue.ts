@@ -1,5 +1,6 @@
 import { apiErrorCode } from './billing.ts';
 import { httpStatusOf } from './apiStatus.ts';
+import { t, tn } from './i18n.ts';
 import { CODE_FILE_EXISTS, CODE_INCOMPLETE, filesErrorMessage, isOffline, joinPath } from './sessionFiles.ts';
 
 export type UploadState = 'waiting' | 'asking' | 'sending' | 'finishing' | 'done' | 'failed' | 'cancelled';
@@ -43,7 +44,7 @@ const PATIENCE_MS = 90_000;
 /** How long the server may take to notice that a broken upload is broken. */
 const NOTICE_MS = 40_000;
 const BUSY_MS = 3000;
-const BROKE = 'The connection broke. Try again.';
+const broke = (): string => t('The connection broke. Try again.');
 
 /** Uploads one file after the other. No browser in here: see composables/useSessionFiles.ts. */
 export class UploadQueue {
@@ -244,8 +245,8 @@ export class UploadQueue {
 		for (;;) {
 			const { state, error } = await this.patiently(task, () => this.o.result(id));
 			if (state === 'done') return '';
-			if (state === 'failed') return error || BROKE;
-			if (state === 'waiting' || this.o.now() >= until || !isActive(task)) return BROKE;
+			if (state === 'failed') return error || broke();
+			if (state === 'waiting' || this.o.now() >= until || !isActive(task)) return broke();
 			await this.o.sleep(2000);
 		}
 	}
@@ -273,6 +274,10 @@ export const uploadSummary = (items: readonly UploadItem[]): string => {
 	const count = (state: UploadState) => items.filter(i => i.state === state).length;
 	const [done, failed, cancelled] = [count('done'), count('failed'), count('cancelled')];
 	const total = items.length - cancelled;
-	if (items.some(isActive)) return total === 1 ? 'Uploading' : `Uploading ${done + failed + 1} of ${total}`;
-	return [done && `${done} uploaded`, failed && `${failed} failed`, cancelled && `${cancelled} not uploaded`].filter(Boolean).join(', ');
+	if (items.some(isActive)) return total === 1 ? t('Uploading') : t('Uploading {n} of {total}', { n: done + failed + 1, total });
+	return [
+		done && tn('{n} uploaded', '{n} uploaded', done),
+		failed && tn('{n} failed', '{n} failed', failed),
+		cancelled && tn('{n} not uploaded', '{n} not uploaded', cancelled),
+	].filter(Boolean).join(', ');
 };

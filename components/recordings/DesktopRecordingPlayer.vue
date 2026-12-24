@@ -7,7 +7,7 @@
 <template>
 	<section
 		ref="root"
-		aria-label="Player"
+		:aria-label="t('Player')"
 		tabindex="-1"
 		:class="['flex flex-col overflow-hidden bg-app-surface outline-none', fullscreen ? 'h-full' : 'rounded-xl border border-app-border']"
 		@keydown="onKey"
@@ -24,7 +24,7 @@
 					ref="screenCanvas"
 					class="absolute inset-0 h-full w-full bg-black"
 					role="img"
-					:aria-label="`The screen of ${recording.clientName || recording.clientId} at ${formatRecordingDuration(position)}`"
+					:aria-label="t('The screen of {name} at {time}', { name: recording.clientName || recording.clientId, time: formatRecordingDuration(position) })"
 				/>
 				<canvas
 					ref="pointerCanvas"
@@ -40,7 +40,7 @@
 					<p class="max-w-[440px] rounded-xl border border-app-border bg-app-surface px-4 py-3 text-center text-[13px] text-app-text shadow-lg">
 						<span class="block font-medium">{{ gapText(gap) }}</span>
 						<span class="mt-1 block text-app-text-3">
-							{{ formatRecordingDuration(gap.fromT) }} to {{ formatRecordingDuration(gap.toT) }}. Replay goes on after it.
+							{{ t('{from} to {to}. Replay goes on after it.', { from: formatRecordingDuration(gap.fromT), to: formatRecordingDuration(gap.toT) }) }}
 						</span>
 					</p>
 				</div>
@@ -54,7 +54,7 @@
 							class="h-4 w-4 animate-spin"
 							aria-hidden="true"
 						/>
-						Loading the recording…
+						{{ t('Loading the recording…') }}
 					</span>
 				</div>
 			</div>
@@ -65,8 +65,8 @@
 			<input
 				type="range"
 				class="w-full accent-app-accent"
-				aria-label="Position"
-				:aria-valuetext="`${formatRecordingDuration(position)} of ${formatRecordingDuration(duration)}`"
+				:aria-label="t('Position')"
+				:aria-valuetext="t('{position} of {duration}', { position: formatRecordingDuration(position), duration: formatRecordingDuration(duration) })"
 				min="0"
 				:max="duration"
 				step="1000"
@@ -100,8 +100,8 @@
 			<div class="flex items-center gap-1">
 				<AppButton
 					variant="ghost"
-					aria-label="Back 10 seconds"
-					title="Back 10 seconds (J)"
+					:aria-label="t('Back 10 seconds')"
+					:title="t('Back 10 seconds (J)')"
 					:disabled="!ready"
 					@click="jump(-10_000)"
 				>
@@ -111,8 +111,8 @@
 					/>
 				</AppButton>
 				<AppButton
-					:aria-label="playing ? 'Pause' : 'Play'"
-					:title="playing ? 'Pause (Space)' : 'Play (Space)'"
+					:aria-label="playing ? t('Pause') : t('Play')"
+					:title="playing ? t('Pause (Space)') : t('Play (Space)')"
 					:disabled="!ready"
 					@click="player?.toggle()"
 				>
@@ -121,12 +121,12 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					<span class="hidden sm:inline">{{ playing ? 'Pause' : 'Play' }}</span>
+					<span class="hidden sm:inline">{{ playing ? t('Pause') : t('Play') }}</span>
 				</AppButton>
 				<AppButton
 					variant="ghost"
-					aria-label="Forward 10 seconds"
-					title="Forward 10 seconds (L)"
+					:aria-label="t('Forward 10 seconds')"
+					:title="t('Forward 10 seconds (L)')"
 					:disabled="!ready"
 					@click="jump(10_000)"
 				>
@@ -142,7 +142,7 @@
 			<div class="flex-1" />
 			<div
 				role="group"
-				aria-label="Speed"
+				:aria-label="t('Speed')"
 				class="inline-flex overflow-hidden rounded-lg border border-app-border-strong"
 			>
 				<button
@@ -163,13 +163,13 @@
 					:checked="skipIdle"
 					@change="player?.setSkipIdle(($event.target as HTMLInputElement).checked)"
 				>
-				Skip idle time
+				{{ t('Skip idle time') }}
 			</label>
 			<div class="flex items-center gap-1">
 				<AppButton
 					variant="ghost"
-					:aria-label="fit ? 'Actual size' : 'Fit to the window'"
-					:title="fit ? 'Actual size' : 'Fit to the window'"
+					:aria-label="fit ? t('Actual size') : t('Fit to the window')"
+					:title="fit ? t('Actual size') : t('Fit to the window')"
 					@click="fit = !fit"
 				>
 					<component
@@ -177,13 +177,13 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					<span class="hidden lg:inline">{{ fit ? 'Actual size' : 'Fit' }}</span>
+					<span class="hidden lg:inline">{{ fit ? t('Actual size') : t('Fit') }}</span>
 				</AppButton>
 				<AppButton
 					v-if="canFullscreen"
 					variant="ghost"
-					:aria-label="fullscreen ? 'Leave full screen' : 'Full screen'"
-					:title="fullscreen ? 'Leave full screen (F)' : 'Full screen (F)'"
+					:aria-label="fullscreen ? t('Leave full screen') : t('Full screen')"
+					:title="fullscreen ? t('Leave full screen (F)') : t('Full screen (F)')"
 					@click="toggleFullscreen"
 				>
 					<component
@@ -207,14 +207,14 @@
 					variant="secondary"
 					@click="player?.retry()"
 				>
-					Try again
+					{{ t('Try again') }}
 				</AppButton>
 			</template>
 			<template v-else-if="seeking">
-				Going to {{ formatRecordingDuration(position) }}…
+				{{ t('Going to {time}…', { time: formatRecordingDuration(position) }) }}
 			</template>
 			<template v-else>
-				Loading more of the recording…
+				{{ t('Loading more of the recording…') }}
 			</template>
 		</p>
 		<p
@@ -227,7 +227,7 @@
 			v-if="!touch && !fullscreen"
 			class="hidden border-t border-app-border px-4 py-2 text-xs text-app-text-3 sm:block"
 		>
-			Keys: Space plays or pauses, ← and → go 5 seconds, J and L 10 seconds, Home and End to the start and the end, F full screen.
+			{{ t('Keys: Space plays or pauses, ← and → go 5 seconds, J and L 10 seconds, Home and End to the start and the end, F full screen.') }}
 		</p>
 	</section>
 </template>
@@ -240,6 +240,7 @@ import { apiErrorCode } from '~/utils/billing';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { DesktopReplayer, gapText, mergeGaps, type GapReason } from '~/utils/desktopReplay';
 import { bitmapDecoder, ReplayCanvas } from '~/utils/desktopReplayCanvas';
+import { t, tn } from '~/utils/i18n';
 import { SPEEDS } from '~/utils/recordingPlayer';
 import { formatRecordingDuration, missingPartsText, type Recording } from '~/utils/recordings';
 
@@ -248,7 +249,12 @@ const props = defineProps<{ recording: Recording }>();
 const { $api } = useNuxtApp();
 const touch = useMediaQuery('(pointer: coarse)');
 
-const GAP_SHORT: Record<GapReason, string> = { missing: 'missing from storage', changed: 'changed', unreadable: 'can’t be read', after_gap: 'after a missing part' };
+const gapShort = (reason: GapReason): string => ({
+	missing: () => t('missing from storage'),
+	changed: () => t('changed'),
+	unreadable: () => t('can’t be read'),
+	after_gap: () => t('after a missing part'),
+}[reason])();
 
 const root = ref<HTMLElement | null>(null);
 const screenCanvas = ref<HTMLCanvasElement | null>(null);
@@ -281,31 +287,33 @@ const loadError = fromPlayer(p => p?.error ?? '');
 const hasPicture = computed(() => !!size.value);
 /** Overlapping gaps (a missing part, and those after it) are one stretch on the time line. */
 const shownGaps = computed(() => mergeGaps(gaps.value));
-const gapsLine = computed(() => `Not shown: ${shownGaps.value
-	.map(g => `${formatRecordingDuration(g.fromT)} to ${formatRecordingDuration(g.toT)} (${GAP_SHORT[g.reason]})`).join(', ')}.`);
+const gapsLine = computed(() => t('Not shown: {gaps}.', { gaps: shownGaps.value
+	.map(g => t('{from} to {to} ({reason})', { from: formatRecordingDuration(g.fromT), to: formatRecordingDuration(g.toT), reason: gapShort(g.reason) })).join(', ') }));
 useIntervalFn(() => {
 	if (player.value?.playing) tick.value++;
 }, 250);
 
-const problem = computed(() => (loadError.value ? (unknownFormat.value ? loadError.value : `Couldn’t load the recording: ${loadError.value}`) : ''));
+// describe() says it in a whole sentence, as does an unknown format.
+const problem = computed(() => loadError.value);
 const notes = computed(() => {
 	const n: string[] = [];
 	const missing = missingPartsText(props.recording);
 	if (missing) n.push(missing);
-	if (badPictures.value) n.push(`${badPictures.value} ${badPictures.value === 1 ? 'picture' : 'pictures'} couldn’t be shown.`);
+	if (badPictures.value) n.push(tn('{n} picture couldn’t be shown.', '{n} pictures couldn’t be shown.', badPictures.value));
 	return n;
 });
 
-const share = (t: number) => (duration.value > 0 ? Math.min(100, Math.max(0, (t / duration.value) * 100)) : 0);
+const share = (ms: number) => (duration.value > 0 ? Math.min(100, Math.max(0, (ms / duration.value) * 100)) : 0);
 
 /** What the server says when a page can't be had, plainly. */
 function describe(e: unknown): string {
 	const status = httpStatusOf(e);
 	const code = apiErrorCode(e);
-	if (code === 'desktop_store_unavailable' || status === 503) return 'this server can’t read where recordings of remote desktops are kept now. Try again in a moment.';
-	if (status === 409) return apiErrorMessage(e) || 'the vault is locked. An administrator can unlock it.';
-	if (status === 404) return 'it may have been deleted, or kept past its retention.';
-	return apiErrorMessage(e);
+	if (code === 'desktop_store_unavailable' || status === 503) return t('Couldn’t load the recording: this server can’t read where recordings of remote desktops are kept now. Try again in a moment.');
+	const reason = apiErrorMessage(e);
+	if (status === 409 && !reason) return t('Couldn’t load the recording: the vault is locked. An administrator can unlock it.');
+	if (status === 404) return t('Couldn’t load the recording: it may have been deleted, or kept past its retention.');
+	return reason ? t('Couldn’t load the recording: {reason}', { reason }) : '';
 }
 
 // ---- fit, full screen ----

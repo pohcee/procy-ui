@@ -7,8 +7,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			:title="recording ? `${desktop ? 'Remote desktop' : 'Recording'} of ${recording.clientName || recording.clientId}` : 'Recording'"
-			:description="desktop ? desktopRecordedText(recording?.picturesPerSecond || 1) : RECORDED_SCREEN"
+			:title="recording ? (desktop ? t('Remote desktop of {name}', { name: recording.clientName || recording.clientId }) : t('Recording of {name}', { name: recording.clientName || recording.clientId })) : t('Recording')"
+			:description="desktop ? desktopRecordedText(recording?.picturesPerSecond || 1) : recordedScreen()"
 		>
 			<template #actions>
 				<AppButton
@@ -19,7 +19,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					All recordings
+					{{ t('All recordings') }}
 				</AppButton>
 			</template>
 
@@ -29,7 +29,7 @@
 			>
 				<OpEmpty
 					:icon="CirclePlay"
-					title="This server doesn’t record terminals"
+					:title="t('This server doesn’t record terminals')"
 				/>
 			</AppCard>
 			<AppCard
@@ -38,7 +38,7 @@
 			>
 				<OpEmpty
 					:icon="forbidden ? Lock : CircleAlert"
-					:title="forbidden ? 'You can’t see recordings' : 'Couldn’t load the recording'"
+					:title="forbidden ? t('You can’t see recordings') : t('Couldn’t load the recording')"
 					:description="loadError"
 				/>
 			</AppCard>
@@ -48,7 +48,7 @@
 			>
 				<OpEmpty
 					loading
-					title="Loading the recording…"
+					:title="t('Loading the recording…')"
 				/>
 			</AppCard>
 
@@ -70,7 +70,7 @@
 						</div>
 					</dl>
 					<p class="mt-4 text-[13px] text-app-text-3">
-						Viewing a recording is written to the audit log.
+						{{ t('Viewing a recording is written to the audit log.') }}
 						<template v-if="recording.state && recording.state !== 'complete'">
 							{{ recordingEndLine({ state: recording.state, endReason: recording.endReason }) }}
 						</template>
@@ -84,10 +84,9 @@
 							{{ seal.line }}
 						</p>
 						<p :class="['mt-1', seal.bad ? '' : 'text-app-text-3']">
-							{{ INTEGRITY_LIMIT }}
+							{{ integrityLimit() }}
 							<template v-if="desktop">
-								For a remote desktop the seal covers the list of its parts; each part is checked as it is replayed, and one
-								that doesn’t match is shown as a gap.
+								{{ t('For a remote desktop the seal covers the list of its parts; each part is checked as it is replayed, and one that doesn’t match is shown as a gap.') }}
 							</template>
 						</p>
 					</div>
@@ -101,7 +100,7 @@
 				<!-- The player -->
 				<section
 					v-else
-					aria-label="Player"
+					:aria-label="t('Player')"
 					class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 				>
 					<div
@@ -115,7 +114,7 @@
 					</div>
 					<div class="flex flex-wrap items-center gap-3 border-t border-app-border px-4 py-3">
 						<AppButton
-							:aria-label="playing ? 'Pause' : 'Play'"
+							:aria-label="playing ? t('Pause') : t('Play')"
 							:disabled="!terminalReady"
 							@click="player?.toggle()"
 						>
@@ -124,7 +123,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							{{ playing ? 'Pause' : 'Play' }}
+							{{ playing ? t('Pause') : t('Play') }}
 						</AppButton>
 						<span class="text-[13px] tabular-nums text-app-text-2">
 							{{ formatRecordingDuration(position) }} / {{ formatRecordingDuration(duration) }}
@@ -132,7 +131,7 @@
 						<input
 							type="range"
 							class="min-w-[160px] flex-1 accent-app-accent"
-							aria-label="Position"
+							:aria-label="t('Position')"
 							min="0"
 							:max="duration"
 							step="100"
@@ -142,7 +141,7 @@
 						>
 						<div
 							role="group"
-							aria-label="Speed"
+							:aria-label="t('Speed')"
 							class="inline-flex overflow-hidden rounded-lg border border-app-border-strong"
 						>
 							<button
@@ -163,7 +162,7 @@
 								:checked="skipIdle"
 								@change="setSkipIdle(($event.target as HTMLInputElement).checked)"
 							>
-							Shorten pauses to {{ IDLE_CAP_MS / 1000 }} s
+							{{ t('Shorten pauses to {seconds} s', { seconds: IDLE_CAP_MS / 1000 }) }}
 						</label>
 					</div>
 					<p
@@ -178,19 +177,19 @@
 						:class="['flex items-center gap-3 border-t border-app-border px-4 py-2.5 text-[13px]', eventsError ? 'text-app-danger' : 'text-app-text-3']"
 					>
 						<template v-if="eventsError">
-							Couldn’t load the rest of the recording: {{ eventsError }}
+							{{ t('Couldn’t load the rest of the recording: {reason}', { reason: eventsError }) }}
 							<AppButton
 								variant="secondary"
 								@click="player?.retry()"
 							>
-								Try again
+								{{ t('Try again') }}
 							</AppButton>
 						</template>
 						<template v-else-if="seeking">
-							Going to {{ formatRecordingDuration(position) }}… ({{ Math.round(seekProgress * 100) }}%) A jump far ahead takes a moment: the screen is rebuilt from an earlier point.
+							{{ t('Going to {time}… ({percent}%) A jump far ahead takes a moment: the screen is rebuilt from an earlier point.', { time: formatRecordingDuration(position), percent: Math.round(seekProgress * 100) }) }}
 						</template>
 						<template v-else>
-							Loading more of the recording…
+							{{ t('Loading more of the recording…') }}
 						</template>
 					</p>
 				</section>
@@ -210,15 +209,16 @@ import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { fitSize, IDLE_CAP_MS, MAX_COLS, MAX_ROWS, RecordingPlayer, SPEEDS, type IndexEntry } from '~/utils/recordingPlayer';
 import DesktopRecordingPlayer from '~/components/recordings/DesktopRecordingPlayer.vue';
+import { t } from '~/utils/i18n';
 import {
-	desktopRecordedText, formatRecordingDuration, formatWhen, integrityText, INTEGRITY_LIMIT, isDesktopRecording, missingPartsText, RECORDED_SCREEN,
-	recordingEndLine, recordingWho, RECORDING_STATE_TEXT, type Recording,
+	desktopRecordedText, formatRecordingDuration, formatWhen, integrityLimit, integrityText, isDesktopRecording, missingPartsText, recordedScreen,
+	recordingEndLine, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording,
 } from '~/utils/recordings';
 import { createReplayTerminal, ReplayScreen, type ReplayTerminal } from '~/utils/replayTerminal';
 import { terminalTheme } from '~/utils/terminalThemes';
 import { formatBytes } from '~/utils/usage';
 
-useHead({ title: 'Recording' });
+useHead({ title: () => t('Recording') });
 
 const route = useRoute();
 const { $api } = useNuxtApp();
@@ -245,25 +245,25 @@ const details = computed(() => {
 	const r = recording.value;
 	if (!r) return [];
 	return [
-		{ label: 'Device', value: r.clientName || r.clientId, mono: true },
-		{ label: 'User', value: recordingWho(r), mono: true },
-		{ label: 'Address', value: r.host ? `${r.host}${r.port ? `:${r.port}` : ''}` : '', mono: true },
-		{ label: 'State', value: r.state ? RECORDING_STATE_TEXT[r.state].label : 'Unknown', mono: false },
-		{ label: 'Started', value: when(r.startedAt), mono: false },
-		{ label: 'Ended', value: r.endedAt ? when(r.endedAt) : 'Still open', mono: false },
-		{ label: 'Duration', value: formatRecordingDuration(r.durationMs), mono: false },
+		{ label: t('Device'), value: r.clientName || r.clientId, mono: true },
+		{ label: t('User'), value: recordingWho(r), mono: true },
+		{ label: t('Address'), value: r.host ? `${r.host}${r.port ? `:${r.port}` : ''}` : '', mono: true },
+		{ label: t('State'), value: r.state ? RECORDING_STATE_TEXT[r.state].label : t('Unknown'), mono: false },
+		{ label: t('Started'), value: when(r.startedAt), mono: false },
+		{ label: t('Ended'), value: r.endedAt ? when(r.endedAt) : t('Still open'), mono: false },
+		{ label: t('Duration'), value: formatRecordingDuration(r.durationMs), mono: false },
 		...(isDesktopRecording(r)
 			? [
-					{ label: 'Screen', value: r.width && r.height ? `${r.width}×${r.height}` : 'Unknown', mono: false },
-					{ label: 'Pictures', value: `${r.picturesPerSecond === 2 ? 'Twice' : 'Once'} a second at most`, mono: false },
-					{ label: 'Size', value: `${formatBytes(r.outputBytes)} of pictures, ${formatBytes(r.storedBytes)} stored`, mono: false },
-					...(r.missingParts ? [{ label: 'Missing', value: missingPartsText(r), mono: false }] : []),
+					{ label: t('Screen'), value: r.width && r.height ? `${r.width}×${r.height}` : t('Unknown'), mono: false },
+					{ label: t('Pictures'), value: r.picturesPerSecond === 2 ? t('Twice a second at most') : t('Once a second at most'), mono: false },
+					{ label: t('Size'), value: recordingSize(r, formatBytes).title, mono: false },
+					...(r.missingParts ? [{ label: t('Missing'), value: missingPartsText(r), mono: false }] : []),
 				]
 			: [
-					{ label: 'Terminal', value: `${r.cols}×${r.rows}`, mono: false },
-					{ label: 'Size', value: `${formatBytes(r.outputBytes)} of output, ${formatBytes(r.storedBytes)} stored`, mono: false },
+					{ label: t('Terminal'), value: `${r.cols}×${r.rows}`, mono: false },
+					{ label: t('Size'), value: recordingSize(r, formatBytes).title, mono: false },
 				]),
-		...(r.required ? [{ label: 'Recording', value: 'Required by the organization', mono: false }] : []),
+		...(r.required ? [{ label: t('Recording'), value: t('Required by the organization'), mono: false }] : []),
 	];
 });
 
@@ -271,13 +271,13 @@ watch(sessionRecording, async (on) => {
 	if (!on || recording.value) return;
 	try {
 		const r = await $api.recordings.show(id);
-		if (!r) throw new Error('The server sent no recording.');
+		if (!r) throw new Error(t('The server sent no recording.'));
 		recording.value = r;
 	}
 	catch (e) {
 		forbidden.value = httpStatusOf(e) === 403;
 		loadError.value = httpStatusOf(e) === 404
-			? 'It may have been deleted or kept past its retention, or it is of a device you can’t access.'
+			? t('It may have been deleted or kept past its retention, or it is of a device you can’t access.')
 			: apiErrorMessage(e);
 	}
 }, { immediate: true });
@@ -311,7 +311,7 @@ const seekProgress = fromPlayer(p => p?.seekProgress ?? 1);
 const eventsError = fromPlayer(p => p?.error ?? '');
 const sizeCut = fromPlayer(p => p?.sizeCut ?? false);
 const sizeNote = computed(() => (sizeCut.value
-	? `This terminal was larger than ${MAX_COLS}×${MAX_ROWS} at times; it is shown cut to that size.`
+	? t('This terminal was larger than {size} at times; it is shown cut to that size.', { size: `${MAX_COLS}×${MAX_ROWS}` })
 	: ''));
 
 /** When each chunk starts (not audited); null from a server without an index. */
@@ -349,8 +349,8 @@ watch([recording, host, index], ([r, element, chunks]) => {
 	terminalReady.value = true;
 }, { flush: 'post' });
 
-watch(theme, (t) => {
-	if (term) term.options.theme = t;
+watch(theme, (colors) => {
+	if (term) term.options.theme = colors;
 });
 
 function seek(e: Event) {

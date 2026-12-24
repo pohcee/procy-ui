@@ -17,6 +17,7 @@
  * The surface, the decoder, the source and the clock are injected, so tests drive it (tests/desktopReplay.test.ts).
  */
 
+import { t } from './i18n.ts';
 import { IDLE_CAP_MS, type PlayerClock } from './recordingPlayer.ts';
 
 type Obj = Record<string, unknown>;
@@ -185,11 +186,11 @@ export const parseDesktopIndex = (raw: unknown): DesktopPart[] | null => {
 
 /** What a gap says, in the picture and on the time line. */
 export const gapText = (g: Pick<PictureGap, 'reason'>): string => ({
-	missing: 'Missing: this part of the recording is gone from storage.',
-	changed: 'Not shown: this part of the recording was changed, or doesn’t belong to it.',
-	unreadable: 'Not shown: this part of the recording is as it was stored, but can’t be read.',
-	after_gap: 'Not shown: this part can’t be drawn without the missing part before it.',
-}[g.reason]);
+	missing: () => t('Missing: this part of the recording is gone from storage.'),
+	changed: () => t('Not shown: this part of the recording was changed, or doesn’t belong to it.'),
+	unreadable: () => t('Not shown: this part of the recording is as it was stored, but can’t be read.'),
+	after_gap: () => t('Not shown: this part can’t be drawn without the missing part before it.'),
+}[g.reason])();
 
 /** Gaps that overlap or touch, as one stretch each (with the reason of its first), by time. */
 export const mergeGaps = (gaps: PictureGap[]): Pick<PictureGap, 'fromT' | 'toT' | 'reason'>[] => {
@@ -202,7 +203,9 @@ export const mergeGaps = (gaps: PictureGap[]): Pick<PictureGap, 'fromT' | 'toT' 
 	return out;
 };
 
-export const UNKNOWN_FORMAT = 'This recording is in a newer format than this page can play. Reload the page; if that doesn’t help, the server is newer than its website.';
+const unknownFormat = (): string => t('This recording is in a newer format than this page can play. Reload the page; if that doesn’t help, the server is newer than its website.');
+/** The English of unknownFormat(), which tests compare with. */
+export const UNKNOWN_FORMAT = 'This recording is in a newer format than this page can play. Reload the page; if that doesn’t help, the server is newer than its website.'; // i18n-ignore
 
 // ---- the player ----
 
@@ -452,7 +455,7 @@ export class DesktopReplayer<I extends DecodedImage> {
 			this.fetching = null;
 			if (page.version !== PICTURES_VERSION) {
 				this.unknownFormat = true;
-				this.error = UNKNOWN_FORMAT;
+				this.error = unknownFormat();
 				this.query = null;
 				this.seeking = false;
 				this.playing = false;

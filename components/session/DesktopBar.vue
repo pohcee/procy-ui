@@ -55,6 +55,7 @@
 import type { Component } from 'vue';
 import { ClipboardPaste, Ellipsis, Grid2x2, Keyboard, MousePointer2, PanelTop, Pointer } from 'lucide-vue-next';
 import { CTRL_ALT_DEL, functionKey, KEY, WINDOWS_KEY } from '~/utils/desktopKeys';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{
 	keyboardOpen: boolean;
@@ -74,27 +75,28 @@ const emit = defineEmits<{
 
 const more = ref(false);
 const buttons = computed<{ label: string; icon?: Component; expanded?: boolean; click: () => void }[]>(() => [
-	{ label: 'Keyboard', icon: Keyboard, click: () => emit('keyboard') },
+	{ label: t('Keyboard'), icon: Keyboard, click: () => emit('keyboard') },
 	props.touchMode === 'touchpad'
-		? { label: 'Fingers move the pointer. Switch to direct touch', icon: MousePointer2, click: () => emit('touch-mode') }
-		: { label: 'Direct touch. Switch to moving the pointer', icon: Pointer, click: () => emit('touch-mode') },
-	{ label: 'Windows key', icon: Grid2x2, click: () => emit('keys', WINDOWS_KEY.keys) },
+		? { label: t('Fingers move the pointer. Switch to direct touch'), icon: MousePointer2, click: () => emit('touch-mode') }
+		: { label: t('Direct touch. Switch to moving the pointer'), icon: Pointer, click: () => emit('touch-mode') },
+	{ label: WINDOWS_KEY.label, icon: Grid2x2, click: () => emit('keys', WINDOWS_KEY.keys) },
 	{ label: 'Ctrl+Alt+Del', click: () => emit('keys', CTRL_ALT_DEL.keys) },
 	...props.headerHidden
-		? [{ label: 'Show the header', icon: PanelTop, click: () => emit('header') }]
-		: props.noClipboard ? [] : [{ label: 'Paste', icon: ClipboardPaste, click: () => emit('paste') }],
-	{ label: 'More keys', icon: Ellipsis, expanded: more.value, click: () => {
+		? [{ label: t('Show the header'), icon: PanelTop, click: () => emit('header') }]
+		: props.noClipboard ? [] : [{ label: t('Paste'), icon: ClipboardPaste, click: () => emit('paste') }],
+	{ label: t('More keys'), icon: Ellipsis, expanded: more.value, click: () => {
 		more.value = !more.value;
 	} },
 ]);
 
-const KEYS: { label: string; name?: string; key: number; sticky?: boolean }[] = [
+// Key labels stay as on a keyboard; the names are for screen readers.
+const KEYS = computed((): { label: string; name?: string; key: number; sticky?: boolean }[] => [
 	{ label: 'Esc', key: KEY.Escape }, { label: 'Tab', key: KEY.Tab },
 	{ label: 'Ctrl', key: KEY.Ctrl, sticky: true }, { label: 'Alt', key: KEY.Alt, sticky: true }, { label: 'Shift', key: KEY.Shift, sticky: true },
-	{ label: '←', name: 'Left', key: KEY.Left }, { label: '↓', name: 'Down', key: KEY.Down },
-	{ label: '↑', name: 'Up', key: KEY.Up }, { label: '→', name: 'Right', key: KEY.Right },
-	{ label: 'Del', name: 'Delete', key: KEY.Delete }, { label: 'Home', key: KEY.Home }, { label: 'End', key: KEY.End },
-	{ label: 'PgUp', name: 'Page up', key: KEY.PageUp }, { label: 'PgDn', name: 'Page down', key: KEY.PageDown },
+	{ label: '←', name: t('Left'), key: KEY.Left }, { label: '↓', name: t('Down'), key: KEY.Down },
+	{ label: '↑', name: t('Up'), key: KEY.Up }, { label: '→', name: t('Right'), key: KEY.Right },
+	{ label: 'Del', name: t('Delete'), key: KEY.Delete }, { label: 'Home', key: KEY.Home }, { label: 'End', key: KEY.End },
+	{ label: 'PgUp', name: t('Page up'), key: KEY.PageUp }, { label: 'PgDn', name: t('Page down'), key: KEY.PageDown },
 	...Array.from({ length: 12 }, (_, i) => ({ label: `F${i + 1}`, key: functionKey(i + 1) })),
-];
+]);
 </script>

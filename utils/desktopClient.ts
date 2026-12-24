@@ -116,7 +116,7 @@ export class DesktopClient {
 		};
 		client.onclipboard = (stream, mimetype) => {
 			if (!/^text\/plain\b/.test(mimetype)) {
-				stream.sendAck('Only text', 0x0100);
+				stream.sendAck('Only text', 0x0100); // i18n-ignore: to guacd
 				return;
 			}
 			const parts: Uint8Array[] = [];
