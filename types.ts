@@ -66,7 +66,8 @@ export interface Client {
 	ipv4: string[];
 	ipv6?: string[];
 	tags: string[];
-	allowed_user_groups?: null;
+	/** The device's own list of allowed user groups (POST /clients/{id}/acl); null or absent for none. */
+	allowed_user_groups?: string[] | null;
 	tunnels?: Tunnel[];
 	updates_status?: UpdatesStatus;
 	client_configuration?: Record<string, unknown>;
@@ -124,11 +125,15 @@ export interface ClientGroupParams {
 	address?: string[] | null;
 	client_auth_id?: string[] | null;
 	connection_state?: string[] | null;
+	/** Label key → patterns (servers with `device_access`). */
+	label?: Record<string, string[]> | null;
 }
 export interface ClientGroup {
 	id: string;
 	description: string;
 	num_clients: number;
+	/** Members online now (when asked for in fields[client_groups]). */
+	num_clients_connected?: number;
 	clients_ids?: string[];
 	client_ids?: string[];
 	params?: ClientGroupParams | null;
@@ -208,6 +213,8 @@ export interface ServerCapabilities {
 	session_files?: boolean;
 	/** Personal SSH keys that terminals sign in with (GET /me/ssh-keys). Reported only when true. */
 	ssh_keys?: boolean;
+	/** The server signs with personal SSH keys for `procy ssh` (SshKey.cli). Reported only when true. */
+	ssh_key_signing?: boolean;
 	/** A remote desktop (RDP) in the browser. Reported only when true. */
 	remote_desktop?: boolean;
 	/** Folders of a device and shared drives on its network, mapped with `procy mount`. Reported only when true. */
@@ -234,6 +241,10 @@ export interface ServerCapabilities {
 	operator_members?: boolean;
 	/** The other operators (and one removed) are emailed when an operator is added, invited or removed (opt-in). */
 	operator_change_emails?: boolean;
+	/** Who can reach a device (GET /clients/{id}/access) and adding devices to device-list groups (pohcee/procy#107). Reported only when true. */
+	device_access?: boolean;
+	/** Tags and labels are kept by the server and can be edited while the device is offline. Reported only when true. */
+	server_attributes?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
@@ -846,6 +857,8 @@ export interface SshKey {
 	/** A password change in this session deletes the key. Missing when false. */
 	ends_with_password_change?: boolean;
 	default: boolean;
+	/** `procy ssh` may sign in with it, from any computer the user is signed in on. Missing on older servers. */
+	cli?: boolean;
 	created_at: string;
 	updated_at: string;
 	last_used_at: string | null;
@@ -882,9 +895,11 @@ export interface SshKeyInput {
 	private_key?: string;
 	passphrase?: string;
 	all_organizations?: boolean;
+	/** Usable by `procy ssh`; the server's default is true for a generated key, false for an imported one. */
+	cli?: boolean;
 }
 
-export type SshKeyChange = Pick<SshKeyInput, 'name' | 'username' | 'default'>;
+export type SshKeyChange = Pick<SshKeyInput, 'name' | 'username' | 'default' | 'cli'>;
 
 /** A new key, and what became of it in the user's other organizations if that was asked for. */
 export interface AddedSshKey extends SshKey {

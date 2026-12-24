@@ -466,9 +466,9 @@ export const recordedDesktopApproval = (): string => t('Your approval is for thi
 export const RECORDED_DESKTOP_APPROVAL = 'Your approval is for this recorded remote desktop only, and it ends when the approval ends. Copy and paste are off, since they aren’t recorded.';
 
 /** When the groups of a device allow different recorded sessions, and so nothing. */
-export const groupsAllowNothing = (): string => t('This device’s client groups allow different recorded sessions, so together they allow none, and no request can be approved. Ask an administrator.');
+export const groupsAllowNothing = (): string => t('The groups of this device allow different recorded sessions, so together they allow none, and no request can be approved. Ask an administrator.');
 // i18n-ignore
-export const GROUPS_ALLOW_NOTHING = 'This device’s client groups allow different recorded sessions, so together they allow none, and no request can be approved. Ask an administrator.';
+export const GROUPS_ALLOW_NOTHING = 'The groups of this device allow different recorded sessions, so together they allow none, and no request can be approved. Ask an administrator.';
 
 /**
  * What the recording does and doesn't show, said plainly: it limits the ways in through Procy, no more.
@@ -626,8 +626,8 @@ export const parseHeld = (raw: unknown): HeldDevice[] | null => {
 /** Why a held device still needs approval. */
 export const heldNote = (groupId: string, viaAuth = false): string => {
 	const why = viaAuth
-		? t('This client ID signs in with the credential of a device held in the client group {group}, so it can be the same machine, and still needs approval under it.', { group: groupId })
-		: t('This device no longer matches the client group {group} by what it reports about itself, and still needs approval under it.', { group: groupId });
+		? t('This client ID signs in with the credential of a device held in the device group {group}, so it can be the same machine, and still needs approval under it.', { group: groupId })
+		: t('This device no longer matches the device group {group} by what it reports about itself, and still needs approval under it.', { group: groupId });
 	return `${why} ${t('If the change was meant, release it; if not, find out who changed the device.')}`;
 };
 

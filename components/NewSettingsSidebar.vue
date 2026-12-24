@@ -41,7 +41,7 @@ void publicPorts.load();
 const agentAccess = useAgentAccess();
 
 // Platform operators (the system organization): only what the server allows there (/me, /users, /user-groups,
-// API tokens, /status); device access, client groups and the vault aren't theirs.
+// API tokens, /status); device access, device groups and the vault aren't theirs.
 const operatorItems = computed(() => [
 	{ to: '/profile', label: t('Profile') },
 	{ to: '/users', label: t('Operators') },
@@ -54,8 +54,8 @@ const orgItems = computed(() => [
 	{ to: '/profile', label: t('Profile') },
 	{ to: '/users', label: t('Users') },
 	{ to: '/user-groups', label: t('User groups') },
-	{ to: '/client-access', label: t('Client access') },
-	{ to: '/client-groups', label: t('Client groups') },
+	{ to: '/device-groups', label: t('Device groups') },
+	{ to: '/device-credentials', label: t('Device credentials') },
 	{ to: '/vault', label: t('Vault') },
 	{ to: '/api-tokens', label: t('API tokens') },
 	{ to: '/info', label: t('Server info') },
@@ -70,7 +70,11 @@ const orgItems = computed(() => [
 const items = computed(() => (operator.value ? operatorItems.value : orgItems.value));
 
 const route = useRoute();
-const isActive = (to: string) => route.path.toLowerCase() === to;
+// A section's own pages (/device-groups/edit) keep it marked.
+const isActive = (to: string) => {
+	const path = route.path.toLowerCase().replace(/\/+$/, '');
+	return path === to || path.startsWith(`${to}/`);
+};
 
 // On phones the row scrolls sideways: bring the current section into view.
 const navEl = ref<HTMLElement | null>(null);

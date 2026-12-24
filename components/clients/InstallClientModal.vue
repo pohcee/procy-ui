@@ -90,7 +90,7 @@
 						aria-hidden="true"
 					/>
 					<span class="min-w-0 flex-1">
-						{{ t('The password of this client access is stored only as a hash, so it can\'t be shown again. A new password replaces it. Any device already using the old password stops connecting until it is reinstalled or reconfigured with the new one.') }}
+						{{ t('The password of this credential is stored only as a hash, so it can\'t be shown again. A new password replaces it. Any device already using the old password stops connecting until it is reinstalled or reconfigured with the new one.') }}
 					</span>
 				</p>
 				<p

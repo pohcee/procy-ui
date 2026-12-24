@@ -27,8 +27,8 @@ describe('newPasswordOf', () => {
 describe('newPasswordErrorMessage', () => {
 	const apiErr = (code: string, title = 'x', status = 405) => ({ status, data: { errors: [{ code, title }] } });
 	it('explains a credential that is gone', () => {
-		assert.equal(newPasswordErrorMessage(apiErr('ERR_CODE_CLIENT_AUTH_NOT_FOUND', 'not found', 404)), 'This client access no longer exists.');
-		assert.equal(newPasswordErrorMessage({ statusCode: 404 }), 'This client access no longer exists.');
+		assert.equal(newPasswordErrorMessage(apiErr('ERR_CODE_CLIENT_AUTH_NOT_FOUND', 'not found', 404)), 'This device credential no longer exists.');
+		assert.equal(newPasswordErrorMessage({ statusCode: 404 }), 'This device credential no longer exists.');
 	});
 	it('explains a server that cannot change passwords', () => {
 		for (const code of ['ERR_CODE_CLIENT_AUTH_PASSWORD_NOT_SUPPORTED', 'ERR_CODE_CLIENT_AUTH_RO', 'ERR_CODE_CLIENT_AUTH_SINGLE']) {

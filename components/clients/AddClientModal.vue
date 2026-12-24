@@ -1,8 +1,8 @@
 <template>
 	<Modal
 		v-model="isOpen"
-		:title="t('Add Client Access')"
-		:ok-text="t('Add Client Access')"
+		:title="t('Add device credential')"
+		:ok-text="t('Add credential')"
 		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		@close="close"

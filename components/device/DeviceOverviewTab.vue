@@ -251,7 +251,7 @@
 						<dt>{{ t('Auth ID') }}</dt>
 						<dd class="font-mono">
 							<NuxtLink
-								:to="`/client-access#${device.client_auth_id}`"
+								:to="`/device-credentials#${device.client_auth_id}`"
 								class="text-app-link hover:underline"
 							>
 								{{ device.client_auth_id }}
@@ -312,21 +312,14 @@
 				/>
 
 				<h3 class="mb-2.5 mt-[18px] text-[13px] font-semibold text-app-text-3">
-					{{ t('Groups & tags') }}
+					{{ t('Tags & labels') }}
 				</h3>
 				<div class="flex flex-wrap gap-1.5">
-					<NuxtLink
-						v-for="group in device?.groups ?? []"
-						:key="`g-${group}`"
-						:to="{ path: '/dashboard', query: { group } }"
-						class="max-w-full truncate rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2 hover:text-app-link"
-					>
-						{{ group }}
-					</NuxtLink>
 					<span
 						v-for="tag in device?.tags ?? []"
 						:key="`t-${tag}`"
 						class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
+						:title="tagUse[tag]?.length ? `Puts this device in ${tagUse[tag]!.join(', ')}` : undefined"
 					>
 						<Tag
 							class="h-3 w-3 flex-none text-app-text-3"
@@ -341,13 +334,33 @@
 					<button
 						v-if="!needsRequest"
 						type="button"
-						class="h-7 rounded-md border border-dashed border-app-border-strong px-2 text-xs text-app-text-2 hover:bg-app-hover"
-						@click="emit('edit-tags')"
+						class="h-7 rounded-md border border-dashed border-app-border-strong px-2 text-xs text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-50"
+						:disabled="!tagEdit.can"
+						:title="tagEdit.reason || undefined"
+						@click="emit('edit-tags', [])"
 					>
 						{{ t('+ Edit tags & labels') }}
 					</button>
 				</div>
+				<p
+					v-if="tagEdit.reason && !needsRequest"
+					class="mt-2 text-xs text-app-text-3"
+				>
+					{{ tagEdit.reason }}
+				</p>
 			</AppCard>
+		</div>
+
+		<!-- Who can reach the device, and its device groups -->
+		<div
+			v-if="device?.id"
+			class="grid gap-4 lg:grid-cols-2"
+		>
+			<DeviceAccessCard :device="device" />
+			<DeviceGroupsCard
+				:device="device"
+				@add-tags="emit('edit-tags', $event)"
+			/>
 		</div>
 
 		<!-- Updates + activity -->
@@ -485,6 +498,9 @@ import { t, tn } from '~/utils/i18n';
 import { ChevronRight, RefreshCw, ShieldAlert, Tag } from 'lucide-vue-next';
 import UsageMeter from '~/components/device/UsageMeter.vue';
 import DeviceConnections from '~/components/device/DeviceConnections.vue';
+import DeviceAccessCard from '~/components/device/DeviceAccessCard.vue';
+import DeviceGroupsCard from '~/components/device/DeviceGroupsCard.vue';
+import { tagEditState, tagsUsedBy } from '~/utils/deviceAccess';
 import { isClientOnline, relativeTime, updatesInfo } from '~/components/device/deviceHelpers';
 import { bytesToSize, formatedDate } from '~/lib/utils';
 import type { AuditLog, Client, ClientMetric, DiskUsage } from '~/types';
@@ -498,7 +514,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	(e: 'select-tab', tab: string): void;
-	(e: 'edit-tags'): void;
+	/** Open the tag editor, with tags to add filled in (from "Add tag" on a device group). */
+	(e: 'edit-tags', prefill: string[]): void;
 }>();
 
 const { $api } = useNuxtApp();
@@ -583,6 +600,10 @@ const scrollToUpdates = () => updatesEl.value?.scrollIntoView({ behavior: 'smoot
 /** The device needs an approved access request, and none runs: its tags can't be changed. */
 const accessRequests = useAccessRequests();
 const needsRequest = computed(() => accessRequests.blocked(props.device?.id));
+const { serverAttributes } = useCapabilities();
+const tagEdit = computed(() => tagEditState({ serverAttributes: serverAttributes.value, online: isClientOnline(props.device), needsRequest: needsRequest.value }));
+const { access } = useDeviceAccess(() => props.device?.id);
+const tagUse = computed(() => tagsUsedBy(access.value?.groups ?? []));
 watch(needsRequest, (is, was) => {
 	if (was && !is) void loadActivity();
 });

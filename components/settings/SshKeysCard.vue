@@ -74,6 +74,11 @@
 								v-if="key.has_passphrase"
 								class="rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium text-app-text-2"
 							>{{ t('passphrase') }}</span>
+							<span
+								v-if="key.cli && sshKeySigning"
+								class="rounded-md bg-app-chip px-2 py-0.5 font-mono text-xs font-medium text-app-text-2"
+								:title="t('procy ssh can sign in with this key')"
+							>procy ssh</span>
 						</div>
 						<p class="mt-1 truncate font-mono text-xs text-app-text-3">
 							{{ key.fingerprint }}
@@ -138,6 +143,7 @@ const passphraseRule = defineModel<PassphraseRule>('passphraseRule', { required:
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
+const { sshKeySigning } = useCapabilities();
 const modal = ref<InstanceType<typeof SshKeyModal> | null>(null);
 const error = ref('');
 

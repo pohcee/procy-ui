@@ -22,7 +22,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				{{ t('Add Client Access') }}
+				{{ t('Add a device') }}
 			</AppButton>
 		</section>
 	</div>

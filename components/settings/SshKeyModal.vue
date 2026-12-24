@@ -294,6 +294,26 @@
 					>
 					{{ t('Also add to my other organizations') }}
 				</label>
+				<template v-if="cliSupported">
+					<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-app-text sm:min-h-[32px]">
+						<input
+							v-model="cli"
+							type="checkbox"
+							class="st-check"
+							:aria-describedby="`${uid}-cli-help`"
+						>
+						Use with <code class="font-mono text-[13px]">procy ssh</code>
+					</label>
+					<p
+						:id="`${uid}-cli-help`"
+						class="st-help ml-[26px]"
+					>
+						{{ CLI_HELP }}
+						<template v-if="imported">
+							{{ CLI_IMPORT_WARNING }}
+						</template>
+					</p>
+				</template>
 			</div>
 		</template>
 
@@ -316,8 +336,8 @@ import type { AddedSshKey, PassphraseRule, SshKey } from '~/types';
 import { copyText } from '~/utils/clipboard';
 import { t, tc } from '~/utils/i18n';
 import {
-	emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyErrorMessage, sshKeyInput, sshKeyProblems,
-	type SshKeyForm, type SshKeyProblems,
+	CLI_HELP, CLI_IMPORT_WARNING, emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyChange, sshKeyErrorMessage,
+	sshKeyInput, sshKeyProblems, type SshKeyForm, type SshKeyProblems, usesCli,
 } from '~/utils/sshKeys';
 
 const props = withDefaults(defineProps<{
@@ -333,6 +353,7 @@ const emit = defineEmits<{ (e: 'saved'): void }>();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const uid = useId();
+const { sshKeySigning } = useCapabilities();
 
 const sources = computed(() => [{ value: 'generate', label: t('Generate a key') }, { value: 'import', label: t('Import a key') }] as const);
 const isOpen = ref(false);
@@ -348,10 +369,25 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const locked = computed(() => form.value.source === 'import' && isLockedKey(form.value.privateKey));
 const hasOthers = computed(() => props.keys.some(k => k.id !== existing.value?.id));
 
+/** `procy ssh` can use keys here: the server signs, and (for an edit) reports the key's choice. */
+const cliSupported = computed(() => sshKeySigning.value && (!existing.value || typeof existing.value.cli === 'boolean'));
+/**
+ * Whether to warn that the key may open other servers too: a key being imported, or a saved key that isn't on yet (where
+ * it came from isn't known).
+ */
+const imported = computed(() => (existing.value ? !existing.value.cli : form.value.source === 'import'));
+/** Follows the source until the user chooses. */
+const cli = computed({
+	get: () => usesCli(form.value),
+	set: (on: boolean) => {
+		form.value.cli = on;
+	},
+});
+
 const open = (key: SshKey | null) => {
 	existing.value = key;
 	added.value = null;
-	form.value = { ...emptySshKeyForm(), ...(key ? { name: key.name, username: key.username, default: key.default } : {}) };
+	form.value = { ...emptySshKeyForm(), ...(key ? { name: key.name, username: key.username, default: key.default, cli: key.cli ?? null } : {}) };
 	problems.value = {};
 	error.value = '';
 	isOpen.value = true;
@@ -396,12 +432,12 @@ const save = async () => {
 	error.value = '';
 	try {
 		if (existing.value) {
-			await $api.sshKeys.update(existing.value.id, { name: form.value.name.trim(), username: form.value.username.trim(), default: form.value.default });
+			await $api.sshKeys.update(existing.value.id, sshKeyChange(form.value, cliSupported.value));
 			isOpen.value = false;
 			snackbar.add({ type: 'success', text: t('SSH key saved') });
 		}
 		else {
-			added.value = await $api.sshKeys.create(sshKeyInput(form.value));
+			added.value = await $api.sshKeys.create(sshKeyInput(form.value, cliSupported.value));
 			form.value = emptySshKeyForm();
 		}
 		emit('saved');

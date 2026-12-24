@@ -40,11 +40,11 @@ const create = async (data: ClientAuth) => {
 	}
 	catch (e) {
 		console.error('Error creating client access:', e);
-		snackbar.add({ type: 'error', text: t('Could not create the client access') });
+		snackbar.add({ type: 'error', text: t('Could not create the device credential') });
 		return;
 	}
 	addClientModal.value?.close();
-	snackbar.add({ type: 'success', text: t('Client access {id} created', { id: client.id }) });
+	snackbar.add({ type: 'success', text: t('Device credential {id} created', { id: client.id }) });
 	emit('created', client.id);
 	if (!statusStore.status?.connect_url) {
 		await statusStore.loadStatus();

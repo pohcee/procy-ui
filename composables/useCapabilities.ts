@@ -42,6 +42,8 @@ export const useCapabilities = () => {
 	const sessionFiles = computed(() => statusStore.isEnabled('session_files'));
 	/** The user's own SSH keys (opt-in: only an explicit `ssh_keys: true` counts). */
 	const sshKeys = computed(() => statusStore.isEnabled('ssh_keys'));
+	/** `procy ssh` can use the user's SSH keys, signed on the server (opt-in: only an explicit `ssh_key_signing: true` counts). */
+	const sshKeySigning = computed(() => statusStore.isEnabled('ssh_key_signing'));
 	/** A remote desktop in the browser (opt-in: only an explicit `remote_desktop: true` counts). */
 	const remoteDesktop = computed(() => statusStore.isEnabled('remote_desktop'));
 	/** Folders and shared drives mapped on people's computers (opt-in: only an explicit `drives: true` counts). */
@@ -60,10 +62,16 @@ export const useCapabilities = () => {
 	const operatorMembers = computed(() => statusStore.isEnabled('operator_members'));
 	/** The other operators are emailed when an operator is added, invited or removed (opt-in: only an explicit `operator_change_emails: true` counts; older servers don't). */
 	const operatorChangeEmails = computed(() => statusStore.isEnabled('operator_change_emails'));
+	/** Device group previews, who can reach a device, and user groups' members and device groups (opt-in: only an explicit `device_access: true` counts). */
+	const deviceAccess = computed(() => statusStore.isEnabled('device_access'));
+
+	/** Tags and labels are kept by the server, editable while the device is offline (opt-in: only an explicit `server_attributes: true` counts). */
+	const serverAttributes = computed(() => statusStore.isEnabled('server_attributes'));
 
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
-		credentials, browserTerminal, sessionFiles, sshKeys, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
+		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
 		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails,
+		deviceAccess, serverAttributes,
 	};
 };

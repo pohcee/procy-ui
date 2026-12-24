@@ -20,7 +20,7 @@ class GroupsModule extends HttpFactory {
 	async paginate(offset = 0, itemPerPage = 20): Promise<ClientGroupResponse> {
 		return this.call<ClientGroupResponse>(
 			'GET',
-			`${this.RESOURCE}?page[limit]=${itemPerPage}&page[offset]=${offset}&fields[client_groups]=id,description,params,allowed_user_groups`, undefined);
+			`${this.RESOURCE}?page[limit]=${itemPerPage}&page[offset]=${offset}&fields[client_groups]=id,description,params,allowed_user_groups,num_clients,num_clients_connected`, undefined);
 	}
 
 	async create(payload: Partial<ClientGroup>): Promise<void> {

@@ -3,6 +3,7 @@ import { isHomePath } from '~/utils/homePath';
 import { isPublicPath } from '~/utils/signup';
 import { isConsolePath, legacyOperatorRedirect } from '~/utils/operatorConsole';
 import { signInPathFor } from '~/utils/cliLogin';
+import { renamedPageRedirect } from '~/utils/renamedPages';
 
 // Whether this server offers signup (GET /api/v1/signup), asked once per page load.
 let offered: Promise<boolean> | null = null;
@@ -15,6 +16,9 @@ const signupOffered = (): Promise<boolean> => {
 };
 
 export default defineNuxtRouteMiddleware(async (to) => {
+	// Renamed settings pages (Client groups → Device groups, Client access → Device credentials): old links keep working.
+	const renamed = renamedPageRedirect(to);
+	if (renamed) return navigateTo(renamed as Parameters<typeof navigateTo>[0], { replace: true });
 	// const isLoggedIn = false;
 	// if (isLoggedIn) {
 	//     return navigateTo(to.fullPath);

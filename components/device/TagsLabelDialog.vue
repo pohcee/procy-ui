@@ -1,10 +1,9 @@
 <template>
 	<Modal
 		v-model="internalIsOpen"
-		:title="t('Tags & Labels')"
-		:ok-text="t('Close')"
-		:cancel-text="t('Cancel')"
-		:show-cancel="true"
+		title="Tags & labels"
+		ok-text="Done"
+		:show-cancel="false"
 		@close="close"
 		@ok="save"
 	>
@@ -18,9 +17,25 @@
 					class="h-8 w-8 animate-spin text-app-accent"
 					aria-hidden="true"
 				/>
-				<span class="sr-only">{{ t('Saving…') }}</span>
+				<span class="sr-only">Saving…</span>
 			</div>
 
+			<p class="mb-4 text-[13px] text-app-text-2">
+				<template v-if="serverAttributes">
+					Tags and labels are saved on Procy and take effect at once, also while the device is offline. Device groups can
+					take devices by them. Editing the device’s attributes file no longer changes them.
+				</template>
+				<template v-else>
+					Tags and labels are saved in the device’s attributes file, so the device has to be online to change them.
+				</template>
+			</p>
+			<p
+				v-if="!editState.can"
+				role="status"
+				class="mb-4 rounded-lg bg-app-warn-bg px-3 py-2 text-[13px] text-app-warn"
+			>
+				{{ editState.reason }}
+			</p>
 			<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
 				<section aria-labelledby="tld-tags-heading">
 					<div class="mb-2 flex items-center justify-between gap-3">
@@ -32,18 +47,19 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							{{ t('Tags') }}
+							Tags
 						</h3>
 						<button
 							type="button"
-							class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-app-border-strong px-2.5 text-xs font-medium text-app-text-2 hover:bg-app-hover"
+							class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-app-border-strong px-2.5 text-xs font-medium text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-50"
+							:disabled="!editState.can"
 							@click="addTag"
 						>
 							<Plus
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							{{ t('Add tag') }}
+							Add tag
 						</button>
 					</div>
 					<ul class="flex flex-col">
@@ -52,12 +68,21 @@
 							:key="index"
 							class="flex min-h-11 items-center justify-between gap-2 border-t border-app-border-subtle py-1"
 						>
-							<span class="truncate rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2">{{ tag }}</span>
-							<span class="flex flex-none items-center">
+							<span class="flex min-w-0 flex-col items-start gap-0.5">
+								<span class="max-w-full truncate rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2">{{ tag }}</span>
+								<span
+									v-if="tagUse[tag]?.length"
+									class="text-[11px] text-app-text-3"
+								>Puts it in {{ tagUse[tag]!.join(', ') }}</span>
+							</span>
+							<span
+								v-if="editState.can"
+								class="flex flex-none items-center"
+							>
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-									:aria-label="t('Edit tag {tag}', { tag })"
+									:aria-label="`Edit tag ${tag}`"
 									@click="editTag(tag)"
 								>
 									<Pencil
@@ -68,7 +93,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-danger-bg hover:text-app-danger"
-									:aria-label="t('Delete tag {tag}', { tag })"
+									:aria-label="`Delete tag ${tag}`"
 									@click="deleteTag(tag)"
 								>
 									<Trash2
@@ -82,7 +107,7 @@
 							v-if="!modelValueClient?.tags?.length"
 							class="border-t border-app-border-subtle py-3 text-xs text-app-text-3"
 						>
-							{{ t('No tags set') }}
+							No tags set
 						</li>
 					</ul>
 				</section>
@@ -96,18 +121,19 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							{{ t('Labels') }}
+							Labels
 						</h3>
 						<button
 							type="button"
-							class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-app-border-strong px-2.5 text-xs font-medium text-app-text-2 hover:bg-app-hover"
+							class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-app-border-strong px-2.5 text-xs font-medium text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-50"
+							:disabled="!editState.can"
 							@click="addLabel"
 						>
 							<Plus
 								class="h-3.5 w-3.5"
 								aria-hidden="true"
 							/>
-							{{ t('Add label') }}
+							Add label
 						</button>
 					</div>
 					<ul class="flex flex-col">
@@ -120,11 +146,18 @@
 								<span class="truncate bg-app-chip px-2 py-1">{{ key }}</span>
 								<span class="truncate px-2 py-1">{{ value }}</span>
 							</span>
-							<span class="flex flex-none items-center">
+							<span
+								v-if="labelUse[key]?.length"
+								class="min-w-0 flex-1 truncate text-[11px] text-app-text-3"
+							>Puts it in {{ labelUse[key]!.join(', ') }}</span>
+							<span
+								v-if="editState.can"
+								class="flex flex-none items-center"
+							>
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
-									:aria-label="t('Edit label {label}', { label: key })"
+									:aria-label="`Edit label ${key}`"
 									@click="editLabel(key, value)"
 								>
 									<Pencil
@@ -135,7 +168,7 @@
 								<button
 									type="button"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-danger-bg hover:text-app-danger"
-									:aria-label="t('Delete label {label}', { label: key })"
+									:aria-label="`Delete label ${key}`"
 									@click="deleteLabel(key)"
 								>
 									<Trash2
@@ -149,13 +182,13 @@
 							v-if="!modelValueClient?.labels || Object.keys(modelValueClient.labels).length === 0"
 							class="border-t border-app-border-subtle py-3 text-xs text-app-text-3"
 						>
-							{{ t('No labels set') }}
+							No labels set
 						</li>
 					</ul>
 				</section>
 			</div>
 			<form
-				v-if="mode"
+				v-if="mode && editState.can"
 				class="mt-6 flex flex-col gap-3 rounded-lg border border-app-border bg-app-surface-2 p-4 sm:flex-row sm:items-end"
 				@submit.prevent
 			>
@@ -166,14 +199,22 @@
 					<label
 						for="tld-label-key"
 						class="text-[13px] font-medium text-app-text-2"
-					>{{ t('Label key') }}</label>
+					>Label key</label>
 					<input
 						id="tld-label-key"
 						v-model="currentLabelKey"
+						list="tld-label-suggestions"
 						class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface px-3 font-mono text-[13px] text-app-text focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/30"
 						type="text"
 						autocomplete="off"
 					>
+					<datalist id="tld-label-suggestions">
+						<option
+							v-for="k in labelKeySuggestions"
+							:key="k"
+							:value="k"
+						/>
+					</datalist>
 				</div>
 				<div
 					v-if="mode === 'tag'"
@@ -182,14 +223,28 @@
 					<label
 						for="tld-tag-name"
 						class="text-[13px] font-medium text-app-text-2"
-					>{{ t('Tag name') }}</label>
+					>Tag name</label>
 					<input
 						id="tld-tag-name"
 						v-model="currentTag"
+						list="tld-tag-suggestions"
 						class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface px-3 font-mono text-[13px] text-app-text focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/30"
 						type="text"
 						autocomplete="off"
+						:aria-describedby="action === 'create' ? 'tld-tag-help' : undefined"
 					>
+					<datalist id="tld-tag-suggestions">
+						<option
+							v-for="t in suggestions"
+							:key="t"
+							:value="t"
+						/>
+					</datalist>
+					<span
+						v-if="action === 'create'"
+						id="tld-tag-help"
+						class="text-xs text-app-text-3"
+					>Several at once: separate them with commas.</span>
 				</div>
 				<div
 					v-if="mode === 'label'"
@@ -198,7 +253,7 @@
 					<label
 						for="tld-label-value"
 						class="text-[13px] font-medium text-app-text-2"
-					>{{ t('Label value') }}</label>
+					>Label value</label>
 					<input
 						id="tld-label-value"
 						v-model="currentLabelValue"
@@ -221,21 +276,43 @@
 </template>
 
 <script setup lang="ts">
-import { t } from '~/utils/i18n';
 import type { PropType } from 'vue';
 import { Loader2, Pencil, Plus, Tag, Tags, Trash2 } from 'lucide-vue-next';
 import type { Client } from '~/types';
 import LoadingSpinner from '~/components/custom/loading-spinner/LoadingSpinner.vue';
+import { isClientOnline } from '~/components/device/deviceHelpers';
+import { labelsUsedBy, splitTags, tagEditState, tagEditErrorMessage, tagSuggestions, tagsGroupsAskFor, tagsUsedBy } from '~/utils/deviceAccess';
 
 const { $api } = useNuxtApp();
+const snackbar = useSnackbar();
+const clientStore = useClientStore();
+const { serverAttributes } = useCapabilities();
+const accessRequests = useAccessRequests();
 const props = defineProps({
 	modelValue: Boolean,
 	modelValueClient: Object as PropType<Client>,
+	/** Tags to offer in the "add" form when the dialog opens (from "Add tag" on a device group). */
+	prefillTags: { type: Array as PropType<string[]>, default: () => [] },
 });
 const emit = defineEmits(['update:modelValue', 'update:modelValueClient', 'save']);
 const internalIsOpen = ref(props.modelValue);
 const internalClient = ref(props.modelValueClient);
 const isLoading = ref(false);
+const deviceAccess = useDeviceAccess(() => props.modelValueClient?.id);
+
+const editState = computed(() => tagEditState({
+	serverAttributes: serverAttributes.value,
+	online: isClientOnline(props.modelValueClient),
+	needsRequest: accessRequests.blocked(props.modelValueClient?.id),
+}));
+const tagUse = computed(() => tagsUsedBy(deviceAccess.access.value?.groups ?? []));
+const labelUse = computed(() => labelsUsedBy(deviceAccess.access.value?.groups ?? []));
+const suggestions = computed(() => tagSuggestions(
+	clientStore.clients.filter(c => c.id !== props.modelValueClient?.id).map(c => c.tags ?? []),
+	tagsGroupsAskFor(deviceAccess.access.value?.groups ?? []),
+	props.modelValueClient?.tags ?? [],
+));
+const labelKeySuggestions = computed(() => [...new Set(clientStore.clients.flatMap(c => Object.keys(c.labels ?? {})))].sort());
 
 const mode = ref<'tag' | 'label' | null>(null);
 const action = ref<'create' | 'edit' | null>(null);
@@ -246,7 +323,7 @@ const currentLabelKey = ref('');
 const currentLabelValue = ref('');
 const originalLabelKey = ref('');
 
-const modeActionText = computed(() => (action.value === 'create' ? t('Add') : t('Save')));
+const modeActionText = computed(() => (action.value === 'create' ? 'Add' : 'Save'));
 
 const editTag = (tag: string) => {
 	originalTag.value = tag;
@@ -261,20 +338,11 @@ const addTag = () => {
 	action.value = 'create';
 };
 
-const deleteTag = async (tag: string) => {
-	const tags = internalClient.value?.tags;
-	if (!tags) return;
-	const index = tags.indexOf(tag);
-	if (index === -1) return;
+const currentTags = () => [...(internalClient.value?.tags ?? [])];
+const currentLabels = () => ({ ...(internalClient.value?.labels ?? {}) });
 
-	isLoading.value = true;
-	try {
-		tags.splice(index, 1);
-		await updateClientData();
-	}
-	finally {
-		isLoading.value = false;
-	}
+const deleteTag = async (tag: string) => {
+	await saveAttributes(currentTags().filter(t => t !== tag), currentLabels());
 };
 
 const addLabel = () => {
@@ -293,16 +361,9 @@ const editLabel = (key: string, value: string) => {
 };
 
 const deleteLabel = async (key: string) => {
-	const labels = internalClient.value?.labels;
-	if (!internalClient.value || !labels?.[key]) return;
-	isLoading.value = true;
-	try {
-		internalClient.value.labels = Object.fromEntries(Object.entries(labels).filter(([k]) => k !== key));
-		await updateClientData();
-	}
-	finally {
-		isLoading.value = false;
-	}
+	const labels = currentLabels();
+	if (!(key in labels)) return;
+	await saveAttributes(currentTags(), Object.fromEntries(Object.entries(labels).filter(([k]) => k !== key)));
 };
 
 const handleSubmit = async () => {
@@ -315,45 +376,32 @@ const handleSubmit = async () => {
 };
 
 const handleTagAction = async () => {
-	if (!currentTag.value) return;
-	isLoading.value = true;
-	try {
-		if (action.value === 'create') {
-			internalClient.value?.tags.push(currentTag.value);
-		}
-		else if (action.value === 'edit') {
-			if (!internalClient.value) return;
-			const index = internalClient.value.tags.indexOf(originalTag.value);
-			if (index !== -1) internalClient.value.tags[index] = currentTag.value;
-		}
-		await updateClientData();
-		resetTagForm();
+	const tags = currentTags();
+	if (action.value === 'create') {
+		const added = splitTags(currentTag.value).filter(t => !tags.includes(t));
+		if (!added.length) return;
+		tags.push(...added);
 	}
-	finally {
-		isLoading.value = false;
+	else {
+		const tag = currentTag.value.trim();
+		const index = tags.indexOf(originalTag.value);
+		if (!tag || index === -1) return;
+		tags[index] = tag;
 	}
+	if (await saveAttributes([...new Set(tags)], currentLabels())) resetTagForm();
 };
 
 const handleLabelAction = async () => {
-	if (!currentLabelKey.value || !currentLabelValue.value) return;
-
-	isLoading.value = true;
-	try {
-		// Check if key has changed
-		if (!internalClient.value) return;
-		let labels = { ...internalClient.value.labels };
-		if (originalLabelKey.value && currentLabelKey.value !== originalLabelKey.value) {
-			const originalKey = originalLabelKey.value;
-			labels = Object.fromEntries(Object.entries(labels).filter(([k]) => k !== originalKey));
-		}
-		labels[currentLabelKey.value] = currentLabelValue.value;
-		internalClient.value.labels = labels;
-		await updateClientData();
-		resetLabelForm();
+	const key = currentLabelKey.value.trim();
+	if (!key || !currentLabelValue.value) return;
+	const original = originalLabelKey.value;
+	if (key !== original && key in currentLabels()) {
+		snackbar.add({ type: 'error', text: `This device has a label ${key} already: edit that one instead.` });
+		return;
 	}
-	finally {
-		isLoading.value = false;
-	}
+	const labels = Object.fromEntries(Object.entries(currentLabels()).filter(([k]) => k !== original || k === key));
+	labels[key] = currentLabelValue.value;
+	if (await saveAttributes(currentTags(), labels)) resetLabelForm();
 };
 
 const resetTagForm = () => {
@@ -370,17 +418,41 @@ const resetLabelForm = () => {
 	mode.value = null;
 	action.value = null;
 };
-const updateClientData = async () => {
+
+/** Saves the device's tags and labels; the page shows them only once the server took them. */
+const saveAttributes = async (tags: string[], labels: Record<string, string>): Promise<boolean> => {
+	const client = internalClient.value;
+	if (!client?.id || !editState.value.can) return false;
+	isLoading.value = true;
 	try {
-		await $api.clients.updateTagsLabel(internalClient.value as Client);
+		await $api.clients.updateTagsLabel({ ...client, tags, labels });
+		client.tags = tags;
+		client.labels = labels;
+		if (clientStore.currentClient?.id === client.id && clientStore.currentClient !== client) {
+			clientStore.currentClient = { ...clientStore.currentClient, tags, labels };
+		}
+		// Device groups that take devices by tags or labels may have changed.
+		void deviceAccess.reload();
+		return true;
 	}
 	catch (e) {
-		console.error(e);
+		snackbar.add({ type: 'error', text: tagEditErrorMessage(e, serverAttributes.value) });
+		return false;
+	}
+	finally {
+		isLoading.value = false;
 	}
 };
 
 watch(() => props.modelValue, (newValue) => {
 	internalIsOpen.value = newValue;
+	if (newValue) {
+		resetTagForm();
+		if (props.prefillTags.length && editState.value.can) {
+			addTag();
+			currentTag.value = props.prefillTags.join(', ');
+		}
+	}
 });
 
 watch(() => props.modelValueClient, (newValue) => {
@@ -393,14 +465,16 @@ watch(internalIsOpen, (newValue) => {
 watch(internalClient, (newClient) => {
 	emit('update:modelValueClient', newClient);
 });
-const save = () => {
+/** "Done" adds what is still typed in the form (a prefilled tag too) before closing. */
+const save = async () => {
+	const pending = mode.value === 'tag' ? currentTag.value.trim() : mode.value === 'label' && currentLabelValue.value ? currentLabelKey.value.trim() : '';
+	if (pending && editState.value.can) {
+		await handleSubmit();
+		if (mode.value) return;
+	}
 	internalIsOpen.value = false;
 };
 const close = () => {
 	internalIsOpen.value = false;
 };
 </script>
-
-<style scoped>
-
-</style>
