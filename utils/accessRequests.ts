@@ -447,6 +447,9 @@ export const narrowedByGroup = (kind: RecordedKind): string => (kind === KIND_RE
 	? NARROWED_BY_GROUP
 	: `This device’s group now allows ${kind === KIND_RECORDED_DESKTOP ? 'a recorded remote desktop' : 'recorded sessions'} only, so your approval covers only that.`);
 
+/** Said when a desktop opens on an approval of a recorded desktop. */
+export const RECORDED_DESKTOP_APPROVAL = 'Your approval is for this recorded remote desktop only, and it ends when the approval ends.';
+
 /** When the groups of a device allow different recorded sessions, and so nothing. */
 export const GROUPS_ALLOW_NOTHING = 'This device’s client groups allow different recorded sessions, so together they allow '
 	+ 'none, and no request can be approved. Ask an administrator.';

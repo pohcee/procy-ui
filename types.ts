@@ -220,6 +220,12 @@ export interface ServerCapabilities {
 	oidc_identities?: boolean;
 	/** Access requests may be for a recorded terminal only, and client groups may require it. Reported only when true. */
 	recorded_terminal_access?: boolean;
+	/**
+	 * Access requests may also be for a recorded remote desktop or both, client groups may allow them, the kinds that
+	 * can be chosen now are listed (GET /access-requests/kinds), and unrecorded desktops are listed and ended with the
+	 * terminals on request. Reported only when true.
+	 */
+	recorded_desktop_access?: boolean;
 	/** AI agents can be given tools (GET /agent-access/settings, the MCP endpoint /mcp). Reported only when true. */
 	agent_access?: boolean;
 	/** A tunnel between devices takes several entry and exit devices (entry_client_ids, exit_client_ids). Reported only when true. */

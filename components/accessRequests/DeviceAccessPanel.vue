@@ -57,13 +57,13 @@
 						Open sessions end when the approval ends.
 					</p>
 					<p
-						v-if="device.scope === 'recorded_terminal'"
+						v-if="isRecordedKind(device.scope)"
 						class="mt-1 text-[13px] text-app-text-3"
 					>
 						<template v-if="device.recorded_terminal_only">
-							{{ NARROWED_BY_GROUP }}
+							{{ narrowedByGroup(device.scope) }}
 						</template>
-						{{ RECORDED_TERMINAL_ALLOWS }}
+						{{ kindAllows(device.scope) }}
 					</p>
 				</div>
 				<AppButton
@@ -123,11 +123,21 @@
 				/>
 				This device needs an approved access request
 			</h2>
-			<p class="mt-1 text-[13px] text-app-text-3">
+			<p
+				v-if="nothingTogether"
+				class="mt-1 text-[13px] text-app-text-3"
+			>
+				{{ GROUPS_ALLOW_NOTHING }}
+			</p>
+			<p
+				v-else
+				class="mt-1 text-[13px] text-app-text-3"
+			>
 				Ask for the time you need. An approver allows it, and you can use the device until it ends.
 				Open sessions end when the approval ends.
 			</p>
 			<form
+				v-if="!nothingTogether"
 				class="mt-4 flex flex-col gap-4"
 				novalidate
 				@submit.prevent="submit"
@@ -163,7 +173,40 @@
 					</label>
 				</div>
 				<div
-					v-if="recordedTerminalAccess"
+					v-if="recordedDesktopAccess"
+					role="radiogroup"
+					:aria-labelledby="`${uid}-how`"
+					class="flex flex-col gap-1"
+				>
+					<span
+						:id="`${uid}-how`"
+						class="st-label"
+					>How you’ll use it</span>
+					<label
+						v-for="k in askable"
+						:key="k"
+						:class="['flex min-h-[44px] items-start gap-3 py-1', kindUnavailable(kindChoices, k) ? 'cursor-not-allowed' : 'cursor-pointer']"
+					>
+						<input
+							v-model="kind"
+							type="radio"
+							:name="`${uid}-kind`"
+							:value="k"
+							class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
+							:disabled="!!kindUnavailable(kindChoices, k)"
+							:aria-describedby="`${uid}-kind-${k}`"
+						>
+						<span class="min-w-0">
+							<span :class="['block text-sm', kindUnavailable(kindChoices, k) ? 'text-app-text-3' : 'text-app-text']">{{ ASK_KIND_LABELS[k] }}</span>
+							<span
+								:id="`${uid}-kind-${k}`"
+								class="block text-[13px] text-app-text-3"
+							>{{ kindUnavailable(kindChoices, k) || (isRecordedKind(k) && k === kind ? kindAllows(k) : '') }}</span>
+						</span>
+					</label>
+				</div>
+				<div
+					v-else-if="recordedTerminalAccess"
 					class="flex items-start gap-3"
 				>
 					<input
@@ -310,8 +353,9 @@ import { useIntervalFn, useNow } from '@vueuse/core';
 import { Clock, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	MAX_REASON_LENGTH, NARROWED_BY_GROUP, RECORDED_TERMINAL_ALLOWS, defaultRequestMinutes, deviceScopeLabel, durationProblem, formatCountdown,
-	formatAccessDuration, formatWhen, joinMinutes, msLeft, reasonProblem, requestBody, requestPath, serviceProblem, splitMinutes,
+	GROUPS_ALLOW_NOTHING, KIND_DEVICE, KIND_NONE, MAX_REASON_LENGTH, RECORDED_TERMINAL_ALLOWS, askableKinds, defaultRequestMinutes, deviceScopeLabel,
+	durationProblem, formatCountdown, formatAccessDuration, formatWhen, isRecordedKind, joinMinutes, kindAllows, kindUnavailable, msLeft, narrowedByGroup,
+	reasonProblem, requestBody, requestPath, serviceProblem, splitMinutes, type AccessKind, type KindChoice,
 } from '~/utils/accessRequests';
 
 const props = defineProps<{ clientId: string }>();
@@ -322,7 +366,7 @@ const snackbar = useSnackbar();
 const { $api } = useNuxtApp();
 const access = useAccessRequests();
 const { isAdmin } = useIsAdmin();
-const { recordedTerminalAccess } = useCapabilities();
+const { recordedTerminalAccess, recordedDesktopAccess } = useCapabilities();
 
 const device = computed(() => access.deviceOf(props.clientId));
 const nowRef = useNow({ scheduler: cb => useIntervalFn(cb, 1000) });
@@ -343,6 +387,23 @@ const recordedTerminal = ref(false);
 watch(() => device.value?.recorded_terminal_only, (only) => {
 	if (only) recordedTerminal.value = true;
 }, { immediate: true });
+/** What the person asks for, on a server with recorded desktops: what the device's groups allow. */
+const ASK_KIND_LABELS: Record<AccessKind, string> = {
+	device: 'Everything I may do on it',
+	recorded_terminal: 'A recorded terminal in the browser only',
+	recorded_desktop: 'A recorded remote desktop on the website only',
+	recorded_session: 'A recorded terminal and remote desktop only',
+};
+const askable = computed(() => askableKinds(device.value?.recorded_kind ?? ''));
+/** The groups allow different recorded sessions: nothing can be asked for. */
+const nothingTogether = computed(() => recordedDesktopAccess.value && device.value?.recorded_kind === KIND_NONE);
+const kindChoices = ref<KindChoice[] | null>(null);
+const kind = ref<AccessKind>(KIND_DEVICE);
+watch([askable, kindChoices], ([list]) => {
+	if (!list.includes(kind.value) || kindUnavailable(kindChoices.value, kind.value)) {
+		kind.value = list.find(k => !kindUnavailable(kindChoices.value, k)) ?? list[0] ?? KIND_DEVICE;
+	}
+}, { immediate: true });
 const host = ref('127.0.0.1');
 const port = ref<number | string>('');
 const reason = ref('');
@@ -356,7 +417,7 @@ const busy = ref(false);
 const formError = ref('');
 const actionError = ref('');
 // A problem is shown after a try to send, until the form changes; never before.
-watch([wholeDevice, host, port, reason, minutes, () => device.value?.pending_request_id, running], () => {
+watch([wholeDevice, host, port, reason, minutes, kind, () => device.value?.pending_request_id, running], () => {
 	formError.value = '';
 });
 
@@ -371,7 +432,9 @@ const submit = async () => {
 	try {
 		await $api.accessRequests.create(requestBody({
 			clientId: d.client_id, wholeDevice: wholeDevice.value, host: host.value, port: port.value, reason: reason.value, minutes: minutes.value,
-			recordedTerminal: recordedTerminalAccess.value && (recordedTerminal.value || d.recorded_terminal_only),
+			...(recordedDesktopAccess.value
+				? { kind: kind.value }
+				: { recordedTerminal: recordedTerminalAccess.value && (recordedTerminal.value || d.recorded_terminal_only) }),
 		}));
 		snackbar.add({ type: 'success', text: 'Request sent to the approvers' });
 		reason.value = '';
@@ -414,4 +477,11 @@ watch([() => route.hash, () => !!device.value], focusIfAsked);
 onMounted(() => {
 	void access.load().then(access.refreshDevices).then(focusIfAsked);
 });
+// Which kinds can be chosen now, once the server says it has them; unknown, the server decides.
+watch(recordedDesktopAccess, (has) => {
+	if (!has || kindChoices.value) return;
+	$api.accessRequests.kinds().then((k) => {
+		kindChoices.value = k;
+	}).catch(() => {});
+}, { immediate: true });
 </script>
