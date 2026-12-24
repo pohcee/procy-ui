@@ -33,7 +33,7 @@
 			v-if="!accepts.acceptPeople"
 			class="text-[13px] text-app-text-2"
 		>
-			{{ REFUSES_PEOPLE_TEXT }}
+			{{ refusesPeopleText() }}
 		</p>
 	</div>
 </template>
@@ -43,7 +43,7 @@ import { t } from '~/utils/i18n';
 import CommandLine from '~/components/drives/CommandLine.vue';
 import type { Client } from '~/types';
 import { mainSessionKind } from '~/utils/connectSession';
-import { deviceConnections, REFUSES_PEOPLE_TEXT, refusesServerText, wayInCommand } from '~/utils/publicPorts';
+import { deviceConnections, refusesPeopleText, refusesServerText, wayInCommand } from '~/utils/publicPorts';
 
 const props = defineProps<{ device: Client }>();
 

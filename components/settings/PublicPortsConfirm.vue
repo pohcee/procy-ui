@@ -6,9 +6,9 @@
 <template>
 	<Modal
 		:model-value="modelValue"
-		:title="`Change public ports to “${MODE_TEXT[to].label}”?`"
-		:ok-text="saving ? 'Changing…' : `Change to “${MODE_TEXT[to].label}”`"
-		cancel-text="Cancel"
+		:title="t('Change public ports to “{mode}”?', { mode: MODE_TEXT[to].label })"
+		:ok-text="saving ? t('Changing…') : t('Change to “{mode}”', { mode: MODE_TEXT[to].label })"
+		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		:ok-disabled="loading || saving || !impact"
 		@update:model-value="value => emit('update:modelValue', value)"
@@ -24,7 +24,7 @@
 					class="mt-0.5 h-4 w-4 shrink-0"
 					aria-hidden="true"
 				/>
-				Something changed since you opened this. Check the list again.
+				{{ t('Something changed since you opened this. Check the list again.') }}
 			</p>
 
 			<p
@@ -36,16 +36,15 @@
 					class="h-5 w-5 flex-none animate-spin text-app-text-3"
 					aria-hidden="true"
 				/>
-				Finding what this changes…
+				{{ t('Finding what this changes…') }}
 			</p>
 			<template v-else-if="impact">
 				<p v-if="!groups.length">
-					No open tunnel, saved tunnel or device uses a public port that “{{ MODE_TEXT[to].label }}” doesn’t allow,
-					and nobody opened one in the last 30 days.
+					{{ t('No open tunnel, saved tunnel or device uses a public port that “{mode}” doesn’t allow, and nobody opened one in the last 30 days.', { mode: MODE_TEXT[to].label }) }}
 				</p>
 				<template v-else>
 					<p>
-						Tunnels that “{{ MODE_TEXT[to].label }}” doesn’t allow close at once, with their open connections.
+						{{ t('Tunnels that “{mode}” doesn’t allow close at once, with their open connections.', { mode: MODE_TEXT[to].label }) }}
 					</p>
 					<section
 						v-for="group in groups"
@@ -78,16 +77,16 @@
 					v-if="to === 'off'"
 					class="flex list-disc flex-col gap-1 pl-5 text-[13px] text-app-text-3"
 				>
-					<li>People connect with procy or the website: procy forward, ssh, rdp and mount keep working.</li>
+					<li>{{ t('People connect with procy or the website: procy forward, ssh, rdp and mount keep working.') }}</li>
 					<li
-						v-for="note in PORTS_OFF_NOTES"
+						v-for="note in portsOffNotes()"
 						:key="note"
 					>
 						{{ note }}
 					</li>
 				</ul>
 				<p class="text-[13px] text-app-text-3">
-					The change is written to the audit log.
+					{{ t('The change is written to the audit log.') }}
 				</p>
 			</template>
 
@@ -105,7 +104,8 @@
 <script setup lang="ts">
 import { LoaderCircle, TriangleAlert } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
-import { impactGroups, MODE_TEXT, PORTS_OFF_NOTES, type PortsImpact, type PortsMode } from '~/utils/publicPorts';
+import { t } from '~/utils/i18n';
+import { impactGroups, MODE_TEXT, portsOffNotes, type PortsImpact, type PortsMode } from '~/utils/publicPorts';
 
 const props = defineProps<{
 	modelValue: boolean;

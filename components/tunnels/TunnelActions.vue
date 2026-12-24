@@ -10,18 +10,18 @@
 		v-else
 		variant="secondary"
 		size="sm"
-		:aria-label="`How to connect to ${tunnel.client_name} port ${tunnel.lport}`"
+		:aria-label="t('How to connect to {device} port {port}', { device: tunnel.client_name, port: String(tunnel.lport) })"
 		@click="$emit('connect')"
 	>
-		Details
+		{{ t('Details') }}
 	</AppButton>
 	<AppButton
 		v-if="tunnel.tunnel_url"
 		variant="ghost"
 		size="sm"
 		:class="compact ? '!px-0 w-9' : ''"
-		title="Copy the address"
-		:aria-label="`Copy the address of the tunnel to ${tunnel.client_name} on port ${tunnel.lport}`"
+		:title="t('Copy the address')"
+		:aria-label="t('Copy the address of the tunnel to {device} on port {port}', { device: tunnel.client_name, port: String(tunnel.lport) })"
 		@click="copyUrl"
 	>
 		<Copy
@@ -29,15 +29,15 @@
 			aria-hidden="true"
 		/>
 		<template v-if="!compact">
-			Copy address
+			{{ t('Copy address') }}
 		</template>
 	</AppButton>
 	<AppButton
 		variant="danger"
 		size="sm"
 		:class="compact ? '!px-0 w-9' : ''"
-		:title="compact ? 'Close tunnel' : undefined"
-		:aria-label="`Close tunnel to ${tunnel.client_name} on port ${tunnel.lport}`"
+		:title="compact ? t('Close tunnel') : undefined"
+		:aria-label="t('Close tunnel to {device} on port {port}', { device: tunnel.client_name, port: String(tunnel.lport) })"
 		@click="$emit('close')"
 	>
 		<X
@@ -46,7 +46,7 @@
 			aria-hidden="true"
 		/>
 		<template v-else>
-			Close
+			{{ t('Close') }}
 		</template>
 	</AppButton>
 </template>
@@ -56,6 +56,7 @@ import { Copy, X } from 'lucide-vue-next';
 import TunnelConnectButton from '~/components/tunnels/TunnelConnectButton.vue';
 import { tunnelKind } from '~/composables/useTunnelConnect';
 import { copyText } from '~/utils/clipboard';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{ tunnel: TunnelRow; compact?: boolean }>();
 defineEmits<{ (e: 'connect' | 'close'): void }>();
@@ -63,7 +64,7 @@ defineEmits<{ (e: 'connect' | 'close'): void }>();
 const snackbar = useSnackbar();
 const copyUrl = async () => {
 	const copied = await copyText(props.tunnel.tunnel_url);
-	snackbar.add(copied ? { type: 'success', text: 'Address copied' } : { type: 'error', text: 'Could not copy to the clipboard' });
+	snackbar.add(copied ? { type: 'success', text: t('Address copied') } : { type: 'error', text: t('Could not copy to the clipboard') });
 };
 </script>
 
@@ -74,7 +75,9 @@ export type TunnelRow = import('~/types').Tunnel & {
 	badge: { label: string; class: string };
 	destination: string;
 	openToAll: boolean;
-	closes: { label: string; never: boolean };
+	closes: { text: string; inline: string; never: boolean };
+	/** "Opened 5 minutes ago". */
+	opened: string;
 	createdAgo: string;
 	isWeb: boolean;
 	isRdp: boolean;

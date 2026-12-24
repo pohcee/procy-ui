@@ -1,4 +1,5 @@
 import type { TunnelOptionsProps, TunnelOptionsState } from '~/types';
+import { t } from '~/utils/i18n';
 
 export function useTunnelOptions(
 	props: TunnelOptionsProps,
@@ -34,8 +35,8 @@ export function useTunnelOptions(
 	};
 
 	const validateIdleTimeout = (minutes: number): string | null => {
-		if (minutes < 0) return 'Idle timeout cannot be negative';
-		if (minutes > MAX_IDLE_TIMEOUT) return `Idle timeout cannot exceed ${MAX_IDLE_TIMEOUT} minutes`;
+		if (minutes < 0) return t('Idle timeout cannot be negative');
+		if (minutes > MAX_IDLE_TIMEOUT) return t('Idle timeout cannot exceed {max} minutes', { max: MAX_IDLE_TIMEOUT });
 		return null;
 	};
 
@@ -44,15 +45,15 @@ export function useTunnelOptions(
 		const { autoclose_hour, autoclose_minute } = localState.value;
 
 		if (autoclose_hour < 0 || autoclose_hour > MAX_MINUTES) {
-			return `Hours must be between 0 and ${MAX_HOURS}`;
+			return t('Hours must be between 0 and {max}', { max: String(MAX_HOURS) });
 		}
 
 		if (autoclose_minute < 0 || autoclose_minute > MAX_MINUTES) {
-			return `Minutes must be between 0 and ${MAX_MINUTES}`;
+			return t('Minutes must be between 0 and {max}', { max: String(MAX_MINUTES) });
 		}
 
 		if (autoclose_hour === 0 && autoclose_minute === 0) {
-			return 'Total duration must be greater than 0';
+			return t('Total duration must be greater than 0');
 		}
 
 		return null;

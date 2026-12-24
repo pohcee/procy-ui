@@ -69,7 +69,7 @@
 				v-if="doors"
 				class="text-[13px] text-app-text-3"
 			>
-				{{ DELETION_UNSEEN_NOTE }}
+				{{ deletionUnseenNote() }}
 			</p>
 			<p
 				v-if="online.length"
@@ -142,7 +142,7 @@ import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { credentialIdsOf, deletionSummary, splitForDeletion, type DeletionResult } from '~/utils/deviceDelete';
-import { DELETION_UNSEEN_NOTE, deviceDeletionEffects, listNames, type Door, type DoorReduced } from '~/utils/doors';
+import { deletionUnseenNote, deviceDeletionEffects, listNames, type Door, type DoorReduced } from '~/utils/doors';
 import type { Client } from '~/types';
 
 const props = defineProps<{

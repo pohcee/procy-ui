@@ -2,17 +2,26 @@
  * Who a new tunnel lets in. The server reads an empty list as "everyone", so this is the one place that decides what
  * the tunnel form sends. Tested in tests/tunnelAcl.test.ts.
  */
+import { t } from './i18n.ts';
 import { normalizeIp } from './ownApp.ts';
 import { listProblem, type PortsMode } from './publicPorts.ts';
 import { isOpenToAny } from './tunnelActivity.ts';
 import type { TunnelFormState } from '../types';
 
 export const ACL_PROBLEM = {
-	noIp: 'Your IP address could not be looked up, so the tunnel was not created. Try again, or choose "Specific network range" and enter it.',
-	noAddress: 'Enter at least one IP address or range.',
-	everyone: 'This would let everyone in. If that is what you want, choose "No restrictions".',
-	risk: 'Please confirm you are aware of the risk.',
-} as const;
+	get noIp() {
+		return t('Your IP address could not be looked up, so the tunnel was not created. Try again, or choose "Specific network range" and enter it.');
+	},
+	get noAddress() {
+		return t('Enter at least one IP address or range.');
+	},
+	get everyone() {
+		return t('This would let everyone in. If that is what you want, choose "No restrictions".');
+	},
+	get risk() {
+		return t('Please confirm you are aware of the risk.');
+	},
+};
 
 /** What the address field holds when an option is chosen. */
 export const aclForModel = (model: TunnelFormState['acl_model'], ip: string | null | undefined): string => {

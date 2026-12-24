@@ -7,6 +7,7 @@
  * missing or mistyped fields become null/0/''/[] rather than errors, so an older or newer server still renders.
  * Pure functions with no Vue or Nuxt imports, tested in tests/tunnelActivity.test.ts.
  */
+import { t, tc } from './i18n.ts';
 
 type Obj = Record<string, unknown>;
 
@@ -38,8 +39,16 @@ export type ConnectionState = typeof CONNECTION_STATES[number];
 const isStatus = (v: unknown): v is ConnectionStatus => (CONNECTION_STATUSES as readonly unknown[]).includes(v);
 const isState = (v: unknown): v is ConnectionState => (CONNECTION_STATES as readonly unknown[]).includes(v);
 
-export const CONNECTION_STATUS_LABELS: Record<ConnectionStatus, string> = { allowed: 'Allowed', denied: 'Denied', failed: 'Failed' };
-export const CONNECTION_STATE_LABELS: Record<ConnectionState, string> = { active: 'Active', closed: 'Closed', lost: 'Lost' };
+export const CONNECTION_STATUS_LABELS: Record<ConnectionStatus, string> = {
+	get allowed() { return tc('connection', 'Allowed'); },
+	get denied() { return t('Denied'); },
+	get failed() { return t('Failed'); },
+};
+export const CONNECTION_STATE_LABELS: Record<ConnectionState, string> = {
+	get active() { return tc('connection', 'Active'); },
+	get closed() { return tc('connection', 'Closed'); },
+	get lost() { return tc('connection', 'Lost'); },
+};
 
 /**
  * How a connection was carried: 'device', encrypted from the person's computer to the device; 'server', readable on
@@ -50,8 +59,8 @@ export type Encryption = typeof ENCRYPTIONS[number] | '';
 const isEncryption = (v: unknown): v is Encryption => (ENCRYPTIONS as readonly unknown[]).includes(v);
 
 const ENCRYPTION_LABELS: Record<typeof ENCRYPTIONS[number], string> = {
-	device: 'Encrypted to the device',
-	server: 'Readable on the server',
+	get device() { return t('Encrypted to the device'); },
+	get server() { return t('Readable on the server'); },
 };
 export const encryptionLabel = (e: Encryption): string => (e ? ENCRYPTION_LABELS[e] : '');
 
@@ -60,7 +69,8 @@ export const SYSTEM_TENANT = '_system';
 
 /** An organization's display name; the system tenant reads as "Operators". */
 export const orgDisplayName = (id: string, name?: string | null): string =>
-	(id === SYSTEM_TENANT && (!name || name === SYSTEM_TENANT) ? 'Operators' : name || id);
+	// Platform operators' own name, not translated.
+	(id === SYSTEM_TENANT && (!name || name === SYSTEM_TENANT) ? 'Operators' : name || id); // i18n-ignore
 
 // ---- one connection (organization and operator lists) ----
 
@@ -97,32 +107,32 @@ export interface TunnelConnection {
 
 /** Reasons the server gives for ending connections, in words; others are shown as they come. */
 export const REASON_LABELS: Record<string, string> = {
-	public_ports: 'Closed: public ports were turned down',
-	acl_changed: 'Ended: no longer in the tunnel’s IP list',
+	get public_ports() { return t('Closed: public ports were turned down'); },
+	get acl_changed() { return t('Ended: no longer in the tunnel’s IP list'); },
 };
-const NOT_ALLOWED = 'Not in the tunnel’s allowed sources';
-const EXIT_OFF = 'The exit device doesn’t accept this tunnel. Check [doors] in its config';
+const notAllowed = () => t('Not in the tunnel’s allowed sources');
+const exitOff = () => t('The exit device doesn’t accept this tunnel. Check [doors] in its config');
 /** The same for connections through a tunnel between devices (server/doors/service.go, share/doors, share/session). */
 const DOOR_REASON_LABELS: Record<string, string> = {
-	'source not allowed': NOT_ALLOWED,
-	'source not allowed (on the entry client)': NOT_ALLOWED,
-	'more sources than recorded one by one (on the entry client)': 'More refused addresses than are listed one by one',
-	'more refused connections than sent one by one (on the entry client)': 'More refused connections than are listed one by one',
-	'the door changed': 'The tunnel was changed while this connection was being set up',
-	'door limit: max_connections': 'The tunnel has the most open connections allowed',
-	'door limit: new_per_second': 'Too many new connections at once',
-	'the organization\'s transfer limit': 'Your organization’s transfer limit is reached',
-	'exit_offline': 'The exit device is offline',
-	'exit_needs_update': 'The exit device’s Procy client needs an update, or Procy was being updated',
-	'exit_not_ready': 'The exit device can’t take this tunnel now. The tunnel’s status says why',
-	'exit_refused': EXIT_OFF,
-	'exit_unknown': 'The entry device asked for an exit device that this tunnel doesn’t have. Put the lines shown for the tunnel in its config again',
-	'no_result': 'The connection wasn’t ready in time',
-	'unreachable': 'The exit device couldn’t reach the target',
-	'wrong_key': 'A device’s key isn’t the one in the other device’s config',
-	'not_configured': 'The exit device’s config doesn’t have this target with the entry device’s key',
-	'bad_hello': 'The two devices couldn’t agree on the connection. Check the logs of both Procy clients',
-	'setup_failed': 'The encrypted connection between the two devices failed. Check the logs of both Procy clients',
+	get 'source not allowed'() { return notAllowed(); }, // i18n-ignore: the server's reason
+	get 'source not allowed (on the entry client)'() { return notAllowed(); }, // i18n-ignore: the server's reason
+	get 'more sources than recorded one by one (on the entry client)'() { return t('More refused addresses than are listed one by one'); }, // i18n-ignore: the server's reason
+	get 'more refused connections than sent one by one (on the entry client)'() { return t('More refused connections than are listed one by one'); }, // i18n-ignore: the server's reason
+	get 'the door changed'() { return t('The tunnel was changed while this connection was being set up'); }, // i18n-ignore: the server's reason
+	get 'door limit: max_connections'() { return t('The tunnel has the most open connections allowed'); },
+	get 'door limit: new_per_second'() { return t('Too many new connections at once'); },
+	get 'the organization\'s transfer limit'() { return t('Your organization’s transfer limit is reached'); },
+	get 'exit_offline'() { return t('The exit device is offline'); },
+	get 'exit_needs_update'() { return t('The exit device’s Procy client needs an update, or Procy was being updated'); },
+	get 'exit_not_ready'() { return t('The exit device can’t take this tunnel now. The tunnel’s status says why'); },
+	get 'exit_refused'() { return exitOff(); },
+	get 'exit_unknown'() { return t('The entry device asked for an exit device that this tunnel doesn’t have. Put the lines shown for the tunnel in its config again'); },
+	get 'no_result'() { return t('The connection wasn’t ready in time'); },
+	get 'unreachable'() { return t('The exit device couldn’t reach the target'); },
+	get 'wrong_key'() { return t('A device’s key isn’t the one in the other device’s config'); },
+	get 'not_configured'() { return t('The exit device’s config doesn’t have this target with the entry device’s key'); },
+	get 'bad_hello'() { return t('The two devices couldn’t agree on the connection. Check the logs of both Procy clients'); },
+	get 'setup_failed'() { return t('The encrypted connection between the two devices failed. Check the logs of both Procy clients'); },
 };
 export const reasonLabel = (reason: string, protocol = ''): string =>
 	(protocol === 'door' ? DOOR_REASON_LABELS[reason] : undefined) ?? REASON_LABELS[reason] ?? reason;
@@ -405,7 +415,7 @@ export const formatSource = (ip: string, port: number): string => {
 
 /** The source of a connection. A tunnel between devices: refused sources past a limit are counted together, under 0.0.0.0. */
 export const connectionSource = (c: Pick<TunnelConnection, 'protocol' | 'sourceIp' | 'sourcePort'>): string =>
-	(c.protocol === 'door' && c.sourceIp === '0.0.0.0' ? 'Several addresses' : formatSource(c.sourceIp, c.sourcePort));
+	(c.protocol === 'door' && c.sourceIp === '0.0.0.0' ? t('Several addresses') : formatSource(c.sourceIp, c.sourcePort));
 
 /**
  * A connection through a tunnel between devices: its target and exit device (recorded as "TARGET via EXIT"), and between which
@@ -416,27 +426,27 @@ export const doorOf = (c: TunnelConnection): { target: string; exit: string; enc
 	const at = c.remote.indexOf(' via ');
 	const target = at < 0 ? c.remote : c.remote.slice(0, at);
 	const exit = at < 0 ? '' : c.remote.slice(at + 5);
-	const encrypted = c.encryption === 'device' && c.status === 'allowed' && exit ? `Encrypted from ${c.clientName || c.clientId} to ${exit}` : '';
+	const encrypted = c.encryption === 'device' && c.status === 'allowed' && exit ? t('Encrypted from {entry} to {exit}', { entry: c.clientName || c.clientId, exit }) : '';
 	return { target, exit, encrypted };
 };
 
 /** "45 s", "3 min 12 s", "1 h 5 min", "2 d 3 h". Negative or non-finite input counts as 0. */
 export const formatConnectionDuration = (ms: number): string => {
 	const total = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0;
-	if (total < 60) return `${total} s`;
+	if (total < 60) return t('{s} s', { s: total });
 	const m = Math.floor(total / 60);
 	if (m < 60) {
 		const s = total % 60;
-		return s ? `${m} min ${s} s` : `${m} min`;
+		return s ? t('{m} min {s} s', { m, s }) : t('{m} min', { m });
 	}
 	const h = Math.floor(m / 60);
 	if (h < 24) {
 		const rm = m % 60;
-		return rm ? `${h} h ${rm} min` : `${h} h`;
+		return rm ? t('{h} h {m} min', { h, m: rm }) : t('{h} h', { h });
 	}
 	const d = Math.floor(h / 24);
 	const rh = h % 24;
-	return rh ? `${d} d ${rh} h` : `${d} d`;
+	return rh ? t('{d} d {h} h', { d, h: rh }) : t('{d} d', { d });
 };
 
 /**
@@ -465,13 +475,14 @@ export const tunnelLabel = (c: Pick<TunnelConnection, 'localPort' | 'remote'> & 
 
 /** "TCP · SSH", "Proxy · RDP", "UDP", "Between devices", "procy · SSH" (a person's connection through procy). */
 export const protocolLabel = (protocol: string, scheme: string): string => {
-	const p = protocol === 'proxy' ? 'Proxy' : protocol === 'connect' ? 'procy' : protocol === 'door' ? 'Between devices' : protocol.toUpperCase();
+	// The protocols' names stay as they are.
+	const p = protocol === 'proxy' ? 'Proxy' : protocol === 'connect' ? 'procy' : protocol === 'door' ? t('Between devices') : protocol.toUpperCase(); // i18n-ignore
 	const s = scheme && scheme.toLowerCase() !== protocol.toLowerCase() ? scheme.toUpperCase() : '';
 	return [p, s].filter(Boolean).join(' · ') || '—';
 };
 
 /** A server's name in the tables; standalone servers record no node id. */
-export const nodeLabel = (nodeId: string): string => nodeId || 'This server';
+export const nodeLabel = (nodeId: string): string => nodeId || t('This server');
 
 /** Whether a tunnel's ACL lets any address in: no ACL, or one that includes every address. */
 export const isOpenToAny = (acl: string | null | undefined): boolean => {
@@ -479,16 +490,16 @@ export const isOpenToAny = (acl: string | null | undefined): boolean => {
 	return acl.split(',').some(a => ['0.0.0.0/0', '::/0', '0.0.0.0', '::'].includes(a.trim()));
 };
 
-export const OPEN_TO_ANY_HINT = 'No IP allow-list: any address on the internet can connect to this tunnel’s port. Restrict it to the addresses that need it.';
-export const UNFAMILIAR_HINT = 'This address had no API session with your organization in the last 30 days.';
+export const openToAnyHint = (): string => t('No IP allow-list: any address on the internet can connect to this tunnel’s port. Restrict it to the addresses that need it.');
+export const unfamiliarHint = (): string => t('This address had no API session with your organization in the last 30 days.');
 
 // ---- filters (organization page) ----
 
 export const ACTIVITY_RANGES = [
-	{ value: '1h', label: 'Last hour', hours: 1 },
-	{ value: '24h', label: 'Last 24 hours', hours: 24 },
-	{ value: '7d', label: 'Last 7 days', hours: 7 * 24 },
-	{ value: '30d', label: 'Last 30 days', hours: 30 * 24 },
+	{ value: '1h', get label() { return t('Last hour'); }, hours: 1 },
+	{ value: '24h', get label() { return t('Last 24 hours'); }, hours: 24 },
+	{ value: '7d', get label() { return t('Last 7 days'); }, hours: 7 * 24 },
+	{ value: '30d', get label() { return t('Last 30 days'); }, hours: 30 * 24 },
 ] as const;
 export type ActivityRange = typeof ACTIVITY_RANGES[number]['value'];
 /** All retained activity (30 days). */
@@ -589,7 +600,8 @@ export const activityLink = (clientId: string, tunnelId?: string): string => {
 
 // ---- operator ----
 
-export const OPERATOR_PERIODS: { value: number; label: string }[] = [
+// The operator console isn't translated.
+export const OPERATOR_PERIODS: { value: number; label: string }[] = [ // i18n-ignore
 	{ value: 1, label: '24 hours' },
 	{ value: 7, label: '7 days' },
 	{ value: 30, label: '30 days' },

@@ -16,12 +16,12 @@
 			{{ doorWarning(intoGated) }}
 		</p>
 		<section
-			aria-label="Tunnels"
+			:aria-label="t('Tunnels')"
 			class="@container overflow-hidden rounded-xl border border-app-border bg-app-surface"
 		>
 			<div class="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-app-border px-4 py-3">
 				<h2 class="text-[15px] font-semibold text-app-text">
-					Tunnels
+					{{ t('Tunnels') }}
 					<span
 						v-if="!waiting || rows.length"
 						class="font-medium text-app-text-3"
@@ -32,8 +32,8 @@
 						v-if="filterShown"
 						:model-value="filter"
 						size="sm"
-						label="Kind of tunnel"
-						:options="TUNNEL_FILTERS"
+						:label="t('Kind of tunnel')"
+						:options="tunnelFilters()"
 						@update:model-value="$emit('update:filter', $event)"
 					/>
 					<slot name="actions" />
@@ -43,18 +43,18 @@
 			<OpEmpty
 				v-if="!rows.length && waiting"
 				loading
-				title="Loading tunnels…"
+				:title="t('Loading tunnels…')"
 			/>
 			<OpEmpty
 				v-else-if="!rows.length && allForbidden"
 				:icon="Lock"
-				title="You can’t see tunnels"
-				description="They need the tunnels permission. Ask an administrator to add you to a user group that has it."
+				:title="t('You can’t see tunnels')"
+				:description="t('They need the tunnels permission. Ask an administrator to add you to a user group that has it.')"
 			/>
 			<OpEmpty
 				v-else-if="!rows.length && allFailed"
 				:icon="ArrowLeftRight"
-				title="The tunnels couldn’t be loaded"
+				:title="t('The tunnels couldn’t be loaded')"
 			/>
 			<OpEmpty
 				v-else-if="!rows.length"
@@ -70,7 +70,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					New tunnel
+					{{ t('New tunnel') }}
 				</AppButton>
 				<a
 					v-if="current === 'between'"
@@ -78,19 +78,19 @@
 					target="_blank"
 					rel="noopener"
 					class="inline-flex h-11 items-center rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-medium text-app-text hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
-				>Read the guide<span class="sr-only"> (opens in a new tab)</span></a>
+				>{{ t('Read the guide') }}<span class="sr-only"> {{ t('(opens in a new tab)') }}</span></a>
 			</OpEmpty>
 			<template v-else>
 				<!-- Table -->
 				<div class="hidden @[900px]:block">
 					<table class="w-full table-fixed border-collapse text-left">
 						<caption class="sr-only">
-							Tunnels, by the device they lead to
+							{{ t('Tunnels, by the device they lead to') }}
 						</caption>
 						<thead>
 							<tr class="bg-app-surface-2">
 								<th
-									v-for="col in COLUMNS"
+									v-for="col in columns"
 									:key="col.label"
 									scope="col"
 									:class="['whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4', col.width]"
@@ -138,9 +138,9 @@
 											size="sm"
 											variant="secondary"
 											:to="betweenLink(row.door.id)"
-											:aria-label="`Details of ${row.door.name}`"
+											:aria-label="t('Details of {name}', { name: row.door.name })"
 										>
-											Details
+											{{ t('Details') }}
 										</AppButton>
 									</div>
 								</td>
@@ -161,15 +161,15 @@
 							:device-id="device?.id"
 						/>
 						<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px] [&>dt]:text-app-text-3">
-							<dt>From</dt>
+							<dt>{{ t('From') }}</dt>
 							<dd><TunnelEnd v-bind="fromOf(row)" /></dd>
-							<dt>To</dt>
+							<dt>{{ t('To') }}</dt>
 							<dd><TunnelEnd v-bind="toOf(row)" /></dd>
-							<dt>Allowed</dt>
+							<dt>{{ t('Allowed') }}</dt>
 							<dd class="min-w-0">
 								<TunnelWho :row="row" />
 							</dd>
-							<dt>Status</dt>
+							<dt>{{ t('Status') }}</dt>
 							<dd class="min-w-0">
 								<TunnelState :row="row" />
 							</dd>
@@ -186,9 +186,9 @@
 								size="sm"
 								variant="secondary"
 								:to="betweenLink(row.door.id)"
-								:aria-label="`Details of ${row.door.name}`"
+								:aria-label="t('Details of {name}', { name: row.door.name })"
 							>
-								Details
+								{{ t('Details') }}
 							</AppButton>
 						</div>
 					</li>
@@ -199,14 +199,14 @@
 				role="status"
 				class="border-t border-app-border px-4 py-3 text-[13px] text-app-text-3"
 			>
-				{{ devicePart.state === 'loading' ? 'Loading the tunnels to a device…' : 'Loading the tunnels between devices…' }}
+				{{ devicePart.state === 'loading' ? t('Loading the tunnels to a device…') : t('Loading the tunnels between devices…') }}
 			</p>
 		</section>
 		<p
 			v-if="current !== 'device' && betweenPart.items.length && profileReady && !isAdmin"
 			class="text-[13px] text-app-text-3"
 		>
-			You see a tunnel between devices only if you can access both. Only administrators can change them.
+			{{ t('You see a tunnel between devices only if you can access both. Only administrators can change them.') }}
 		</p>
 	</div>
 </template>
@@ -224,7 +224,8 @@ import TunnelWho from '~/components/tunnels/TunnelWho.vue';
 import type { Tunnel } from '~/types';
 import { DOORS_DOCS_URL, withOthers, type Door } from '~/utils/doors';
 import { doorWarning, leadsIntoGated } from '~/utils/accessRequests';
-import { betweenLink, filterFor, mergeTunnels, partOffered, TUNNEL_FILTERS, type TunnelFilter, type TunnelListRow, type TunnelPart } from '~/utils/tunnelList';
+import { t } from '~/utils/i18n';
+import { betweenLink, filterFor, mergeTunnels, partOffered, tunnelFilters, type TunnelFilter, type TunnelListRow, type TunnelPart } from '~/utils/tunnelList';
 
 const props = defineProps<{
 	/** The state of each kind; the rows of the tunnels to a device come ready to show in `tunnels`. */
@@ -245,14 +246,14 @@ defineEmits<{
 
 const { isAdmin, profileReady } = useIsAdmin();
 
-const COLUMNS = [
-	{ label: 'Tunnel', width: 'w-[16%]' },
-	{ label: 'From', width: 'w-[16%]' },
-	{ label: 'To', width: 'w-[16%]' },
-	{ label: 'Who may connect', width: 'w-[15%]' },
-	{ label: 'Status', width: '' },
-	{ label: 'Actions', width: 'w-[204px]', hidden: true },
-];
+const columns = computed(() => [
+	{ label: t('Tunnel'), width: 'w-[16%]' },
+	{ label: t('From'), width: 'w-[16%]' },
+	{ label: t('To'), width: 'w-[16%]' },
+	{ label: t('Who may connect'), width: 'w-[15%]' },
+	{ label: t('Status'), width: '' },
+	{ label: t('Actions'), width: 'w-[204px]', hidden: true },
+]);
 const tdClass = 'border-b border-app-border-subtle px-3 py-3.5 align-top text-[13px]';
 
 // Where one kind isn't there, there is nothing to choose.
@@ -268,18 +269,26 @@ const waiting = computed(() => parts.value.some(p => p.state === 'loading'));
 const allForbidden = computed(() => parts.value.every(p => p.state === 'forbidden' || p.state === 'absent'));
 const allFailed = computed(() => parts.value.some(p => p.state === 'failed') && !parts.value.some(p => p.state === 'ready'));
 
-const BETWEEN_TEXT = 'A tunnel between devices starts at an address on one device and leads to a service near another. Use it when a machine can’t run Procy itself, such as a warehouse terminal that talks to a server at another site.';
 const empty = computed(() => {
-	const where = props.device ? ` on ${props.device.name}` : '';
+	const device = props.device?.name;
 	if (current.value === 'between') {
-		return { title: `No tunnels between devices${where}`, description: isAdmin.value ? BETWEEN_TEXT : `${BETWEEN_TEXT} An administrator can create one.` };
+		const text = t('A tunnel between devices starts at an address on one device and leads to a service near another. Use it when a machine can’t run Procy itself, such as a warehouse terminal that talks to a server at another site.');
+		return {
+			title: device ? t('No tunnels between devices on {device}', { device }) : t('No tunnels between devices'),
+			description: isAdmin.value ? text : t('{text} An administrator can create one.', { text }),
+		};
 	}
-	if (current.value === 'device') return { title: `No open tunnels${props.device ? ` to ${props.device.name}` : ' to a device'}`, description: 'Open one to reach SSH, remote desktop, VNC or a web page on a device from anywhere.' };
+	if (current.value === 'device') {
+		return {
+			title: device ? t('No open tunnels to {device}', { device }) : t('No open tunnels to a device'),
+			description: t('Open one to reach SSH, remote desktop, VNC or a web page on a device from anywhere.'),
+		};
+	}
 	return {
-		title: `No tunnels${where}`,
+		title: device ? t('No tunnels on {device}', { device }) : t('No tunnels'),
 		description: partOffered(props.betweenPart)
-			? 'A tunnel lets you reach a port on a device from anywhere, or lets a machine on one network reach a service on another.'
-			: 'Open one to reach SSH, remote desktop, VNC or a web page on a device from anywhere.',
+			? t('A tunnel lets you reach a port on a device from anywhere, or lets a machine on one network reach a service on another.')
+			: t('Open one to reach SSH, remote desktop, VNC or a web page on a device from anywhere.'),
 	};
 });
 
@@ -299,9 +308,9 @@ const rowClass = (row: Row) => {
 	];
 };
 const fromOf = (row: Row) => (row.kind === 'device'
-	? { place: 'Procy server', address: `Port ${row.tunnel.lport}` }
+	? { place: t('Procy server'), address: t('Port {port}', { port: String(row.tunnel.lport) }) }
 	: { place: withOthers(row.door.entryName, row.door.entryIds), deviceId: row.door.entryId, address: row.door.listen });
 const toOf = (row: Row) => (row.kind === 'device'
-	? { place: row.tunnel.client_name, deviceId: row.tunnel.client_id, address: row.tunnel.destination.includes(':') ? row.tunnel.destination : `Port ${row.tunnel.destination}` }
+	? { place: row.tunnel.client_name, deviceId: row.tunnel.client_id, address: row.tunnel.destination.includes(':') ? row.tunnel.destination : t('Port {port}', { port: row.tunnel.destination }) }
 	: { place: withOthers(row.door.exitName, row.door.exitIds), deviceId: row.door.exitId, address: row.door.target });
 </script>

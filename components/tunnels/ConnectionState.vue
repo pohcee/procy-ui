@@ -15,19 +15,17 @@
 		<span
 			v-if="duration && duration !== '—'"
 			class="whitespace-nowrap text-xs text-app-text-3"
-		>{{ live ? `for ${duration}` : duration }}</span>
+		>{{ live ? t('for {duration}', { duration }) : duration }}</span>
 	</span>
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { CONNECTION_STATE_LABELS, type ConnectionState } from '~/utils/tunnelActivity';
 
 const props = defineProps<{ state: ConnectionState | ''; duration?: string; live?: boolean }>();
 
-const HINTS: Record<ConnectionState, string> = {
-	active: 'Still open',
-	closed: 'Ended',
-	lost: 'No end was recorded: the server that carried it restarted or went away',
-};
-const hint = computed(() => (props.state ? HINTS[props.state] : undefined));
+const hint = computed(() => (props.state
+	? { active: t('Still open'), closed: t('Ended'), lost: t('No end was recorded: the server that carried it restarted or went away') }[props.state]
+	: undefined));
 </script>

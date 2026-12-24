@@ -12,21 +12,25 @@
 				role="status"
 				class="font-medium text-app-text"
 			>
-				Public ports are off in this organization.
+				{{ t('Public ports are off in this organization.') }}
 			</p>
 			<template v-if="wayIn">
-				<p>Connect from your computer with procy instead:</p>
+				<p>{{ t('Connect from your computer with procy instead:') }}</p>
 				<CommandLine
 					:command="wayIn"
-					:label="`the procy command for ${deviceName}`"
+					:label="t('the procy command for {device}', { device: deviceName })"
 				/>
 			</template>
 			<p>
-				For any other port: <code class="font-mono text-[13px] text-app-text">{{ forwardHint }}</code>
+				<AppRich :text="t('For any other port: {command}')">
+					<template #command>
+						<code class="font-mono text-[13px] text-app-text">{{ forwardHint }}</code>
+					</template>
+				</AppRich>
 			</p>
 			<ul class="flex list-disc flex-col gap-1 pl-5 text-[13px] text-app-text-3">
 				<li
-					v-for="note in PORTS_OFF_NOTES"
+					v-for="note in portsOffNotes()"
 					:key="note"
 				>
 					{{ note }}
@@ -37,7 +41,7 @@
 				target="_blank"
 				rel="noopener"
 				class="-my-1 inline-flex min-h-11 items-center self-start text-[13px] text-app-link underline-offset-2 hover:underline"
-			>Install procy</a>
+			>{{ t('Install procy') }}</a>
 		</div>
 		<form
 			v-else
@@ -47,7 +51,7 @@
 			<!-- 1. Service -->
 			<fieldset class="flex min-w-0 flex-col gap-1.5">
 				<legend class="mb-1.5 text-[13px] font-medium text-app-text-2">
-					Service
+					{{ t('Service') }}
 				</legend>
 				<div class="grid grid-cols-2 gap-2">
 					<label
@@ -83,29 +87,29 @@
 				<CustomThemedSelect
 					:id="`${uid}-fwd-service`"
 					v-model="formState.forwardingService"
-					label="Forwarded service"
-					placeholder="Select…"
+					:label="t('Forwarded service')"
+					:placeholder="t('Select…')"
 					:options="forwardingServiceOptions"
 				/>
 				<OpField
-					label="Destination IP / hostname"
+					:label="t('Destination IP / hostname')"
 					:for-id="`${uid}-fwd-dest`"
-					:error="forwardingError ? 'Invalid IP or hostname' : null"
-					help="A host reachable from the device."
+					:error="forwardingError ? t('Invalid IP or hostname') : null"
+					:help="t('A host reachable from the device.')"
 				>
 					<OpInput
 						:id="`${uid}-fwd-dest`"
 						v-model="formState.forwardDestination"
 						mono
 						:invalid="forwardingError"
-						placeholder="e.g. 192.168.1.20"
+						:placeholder="t('e.g. {example}', { example: '192.168.1.20' })"
 					/>
 				</OpField>
 			</div>
 
 			<div class="grid grid-cols-2 gap-3">
 				<OpField
-					label="Device port"
+					:label="t('Device port')"
 					:for-id="`${uid}-port`"
 				>
 					<OpInput
@@ -119,21 +123,21 @@
 					v-if="formState.service === 'other'"
 					:id="`${uid}-protocol`"
 					v-model="formState.protocol"
-					label="Protocol"
-					placeholder="Select…"
+					:label="t('Protocol')"
+					:placeholder="t('Select…')"
 					:options="protocolOptions"
 				/>
 			</div>
 
 			<!-- Service extras -->
 			<OpCheckbox v-if="formState.service === 'rdp' && has('browser_rdp')">
-				Enable RDP via browser
+				{{ t('Enable RDP via browser') }}
 			</OpCheckbox>
 			<div
 				v-if="formState.service === 'vnc' && has('browser_vnc')"
 				class="flex flex-col gap-1"
 			>
-				<OpCheckbox>Enable NoVNC (VNC via browser)</OpCheckbox>
+				<OpCheckbox>{{ t('Enable NoVNC (VNC via browser)') }}</OpCheckbox>
 			</div>
 			<div
 				v-if="(formState.service === 'http' || formState.service === 'https') && has('http_proxy_tunnels')"
@@ -143,14 +147,14 @@
 					v-if="!proxyOnly"
 					v-model="formState.http_proxy"
 				>
-					Open in browser via built-in HTTP proxy
+					{{ t('Open in browser via built-in HTTP proxy') }}
 				</OpCheckbox>
 				<div
 					v-if="formState.http_proxy"
 					class="flex flex-col gap-3 rounded-[10px] border border-app-border-subtle bg-app-surface-2 p-3"
 				>
 					<OpField
-						label="Overwrite Host header to"
+						:label="t('Overwrite Host header to')"
 						:for-id="`${uid}-host-header`"
 					>
 						<OpInput
@@ -161,7 +165,7 @@
 					</OpField>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<OpField
-							label="Require username"
+							:label="t('Require username')"
 							:for-id="`${uid}-auth-user`"
 						>
 							<OpInput
@@ -170,7 +174,7 @@
 							/>
 						</OpField>
 						<OpField
-							label="Require password"
+							:label="t('Require password')"
 							:for-id="`${uid}-auth-pass`"
 						>
 							<OpInput
@@ -186,26 +190,26 @@
 			<!-- 2. Public (server) port -->
 			<fieldset class="flex min-w-0 flex-col gap-1.5">
 				<legend class="mb-1.5 text-[13px] font-medium text-app-text-2">
-					Server port
+					{{ t('Server port') }}
 				</legend>
 				<OpSegmented
 					v-model="lportMode"
 					:options="lportRandomOptions"
-					label="Server port"
+					:label="t('Server port')"
 					block
 				/>
 				<OpField
 					v-if="formState.lport_random === 'specify'"
 					:for-id="`${uid}-lport`"
 					:error="lportError ? lportErrorMessage : null"
-					help="Allowed server ports: 20000–30000 (1–1024 excluded)."
+					:help="t('Allowed server ports: {range} ({excluded} excluded).', { range: '20000–30000', excluded: '1–1024' })"
 				>
 					<OpInput
 						:id="`${uid}-lport`"
 						v-model="formState.lport"
 						type="number"
 						mono
-						aria-label="Server port"
+						:aria-label="t('Server port')"
 						:invalid="lportError"
 					/>
 				</OpField>
@@ -216,22 +220,22 @@
 				<CustomThemedSelect
 					:id="`${uid}-acl-model`"
 					v-model="formState.acl_model"
-					label="Allowed from"
-					placeholder="Select…"
+					:label="t('Allowed from')"
+					:placeholder="t('Select…')"
 					:options="aclModelOptions"
 				/>
 				<OpField
 					v-if="formState.acl_model !== 'anyone'"
 					:for-id="`${uid}-acl`"
 					:help="formState.acl_model === 'current'
-						? 'Defaults to your current IP address.'
-						: 'Comma-separate IPs or CIDR ranges, e.g. 198.51.100.0/24.'"
+						? t('Defaults to your current IP address.')
+						: t('Comma-separate IPs or CIDR ranges, e.g. {example}.', { example: '198.51.100.0/24' })"
 				>
 					<OpInput
 						:id="`${uid}-acl`"
 						v-model="formState.acl"
 						mono
-						aria-label="Allowed IP addresses"
+						:aria-label="t('Allowed IP addresses')"
 						:readonly="formState.acl_model === 'current'"
 						:aria-describedby="`${uid}-acl-help`"
 					/>
@@ -245,16 +249,16 @@
 							class="mt-0.5 h-4 w-4 shrink-0"
 							aria-hidden="true"
 						/>
-						Anyone on the internet who finds this port can reach the device.
+						{{ t('Anyone on the internet who finds this port can reach the device.') }}
 					</p>
 					<OpCheckbox v-model="formState.acl_risk">
-						I am aware of the risk
+						{{ t('I am aware of the risk') }}
 					</OpCheckbox>
 					<p
 						v-if="!formState.acl_risk"
 						class="text-xs font-medium text-app-danger"
 					>
-						Please confirm you are aware of the risk.
+						{{ t('Please confirm you are aware of the risk.') }}
 					</p>
 				</div>
 			</div>
@@ -262,44 +266,44 @@
 			<!-- 4. Closing -->
 			<fieldset class="flex min-w-0 flex-col gap-2">
 				<legend class="mb-1.5 text-[13px] font-medium text-app-text-2">
-					Close automatically
+					{{ t('Close automatically') }}
 				</legend>
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 					<OpCheckbox v-model="formState.skip_idle_timeout">
-						After inactivity of
+						{{ t('After inactivity of') }}
 					</OpCheckbox>
 					<div class="flex items-center gap-2">
 						<OpInput
 							v-model="formState.idle_timeout_minutes"
 							type="number"
 							class="!w-20"
-							aria-label="Idle minutes"
+							:aria-label="t('Idle minutes')"
 							:readonly="!formState.skip_idle_timeout"
 						/>
-						<span class="text-sm text-app-text-3">min</span>
+						<span class="text-sm text-app-text-3">{{ t('min') }}</span>
 					</div>
 				</div>
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 					<OpCheckbox v-model="formState.autoclose_enable">
-						Destroy after
+						{{ t('Destroy after') }}
 					</OpCheckbox>
 					<div class="flex items-center gap-2">
 						<OpInput
 							v-model="formState.autoclose_hour"
 							type="number"
 							class="!w-16"
-							aria-label="Hours"
+							:aria-label="t('Hours')"
 							:readonly="!formState.autoclose_enable"
 						/>
-						<span class="text-sm text-app-text-3">h</span>
+						<span class="text-sm text-app-text-3">{{ t('h') }}</span>
 						<OpInput
 							v-model="formState.autoclose_minute"
 							type="number"
 							class="!w-16"
-							aria-label="Minutes"
+							:aria-label="t('Minutes')"
 							:readonly="!formState.autoclose_enable"
 						/>
-						<span class="text-sm text-app-text-3">min</span>
+						<span class="text-sm text-app-text-3">{{ t('min') }}</span>
 					</div>
 				</div>
 			</fieldset>
@@ -307,18 +311,18 @@
 			<!-- Library -->
 			<div class="flex flex-col gap-2">
 				<OpCheckbox v-model="formState.storeInLibrary">
-					Store in library for later re-use
+					{{ t('Store in library for later re-use') }}
 				</OpCheckbox>
 				<OpField
 					v-if="formState.storeInLibrary"
 					:for-id="`${uid}-name`"
-					:error="formState.name?.length === 0 ? 'Name or hint is required' : null"
+					:error="formState.name?.length === 0 ? t('Name or hint is required') : null"
 				>
 					<OpInput
 						:id="`${uid}-name`"
 						v-model="formState.name"
-						aria-label="Name or hint"
-						placeholder="Name or hint"
+						:aria-label="t('Name or hint')"
+						:placeholder="t('Name or hint')"
 						:invalid="formState.name?.length === 0"
 					/>
 				</OpField>
@@ -336,7 +340,7 @@
 				role="alert"
 				class="rounded-[10px] border border-app-danger/30 bg-app-danger-bg px-3 py-2.5 text-[13px] text-app-danger"
 			>
-				The server did not create the tunnel. Check that the device port is listening and that no tunnel to it exists yet.
+				{{ t('The server did not create the tunnel. Check that the device port is listening and that no tunnel to it exists yet.') }}
 			</p>
 			<AppButton
 				type="submit"
@@ -348,7 +352,7 @@
 					class="h-4 w-4 animate-spin"
 					aria-hidden="true"
 				/>
-				Create tunnel
+				{{ t('Create tunnel') }}
 			</AppButton>
 		</form>
 	</div>
@@ -367,8 +371,9 @@ import { useTunnelForm } from '~/composables/tunnels/useTunnelForm';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import type { Client } from '~/types';
 import { mainSessionKind } from '~/utils/connectSession';
+import { t } from '~/utils/i18n';
 import { PROCY_DOCS_URL } from '~/utils/ownApp';
-import { PORTS_OFF_NOTES, wayInCommand } from '~/utils/publicPorts';
+import { portsOffNotes, wayInCommand } from '~/utils/publicPorts';
 
 const props = defineProps({
 	device: {
@@ -399,16 +404,19 @@ const {
 	handleSubmit,
 } = useTunnelForm(props.device);
 
-const SHORT_LABELS: Record<string, string> = {
+const shortLabel = (id: string): string | undefined => ({
 	ssh: 'SSH',
 	rdp: 'RDP',
 	vnc: 'VNC',
-	realvnc: 'RealVNC',
+	realvnc: 'RealVNC', // i18n-ignore
 	http: 'HTTP',
 	https: 'HTTPS',
-	other: 'Other',
-	forwarding: 'Forwarding',
-};
+	other: t('Other'),
+	forwarding: t('Forwarding'),
+} as Record<string, string>)[id];
+/** The names of TUNNEL_OPTIONS that are words. */
+const optionLabel = (option: { id: string; label: string }): string =>
+	({ rdp: t('Remote Desktop (RDP)'), other: t('Any Service'), forwarding: t('Service Forwarding') } as Record<string, string>)[option.id] ?? option.label;
 const { has } = useCapabilities();
 // Without server-port tunnels, only HTTP(S) through the built-in proxy can be created.
 const PROXY_SERVICES = ['http', 'https'];
@@ -422,21 +430,21 @@ watchEffect(() => {
 
 const serviceCards = computed(() => offeredOptions.value.map(option => ({
 	id: option.id,
-	label: SHORT_LABELS[option.id] ?? option.label,
+	label: shortLabel(option.id) ?? optionLabel(option),
 	ports: option.id === 'other' || option.id === 'realvnc' ? '' : option.ports,
 })));
 const forwardingServiceOptions = computed(() => offeredOptions.value
 	.filter(option => option.id !== 'forwarding')
-	.map(option => ({ value: option.id, label: option.label })));
+	.map(option => ({ value: option.id, label: optionLabel(option) })));
 const protocolOptions = [
 	{ value: 'tcp', label: 'TCP' },
 	{ value: 'udp', label: 'UDP' },
 	{ value: 'tcp+udp', label: 'TCP + UDP' },
 ];
-const lportRandomOptions = [
-	{ value: 'random' as const, label: 'Random free port' },
-	{ value: 'specify' as const, label: 'Specific port' },
-];
+const lportRandomOptions = computed(() => [
+	{ value: 'random' as const, label: t('Random free port') },
+	{ value: 'specify' as const, label: t('Specific port') },
+]);
 const lportMode = computed({
 	get: () => formState.lport_random ?? 'random',
 	set: (value: 'random' | 'specify') => {
@@ -445,9 +453,9 @@ const lportMode = computed({
 });
 // With an IP list required, "No restrictions" isn't offered.
 const aclModelOptions = computed(() => [
-	{ value: 'current', label: 'Only my current IP address' },
-	{ value: 'specific', label: 'Specific network range' },
-	...(portsMode.value === 'list' ? [] : [{ value: 'anyone', label: 'No restrictions (anyone can access)' }]),
+	{ value: 'current', label: t('Only my current IP address') },
+	{ value: 'specific', label: t('Specific network range') },
+	...(portsMode.value === 'list' ? [] : [{ value: 'anyone', label: t('No restrictions (anyone can access)') }]),
 ]);
 watchEffect(() => {
 	if (portsMode.value === 'list' && formState.acl_model === 'anyone') formState.acl_model = 'current';

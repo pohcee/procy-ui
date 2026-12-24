@@ -2,8 +2,8 @@
 	<!-- A new tunnel between devices, or a change to one (`door`). -->
 	<OpDialog
 		:model-value="modelValue"
-		:title="door ? 'Edit tunnel between devices' : 'New tunnel between devices'"
-		description="A machine on the entry device’s network connects to the entry device. The exit device connects to the target."
+		:title="door ? t('Edit tunnel between devices') : t('New tunnel between devices')"
+		:description="t('A machine on the entry device’s network connects to the entry device. The exit device connects to the target.')"
 		as-form
 		novalidate
 		@update:model-value="close"
@@ -25,27 +25,31 @@
 				class="flex flex-col gap-1.5"
 			>
 				<p class="text-[13px] font-medium text-app-text-2 [overflow-wrap:anywhere]">
-					<span class="font-mono">{{ fixed.name || fixed.id }}</span> is the
+					<AppRich :text="t('{device} is the')">
+						<template #device>
+							<span class="font-mono">{{ fixed.name || fixed.id }}</span>
+						</template>
+					</AppRich>
 				</p>
 				<OpSegmented
 					v-model="role"
 					block
-					:label="`What ${fixed.name || fixed.id} is in this tunnel`"
-					:options="ROLES"
+					:label="t('What {device} is in this tunnel', { device: fixed.name || fixed.id })"
+					:options="roles"
 				/>
 				<p class="text-xs text-app-text-3">
-					{{ role === 'exit' ? 'It connects to the service.' : role === 'entry' ? 'Machines on its network connect to it.' : 'This device isn’t part of the tunnel now.' }}
+					{{ role === 'exit' ? t('It connects to the service.') : role === 'entry' ? t('Machines on its network connect to it.') : t('This device isn’t part of the tunnel now.') }}
 				</p>
 			</div>
 			<OpField
-				label="Name"
+				:label="t('Name')"
 				:for-id="`${uid}-name`"
 				:error="errors.name"
 			>
 				<OpInput
 					:id="`${uid}-name`"
 					v-model="form.name"
-					placeholder="e.g. Warehouse to ERP"
+					:placeholder="t('e.g. Warehouse to ERP')"
 					:invalid="!!errors.name"
 					v-bind="described('name')"
 				/>
@@ -53,7 +57,7 @@
 
 			<fieldset class="flex min-w-0 flex-col gap-4 rounded-xl border border-app-border p-4">
 				<legend class="px-1 text-sm font-semibold text-app-text">
-					Entry: where machines connect
+					{{ t('Entry: where machines connect') }}
 				</legend>
 				<DoorDevicesField
 					role="entry"
@@ -63,7 +67,7 @@
 					:other="exitIds"
 					:first-id="`${uid}-entryId`"
 					:can-add="doorMembers"
-					:help="entryIds.length > 1 ? 'Devices on the same network as the machines. Each one listens on the address below.' : 'A device on the same network as the machines.'"
+					:help="entryIds.length > 1 ? t('Devices on the same network as the machines. Each one listens on the address below.') : t('A device on the same network as the machines.')"
 					:first-error="errors.entryId"
 					:list-error="errors.moreEntryIds"
 					@update:ids="setDevicesInForm(form, 'entry', $event)"
@@ -72,17 +76,17 @@
 					v-if="entryIds.length > 1"
 					class="rounded-[10px] bg-app-surface-2 p-3 text-[13px] text-app-text-2"
 				>
-					{{ DOORS_SHARED_ADDRESS_NOTE }}
+					{{ doorsSharedAddressNote() }}
 					<a
 						:href="DOORS_FAILOVER_DOCS_URL"
 						target="_blank"
 						rel="noopener"
 						class="font-medium text-app-link underline underline-offset-2"
-					>How failover works<span class="sr-only"> (opens in a new tab)</span></a>
+					>{{ t('How failover works') }}<span class="sr-only"> {{ t('(opens in a new tab)') }}</span></a>
 				</p>
 				<div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
 					<OpField
-						label="Address"
+						:label="t('Address')"
 						:for-id="`${uid}-listenHost`"
 						:error="errors.listenHost"
 						:help="listenHelp"
@@ -100,7 +104,7 @@
 						/>
 					</OpField>
 					<OpField
-						label="Port"
+						:label="t('Port')"
 						:for-id="`${uid}-listenPort`"
 						:error="errors.listenPort"
 					>
@@ -119,22 +123,22 @@
 					v-if="suggestions.length"
 					class="-mt-2 flex flex-wrap items-center gap-2 text-xs text-app-text-3"
 				>
-					<span>This device has:</span>
+					<span>{{ t('This device has:') }}</span>
 					<button
 						v-for="ip in suggestions"
 						:key="ip"
 						type="button"
 						class="inline-flex min-h-[32px] items-center rounded-md border border-app-border-strong px-2 font-mono text-app-text hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
-						:aria-label="`Use the address ${ip}`"
+						:aria-label="t('Use the address {ip}', { ip })"
 						@click="form.listenHost = ip"
 					>
 						{{ ip }}
 					</button>
 				</div>
 				<OpField
-					label="Allowed sources"
+					:label="t('Allowed sources')"
 					:for-id="`${uid}-sources`"
-					help="The machines that may connect. One address or range per line."
+					:help="t('The machines that may connect. One address or range per line.')"
 					:error="errors.sources"
 				>
 					<textarea
@@ -161,7 +165,7 @@
 						:disabled="!network"
 						@click="allowNetwork"
 					>
-						{{ isLoopback(form.listenHost) ? 'Any program on this device' : 'Anyone on this network' }}
+						{{ isLoopback(form.listenHost) ? t('Any program on this device') : t('Anyone on this network') }}
 					</AppButton>
 					<p
 						role="status"
@@ -174,7 +178,7 @@
 
 			<fieldset class="flex min-w-0 flex-col gap-4 rounded-xl border border-app-border p-4">
 				<legend class="px-1 text-sm font-semibold text-app-text">
-					Exit: where the tunnel leads
+					{{ t('Exit: where the tunnel leads') }}
 				</legend>
 				<DoorDevicesField
 					role="exit"
@@ -184,7 +188,7 @@
 					:other="entryIds"
 					:first-id="`${uid}-exitId`"
 					:can-add="doorMembers"
-					:help="exitIds.length > 1 ? 'Devices that can reach the service. New connections go to the first one that works.' : 'A device that can reach the service. Best is the machine that runs the service.'"
+					:help="exitIds.length > 1 ? t('Devices that can reach the service. New connections go to the first one that works.') : t('A device that can reach the service. Best is the machine that runs the service.')"
 					:first-error="errors.exitId"
 					:list-error="errors.moreExitIds"
 					@update:ids="setDevicesInForm(form, 'exit', $event)"
@@ -198,9 +202,9 @@
 				</p>
 				<div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
 					<OpField
-						label="Target"
+						:label="t('Target')"
 						:for-id="`${uid}-targetHost`"
-						help="As the exit device reaches it. 127.0.0.1 is the exit device itself."
+						:help="t('As the exit device reaches it. 127.0.0.1 is the exit device itself.')"
 						:error="errors.targetHost"
 					>
 						<OpInput
@@ -216,7 +220,7 @@
 						/>
 					</OpField>
 					<OpField
-						label="Port"
+						:label="t('Port')"
 						:for-id="`${uid}-targetPort`"
 						:error="errors.targetPort"
 					>
@@ -237,14 +241,18 @@
 				v-if="group"
 				class="text-[13px] text-app-text-2"
 			>
-				{{ DOORS_FAILOVER_NOTE }}
+				{{ doorsFailoverNote() }}
 			</p>
 			<p class="text-[13px] text-app-text-3">
 				<template v-if="door">
-					Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of {{ group ? 'every device' : 'both devices' }}: change them there too.
+					{{ group
+						? t('Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of every device: change them there too.')
+						: t('Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of both devices: change them there too.') }}
 				</template>
 				<template v-else>
-					After this, you add a few lines to the config of {{ group ? 'every device' : 'both devices' }}. The next page shows them.
+					{{ group
+						? t('After this, you add a few lines to the config of every device. The next page shows them.')
+						: t('After this, you add a few lines to the config of both devices. The next page shows them.') }}
 				</template>
 			</p>
 			<p
@@ -258,7 +266,7 @@
 					class="font-semibold underline"
 					@click="$emit('reload-devices')"
 				>
-					Try again
+					{{ t('Try again') }}
 				</button>
 			</p>
 		</div>
@@ -267,7 +275,7 @@
 				variant="secondary"
 				@click="close"
 			>
-				Cancel
+				{{ t('Cancel') }}
 			</AppButton>
 			<AppButton
 				v-if="canGoBack"
@@ -275,20 +283,21 @@
 				:disabled="saving"
 				@click="$emit('back')"
 			>
-				Back
+				{{ t('Back') }}
 			</AppButton>
 			<div class="flex-1" />
 			<AppButton
 				type="submit"
 				:disabled="saving"
 			>
-				{{ saving ? 'Saving…' : door ? 'Save' : 'Create tunnel' }}
+				{{ saving ? t('Saving…') : door ? t('Save') : t('Create tunnel') }}
 			</AppButton>
 		</template>
 	</OpDialog>
 </template>
 
 <script setup lang="ts">
+import AppRich from '~/components/app/AppRich.vue';
 import DoorDevicesField from '~/components/doors/DoorDevicesField.vue';
 import { doorIntoGated, leadsIntoGated } from '~/utils/accessRequests';
 import OpDialog from '~/components/operate/OpDialog.vue';
@@ -297,9 +306,10 @@ import OpSegmented from '~/components/operate/OpSegmented.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import type { Client } from '~/types';
 import {
-	checkDoorForm, devicesInForm, doorErrorOf, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE, emptyDoorForm, formOfDoor,
+	checkDoorForm, devicesInForm, doorErrorOf, DOORS_FAILOVER_DOCS_URL, doorsFailoverNote, doorsSharedAddressNote, emptyDoorForm, formOfDoor,
 	inputOfForm, isGroup, isLoopback, networkOf, osKind, setDevicesInForm, splitAddress, suggestedAddresses, type Door, type DoorForm, type DoorFormErrors,
 } from '~/utils/doors';
+import { t } from '~/utils/i18n';
 
 /** `entryId`: the entry device that a new tunnel starts with, or ''. `fixed`: the device whose page this is; it can be either end. */
 const props = defineProps<{ modelValue: boolean; door: Door | null; entryId: string; fixed?: Pick<Client, 'id' | 'name'> | null; canGoBack?: boolean; devices: Client[]; devicesLoading: boolean; devicesError: string }>();
@@ -317,7 +327,15 @@ const refused = ref<DoorFormErrors>({});
 const tried = ref(false);
 const error = ref('');
 const saving = ref(false);
-const networkNote = ref('');
+/** What the button filled in, said below it; null before. */
+const filled = ref<{ network: string; loopback: boolean } | null>(null);
+const networkNote = computed(() => {
+	if (!filled.value) return '';
+	const { network } = filled.value;
+	return filled.value.loopback
+		? t('Filled in {network}.', { network })
+		: t('Filled in {network}. Check that this is the size of your network, and change it if not.', { network });
+});
 
 // Problems show after the first try to save, and go away as they are fixed. The server's go away with any change.
 // a server without several devices per tunnel (door_members) gets one of each, and is offered no more
@@ -340,7 +358,7 @@ watch(() => props.modelValue, async (open) => {
 	refused.value = {};
 	tried.value = false;
 	error.value = '';
-	networkNote.value = '';
+	filled.value = null;
 	// OpDialog focuses itself on the next tick; the first field after it.
 	await nextTick();
 	await nextTick();
@@ -359,7 +377,7 @@ const group = computed(() => isGroup({ entryIds: entryIds.value, exitIds: exitId
 const access = useAccessRequests();
 const exitGated = computed(() => access.enabled.value && leadsIntoGated(exitIds.value, access.devices.value));
 
-const ROLES = [{ value: 'entry' as const, label: 'Entry device' }, { value: 'exit' as const, label: 'Exit device' }];
+const roles = computed(() => [{ value: 'entry' as const, label: t('Entry device') }, { value: 'exit' as const, label: t('Exit device') }]);
 /** Which end the device of this page is; '' once another device was chosen for all. */
 const role = computed<'entry' | 'exit' | ''>({
 	get: () => (props.fixed && entryIds.value.includes(props.fixed.id) ? 'entry' : props.fixed && exitIds.value.includes(props.fixed.id) ? 'exit' : ''),
@@ -379,20 +397,18 @@ const entryDevice = computed(() => props.devices.find(d => d.id === form.entryId
 const suggestions = computed(() => suggestedAddresses(entryDevice.value?.ipv4).filter(ip => ip !== form.listenHost.trim()).slice(0, 6));
 const listenHelp = computed(() => {
 	const host = form.listenHost.trim();
-	if (host === '0.0.0.0' || host === '::') return 'Listens on every address of the device, also public ones.';
-	if (isLoopback(host)) return 'Only programs on the entry device can connect here.';
-	if (entryIds.value.length > 1) return 'The shared address that your site moves to a working entry device.';
+	if (host === '0.0.0.0' || host === '::') return t('Listens on every address of the device, also public ones.');
+	if (isLoopback(host)) return t('Only programs on the entry device can connect here.');
+	if (entryIds.value.length > 1) return t('The shared address that your site moves to a working entry device.');
 	const port = Number(form.listenPort);
-	if (port > 0 && port < 1024 && osKind(entryDevice.value) === 'linux') return 'On Linux, a port below 1024 needs an extra setting. The docs show it.';
-	return 'An address of the entry device.';
+	if (port > 0 && port < 1024 && osKind(entryDevice.value) === 'linux') return t('On Linux, a port below 1024 needs an extra setting. The docs show it.');
+	return t('An address of the entry device.');
 });
 
 const network = computed(() => networkOf(form.listenHost, entryDevice.value?.ipv4));
 const allowNetwork = () => {
 	form.sources = network.value;
-	networkNote.value = isLoopback(form.listenHost)
-		? `Filled in ${network.value}.`
-		: `Filled in ${network.value}. Check that this is the size of your network, and change it if not.`;
+	filled.value = { network: network.value, loopback: isLoopback(form.listenHost) };
 };
 
 /** "192.0.2.20:11112" pasted into the address goes into both fields. */

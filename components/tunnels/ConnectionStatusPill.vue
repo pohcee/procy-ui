@@ -13,8 +13,8 @@
 			:stroke-width="2.4"
 			aria-hidden="true"
 		/>
-		<span class="sr-only">Status:</span>
-		{{ status ? CONNECTION_STATUS_LABELS[status] : 'Unknown' }}
+		<span class="sr-only">{{ t('Status:') }}</span>
+		{{ status ? CONNECTION_STATUS_LABELS[status] : t('Unknown') }}
 		<span
 			v-if="status === 'denied' && attempts > 1"
 			class="font-medium"
@@ -24,6 +24,7 @@
 
 <script setup lang="ts">
 import { Ban, CircleAlert, CircleCheck, CircleQuestionMark } from 'lucide-vue-next';
+import { t, tn } from '~/utils/i18n';
 import { CONNECTION_STATUS_LABELS, type ConnectionStatus } from '~/utils/tunnelActivity';
 import { formatCount } from '~/utils/usage';
 
@@ -31,13 +32,17 @@ const props = withDefaults(defineProps<{ status: ConnectionStatus | ''; attempts
 
 const hint = computed(() => {
 	if (props.door) {
-		if (props.status === 'allowed') return 'The address is in the tunnel’s allowed sources';
-		if (props.status === 'denied') return props.attempts > 1 ? `Refused, ${props.attempts} attempts in this minute` : 'Refused';
-		if (props.status === 'failed') return 'Allowed, but the connection couldn’t be made';
+		if (props.status === 'allowed') return t('The address is in the tunnel’s allowed sources');
+		if (props.status === 'denied') return props.attempts > 1 ? tn('Refused, {n} attempt in this minute', 'Refused, {n} attempts in this minute', props.attempts) : t('Refused');
+		if (props.status === 'failed') return t('Allowed, but the connection couldn’t be made');
 	}
-	if (props.status === 'allowed') return 'The tunnel’s IP allow-list let this address in';
-	if (props.status === 'denied') return props.attempts > 1 ? `Turned away by the IP allow-list, ${props.attempts} attempts in this minute` : 'Turned away by the IP allow-list';
-	if (props.status === 'failed') return 'Allowed, but the device couldn’t be reached';
+	if (props.status === 'allowed') return t('The tunnel’s IP allow-list let this address in');
+	if (props.status === 'denied') {
+		return props.attempts > 1
+			? tn('Turned away by the IP allow-list, {n} attempt in this minute', 'Turned away by the IP allow-list, {n} attempts in this minute', props.attempts)
+			: t('Turned away by the IP allow-list');
+	}
+	if (props.status === 'failed') return t('Allowed, but the device couldn’t be reached');
 	return undefined;
 });
 </script>

@@ -7,7 +7,7 @@
 				<span
 					v-if="row.tunnel.http_proxy"
 					class="whitespace-nowrap rounded-md bg-app-chip px-2 py-[3px] text-xs font-medium text-app-text-2"
-				>proxy</span>
+				>{{ t('proxy') }}</span>
 				<span
 					v-if="row.tunnel.protocol && row.tunnel.protocol !== 'tcp'"
 					class="text-xs text-app-text-3"
@@ -17,7 +17,7 @@
 				v-if="row.tunnel.name"
 				class="text-[13px] text-app-text [overflow-wrap:anywhere]"
 			>{{ row.tunnel.name }}</span>
-			<span class="text-xs text-app-text-3">To a device</span>
+			<span class="text-xs text-app-text-3">{{ t('To a device') }}</span>
 		</template>
 		<template v-else>
 			<NuxtLink
@@ -26,11 +26,11 @@
 			>
 				{{ row.door.name }}
 			</NuxtLink>
-			<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-app-text-3">Between devices <BetaChip /></span>
+			<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-app-text-3">{{ t('Between devices') }} <BetaChip /></span>
 			<span
 				v-if="deviceId"
 				class="text-xs text-app-text-3"
-			>This is {{ isGroup(row.door) ? 'an' : 'the' }} {{ row.door.entryIds.includes(deviceId) ? 'entry' : 'exit' }} device</span>
+			>{{ role(row.door, deviceId) }}</span>
 		</template>
 	</div>
 </template>
@@ -38,9 +38,16 @@
 <script setup lang="ts">
 import BetaChip from '~/components/doors/BetaChip.vue';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
-import { isGroup } from '~/utils/doors';
+import { isGroup, type Door } from '~/utils/doors';
+import { t } from '~/utils/i18n';
 import { betweenLink, type TunnelListRow } from '~/utils/tunnelList';
 
 /** `deviceId`: the device whose page this is. */
 defineProps<{ row: TunnelListRow<TunnelRow>; deviceId?: string }>();
+
+const role = (door: Door, deviceId: string): string => {
+	const entry = door.entryIds.includes(deviceId);
+	if (isGroup(door)) return entry ? t('This is an entry device') : t('This is an exit device');
+	return entry ? t('This is the entry device') : t('This is the exit device');
+};
 </script>

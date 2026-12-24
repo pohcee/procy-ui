@@ -2,7 +2,7 @@
 	<!-- Several lines for a config file, with a button that copies them unless they are `incomplete`. -->
 	<div class="overflow-hidden rounded-[10px] bg-[#0F151D]">
 		<div class="flex items-center justify-between gap-3 min-h-[56px] border-b border-white/10 py-1.5 pl-3.5 pr-1.5">
-			<span class="min-w-0 break-all font-mono text-xs text-[#AEB9C7]">{{ file }}<template v-if="incomplete"> (not complete)</template></span>
+			<span class="min-w-0 break-all font-mono text-xs text-[#AEB9C7]">{{ file }}<template v-if="incomplete"> {{ t('(not complete)') }}</template></span>
 			<button
 				v-if="!incomplete"
 				type="button"
@@ -14,7 +14,7 @@
 					class="h-3.5 w-3.5"
 					aria-hidden="true"
 				/>
-				{{ copied ? 'Copied' : 'Copy' }}<span class="sr-only"> {{ label }}</span>
+				{{ copied ? t('Copied') : t('Copy') }}<span class="sr-only"> {{ label }}</span>
 			</button>
 		</div>
 		<pre
@@ -28,6 +28,7 @@
 <script setup lang="ts">
 import { Check, Copy } from 'lucide-vue-next';
 import { copyText } from '~/utils/clipboard';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{ lines: string; file: string; label: string; incomplete?: boolean }>();
 
@@ -40,7 +41,7 @@ watch(() => props.lines, () => {
 });
 const copy = async () => {
 	if (!await copyText(props.lines)) {
-		snackbar.add({ type: 'error', text: 'Could not copy. Select the lines and copy them yourself.' });
+		snackbar.add({ type: 'error', text: t('Could not copy. Select the lines and copy them yourself.') });
 		return;
 	}
 	copied.value = true;

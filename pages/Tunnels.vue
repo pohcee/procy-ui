@@ -1,26 +1,26 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Tunnels"
-			description="A tunnel leads to one port on or behind a device, without a VPN."
+			:title="t('Tunnels')"
+			:description="t('A tunnel leads to one port on or behind a device, without a VPN.')"
 		>
 			<template #actions>
 				<OpSegmented
 					v-model="view"
-					label="View"
+					:label="t('View')"
 					:options="VIEWS"
 				/>
 				<AppButton
 					variant="secondary"
 					:disabled="loading"
-					aria-label="Reload"
+					:aria-label="t('Reload')"
 					@click="reload"
 				>
 					<RefreshCw
 						:class="['h-4 w-4', loading ? 'animate-spin' : '']"
 						aria-hidden="true"
 					/>
-					<span class="hidden sm:inline">Reload</span>
+					<span class="hidden sm:inline">{{ t('Reload') }}</span>
 				</AppButton>
 				<AppButton
 					v-if="canCreate"
@@ -30,7 +30,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					New tunnel
+					{{ t('New tunnel') }}
 				</AppButton>
 			</template>
 
@@ -53,12 +53,12 @@
 					v-if="between.items.length"
 					class="-mt-2 text-[13px] text-app-text-3"
 				>
-					The map shows tunnels to a device.
+					{{ t('The map shows tunnels to a device.') }}
 					<NuxtLink
 						:to="BETWEEN_LIST"
 						class="rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 					>
-						{{ between.items.length === 1 ? 'Show the tunnel between devices' : `Show the ${between.items.length} tunnels between devices` }}
+						{{ tn('Show the tunnel between devices', 'Show the {n} tunnels between devices', between.items.length) }}
 					</NuxtLink>
 				</p>
 				<MapDevice
@@ -137,9 +137,10 @@ import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
 import type { Drive } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { t, tn } from '~/utils/i18n';
 import { BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, viewOfQuery, type TunnelFilter, type TunnelStart } from '~/utils/tunnelList';
 
-useHead({ title: 'Tunnels' });
+useHead({ title: () => t('Tunnels') });
 
 const { $api } = useNuxtApp();
 const config = useRuntimeConfig();
@@ -177,7 +178,7 @@ onMounted(() => {
 
 // --- map or list, and the filter: the URL's, else the view used last ---
 
-const VIEWS = [{ value: 'list' as const, label: 'List', icon: List }, { value: 'map' as const, label: 'Map', icon: Network }];
+const VIEWS = computed(() => [{ value: 'list' as const, label: t('List'), icon: List }, { value: 'map' as const, label: t('Map'), icon: Network }]);
 // The list is first: the map has only the tunnels to a device. (An earlier key stored "map" for everybody.)
 const storedView = useLocalStorage('procy-tunnels-first', 'list');
 const view = computed({
@@ -205,7 +206,7 @@ useIntervalFn(() => {
 const mapDeviceId = ref<string | null>(null);
 /** The picked device; else one that is in use. */
 const mapDevice = computed(() => devices.value.find(c => c.id === mapDeviceId.value)
-	?? devices.value.find(c => rows.value.some(t => t.client_id === c.id) || drives.value.some(d => d.client_id === c.id)) ?? null);
+	?? devices.value.find(c => rows.value.some(r => r.client_id === c.id) || drives.value.some(d => d.client_id === c.id)) ?? null);
 const mapDeviceCard = ref<InstanceType<typeof MapDevice> | null>(null);
 const pickDevice = async (id: string | null) => {
 	mapDeviceId.value = id;
@@ -247,7 +248,7 @@ const serverHostName = computed(() => {
 
 // The server numbers the tunnels of each device.
 const selectedKey = ref<string | null>(null);
-const keyOf = (t: TunnelRow) => `${t.client_id}/${t.id}`;
+const keyOf = (tunnel: TunnelRow) => `${tunnel.client_id}/${tunnel.id}`;
 const picked = computed(() => rows.value.find(r => keyOf(r) === selectedKey.value) ?? null);
 const selected = computed(() => {
 	if (filterFor(filter.value, devicePart.value, between.value) === 'between') return null;
