@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		heading="Client groups"
-		description="Named sets of clients, and which user groups may access them."
+		:heading="t('Client groups')"
+		:description="t('Named sets of clients, and which user groups may access them.')"
 	>
 		<template #actions>
 			<AppButton @click="groupModal?.openForCreate()">
@@ -9,7 +9,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add group
+				{{ t('Add group') }}
 			</AppButton>
 		</template>
 
@@ -21,18 +21,24 @@
 			<div class="min-w-0 flex-1">
 				<template v-if="closedTunnels.list.length">
 					<p class="font-medium">
-						Public ports closed on devices of {{ closedTunnels.groupId }}
+						{{ t('Public ports closed on devices of {group}', { group: closedTunnels.groupId }) }}
 					</p>
 					<p class="mt-1">
-						These ports let anyone in their ACL in without an approved request. They are closed now, and new
-						public ports to these devices are refused. Use procy forward or the browser instead.
+						{{ t('These ports let anyone in their ACL in without an approved request. They are closed now, and new public ports to these devices are refused. Use procy forward or the browser instead.') }}
 					</p>
 					<ul class="mt-2 list-disc pl-5">
 						<li
-							v-for="t in closedTunnels.list"
-							:key="`${t.client_id}-${t.tunnel_id}`"
+							v-for="tun in closedTunnels.list"
+							:key="`${tun.client_id}-${tun.tunnel_id}`"
 						>
-							{{ t.client_name || t.client_id }}: port <span class="font-mono">{{ t.port }}</span>
+							<AppRich :text="t('{device}: port {port}')">
+								<template #device>
+									{{ tun.client_name || tun.client_id }}
+								</template>
+								<template #port>
+									<span class="font-mono">{{ tun.port }}</span>
+								</template>
+							</AppRich>
 						</li>
 					</ul>
 				</template>
@@ -41,7 +47,7 @@
 						class="font-medium"
 						:class="{ 'mt-3': closedTunnels.list.length }"
 					>
-						Tunnels between devices still open
+						{{ t('Tunnels between devices still open') }}
 					</p>
 					<p class="mt-1">
 						{{ doorWarning(closedTunnels.doors) }}
@@ -63,7 +69,7 @@
 			</div>
 			<button
 				type="button"
-				aria-label="Dismiss"
+				:aria-label="t('Dismiss')"
 				class="-m-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-app-hover"
 				@click="closedTunnels = null"
 			>
@@ -79,7 +85,7 @@
 				v-if="pending && !response"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading client groups…
+				{{ t('Loading client groups…') }}
 			</div>
 			<div
 				v-else-if="!response?.data?.length"
@@ -90,10 +96,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					No client groups yet
+					{{ t('No client groups yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					Group clients to run commands on them together and to limit who can reach them.
+					{{ t('Group clients to run commands on them together and to limit who can reach them.') }}
 				</p>
 			</div>
 			<template v-else>
@@ -104,16 +110,16 @@
 								ID
 							</th>
 							<th scope="col">
-								Description
+								{{ t('Description') }}
 							</th>
 							<th scope="col">
-								Allowed user groups
+								{{ t('Allowed user groups') }}
 							</th>
 							<th
 								scope="col"
 								class="w-14"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -137,7 +143,7 @@
 								<span
 									v-if="access.policyOf(group.id)"
 									class="st-chip mt-1"
-								>Needs approved requests</span>
+								>{{ t('Needs approved requests') }}</span>
 							</td>
 							<td>
 								<div class="flex flex-wrap gap-1.5">
@@ -149,13 +155,13 @@
 									<span
 										v-if="!group.allowed_user_groups?.length"
 										class="text-app-text-3"
-									>All users</span>
+									>{{ t('All users') }}</span>
 								</div>
 							</td>
 							<td class="text-right">
 								<SettingsRowActions
 									:items="rowActions(group)"
-									:label="`Actions for ${group.id}`"
+									:label="t('Actions for {name}', { name: group.id })"
 								/>
 							</td>
 						</tr>
@@ -181,9 +187,9 @@
 							<span
 								v-if="access.policyOf(group.id)"
 								class="st-chip mt-1"
-							>Needs approved requests</span>
+							>{{ t('Needs approved requests') }}</span>
 							<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-								<span class="text-xs text-app-text-3">Access:</span>
+								<span class="text-xs text-app-text-3">{{ t('Access:') }}</span>
 								<span
 									v-for="userGroup in group.allowed_user_groups"
 									:key="userGroup"
@@ -192,12 +198,12 @@
 								<span
 									v-if="!group.allowed_user_groups?.length"
 									class="text-xs text-app-text-2"
-								>All users</span>
+								>{{ t('All users') }}</span>
 							</div>
 						</div>
 						<SettingsRowActions
 							:items="rowActions(group)"
-							:label="`Actions for ${group.id}`"
+							:label="t('Actions for {name}', { name: group.id })"
 						/>
 					</li>
 				</ul>
@@ -219,15 +225,19 @@
 		/>
 		<Modal
 			v-model="deleteConfirmOpen"
-			title="Delete client group?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete client group?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="confirmDelete"
 		>
 			<p class="text-sm text-app-text-2">
-				Do you want to delete the group <span class="font-mono font-semibold text-app-text">{{ activeGroup?.id }}</span>?
-				The clients themselves are not affected.
+				<AppRich :text="t('Do you want to delete the group {id}?')">
+					<template #id>
+						<span class="font-mono font-semibold text-app-text">{{ activeGroup?.id }}</span>
+					</template>
+				</AppRich>
+				{{ t('The clients themselves are not affected.') }}
 			</p>
 		</Modal>
 	</SettingsLayout>
@@ -237,6 +247,8 @@
 import { Boxes, Pencil, Plus, Trash2, X } from 'lucide-vue-next';
 import ClientGroupModal from '~/components/custom/ClientGroupModal.vue';
 import type { ClientGroup } from '~/types';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 import { doorWarning, type ClosedPublicTunnel, type DoorInto } from '~/utils/accessRequests';
 
 const { $api } = useNuxtApp();
@@ -282,13 +294,13 @@ const confirmDelete = async () => {
 	if (!activeGroup.value) return;
 	await $api.groups.delete(activeGroup.value.id);
 	if (access.policyOf(activeGroup.value.id)) access.setPolicy(activeGroup.value.id, null);
-	snackbar.add({ type: 'success', text: 'Client group deleted' });
+	snackbar.add({ type: 'success', text: t('Client group deleted') });
 	deleteConfirmOpen.value = false;
 	await refresh();
 };
 
 const rowActions = (group: ClientGroup) => [
-	{ label: 'Edit', icon: Pencil, action: () => groupModal.value?.openForEdit(group) },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(group) },
+	{ label: t('Edit'), icon: Pencil, action: () => groupModal.value?.openForEdit(group) },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => triggerDelete(group) },
 ];
 </script>

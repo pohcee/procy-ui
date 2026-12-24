@@ -9,10 +9,10 @@
 				class="block h-[124px] w-[108px]"
 			>
 			<h2 class="mt-4 text-[15px] font-semibold text-app-text">
-				No clients available
+				{{ t('No clients available') }}
 			</h2>
 			<p class="mt-1.5 max-w-sm text-[13px] text-app-text-3">
-				Quite bleak here. Start by adding a client to your Procy server.
+				{{ t('Quite bleak here. Start by adding a client to your Procy server.') }}
 			</p>
 			<AppButton
 				class="mt-5"
@@ -22,7 +22,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add Client Access
+				{{ t('Add Client Access') }}
 			</AppButton>
 		</section>
 	</div>
@@ -30,6 +30,7 @@
 
 <script setup lang="ts">
 import { Plus } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 const emit = defineEmits<{ add: [] }>();
 </script>

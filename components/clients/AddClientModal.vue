@@ -1,9 +1,9 @@
 <template>
 	<Modal
 		v-model="isOpen"
-		title="Add Client Access"
-		ok-text="Add Client Access"
-		cancel-text="Cancel"
+		:title="t('Add Client Access')"
+		:ok-text="t('Add Client Access')"
+		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		@close="close"
 		@ok="save"
@@ -34,13 +34,17 @@
 					id="add-client-id-hint"
 					class="text-xs text-app-text-3"
 				>
-					Use meaningful names as ID to organize your clients better or <button
-						type="button"
-						class="font-medium text-app-link underline hover:no-underline"
-						@click="generateRandomID"
-					>
-						generate a random ID
-					</button> instead.
+					<AppRich :text="t('Use meaningful names as ID to organize your clients better or {generate} instead.')">
+						<template #generate>
+							<button
+								type="button"
+								class="font-medium text-app-link underline hover:no-underline"
+								@click="generateRandomID"
+							>
+								{{ t('generate a random ID') }}
+							</button>
+						</template>
+					</AppRich>
 				</p>
 			</div>
 			<div class="flex flex-col gap-1.5">
@@ -48,11 +52,11 @@
 					<label
 						for="add-client-password"
 						class="text-[13px] font-medium text-app-text-2"
-					>Password</label>
+					>{{ t('Password') }}</label>
 					<span
 						class="text-xs text-app-text-3"
 						aria-live="polite"
-					>{{ client.password.length }} characters</span>
+					>{{ tn('{n} characters', '{n} characters', client.password.length) }}</span>
 				</div>
 				<input
 					id="add-client-password"
@@ -80,14 +84,14 @@
 						class="mt-0.5 h-4 w-4 flex-none"
 						aria-hidden="true"
 					/>
-					The password must be at least 12 characters long. Only alphanumeric and the following special characters _ + - . : are allowed.
+					{{ t('The password must be at least 12 characters long. Only alphanumeric and the following special characters _ + - . : are allowed.') }}
 				</p>
 				<p class="flex items-start gap-3">
 					<Info
 						class="mt-0.5 h-4 w-4 flex-none"
 						aria-hidden="true"
 					/>
-					The ID and the password are case-sensitive.
+					{{ t('The ID and the password are case-sensitive.') }}
 				</p>
 			</div>
 		</div>
@@ -97,6 +101,8 @@
 <script setup lang="ts">
 import { Info } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
+import AppRich from '~/components/app/AppRich.vue';
+import { t, tn } from '~/utils/i18n';
 import { randomID, randomSanitizedPassword } from '~/lib/utils';
 
 const { $api } = useNuxtApp();
@@ -140,7 +146,7 @@ const showClientAccess = async (data: { id: string }) => {
 	try {
 		const response = await $api.clientAuth.show(data.id);
 		if (response?.id) {
-			errors.id = 'ID already exist.';
+			errors.id = t('ID already exist.');
 			return false;
 		}
 		return true;
@@ -156,7 +162,7 @@ const close = () => {
 
 const validateId = () => {
 	if (!client.value.id.trim()) {
-		errors.id = 'The ID is required';
+		errors.id = t('The ID is required');
 	}
 	else {
 		errors.id = '';
@@ -164,13 +170,13 @@ const validateId = () => {
 };
 const validatePassword = () => {
 	if (!client.value.password) {
-		errors.password = 'Password is invalid';
+		errors.password = t('Password is invalid');
 	}
 	else if (client.value.password.length < 12) {
-		errors.password = 'Password must be at least 12 characters long';
+		errors.password = t('Password must be at least 12 characters long');
 	}
 	else if (!/^[a-zA-Z0-9_+\-.:]+$/.test(client.value.password)) {
-		errors.password = 'Password can only contain alphanumeric characters and the special characters: _ + - . :';
+		errors.password = t('Password can only contain alphanumeric characters and the special characters: _ + - . :');
 	}
 	else {
 		errors.password = '';

@@ -1,8 +1,8 @@
 <template>
 	<SettingsDialog
 		v-model="isOpen"
-		:title="isEditing ? 'Edit client group' : 'New client group'"
-		:submit-text="isEditing ? 'Update' : 'Create'"
+		:title="isEditing ? t('Edit client group') : t('New client group')"
+		:submit-text="isEditing ? t('Update') : t('Create')"
 		:submit-disabled="!id || isSaving || !!policyProblem"
 		@submit="save"
 	>
@@ -10,7 +10,7 @@
 			<label
 				class="st-label"
 				for="groupId"
-			>Group ID</label>
+			>{{ t('Group ID') }}</label>
 			<input
 				id="groupId"
 				v-model="id"
@@ -25,7 +25,7 @@
 			<label
 				class="st-label"
 				for="groupDescription"
-			>Description</label>
+			>{{ t('Description') }}</label>
 			<input
 				id="groupDescription"
 				v-model="description"
@@ -38,20 +38,20 @@
 			<label
 				class="st-label"
 				for="groupUserGroups"
-			>Allowed user groups</label>
+			>{{ t('Allowed user groups') }}</label>
 			<input
 				id="groupUserGroups"
 				v-model="allowedUserGroupsText"
 				class="st-ctl"
 				type="text"
 				autocomplete="off"
-				placeholder="e.g. admins, operators"
+				:placeholder="t('e.g. admins, operators')"
 				aria-describedby="groupUserGroupsHelp"
 			>
 			<span
 				id="groupUserGroupsHelp"
 				class="st-help"
-			>Comma separated. Leave empty to allow all users.</span>
+			>{{ t('Comma separated. Leave empty to allow all users.') }}</span>
 		</div>
 		<AccessPolicyFields
 			v-if="access.available.value"
@@ -90,6 +90,7 @@
 <script setup lang="ts">
 import type { ClientGroup } from '~/types';
 import { clientGroupSavePayload } from '~/utils/clientGroup';
+import { t } from '~/utils/i18n';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
@@ -192,7 +193,7 @@ const save = async () => {
 		}
 	}
 	catch {
-		snackbar.add({ type: 'error', text: 'Failed to save client group' });
+		snackbar.add({ type: 'error', text: t('Failed to save client group') });
 		isSaving.value = false;
 		return;
 	}
@@ -202,12 +203,12 @@ const save = async () => {
 	let saved: PolicySaved = { closedPublicTunnels: [], doorsIntoDevices: [] };
 	try {
 		if (access.available.value) saved = await savePolicy(id.value);
-		snackbar.add({ type: 'success', text: `Client group ${created ? 'created' : 'updated'}` });
+		snackbar.add({ type: 'success', text: created ? t('Client group created') : t('Client group updated') });
 		emit('saved', id.value, saved.closedPublicTunnels, saved.doorsIntoDevices);
 		close();
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `The client group was saved, but not its access request setting: ${policyErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('The client group was saved, but not its access request setting: {error}', { error: policyErrorMessage(e) }) });
 		emit('saved', id.value, [], []);
 	}
 	finally {

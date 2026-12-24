@@ -1,8 +1,8 @@
 <template>
 	<SettingsDialog
 		v-model="isOpen"
-		:title="createdToken ? 'Token created' : (isEditing ? 'Edit API token' : (owner ? `New API token for ${owner}` : 'New API token'))"
-		:submit-text="isEditing ? 'Update' : 'Create'"
+		:title="createdToken ? t('Token created') : (isEditing ? t('Edit API token') : (owner ? t('New API token for {owner}', { owner }) : t('New API token')))"
+		:submit-text="isEditing ? t('Update') : t('Create')"
 		:submit-disabled="!name || isSaving"
 		@submit="save"
 		@close="close"
@@ -14,14 +14,18 @@
 					aria-hidden="true"
 				/>
 				<div>
-					<strong class="font-semibold text-app-text">Copy this token now.</strong>
-					You won’t be able to see it again.<template v-if="owner">
-						Send it with basic authentication as <code class="font-mono">{{ owner }}:&lt;token&gt;</code>.
+					<strong class="font-semibold text-app-text">{{ t('Copy this token now.') }}</strong>
+					{{ t('You won’t be able to see it again.') }}<template v-if="owner">
+						{{ ' ' }}<AppRich :text="t('Send it with basic authentication as {credentials}.')">
+							<template #credentials>
+								<code class="font-mono">{{ owner }}:&lt;token&gt;</code>
+							</template>
+						</AppRich>
 					</template>
 				</div>
 			</div>
 			<div class="st-field">
-				<span class="st-label">API token</span>
+				<span class="st-label">{{ t('API token') }}</span>
 				<div class="flex items-stretch gap-2">
 					<code class="min-w-0 flex-1 break-all rounded-[10px] border border-app-border-strong bg-app-surface-2 px-3 py-2.5 font-mono text-[13px] leading-relaxed text-app-text">{{ createdToken }}</code>
 					<AppButton
@@ -39,7 +43,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						{{ copied ? 'Copied' : 'Copy' }}
+						{{ copied ? t('Copied') : t('Copy') }}
 					</AppButton>
 				</div>
 			</div>
@@ -49,7 +53,7 @@
 				<label
 					class="st-label"
 					for="apiTokenName"
-				>Name</label>
+				>{{ t('Name') }}</label>
 				<input
 					id="apiTokenName"
 					v-model="name"
@@ -66,20 +70,20 @@
 				<label
 					class="st-label"
 					for="apiTokenScope"
-				>Scope</label>
+				>{{ t('Scope') }}</label>
 				<select
 					id="apiTokenScope"
 					v-model="scope"
 					class="st-ctl"
 				>
 					<option value="read">
-						Read
+						{{ t('Read') }}
 					</option>
 					<option value="read+write">
-						Read + write
+						{{ t('Read + write') }}
 					</option>
 					<option value="clients-auth">
-						Clients auth (admin)
+						{{ t('Clients auth (admin)') }}
 					</option>
 				</select>
 			</div>
@@ -87,7 +91,7 @@
 				<label
 					class="st-label"
 					for="apiTokenExpires"
-				>Expires at <span class="font-normal text-app-text-3">(optional)</span></label>
+				>{{ t('Expires at') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 				<input
 					id="apiTokenExpires"
 					v-model="expiresAt"
@@ -103,7 +107,7 @@
 		>
 			<div class="flex-1" />
 			<AppButton @click="close">
-				Done
+				{{ t('Done') }}
 			</AppButton>
 		</template>
 	</SettingsDialog>
@@ -113,6 +117,8 @@
 import { useClipboard } from '@vueuse/core';
 import { Check, Copy, TriangleAlert } from 'lucide-vue-next';
 import type { APIToken, APITokenPayload } from '~/types';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{
 	/** A service account whose tokens an administrator manages; unset: the signed-in user's own tokens. */
@@ -178,7 +184,7 @@ const save = async () => {
 			payload.prefix = editingPrefix.value;
 			if (props.owner) await $api.users.updateToken(props.owner, payload);
 			else await $api.profile.update(payload);
-			snackbar.add({ type: 'success', text: 'Token updated' });
+			snackbar.add({ type: 'success', text: t('Token updated') });
 			emit('saved');
 			close();
 		}
@@ -193,7 +199,7 @@ const save = async () => {
 	}
 	catch (e) {
 		const message = apiErrorTitle(e);
-		snackbar.add({ type: 'error', text: `Failed to save token${message ? `: ${message}` : ''}` });
+		snackbar.add({ type: 'error', text: message ? t('Failed to save token: {error}', { error: message }) : t('Failed to save token') });
 	}
 	finally {
 		isSaving.value = false;

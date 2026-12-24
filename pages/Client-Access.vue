@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		heading="Client access"
-		description="Credentials that rport clients use to connect to this server."
+		:heading="t('Client access')"
+		:description="t('Credentials that rport clients use to connect to this server.')"
 	>
 		<template #actions>
 			<AppButton @click="addClientAccess?.open()">
@@ -9,7 +9,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Add access
+				{{ t('Add access') }}
 			</AppButton>
 		</template>
 
@@ -17,7 +17,7 @@
 			<label
 				for="client-access-search"
 				class="sr-only"
-			>Search for a client ID</label>
+			>{{ t('Search for a client ID') }}</label>
 			<Search
 				class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-text-3"
 				aria-hidden="true"
@@ -27,14 +27,14 @@
 				v-model="filter"
 				class="st-ctl !pl-9 !pr-11"
 				type="text"
-				placeholder="Search for a client ID"
+				:placeholder="t('Search for a client ID')"
 				autocomplete="off"
 				@keyup.enter="handleFilterList"
 			>
 			<button
 				v-if="filter.length > 0"
 				type="button"
-				aria-label="Clear search"
+				:aria-label="t('Clear search')"
 				class="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 				@click="filter = ''"
 			>
@@ -50,7 +50,7 @@
 				v-if="pending && !response"
 				class="px-4 py-10 text-center text-sm text-app-text-3"
 			>
-				Loading client credentials…
+				{{ t('Loading client credentials…') }}
 			</div>
 			<div
 				v-else-if="!response?.data?.length"
@@ -61,10 +61,10 @@
 					aria-hidden="true"
 				/>
 				<p class="text-sm font-medium text-app-text">
-					{{ filter ? 'No matching client IDs' : 'No client credentials yet' }}
+					{{ filter ? t('No matching client IDs') : t('No client credentials yet') }}
 				</p>
 				<p class="text-[13px] text-app-text-3">
-					{{ filter ? 'Try a different search.' : 'Add access to let a new client connect.' }}
+					{{ filter ? t('Try a different search.') : t('Add access to let a new client connect.') }}
 				</p>
 			</div>
 			<template v-else>
@@ -72,16 +72,16 @@
 					<thead>
 						<tr>
 							<th scope="col">
-								Client ID
+								{{ t('Client ID') }}
 							</th>
 							<th scope="col">
-								Password
+								{{ t('Password') }}
 							</th>
 							<th
 								scope="col"
 								class="w-14"
 							>
-								<span class="sr-only">Actions</span>
+								<span class="sr-only">{{ t('Actions') }}</span>
 							</th>
 						</tr>
 					</thead>
@@ -95,8 +95,8 @@
 									<span class="max-w-[320px] truncate font-mono text-[13px]">{{ client.id }}</span>
 									<button
 										type="button"
-										:aria-label="`Copy client ID ${client.id}`"
-										:title="copiedKey === `id:${client.id}` ? 'Copied to clipboard' : 'Copy to clipboard'"
+										:aria-label="t('Copy client ID {id}', { id: client.id })"
+										:title="copiedKey === `id:${client.id}` ? t('Copied to clipboard') : t('Copy to clipboard')"
 										class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 										@click="copyValue(`id:${client.id}`, client.id)"
 									>
@@ -118,8 +118,8 @@
 									<span class="font-mono text-[13px] text-app-text-2">{{ client.password }}</span>
 									<button
 										type="button"
-										:aria-label="`Copy password for ${client.id}`"
-										:title="copiedKey === `pw:${client.id}` ? 'Copied to clipboard' : 'Copy to clipboard'"
+										:aria-label="t('Copy password for {id}', { id: client.id })"
+										:title="copiedKey === `pw:${client.id}` ? t('Copied to clipboard') : t('Copy to clipboard')"
 										class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 										@click="copyValue(`pw:${client.id}`, client.password)"
 									>
@@ -139,7 +139,7 @@
 							<td class="text-right">
 								<SettingsRowActions
 									:items="rowActions(client)"
-									:label="`Actions for ${client.id}`"
+									:label="t('Actions for {name}', { name: client.id })"
 								/>
 							</td>
 						</tr>
@@ -154,7 +154,7 @@
 					>
 						<dl class="grid min-w-0 flex-1 grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
 							<dt class="text-xs text-app-text-3">
-								Client ID
+								{{ t('Client ID') }}
 							</dt>
 							<dd class="truncate font-mono text-[13px] font-medium text-app-text">
 								{{ client.id }}
@@ -162,7 +162,7 @@
 							<dd>
 								<button
 									type="button"
-									:aria-label="`Copy client ID ${client.id}`"
+									:aria-label="t('Copy client ID {id}', { id: client.id })"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 									@click="copyValue(`id:${client.id}`, client.id)"
 								>
@@ -179,7 +179,7 @@
 								</button>
 							</dd>
 							<dt class="text-xs text-app-text-3">
-								Password
+								{{ t('Password') }}
 							</dt>
 							<dd class="truncate font-mono text-[13px] text-app-text-2">
 								{{ client.password }}
@@ -187,7 +187,7 @@
 							<dd>
 								<button
 									type="button"
-									:aria-label="`Copy password for ${client.id}`"
+									:aria-label="t('Copy password for {id}', { id: client.id })"
 									class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 									@click="copyValue(`pw:${client.id}`, client.password)"
 								>
@@ -206,7 +206,7 @@
 						</dl>
 						<SettingsRowActions
 							:items="rowActions(client)"
-							:label="`Actions for ${client.id}`"
+							:label="t('Actions for {name}', { name: client.id })"
 						/>
 					</li>
 				</ul>
@@ -224,22 +224,26 @@
 
 		<Modal
 			v-model="delConfirm"
-			title="Delete client access?"
-			ok-text="Delete"
-			cancel-text="Cancel"
+			:title="t('Delete client access?')"
+			:ok-text="t('Delete')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="activeClient && deleteClientAccess(activeClient.id)"
 		>
 			<p class="text-sm text-app-text-2">
-				Do you want to delete the credentials <span class="font-mono font-semibold text-app-text">{{ activeClient?.id }}</span>?
-				Clients using them can no longer connect.
+				<AppRich :text="t('Do you want to delete the credentials {id}?')">
+					<template #id>
+						<span class="font-mono font-semibold text-app-text">{{ activeClient?.id }}</span>
+					</template>
+				</AppRich>
+				{{ t('Clients using them can no longer connect.') }}
 			</p>
 		</Modal>
 		<Modal
 			v-model="forceDeleteConfirm"
-			title="Credentials in use"
-			ok-text="Delete anyway"
-			cancel-text="Cancel"
+			:title="t('Credentials in use')"
+			:ok-text="t('Delete anyway')"
+			:cancel-text="t('Cancel')"
 			:show-cancel="true"
 			@ok="activeClient && forceDelete(activeClient.id, true)"
 		>
@@ -249,8 +253,8 @@
 					aria-hidden="true"
 				/>
 				<div class="flex flex-col gap-1">
-					<p>These credentials are currently in use by a connected client.</p>
-					<p>Deleting them will disconnect the client immediately. Do you want to proceed?</p>
+					<p>{{ t('These credentials are currently in use by a connected client.') }}</p>
+					<p>{{ t('Deleting them will disconnect the client immediately. Do you want to proceed?') }}</p>
 				</div>
 			</div>
 		</Modal>
@@ -271,6 +275,8 @@ import { useClipboard, useDebounceFn } from '@vueuse/core';
 import AddClientAccess from '~/components/clients/AddClientAccess.vue';
 import InstallClientModal from '~/components/clients/InstallClientModal.vue';
 import type { ClientAuth } from '~/types';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 const { copy } = useClipboard();
 const { $api } = useNuxtApp();
@@ -348,7 +354,7 @@ const deleteClientAccess = async (client_auth_id: string) => {
 	if (inUse) return;
 	snackbar.add({
 		type: 'success',
-		text: 'Client Auth ID deleted successfully',
+		text: t('Client Auth ID deleted successfully'),
 	});
 	await refresh();
 };
@@ -358,7 +364,7 @@ const forceDelete = async (client_auth_id: string, force: boolean) => {
 	forceDeleteConfirm.value = false;
 	snackbar.add({
 		type: 'success',
-		text: 'Client Auth ID deleted successfully',
+		text: t('Client Auth ID deleted successfully'),
 	});
 	await refresh();
 };
@@ -380,7 +386,7 @@ const copyValue = (key: string, value: string) => {
 };
 
 const rowActions = (client: ClientAuth) => [
-	{ label: 'Install client', icon: Wrench, action: () => triggerInstall(client) },
-	{ label: 'Delete', icon: Trash2, danger: true, action: () => triggerDelete(client) },
+	{ label: t('Install client'), icon: Wrench, action: () => triggerInstall(client) },
+	{ label: t('Delete'), icon: Trash2, danger: true, action: () => triggerDelete(client) },
 ];
 </script>

@@ -18,6 +18,7 @@
 import AddClientModal from '~/components/clients/AddClientModal.vue';
 import InstallClientModal from '~/components/clients/InstallClientModal.vue';
 import type { ClientAuth } from '~/types';
+import { t } from '~/utils/i18n';
 
 const emit = defineEmits<{ created: [id: string] }>();
 
@@ -39,11 +40,11 @@ const create = async (data: ClientAuth) => {
 	}
 	catch (e) {
 		console.error('Error creating client access:', e);
-		snackbar.add({ type: 'error', text: 'Could not create the client access' });
+		snackbar.add({ type: 'error', text: t('Could not create the client access') });
 		return;
 	}
 	addClientModal.value?.close();
-	snackbar.add({ type: 'success', text: `Client access ${client.id} created` });
+	snackbar.add({ type: 'success', text: t('Client access {id} created', { id: client.id }) });
 	emit('created', client.id);
 	if (!statusStore.status?.connect_url) {
 		await statusStore.loadStatus();

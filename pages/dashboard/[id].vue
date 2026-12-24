@@ -3,14 +3,19 @@
 		<AppPage v-if="clientError">
 			<div class="flex flex-col items-center gap-3 rounded-xl border border-app-border bg-app-surface px-6 py-14 text-center">
 				<h1 class="text-lg font-semibold text-app-text">
-					{{ clientError === 'not-found' ? 'Device not found' : 'Couldn’t load this device' }}
+					{{ clientError === 'not-found' ? t('Device not found') : t('Couldn’t load this device') }}
 				</h1>
 				<p class="max-w-md text-sm text-app-text-3">
 					<template v-if="clientError === 'not-found'">
-						No client with ID <span class="font-mono text-app-text-2">{{ deviceId }}</span> is known to this server. It may have been removed.
+						<AppRich :text="t('No client with ID {id} is known to this server.')">
+							<template #id>
+								<span class="font-mono text-app-text-2">{{ deviceId }}</span>
+							</template>
+						</AppRich>
+						{{ t('It may have been removed.') }}
 					</template>
 					<template v-else>
-						The server didn’t return details for this device. Check your connection and try again.
+						{{ t('The server didn’t return details for this device. Check your connection and try again.') }}
 					</template>
 				</p>
 				<div class="mt-2 flex flex-wrap justify-center gap-2.5">
@@ -18,13 +23,13 @@
 						variant="secondary"
 						to="/dashboard"
 					>
-						Back to devices
+						{{ t('Back to devices') }}
 					</AppButton>
 					<AppButton
 						v-if="clientError !== 'not-found'"
 						@click="clientStore.loadClientById(String(deviceId))"
 					>
-						Try again
+						{{ t('Try again') }}
 					</AppButton>
 				</div>
 			</div>
@@ -38,7 +43,7 @@
 			<div
 				ref="tablistEl"
 				role="tablist"
-				aria-label="Device sections"
+				:aria-label="t('Device sections')"
 				class="scrollbar-hide -mx-4 mt-3 flex gap-1 overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:px-0 md:mt-[18px]"
 				@keydown="onTabKeydown"
 			>
@@ -82,14 +87,14 @@
 					v-if="accessBlocked && USES_DEVICE.includes(selectedTab)"
 					class="rounded-xl border border-app-border bg-app-surface px-5 py-8 text-center text-app-text-3"
 				>
-					Ask for access above to use this. You can use the device once a request is approved.
+					{{ t('Ask for access above to use this. You can use the device once a request is approved.') }}
 				</p>
 				<DeviceOverviewTab
 					v-else-if="selectedTab === 'overview'"
 					:device="device"
 					:metrics="metrics"
 					:disks="disks"
-					:sections="tabs.filter(t => t.id !== 'overview')"
+					:sections="tabs.filter(tab => tab.id !== 'overview')"
 					@select-tab="selectTab"
 					@edit-tags="isTagsOpen = true"
 				/>
@@ -199,33 +204,36 @@ import { useClientDetail } from '~/composables/useClientDetail';
 import type { Capability } from '~/composables/useCapabilities';
 import { mainSessionKind } from '~/utils/connectSession';
 import { deviceTabOf } from '~/utils/tunnelList';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 definePageMeta({
 	// Re-create the page when switching devices (the detail composable reads the id once).
 	key: route => String(route.params.id),
 });
 
-const allTabs: { id: string; label: string; capability?: Capability }[] = [
-	{ id: 'overview', label: 'Overview' },
-	{ id: 'monitoring', label: 'Monitoring', capability: 'monitoring' },
-	{ id: 'run', label: 'Run' },
-	{ id: 'files', label: 'Files', capability: 'file_upload' },
-	{ id: 'drives', label: 'Drives' },
-	{ id: 'tunnels', label: 'Tunnels' },
-	{ id: 'inventory', label: 'Inventory' },
-	{ id: 'schedules', label: 'Schedules', capability: 'scheduled_jobs' },
-	{ id: 'audit', label: 'Audit' },
-	{ id: 'meta-data', label: 'Meta-data' },
-];
+interface DeviceTab { id: string; label: string; capability?: Capability }
+const allTabs = computed<DeviceTab[]>(() => [
+	{ id: 'overview', label: t('Overview') },
+	{ id: 'monitoring', label: t('Monitoring'), capability: 'monitoring' },
+	{ id: 'run', label: t('Run') },
+	{ id: 'files', label: t('Files'), capability: 'file_upload' },
+	{ id: 'drives', label: t('Drives') },
+	{ id: 'tunnels', label: t('Tunnels') },
+	{ id: 'inventory', label: t('Inventory') },
+	{ id: 'schedules', label: t('Schedules'), capability: 'scheduled_jobs' },
+	{ id: 'audit', label: t('Audit') },
+	{ id: 'meta-data', label: t('Meta-data') },
+]);
 const { has } = useCapabilities();
 const { canMapDrives } = useConnect();
 // Tabs for features the server doesn't offer are hidden.
-const offered = (t: typeof allTabs[number]) => {
-	if (t.id === 'drives') return canMapDrives.value;
-	return !t.capability || has(t.capability);
+const offered = (tab: DeviceTab) => {
+	if (tab.id === 'drives') return canMapDrives.value;
+	return !tab.capability || has(tab.capability);
 };
-const tabs = computed(() => allTabs.filter(offered));
-const tabIds = computed(() => tabs.value.map(t => t.id));
+const tabs = computed(() => allTabs.value.filter(offered));
+const tabIds = computed(() => tabs.value.map(tab => tab.id));
 
 const route = useRoute();
 const router = useRouter();
@@ -311,14 +319,14 @@ async function onAction(action: string) {
 			break;
 		case 'reload':
 			await clientStore.loadClientById(String(deviceId));
-			snackbar.add({ type: 'success', text: 'Device data reloaded' });
+			snackbar.add({ type: 'success', text: t('Device data reloaded') });
 			break;
 		case 'favorite':
 			toggleFavorite(device.value?.id);
 			break;
 		case 'copy-id':
 			await copy(device.value?.id ?? String(deviceId));
-			snackbar.add({ type: 'success', text: 'Client ID copied' });
+			snackbar.add({ type: 'success', text: t('Client ID copied') });
 			break;
 		case 'audit':
 			selectTab('audit');

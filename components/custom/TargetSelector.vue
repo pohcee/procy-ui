@@ -8,7 +8,7 @@
 		<OpSegmented
 			v-model="mode"
 			:options="modeOptions"
-			label="Target by"
+			:label="t('Target by')"
 			size="sm"
 			block
 		/>
@@ -16,7 +16,7 @@
 		<div
 			v-if="chips.length"
 			class="flex flex-wrap gap-1.5"
-			aria-label="Selected targets"
+			:aria-label="t('Selected targets')"
 			role="list"
 		>
 			<span
@@ -34,7 +34,7 @@
 				<button
 					type="button"
 					class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-app-text-2 hover:bg-app-hover hover:text-app-text"
-					:aria-label="`Remove ${chip.label}`"
+					:aria-label="t('Remove {name}', { name: chip.label })"
 					@click="chip.remove()"
 				>
 					<X
@@ -107,14 +107,18 @@
 					class="flex min-h-[40px] cursor-pointer items-center rounded-lg px-2.5 text-sm text-app-text-2 hover:bg-app-hover"
 					@mousedown.prevent="add(query.trim())"
 				>
-					Add tag “<span class="font-mono text-app-text">{{ query.trim() }}</span>”
+					<AppRich :text="t('Add tag “{tag}”')">
+						<template #tag>
+							<span class="font-mono text-app-text">{{ query.trim() }}</span>
+						</template>
+					</AppRich>
 				</li>
 			</ul>
 			<p
 				v-if="isOpen && mode !== 'tags' && query && suggestions.length === 0"
 				class="text-xs text-app-text-3"
 			>
-				{{ mode === 'clients' ? 'No devices match' : 'No groups match' }} “{{ query }}”.
+				{{ mode === 'clients' ? t('No devices match “{query}”.', { query }) : t('No groups match “{query}”.', { query }) }}
 			</p>
 		</div>
 
@@ -123,23 +127,23 @@
 			class="flex flex-col gap-2"
 		>
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-app-text-2">
-				<span>Match</span>
+				<span>{{ t('Match') }}</span>
 				<OpSegmented
 					v-model="tagsOperator"
-					:options="[{ value: 'AND', label: 'All tags' }, { value: 'OR', label: 'Any tag' }]"
-					label="Match"
+					:options="[{ value: 'AND', label: t('All tags') }, { value: 'OR', label: t('Any tag') }]"
+					:label="t('Match')"
 					size="sm"
 				/>
 			</div>
 			<p class="text-xs text-app-text-3">
 				<template v-if="tagsValue.length">
-					{{ matchingClients.length }} matching device{{ matchingClients.length === 1 ? '' : 's' }}<span
+					{{ tn('{n} matching device', '{n} matching devices', matchingClients.length) }}<span
 						v-if="matchingClients.length"
 						class="font-mono text-app-text-2"
 					>: {{ matchPreview }}</span>
 				</template>
 				<template v-else>
-					Add a tag to see which devices match.
+					{{ t('Add a tag to see which devices match.') }}
 				</template>
 			</p>
 		</div>
@@ -147,7 +151,7 @@
 			v-else-if="mode === 'groups' && groups.length === 0 && loaded"
 			class="text-xs text-app-text-3"
 		>
-			No client groups defined yet.
+			{{ t('No client groups defined yet.') }}
 		</p>
 	</div>
 </template>
@@ -156,6 +160,8 @@
 import { X } from 'lucide-vue-next';
 import { onClickOutside } from '@vueuse/core';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
+import AppRich from '~/components/app/AppRich.vue';
+import { t, tn } from '~/utils/i18n';
 import type { Client, ClientGroup, JobClientTags } from '~/types';
 
 type Mode = 'clients' | 'groups' | 'tags';
@@ -173,11 +179,11 @@ const emit = defineEmits<{
 
 const { $api } = useNuxtApp();
 
-const modeOptions: { value: Mode; label: string }[] = [
-	{ value: 'clients', label: 'Devices' },
-	{ value: 'groups', label: 'Groups' },
-	{ value: 'tags', label: 'Tags' },
-];
+const modeOptions = computed<{ value: Mode; label: string }[]>(() => [
+	{ value: 'clients', label: t('Devices') },
+	{ value: 'groups', label: t('Groups') },
+	{ value: 'tags', label: t('Tags') },
+]);
 const initialMode = (): Mode => {
 	if (props.initial?.groupIds?.length) return 'groups';
 	if (props.initial?.tags) return 'tags';
@@ -250,14 +256,14 @@ const matchingClients = computed(() => {
 const matchPreview = computed(() => {
 	const names = matchingClients.value.slice(0, 6).map(c => c.name || c.id).join(', ');
 	const more = matchingClients.value.length - 6;
-	return more > 0 ? `${names} and ${more} more` : names;
+	return more > 0 ? tn('{names} and {n} more', '{names} and {n} more', more, { names }) : names;
 });
 
-const addLabel = computed(() => ({ clients: 'Add devices', groups: 'Add groups', tags: 'Add tags' })[mode.value]);
+const addLabel = computed(() => ({ clients: t('Add devices'), groups: t('Add groups'), tags: t('Add tags') })[mode.value]);
 const addPlaceholder = computed(() => ({
-	clients: 'Search by name or ID…',
-	groups: 'Search groups…',
-	tags: 'e.g. production',
+	clients: t('Search by name or ID…'),
+	groups: t('Search groups…'),
+	tags: t('e.g. production'),
 })[mode.value]);
 
 interface Suggestion { value: string; label: string; meta?: string; online?: boolean }
@@ -275,7 +281,7 @@ const suggestions = computed<Suggestion[]>(() => {
 			.filter(group => !selectedGroupIds.value.includes(group.id))
 			.filter(group => !term || group.id.toLowerCase().includes(term) || (group.description ?? '').toLowerCase().includes(term))
 			.slice(0, 50)
-			.map(group => ({ value: group.id, label: group.id, meta: `${group.num_clients ?? 0} device${group.num_clients === 1 ? '' : 's'}` }));
+			.map(group => ({ value: group.id, label: group.id, meta: tn('{n} device', '{n} devices', group.num_clients ?? 0) }));
 	}
 	return allTags.value
 		.filter(tag => !tagsValue.value.includes(tag) && (!term || tag.toLowerCase().includes(term)))

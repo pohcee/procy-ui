@@ -1,5 +1,6 @@
 import type { InstallerResponse } from '~/types';
 import { readAuthToken } from '~/utils/authToken';
+import { t } from '~/utils/i18n';
 
 export interface ProcyServiceHint {
 	platform: 'linux' | 'windows';
@@ -12,7 +13,9 @@ export interface ProcyServiceHint {
  * device. Static on purpose: it needs nothing from the server, so the dialog reads the same with any server.
  */
 export const PROCY_SERVICE_HINTS: readonly ProcyServiceHint[] = [
+	// i18n-ignore
 	{ platform: 'linux', label: 'Linux', commands: ['procy service status', 'procy service update'] },
+	// i18n-ignore
 	{ platform: 'windows', label: 'Windows', commands: ['procy service status', 'procy service update'] },
 ];
 
@@ -34,7 +37,7 @@ export const useInstaller = () => {
 	}, pairingUrl: string, builtin = false) {
 		error.value = null;
 		if (!pairingUrl) {
-			error.value = 'No pairing service is configured on the server. Enable the [pairing] section in rportd.conf.';
+			error.value = t('No pairing service is configured on the server. Enable the [pairing] section in rportd.conf.');
 			return;
 		}
 		isLoading.value = true;
@@ -46,7 +49,7 @@ export const useInstaller = () => {
 			const response = await $fetch<InstallerResponse>(pairingUrl, {
 				method: 'POST',
 				body: params,
-				headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+				headers: token ? { Authorization: `Bearer ${token}` } : undefined, // i18n-ignore
 			});
 
 			Object.assign(installers, {
@@ -56,7 +59,7 @@ export const useInstaller = () => {
 			});
 		}
 		catch (e) {
-			error.value = e instanceof Error ? e.message : 'Failed to get pairing code';
+			error.value = e instanceof Error ? e.message : t('Failed to get pairing code');
 		}
 		finally {
 			isLoading.value = false;

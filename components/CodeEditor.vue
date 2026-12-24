@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import type { CodeEditorHandle } from '~/lib/codeEditor';
 import { resolveCodeLanguage } from '~/utils/codeEditor';
+import { t } from '~/utils/i18n';
 
 const props = withDefaults(defineProps<{
 	modelValue?: string;
@@ -40,8 +41,10 @@ const props = withDefaults(defineProps<{
 	lineNumbers: true,
 	lineWrapping: false,
 	placeholder: '',
-	ariaLabel: 'Code editor',
+	ariaLabel: undefined,
 });
+
+const label = computed(() => props.ariaLabel ?? t('Code editor'));
 
 const emit = defineEmits<{
 	(e: 'update:modelValue', value: string): void;
@@ -62,7 +65,7 @@ onMounted(async () => {
 		lineNumbers: props.lineNumbers,
 		lineWrapping: props.lineWrapping,
 		placeholder: props.placeholder,
-		ariaLabel: props.ariaLabel,
+		ariaLabel: label.value,
 		language: resolveCodeLanguage(props.language),
 		onChange: value => emit('update:modelValue', value),
 	});
@@ -79,7 +82,7 @@ watch(() => props.modelValue, value => editor?.setDoc(value));
 watch(() => props.readonly, value => editor?.setReadonly(value));
 watch(() => props.language, value => editor?.setLanguage(resolveCodeLanguage(value)));
 watch(() => props.placeholder, value => editor?.setPlaceholder(value));
-watch(() => props.ariaLabel, value => editor?.setAriaLabel(value));
+watch(label, value => editor?.setAriaLabel(value));
 
 defineExpose({ focus: () => editor?.focus() });
 </script>

@@ -1,7 +1,7 @@
 <template>
 	<OpDialog
 		:model-value="internalIsOpen"
-		:title="title"
+		:title="title ?? t('Load from library')"
 		size="sm"
 		@update:model-value="v => !v && close()"
 	>
@@ -10,7 +10,12 @@
 			class="flex flex-col gap-3"
 		>
 			<p class="text-sm text-app-text-2">
-				<span class="font-medium text-app-text">{{ choosing.name }}</span> has a version for each OS. Which one do you want to insert?
+				<AppRich :text="t('{name} has a version for each OS.')">
+					<template #name>
+						<span class="font-medium text-app-text">{{ choosing.name }}</span>
+					</template>
+				</AppRich>
+				{{ t('Which one do you want to insert?') }}
 			</p>
 			<ul class="-mx-1 flex flex-col">
 				<li
@@ -26,7 +31,7 @@
 						<span
 							v-if="os === preferredOs(choosing)"
 							class="shrink-0 rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium text-app-text-2"
-						>{{ defaultOs && choosing.os.includes(defaultOs) ? 'Target OS' : 'Primary' }}</span>
+						>{{ defaultOs && choosing.os.includes(defaultOs) ? t('Target OS') : t('Primary') }}</span>
 					</button>
 				</li>
 			</ul>
@@ -34,8 +39,8 @@
 		<OpEmpty
 			v-else-if="items.length === 0"
 			:icon="BookOpen"
-			title="Nothing saved yet"
-			description="Save a command or script to the library to reuse it here."
+			:title="t('Nothing saved yet')"
+			:description="t('Save a command or script to the library to reuse it here.')"
 		/>
 		<div
 			v-else
@@ -45,8 +50,8 @@
 				v-if="items.length > 6"
 				v-model="search"
 				type="search"
-				aria-label="Search the library"
-				placeholder="Search…"
+				:aria-label="t('Search the library')"
+				:placeholder="t('Search…')"
 				class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface-2 px-3 text-sm text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25"
 			>
 			<ul class="-mx-1 flex flex-col">
@@ -70,7 +75,7 @@
 					<button
 						type="button"
 						class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-danger-bg hover:text-app-danger"
-						:aria-label="`Delete ${item.name} from the library`"
+						:aria-label="t('Delete {name} from the library', { name: item.name })"
 						@click="$emit('delete', item)"
 					>
 						<Trash2
@@ -84,7 +89,7 @@
 				v-if="filtered.length === 0"
 				class="py-4 text-center text-sm text-app-text-3"
 			>
-				No matches.
+				{{ t('No matches.') }}
 			</p>
 		</div>
 	</OpDialog>
@@ -97,6 +102,8 @@ import type { LibraryPickItem } from '~/utils/runKind';
 import type { LibraryOS } from '~/types';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 const props = defineProps({
 	modelValue: Boolean,
@@ -106,7 +113,7 @@ const props = defineProps({
 	},
 	title: {
 		type: String,
-		default: 'Load from library',
+		default: undefined,
 	},
 	/** The OS of the targeted device (when exactly one OS is targeted); preferred when an entry has several. */
 	defaultOs: {

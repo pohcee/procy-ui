@@ -1,8 +1,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Devices"
-			description="Every client connected to this server. Select one to inspect it, run commands or open tunnels."
+			:title="t('Devices')"
+			:description="t('Every client connected to this server. Select one to inspect it, run commands or open tunnels.')"
 		>
 			<template #actions>
 				<AppButton
@@ -13,7 +13,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Add device
+					{{ t('Add device') }}
 				</AppButton>
 			</template>
 
@@ -27,7 +27,7 @@
 				<div class="hidden gap-4 md:grid md:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
 					<div class="rounded-xl border border-app-border bg-app-surface px-[18px] py-4">
 						<div class="text-[13px] font-medium text-app-text-3">
-							Total devices
+							{{ t('Total devices') }}
 						</div>
 						<div class="mt-1.5 text-[28px] font-bold tracking-tight text-app-text">
 							{{ loaded ? stats.total : '–' }}
@@ -38,7 +38,7 @@
 							<span
 								class="h-2 w-2 rounded-full bg-[#22C55E]"
 								aria-hidden="true"
-							/>Online
+							/>{{ t('Online') }}
 						</div>
 						<div class="mt-1.5 text-[28px] font-bold tracking-tight text-app-text">
 							{{ loaded ? stats.online : '–' }}
@@ -49,7 +49,7 @@
 							<span
 								class="h-2 w-2 rounded-full border-2 border-app-text-4"
 								aria-hidden="true"
-							/>Offline
+							/>{{ t('Offline') }}
 						</div>
 						<div class="mt-1.5 text-[28px] font-bold tracking-tight text-app-text">
 							{{ loaded ? stats.offline : '–' }}
@@ -60,7 +60,7 @@
 						class="rounded-xl border border-app-border bg-app-surface px-[18px] py-4"
 					>
 						<div class="text-[13px] font-medium text-app-text-3">
-							Security updates pending
+							{{ t('Security updates pending') }}
 						</div>
 						<div :class="['mt-1.5 text-[28px] font-bold tracking-tight', stats.security ? 'text-app-warn' : 'text-app-text']">
 							{{ stats.security }}
@@ -70,24 +70,28 @@
 						v-if="newest"
 						type="button"
 						class="rounded-xl border border-app-border bg-app-surface px-[18px] py-4 text-left hover:bg-app-hover"
-						:title="`Show devices whose client is older than ${newest}`"
+						:title="t('Show devices whose client is older than {version}', { version: newest })"
 						@click="filters.version = 'outdated'"
 					>
 						<div class="text-[13px] font-medium text-app-text-3">
-							Outdated clients
+							{{ t('Outdated clients') }}
 						</div>
 						<div :class="['mt-1.5 text-[28px] font-bold tracking-tight', stats.outdated ? 'text-app-warn' : 'text-app-text']">
 							{{ stats.outdated }}
 						</div>
 						<div class="mt-0.5 text-xs text-app-text-3">
-							newest is <span class="font-mono">{{ newest }}</span>
+							<AppRich :text="t('newest is {version}')">
+								<template #version>
+									<span class="font-mono">{{ newest }}</span>
+								</template>
+							</AppRich>
 						</div>
 					</button>
 				</div>
 
 				<!-- Device list card -->
 				<section
-					aria-label="Device list"
+					:aria-label="t('Device list')"
 					class="rounded-xl border border-app-border bg-app-surface"
 				>
 					<!-- Toolbar -->
@@ -100,12 +104,12 @@
 							<label
 								for="device-filter"
 								class="sr-only"
-							>Search by name, ID, IP, group, tag, OS or client version</label>
+							>{{ t('Search by name, ID, IP, group, tag, OS or client version') }}</label>
 							<input
 								id="device-filter"
 								v-model="filters.q"
 								type="search"
-								placeholder="Search name, ID, IP, tag…"
+								:placeholder="t('Search name, ID, IP, tag…')"
 								class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-app-text outline-hidden placeholder:text-app-text-4 focus:ring-0"
 							>
 						</div>
@@ -116,7 +120,7 @@
 						<OpSegmented
 							v-model="filters.status"
 							:options="statusOptions"
-							label="Filter by status"
+							:label="t('Filter by status')"
 							size="sm"
 						/>
 						<button
@@ -135,7 +139,7 @@
 								class="h-4 w-4"
 								aria-hidden="true"
 							/>
-							Filters
+							{{ t('Filters') }}
 							<span
 								v-if="panelCount"
 								class="rounded-md bg-app-accent px-1.5 text-xs font-semibold text-white"
@@ -148,8 +152,8 @@
 						<div class="ml-auto flex items-center gap-2.5">
 							<button
 								type="button"
-								aria-label="Reload the device list (filters are kept)"
-								title="Reload the device list (filters are kept)"
+								:aria-label="t('Reload the device list (filters are kept)')"
+								:title="t('Reload the device list (filters are kept)')"
 								class="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-app-border-strong bg-app-surface text-app-text-2 hover:bg-app-hover"
 								@click="refresh"
 							>
@@ -162,8 +166,8 @@
 								<DropdownMenuTrigger as-child>
 									<button
 										type="button"
-										aria-label="Device list settings"
-										title="Device list settings"
+										:aria-label="t('Device list settings')"
+										:title="t('Device list settings')"
 										class="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-app-border-strong bg-app-surface text-app-text-2 hover:bg-app-hover"
 									>
 										<Settings2
@@ -178,7 +182,7 @@
 									class="z-40 w-60 rounded-xl border border-app-border bg-app-surface p-1.5 text-app-text shadow-lg"
 								>
 									<div class="px-2.5 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3">
-										Row density
+										{{ t('Row density') }}
 									</div>
 									<DropdownMenuItem
 										v-for="option in densityOptions"
@@ -207,7 +211,7 @@
 					>
 						<fieldset class="min-w-0">
 							<legend class="mb-1.5 text-[13px] font-medium text-app-text-2">
-								Platform
+								{{ t('Platform') }}
 							</legend>
 							<div class="flex flex-wrap gap-1.5">
 								<button
@@ -227,7 +231,7 @@
 								id="device-version-filter"
 								:model-value="filters.version || 'any'"
 								:options="versionOptions"
-								label="Client version"
+								:label="t('Client version')"
 								@update:model-value="filters.version = $event === 'any' ? '' : String($event)"
 							/>
 						</div>
@@ -236,34 +240,34 @@
 								id="device-updates-filter"
 								:model-value="filters.updates"
 								:options="updatesOptions"
-								label="Updates"
+								:label="t('Updates')"
 								@update:model-value="filters.updates = $event"
 							/>
 						</div>
 						<fieldset class="min-w-0">
 							<legend class="mb-1.5 text-[13px] font-medium text-app-text-2">
-								Tags <span class="font-normal text-app-text-3">(devices with all selected)</span>
+								{{ t('Tags') }} <span class="font-normal text-app-text-3">{{ t('(devices with all selected)') }}</span>
 							</legend>
 							<div
 								v-if="tagOptions.length"
 								class="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto"
 							>
 								<button
-									v-for="t in tagOptions"
-									:key="t.value"
+									v-for="tag in tagOptions"
+									:key="tag.value"
 									type="button"
-									:aria-pressed="filters.tags.includes(t.value)"
-									:class="toggleChipClass(filters.tags.includes(t.value))"
-									@click="toggleIn('tags', t.value)"
+									:aria-pressed="filters.tags.includes(tag.value)"
+									:class="toggleChipClass(filters.tags.includes(tag.value))"
+									@click="toggleIn('tags', tag.value)"
 								>
-									{{ t.value }}<span class="text-xs opacity-80">{{ t.count }}</span>
+									{{ tag.value }}<span class="text-xs opacity-80">{{ tag.count }}</span>
 								</button>
 							</div>
 							<p
 								v-else
 								class="text-[13px] text-app-text-3"
 							>
-								No device has tags.
+								{{ t('No device has tags.') }}
 							</p>
 						</fieldset>
 					</div>
@@ -273,7 +277,7 @@
 						v-if="chips.length"
 						class="flex flex-wrap items-center gap-1.5 border-b border-app-border-subtle px-4 py-2.5"
 						role="group"
-						aria-label="Active filters"
+						:aria-label="t('Active filters')"
 					>
 						<span
 							v-for="chip in chips"
@@ -284,7 +288,7 @@
 							<button
 								type="button"
 								class="inline-flex h-5 w-5 flex-none items-center justify-center rounded text-app-text-2 hover:bg-app-hover hover:text-app-text"
-								:aria-label="`Remove filter ${chip.label}`"
+								:aria-label="t('Remove filter {filter}', { filter: chip.label })"
 								@click="Object.assign(filters, removeFilterChip(filters, chip))"
 							>
 								<X
@@ -298,7 +302,7 @@
 							class="ml-1 text-xs font-medium text-app-link hover:underline"
 							@click="clearFilters"
 						>
-							Clear all
+							{{ t('Clear all') }}
 						</button>
 					</div>
 
@@ -307,37 +311,37 @@
 						v-if="selectedIds.length"
 						class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-app-border bg-app-accent/5 px-4 py-2.5 text-[13px]"
 						role="region"
-						aria-label="Selected devices"
+						:aria-label="t('Selected devices')"
 					>
-						<span class="font-semibold text-app-text">{{ selectedIds.length }} selected</span>
+						<span class="font-semibold text-app-text">{{ tn('{n} selected', '{n} selected', selectedIds.length) }}</span>
 						<span
 							v-if="hiddenSelectedCount"
 							class="text-app-text-3"
-						>{{ hiddenSelectedCount }} hidden by filters</span>
+						>{{ tn('{n} hidden by filters', '{n} hidden by filters', hiddenSelectedCount) }}</span>
 						<button
 							v-if="!allVisibleSelected && rows.length"
 							type="button"
 							class="font-medium text-app-link hover:underline"
 							@click="selectVisible(true)"
 						>
-							Select all {{ rows.length }} shown
+							{{ tn('Select all {n} shown', 'Select all {n} shown', rows.length) }}
 						</button>
 						<button
 							type="button"
 							class="font-medium text-app-link hover:underline"
 							@click="selectedIds = []"
 						>
-							Clear selection
+							{{ t('Clear selection') }}
 						</button>
 						<span class="ml-auto flex flex-wrap items-center gap-3">
 							<span
 								v-if="selectedOffline"
 								class="text-app-text-3"
-							>{{ selectedOnlineIds.length ? `${selectedOffline} offline ${selectedOffline === 1 ? 'device is' : 'devices are'} left out` : 'All selected devices are offline' }}</span>
+							>{{ selectedOnlineIds.length ? tn('{n} offline device is left out', '{n} offline devices are left out', selectedOffline) : t('All selected devices are offline') }}</span>
 							<AppButton
 								variant="secondary"
 								size="sm"
-								:title="selectedOffline ? undefined : 'Only offline devices can be deleted'"
+								:title="selectedOffline ? undefined : t('Only offline devices can be deleted')"
 								:disabled="!selectedOffline"
 								@click="openDelete(selectedClients)"
 							>
@@ -345,7 +349,7 @@
 									class="h-4 w-4"
 									aria-hidden="true"
 								/>
-								Delete{{ selectedOffline ? ` ${selectedOffline} offline` : '' }}
+								{{ selectedOffline ? tn('Delete {n} offline', 'Delete {n} offline', selectedOffline) : t('Delete') }}
 							</AppButton>
 							<AppButton
 								v-if="restartEntryId"
@@ -358,7 +362,7 @@
 									class="h-4 w-4"
 									aria-hidden="true"
 								/>
-								Restart {{ selectedOnlineIds.length }}
+								{{ tn('Restart {n}', 'Restart {n}', selectedOnlineIds.length) }}
 							</AppButton>
 							<AppButton
 								size="sm"
@@ -369,7 +373,7 @@
 									class="h-4 w-4"
 									aria-hidden="true"
 								/>
-								Run command on {{ selectedOnlineIds.length }}
+								{{ tn('Run command on {n}', 'Run command on {n}', selectedOnlineIds.length) }}
 							</AppButton>
 						</span>
 					</div>
@@ -379,8 +383,8 @@
 						v-if="loaded"
 						class="border-b border-app-border-subtle px-4 py-2.5 text-[13px] text-app-text-3 md:hidden"
 					>
-						{{ stats.online }} online · {{ stats.offline }} offline<template v-if="stats.security">
-							· <span class="font-semibold text-app-warn">{{ stats.security }} security update{{ stats.security === 1 ? '' : 's' }}</span>
+						{{ tn('{n} online', '{n} online', stats.online) }} · {{ tn('{n} offline', '{n} offline', stats.offline) }}<template v-if="stats.security">
+							· <span class="font-semibold text-app-warn">{{ tn('{n} security update', '{n} security updates', stats.security) }}</span>
 						</template>
 					</div>
 
@@ -401,7 +405,7 @@
 											class="h-[18px] w-[18px] cursor-pointer rounded align-middle accent-app-accent"
 											:checked="allVisibleSelected"
 											:indeterminate="someVisibleSelected && !allVisibleSelected"
-											:aria-label="allVisibleSelected ? 'Deselect the devices shown' : 'Select the devices shown'"
+											:aria-label="allVisibleSelected ? t('Deselect the devices shown') : t('Select the devices shown')"
 											@change="selectVisible(!allVisibleSelected)"
 										>
 									</th>
@@ -416,7 +420,7 @@
 											v-if="col.sort"
 											type="button"
 											:class="['group inline-flex items-center gap-1 align-middle uppercase tracking-[0.04em] hover:text-app-text', sort.key === col.sort ? 'text-app-text' : '', col.align === 'right' ? 'flex-row-reverse' : '']"
-											:title="`Sort by ${col.label.toLowerCase()}`"
+											:title="col.sortTitle"
 											@click="toggleSort(col.sort)"
 										>
 											{{ col.label }}
@@ -444,7 +448,7 @@
 												type="checkbox"
 												class="h-[18px] w-[18px] cursor-pointer rounded align-middle accent-app-accent"
 												:checked="row.selected"
-												:aria-label="`Select ${row.client.name || row.client.id}`"
+												:aria-label="t('Select {name}', { name: row.client.name || row.client.id })"
 												@change="toggleSelected(row.client.id)"
 											>
 										</td>
@@ -470,7 +474,7 @@
 															v-if="row.favorite"
 															class="h-3.5 w-3.5 flex-none fill-[#D97706] text-[#D97706]"
 															role="img"
-															aria-label="Favorite"
+															:aria-label="t('Favorite')"
 														/>
 													</div>
 													<div
@@ -515,7 +519,7 @@
 												<button
 													v-if="row.firstGroup"
 													type="button"
-													:aria-label="`Show group ${row.firstGroup}`"
+													:aria-label="t('Show group {group}', { group: row.firstGroup })"
 													class="min-w-0 truncate whitespace-nowrap rounded-md bg-app-chip px-2 py-[3px] font-mono text-xs font-medium text-app-text-2 hover:text-app-link"
 													@click="filters.group = row.firstGroup"
 												>
@@ -525,7 +529,7 @@
 													v-if="row.moreGroups.length"
 													type="button"
 													:title="row.moreGroups.join(', ')"
-													:aria-label="`${row.moreGroups.length} more groups: ${row.moreGroups.join(', ')}. Show details`"
+													:aria-label="tn('{n} more groups: {groups}. Show details', '{n} more groups: {groups}. Show details', row.moreGroups.length, { groups: row.moreGroups.join(', ') })"
 													class="flex-none whitespace-nowrap rounded-md border border-app-border-strong px-1.5 py-[2px] text-xs font-medium text-app-text-3 hover:text-app-text"
 													@click="toggleExpanded(row.client.id)"
 												>
@@ -541,7 +545,7 @@
 											<span
 												v-if="row.client.version"
 												:class="['inline-flex items-center gap-1', row.outdated ? 'font-medium text-app-warn' : 'text-app-text-2']"
-												:title="row.outdated ? `Older than the newest client (${newest})` : undefined"
+												:title="row.outdated ? t('Older than the newest client ({version})', { version: newest }) : undefined"
 											>
 												<CircleArrowUp
 													v-if="row.outdated"
@@ -552,7 +556,7 @@
 												<span
 													v-if="row.outdated"
 													class="sr-only"
-												>(outdated)</span>
+												>{{ t('(outdated)') }}</span>
 											</span>
 											<span
 												v-else
@@ -592,8 +596,8 @@
 												<button
 													type="button"
 													:aria-expanded="row.expanded"
-													:aria-label="`${row.expanded ? 'Hide' : 'Show'} details of ${row.client.name || row.client.id}`"
-													:title="row.expanded ? 'Hide details' : 'Show details'"
+													:aria-label="row.expanded ? t('Hide details of {name}', { name: row.client.name || row.client.id }) : t('Show details of {name}', { name: row.client.name || row.client.id })"
+													:title="row.expanded ? t('Hide details') : t('Show details')"
 													class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text"
 													@click="toggleExpanded(row.client.id)"
 												>
@@ -662,7 +666,7 @@
 											v-if="row.favorite"
 											class="h-3.5 w-3.5 flex-none fill-[#D97706] text-[#D97706]"
 											role="img"
-											aria-label="Favorite"
+											:aria-label="t('Favorite')"
 										/>
 									</span>
 									<span class="truncate text-xs text-app-text-3">
@@ -693,7 +697,7 @@
 										aria-hidden="true"
 										:class="['h-2 w-2 rounded-full', row.online ? 'bg-[#22C55E]' : 'border-2 border-app-text-4']"
 									/>
-									{{ row.online ? 'Online' : 'Offline' }}
+									{{ row.online ? t('Online') : t('Offline') }}
 								</span>
 							</NuxtLink>
 							<ConnectButton
@@ -712,12 +716,12 @@
 					>
 						<template v-if="!loaded">
 							<div class="text-sm text-app-text-3">
-								Loading devices…
+								{{ t('Loading devices…') }}
 							</div>
 						</template>
 						<template v-else-if="loadError">
 							<div class="text-[15px] font-semibold text-app-text">
-								Couldn't load devices
+								{{ t("Couldn't load devices") }}
 							</div>
 							<p class="mb-4 mt-1.5 text-[13px] text-app-text-3">
 								{{ loadError }}
@@ -727,29 +731,29 @@
 								size="sm"
 								@click="refresh"
 							>
-								Try again
+								{{ t('Try again') }}
 							</AppButton>
 						</template>
 						<template v-else>
 							<div class="text-[15px] font-semibold text-app-text">
-								No devices match these filters
+								{{ t('No devices match these filters') }}
 							</div>
 							<p class="mb-4 mt-1.5 text-[13px] text-app-text-3">
-								{{ filters.group === 'favorites' && !favorites.length ? 'Mark devices as favorites with the star on their page.' : 'Try another group or status, or clear the search text.' }}
+								{{ filters.group === 'favorites' && !favorites.length ? t('Mark devices as favorites with the star on their page.') : t('Try another group or status, or clear the search text.') }}
 							</p>
 							<AppButton
 								variant="secondary"
 								size="sm"
 								@click="clearFilters"
 							>
-								Clear filters
+								{{ t('Clear filters') }}
 							</AppButton>
 						</template>
 					</div>
 
 					<div class="flex flex-wrap items-center justify-between gap-2 rounded-b-xl bg-app-surface-2 px-4 py-3 text-[13px] text-app-text-3">
-						<span>Showing {{ rows.length }} of {{ stats.total }} devices</span>
-						<span v-if="lastRefreshed">Last refreshed {{ refreshedLabel }}</span>
+						<span>{{ tn('Showing {shown} of {n} devices', 'Showing {shown} of {n} devices', stats.total, { shown: rows.length }) }}</span>
+						<span v-if="lastRefreshed">{{ t('Last refreshed {when}', { when: refreshedLabel }) }}</span>
 					</div>
 				</section>
 			</template>
@@ -830,6 +834,8 @@ import {
 	type UpdatesFilter,
 } from '~/utils/deviceList';
 import type { Client } from '~/types';
+import AppRich from '~/components/app/AppRich.vue';
+import { t, tc, tn } from '~/utils/i18n';
 
 type Density = 'condensed' | 'comfortable' | 'spacious';
 
@@ -860,33 +866,33 @@ const sort = ref<DeviceSort>(initial.sort);
 const panelOpen = ref(panelFilterCount(initial.filters) > 0);
 const density = useLocalStorage<Density>('openrport-device-list-density', 'comfortable');
 
-const statusOptions: { value: StatusFilter; label: string }[] = [
-	{ value: 'any', label: 'Any status' },
-	{ value: 'online', label: 'Online' },
-	{ value: 'offline', label: 'Offline' },
-];
-const updatesOptions: { value: UpdatesFilter; label: string }[] = [
-	{ value: 'any', label: 'Any' },
-	{ value: 'pending', label: 'Updates pending' },
-	{ value: 'security', label: 'Security updates pending' },
-	{ value: 'reboot', label: 'Reboot pending' },
-	{ value: 'unreported', label: 'Not reported' },
-];
-const densityOptions: { id: Density; label: string }[] = [
-	{ id: 'condensed', label: 'Condensed, single line' },
-	{ id: 'comfortable', label: 'Comfortable, with OS' },
-	{ id: 'spacious', label: 'Spacious, with tags' },
-];
-const columns: { id: string; label: string; class: string; sort?: SortKey; align?: 'right' }[] = [
-	{ id: 'device', label: 'Device', class: '', sort: 'name' },
-	{ id: 'status', label: 'Status', class: '', sort: 'status' },
-	{ id: 'ip', label: 'IP address', class: '', sort: 'ip' },
-	{ id: 'groups', label: 'Groups', class: 'hidden min-[1400px]:table-cell', sort: 'groups' },
-	{ id: 'version', label: 'Client', class: 'hidden lg:table-cell', sort: 'version' },
-	{ id: 'updates', label: 'Updates', class: 'hidden text-right xl:table-cell', sort: 'updates', align: 'right' },
-	{ id: 'security', label: 'Security', class: 'hidden text-right xl:table-cell', sort: 'security', align: 'right' },
-	{ id: 'actions', label: 'Actions', class: 'w-[96px]' },
-];
+const statusOptions = computed<{ value: StatusFilter; label: string }[]>(() => [
+	{ value: 'any', label: t('Any status') },
+	{ value: 'online', label: t('Online') },
+	{ value: 'offline', label: t('Offline') },
+]);
+const updatesOptions = computed<{ value: UpdatesFilter; label: string }[]>(() => [
+	{ value: 'any', label: t('Any') },
+	{ value: 'pending', label: t('Updates pending') },
+	{ value: 'security', label: t('Security updates pending') },
+	{ value: 'reboot', label: t('Reboot pending') },
+	{ value: 'unreported', label: t('Not reported') },
+]);
+const densityOptions = computed<{ id: Density; label: string }[]>(() => [
+	{ id: 'condensed', label: t('Condensed, single line') },
+	{ id: 'comfortable', label: t('Comfortable, with OS') },
+	{ id: 'spacious', label: t('Spacious, with tags') },
+]);
+const columns = computed<{ id: string; label: string; sortTitle?: string; class: string; sort?: SortKey; align?: 'right' }[]>(() => [
+	{ id: 'device', label: t('Device'), sortTitle: t('Sort by device'), class: '', sort: 'name' },
+	{ id: 'status', label: t('Status'), sortTitle: t('Sort by status'), class: '', sort: 'status' },
+	{ id: 'ip', label: t('IP address'), sortTitle: t('Sort by ip address'), class: '', sort: 'ip' },
+	{ id: 'groups', label: t('Groups'), sortTitle: t('Sort by groups'), class: 'hidden min-[1400px]:table-cell', sort: 'groups' },
+	{ id: 'version', label: tc('column', 'Client'), sortTitle: t('Sort by client'), class: 'hidden lg:table-cell', sort: 'version' },
+	{ id: 'updates', label: t('Updates'), sortTitle: t('Sort by updates'), class: 'hidden text-right xl:table-cell', sort: 'updates', align: 'right' },
+	{ id: 'security', label: tc('column', 'Security'), sortTitle: t('Sort by security'), class: 'hidden text-right xl:table-cell', sort: 'security', align: 'right' },
+	{ id: 'actions', label: t('Actions'), class: 'w-[96px]' },
+]);
 const cellPad = computed(() => (density.value === 'condensed' ? 'py-2' : 'py-3'));
 
 // --- selection and expansion (kept by client ID across filtering and sorting) ---
@@ -916,7 +922,7 @@ async function loadClients() {
 	}
 	catch (e) {
 		console.error('Error loading clients:', e);
-		loadError.value = 'The server did not return the device list. Check your connection and try again.';
+		loadError.value = t('The server did not return the device list. Check your connection and try again.');
 	}
 	finally {
 		loading.value = false;
@@ -957,8 +963,8 @@ function tally(values: string[]): Map<string, number> {
 }
 
 const groupOptions = computed(() => [
-	{ id: 'all', label: 'All devices', count: totalCount.value },
-	{ id: 'favorites', label: 'Favorites', count: clients.value.filter(c => isFavorite(c.id)).length, description: 'Devices you starred in this browser' },
+	{ id: 'all', label: t('All devices'), count: totalCount.value },
+	{ id: 'favorites', label: t('Favorites'), count: clients.value.filter(c => isFavorite(c.id)).length, description: t('Devices you starred in this browser') },
 	...clientStore.groups.map(g => ({
 		id: g.id,
 		label: g.id,
@@ -967,8 +973,9 @@ const groupOptions = computed(() => [
 	})),
 ]);
 
-const PLATFORM_LABELS: Record<string, string> = { linux: 'Linux', windows: 'Windows', darwin: 'macOS', freebsd: 'FreeBSD', unknown: 'Unknown' };
-const platformLabel = (p: string) => PLATFORM_LABELS[p] ?? p.charAt(0).toUpperCase() + p.slice(1);
+// i18n-ignore
+const PLATFORM_LABELS: Record<string, string> = { linux: 'Linux', windows: 'Windows', darwin: 'macOS', freebsd: 'FreeBSD' };
+const platformLabel = (p: string) => (p === 'unknown' ? t('Unknown') : PLATFORM_LABELS[p] ?? p.charAt(0).toUpperCase() + p.slice(1));
 const platformOptions = computed(() => {
 	const counts = tally(clients.value.map(platformOf));
 	filters.platforms.forEach(p => counts.set(p, counts.get(p) ?? 0));
@@ -992,15 +999,15 @@ const versionOptions = computed(() => {
 	if (filters.version && filters.version !== 'outdated') counts.set(filters.version, counts.get(filters.version) ?? 0);
 	const versions = [...counts].sort((a, b) => compareVersions(b[0], a[0]));
 	return [
-		{ value: 'any', label: 'Any version' },
-		...(newest.value ? [{ value: 'outdated', label: `Older than ${newest.value} (${stats.value.outdated})` }] : []),
+		{ value: 'any', label: t('Any version') },
+		...(newest.value ? [{ value: 'outdated', label: t('Older than {version} ({count})', { version: newest.value, count: stats.value.outdated }) }] : []),
 		...versions.map(([v, n]) => ({ value: v, label: `${v} (${n})` })),
 	];
 });
 
 const tagOptions = computed(() => {
 	const counts = tally(clients.value.flatMap(c => c.tags ?? []));
-	filters.tags.forEach(t => counts.set(t, counts.get(t) ?? 0));
+	filters.tags.forEach(tag => counts.set(tag, counts.get(tag) ?? 0));
 	return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([value, count]) => ({ value, count }));
 });
 
@@ -1041,7 +1048,7 @@ const rows = computed(() => {
 			ip: c.ipv4?.[0] ?? '',
 			firstGroup: groups[0] ?? '',
 			moreGroups: groups.slice(1),
-			statusText: online ? 'Online' : `Offline${seen ? ` · ${seen}` : ''}`,
+			statusText: online ? t('Online') : (seen ? t('Offline · {seen}', { seen }) : t('Offline')),
 			updates: updatesInfo(c),
 		};
 	});
@@ -1149,7 +1156,7 @@ async function onRowAction(client: Client, action: string) {
 			break;
 		case 'copy-id':
 			await copy(client.id);
-			snackbar.add({ type: 'success', text: 'Client ID copied' });
+			snackbar.add({ type: 'success', text: t('Client ID copied') });
 			break;
 		case 'move':
 			moveTarget.value = client;
