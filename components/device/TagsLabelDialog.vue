@@ -395,6 +395,10 @@ const handleLabelAction = async () => {
 	const key = currentLabelKey.value.trim();
 	if (!key || !currentLabelValue.value) return;
 	const original = originalLabelKey.value;
+	if (key !== original && key in currentLabels()) {
+		snackbar.add({ type: 'error', text: `This device has a label ${key} already: edit that one instead.` });
+		return;
+	}
 	const labels = Object.fromEntries(Object.entries(currentLabels()).filter(([k]) => k !== original || k === key));
 	labels[key] = currentLabelValue.value;
 	if (await saveAttributes(currentTags(), labels)) resetLabelForm();
@@ -461,7 +465,13 @@ watch(internalIsOpen, (newValue) => {
 watch(internalClient, (newClient) => {
 	emit('update:modelValueClient', newClient);
 });
-const save = () => {
+/** "Done" adds what is still typed in the form (a prefilled tag too) before closing. */
+const save = async () => {
+	const pending = mode.value === 'tag' ? currentTag.value.trim() : mode.value === 'label' && currentLabelValue.value ? currentLabelKey.value.trim() : '';
+	if (pending && editState.value.can) {
+		await handleSubmit();
+		if (mode.value) return;
+	}
 	internalIsOpen.value = false;
 };
 const close = () => {

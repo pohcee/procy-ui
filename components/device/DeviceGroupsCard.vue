@@ -10,15 +10,14 @@
 		:description="detailed ? 'The groups this device is in, and why' : undefined"
 	>
 		<template
-			v-if="canManage"
+			v-if="canManage && addable.length"
 			#actions
 		>
 			<AppButton
 				variant="secondary"
 				size="sm"
-				:disabled="busy || !addable.length"
-				:title="addable.length ? undefined : 'No other device group takes devices one by one'"
-				@click="openAdd"
+				:disabled="busy"
+				@click="openAdd()"
 			>
 				<Plus
 					class="h-3.5 w-3.5"
@@ -78,11 +77,12 @@
 							class="mt-0.5 text-app-text-2"
 						>
 							Held — no longer matches the group, but still needs approval under it until an administrator releases it.
-							<NuxtLink
+							<a
 								v-if="isAdmin"
-								:to="{ hash: '#access-request' }"
+								href="#access-request"
 								class="font-medium text-app-link hover:underline"
-							>Release it</NuxtLink>
+								@click.prevent="goToRelease"
+							>Release it</a>
 						</p>
 						<p
 							v-else-if="memberReason(g)"
@@ -109,11 +109,32 @@
 				</li>
 			</ul>
 			<p
-				v-else
+				v-else-if="!otherMemberNames.length"
 				class="text-[13px] text-app-text-3"
 			>
 				This device isn’t in any device group.
 			</p>
+			<div
+				v-if="otherMemberNames.length"
+				:class="sorted.members.length ? 'mt-3 border-t border-app-border-subtle pt-3' : ''"
+			>
+				<p class="text-xs text-app-text-3">
+					{{ sorted.members.length ? 'Also in these device groups, which don’t let your user groups in:' : 'In these device groups, none of which let your user groups in:' }}
+				</p>
+				<div class="mt-1.5 flex flex-wrap gap-1.5">
+					<span
+						v-for="name in otherMemberNames"
+						:key="name"
+						class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-app-chip px-2 py-1 text-xs font-medium text-app-text-2"
+					>
+						<Boxes
+							class="h-3.5 w-3.5 flex-none text-app-text-3"
+							aria-hidden="true"
+						/>
+						<span class="min-w-0 truncate">{{ name }}</span>
+					</span>
+				</div>
+			</div>
 
 			<details
 				v-if="isAdmin && sorted.others.length"
@@ -144,9 +165,9 @@
 							variant="secondary"
 							size="sm"
 							:disabled="busy"
-							@click="add(g.id)"
+							@click="openAdd(g.id)"
 						>
-							Add to {{ g.id }}
+							Add to {{ g.id }}…
 						</AppButton>
 						<AppButton
 							v-else-if="joinTags(g) && tagEdit.can"
@@ -206,6 +227,13 @@
 			:submit-disabled="busy || !addChoice"
 			@submit="add(addChoice)"
 		>
+			<p
+				v-if="chosenGroup?.approval"
+				role="alert"
+				class="rounded-lg border border-app-warn/40 bg-app-warn-bg/40 p-3 text-[13px] text-app-text-2"
+			>
+				{{ chosenGroup.id }} needs approval: people other than administrators will need an approved request to use this device.
+			</p>
 			<p class="text-[13px] text-app-text-2">
 				These groups take devices one by one. Groups that take devices by rules (a tag, the OS, …) are explained under “Why not in other groups?”.
 			</p>
@@ -255,6 +283,12 @@
 			>
 				{{ joinWords(losing, 'and') }} reach{{ losing.length === 1 ? 'es' : '' }} the device only through this group and will no longer reach it.
 			</p>
+			<p
+				v-if="removingGroup?.approval"
+				class="mt-2 text-sm text-app-text-2"
+			>
+				The device stays held under this group’s approval until an administrator releases it.
+			</p>
 		</Modal>
 	</AppCard>
 </template>
@@ -286,6 +320,12 @@ const isAdmin = computed(() => access.value?.you?.admin ?? profileAdmin.value);
 const detailed = computed(() => !!access.value);
 const canManage = computed(() => isAdmin.value && detailed.value);
 const sorted = computed(() => sortGroups(access.value?.groups ?? []));
+/** Others than administrators get only the groups that let them in: the device's other groups by name. */
+const otherMemberNames = computed(() => {
+	if (isAdmin.value || !access.value) return [];
+	const known = new Set(access.value.groups.map(g => g.id));
+	return (props.device?.groups ?? []).filter(n => !known.has(n));
+});
 const addable = computed(() => addableGroups(access.value?.groups ?? []));
 const deviceName = computed(() => props.device?.name || props.device?.id || 'this device');
 const joinTags = (g: DeviceAccessGroup) => tagsToJoin(g, props.device?.tags ?? []);
@@ -295,6 +335,13 @@ const tagEdit = computed(() => tagEditState({
 	needsRequest: accessRequests.blocked(props.device?.id),
 }));
 const capitalize = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
+
+/** The device's access panel at the top of the page lists the holds with their release buttons. */
+const goToRelease = () => {
+	const el = document.getElementById('access-request');
+	el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	el?.focus({ preventScroll: true });
+};
 
 const busy = ref(false);
 async function change(run: () => Promise<void>, done: string, failed: string) {
@@ -320,8 +367,8 @@ async function change(run: () => Promise<void>, done: string, failed: string) {
 
 const addOpen = ref(false);
 const addChoice = ref('');
-const openAdd = () => {
-	addChoice.value = addable.value.length === 1 ? addable.value[0]!.id : '';
+const openAdd = (groupId = '') => {
+	addChoice.value = groupId || (addable.value.length === 1 ? addable.value[0]!.id : '');
 	addOpen.value = true;
 };
 async function add(groupId: string) {
@@ -332,9 +379,12 @@ async function add(groupId: string) {
 	}
 }
 
+const chosenGroup = computed(() => addable.value.find(g => g.id === addChoice.value));
+
 const removeOpen = ref(false);
 const removing = ref('');
 const losing = computed(() => losingWithGroup(removing.value, access.value));
+const removingGroup = computed(() => access.value?.groups.find(g => g.id === removing.value));
 const askRemove = (groupId: string) => {
 	removing.value = groupId;
 	removeOpen.value = true;

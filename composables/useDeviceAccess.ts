@@ -39,7 +39,7 @@ export const useDeviceAccess = (clientId: MaybeRefOrGetter<string | undefined>) 
 				entries.value = { ...entries.value, [cid]: { access: answer, error: '', at: Date.now() } };
 			}
 			catch (e) {
-				entries.value = { ...entries.value, [cid]: { access: entries.value[cid]?.access ?? null, error: apiErrorMessage(e), at: Date.now() } };
+				entries.value = { ...entries.value, [cid]: { access: entries.value[cid]?.access ?? null, error: apiErrorMessage(e), at: 0 } };
 			}
 			finally {
 				inFlight.delete(cid);

@@ -17,7 +17,7 @@
 				variant="secondary"
 				size="sm"
 				:disabled="saving"
-				@click="openGive"
+				@click="void openGive()"
 			>
 				<UserPlus
 					class="h-3.5 w-3.5"
@@ -78,7 +78,7 @@
 								:key="i"
 							>
 								<template v-if="v.kind === 'device'">
-									on this device’s own list
+									on this device’s own list (below)
 								</template>
 								<template v-else>
 									through device group
@@ -105,16 +105,22 @@
 				</li>
 			</ul>
 			<p
-				v-if="access?.admins_only || (!access && !ownList.length)"
+				v-if="access?.admins_only"
 				class="mt-1 rounded-lg border border-app-border bg-app-surface-2 px-3 py-2.5 text-[13px] text-app-text-2"
 			>
 				Nobody but administrators can reach this device. <strong class="font-semibold">Give access</strong> to let a user group in.
 			</p>
 			<p
-				v-else-if="!access"
+				v-else-if="!access && device?.groups?.length"
 				class="mt-1 text-[13px] text-app-text-3"
 			>
-				Device groups this device is in may let more user groups in; this server doesn’t say which.
+				The device groups it is in ({{ device.groups.join(', ') }}) may let more user groups in; this server doesn’t say which.
+			</p>
+			<p
+				v-else-if="!access && !ownList.length"
+				class="mt-1 text-[13px] text-app-text-3"
+			>
+				No user groups on this device’s own list.
 			</p>
 
 			<!-- The device's own list -->
@@ -153,7 +159,7 @@
 						type="button"
 						class="h-7 rounded-md border border-dashed border-app-border-strong px-2 text-xs text-app-text-2 hover:bg-app-hover disabled:opacity-50"
 						:disabled="saving"
-						@click="openGive"
+						@click="void openGive()"
 					>
 						+ Give access
 					</button>
@@ -284,7 +290,9 @@ const capitalize = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
 const giveOpen = ref(false);
 const saving = ref(false);
-const openGive = () => {
+const openGive = async () => {
+	// Start from the list as it is now: another administrator may have changed it.
+	await reload();
 	giveOpen.value = true;
 };
 
