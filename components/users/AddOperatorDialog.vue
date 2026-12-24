@@ -203,7 +203,7 @@ const submit = async () => {
 	catch (e) {
 		if (httpStatusOf(e) === 409) error.value = `${login} is an operator already, or has an invitation waiting.`;
 		// an account made by an administrator, never signed in: its owner proves the address by signing in once
-		else if (isUnconfirmedEmailError(apiErrorMessage(e))) error.value = `${login} hasn't confirmed their address yet. Ask them to sign in once with this address, then add them again.`;
+		else if (isUnconfirmedEmailError(apiErrorTitle(e))) error.value = `${login} hasn't confirmed their address yet. Ask them to sign in once with this address, then add them again.`;
 		else error.value = `Couldn't add the operator: ${apiErrorMessage(e)}`;
 	}
 	finally {

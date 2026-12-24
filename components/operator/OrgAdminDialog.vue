@@ -266,7 +266,7 @@ const submit = async () => {
 	catch (e) {
 		const status = httpStatusOf(e);
 		error.value = status === 409
-			? (apiErrorMessage(e).includes('member') ? `${login} is a member of ${orgName.value} already.` : 'The organization is suspended; reactivate it first.')
+			? (apiErrorTitle(e).includes('member') ? `${login} is a member of ${orgName.value} already.` : 'The organization is suspended; reactivate it first.')
 			: `Couldn't add the administrator: ${apiErrorMessage(e)}`;
 	}
 	finally {
