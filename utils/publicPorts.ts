@@ -5,6 +5,7 @@
  */
 import { apiErrorTitle } from './apiError.ts';
 import { apiErrorCode } from './billing.ts';
+import { t, tc, tn } from './i18n.ts';
 import { procyCommand, procyForwardCommand } from './ownApp.ts';
 
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null);
@@ -22,9 +23,18 @@ export const isPortsMode = (v: unknown): v is PortsMode => PORTS_MODES.includes(
 export const modeRank = (m: PortsMode): number => PORTS_MODES.indexOf(m);
 
 export const MODE_TEXT: Record<PortsMode, { label: string; line: string }> = {
-	off: { label: 'Off', line: 'No public ports. People connect with procy or the website.' },
-	list: { label: 'With an IP list', line: 'Every tunnel needs a list of addresses, none wider than /8.' },
-	open: { label: 'Open to everyone', line: 'As before: a tunnel may be open to any address.' },
+	off: {
+		get label() { return tc('public ports', 'Off'); },
+		get line() { return t('No public ports. People connect with procy or the website.'); },
+	},
+	list: {
+		get label() { return t('With an IP list'); },
+		get line() { return t('Every tunnel needs a list of addresses, none wider than /8.'); },
+	},
+	open: {
+		get label() { return t('Open to everyone'); },
+		get line() { return t('As before: a tunnel may be open to any address.'); },
+	},
 };
 
 export interface PublicPortsSetting {
@@ -59,25 +69,27 @@ export const parsePublicPorts = (raw: unknown): PublicPortsSetting | null => {
 
 /** Why a choice can't be taken, or '' when it can. */
 export const choiceNote = (setting: Pick<PublicPortsSetting, 'max' | 'choices'>, mode: PortsMode): string =>
-	(setting.choices.includes(mode) ? '' : `Your server allows at most “${MODE_TEXT[setting.max].label}”.`);
+	(setting.choices.includes(mode) ? '' : t('Your server allows at most “{mode}”.', { mode: MODE_TEXT[setting.max].label }));
 
 /** Why the mode that applies is lower than the one chosen, or ''. */
 export const effectiveNote = (setting: Pick<PublicPortsSetting, 'mode' | 'effective' | 'max'>): string => {
 	if (modeRank(setting.effective) >= modeRank(setting.mode)) return '';
-	return `“${MODE_TEXT[setting.mode].label}” was chosen, but your server allows at most “${MODE_TEXT[setting.max].label}”, so that applies.`;
+	return t('“{chosen}” was chosen, but your server allows at most “{max}”, so that applies.', {
+		chosen: MODE_TEXT[setting.mode].label, max: MODE_TEXT[setting.max].label,
+	});
 };
 
 /** Going from one mode to another needs the impact list and a confirmation. */
 export const lowers = (from: PortsMode, to: PortsMode): boolean => modeRank(to) < modeRank(from);
 
-export const PORTS_HINT = 'Nobody in your organization needs public ports to use procy or the website. Consider turning them off.';
-export const NO_OPENERS_HINT = 'No one has opened a public port in the last 30 days.';
+export const portsHint = (): string => t('Nobody in your organization needs public ports to use procy or the website. Consider turning them off.');
+export const noOpenersHint = (): string => t('No one has opened a public port in the last 30 days.');
 
 /** What is not possible with ports off, said with the setting and in the tunnel form. */
-export const PORTS_OFF_NOTES = [
-	'Web pages of devices open with procy forward on your computer.',
-	'UDP needs a public port, so UDP services can’t be reached.',
-] as const;
+export const portsOffNotes = (): string[] => [
+	t('Web pages of devices open with procy forward on your computer.'),
+	t('UDP needs a public port, so UDP services can’t be reached.'),
+];
 
 // ---- What lowering it does (GET …/impact?mode=, and the 409 of PUT) ----
 
@@ -86,9 +98,9 @@ export type Why = 'off' | 'no_list' | 'too_wide' | '';
 const whyOf = (v: unknown): Why => (v === 'off' || v === 'no_list' || v === 'too_wide' ? v : '');
 
 export const WHY_TEXT: Record<Exclude<Why, ''>, string> = {
-	off: 'Public ports off',
-	no_list: 'No IP list',
-	too_wide: 'IP list too wide',
+	get off() { return t('Public ports off'); },
+	get no_list() { return t('No IP list'); },
+	get too_wide() { return t('IP list too wide'); },
 };
 
 export interface ImpactTunnel {
@@ -149,7 +161,6 @@ export interface ImpactGroup {
 
 const deviceName = (r: { clientName: string; clientId: string }) => r.clientName || r.clientId;
 const portOf = (port: number, protocol: string) => `${port}${protocol && protocol !== 'tcp' ? `/${protocol}` : ''}`;
-const plural = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const reason = (why: Why) => (why ? WHY_TEXT[why] : '');
 const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
 
@@ -158,34 +169,40 @@ export const impactGroups = (i: PortsImpact): ImpactGroup[] => {
 	const groups: ImpactGroup[] = [
 		{
 			id: 'tunnels',
-			title: 'Open tunnels that will close',
-			rows: i.tunnels.map(t => ({
-				key: `${t.clientId}|${t.tunnelId}`,
-				main: `${deviceName(t)}, port ${portOf(t.port, t.protocol)}`,
-				detail: join(t.owner ? `opened by ${t.owner}` : 'opened by the device', t.openConnections ? `${plural(t.openConnections, 'open connection')} will end` : '', reason(t.why)),
+			title: t('Open tunnels that will close'),
+			rows: i.tunnels.map(x => ({
+				key: `${x.clientId}|${x.tunnelId}`,
+				main: t('{device}, port {port}', { device: deviceName(x), port: portOf(x.port, x.protocol) }),
+				detail: join(
+					x.owner ? t('opened by {person}', { person: x.owner }) : t('opened by the device'),
+					x.openConnections ? tn('{n} open connection will end', '{n} open connections will end', x.openConnections) : '',
+					reason(x.why),
+				),
 			})),
 		},
 		{
 			id: 'stored',
-			title: 'Saved tunnels that won’t start',
-			rows: i.stored.map(t => ({ key: `${t.clientId}|${t.id}`, main: `${deviceName(t)}: ${t.name || t.id}`, detail: reason(t.why) })),
+			title: t('Saved tunnels that won’t start'),
+			rows: i.stored.map(x => ({ key: `${x.clientId}|${x.id}`, main: `${deviceName(x)}: ${x.name || x.id}`, detail: reason(x.why) })),
 		},
 		{
 			id: 'devices',
-			title: 'Devices whose own tunnels (remotes in rport.conf) will stop',
+			title: t('Devices whose own tunnels (remotes in rport.conf) will stop'),
 			rows: i.devices.map(d => ({
 				key: `${d.clientId}|${d.port}|${d.protocol}`,
-				main: `${deviceName(d)}, port ${portOf(d.port, d.protocol)}`,
+				main: t('{device}, port {port}', { device: deviceName(d), port: portOf(d.port, d.protocol) }),
 				detail: reason(d.why),
 			})),
 		},
 		{
 			id: 'openers',
-			title: 'People and scripts who opened public ports in the last 30 days',
+			title: t('People and scripts who opened public ports in the last 30 days'),
 			rows: i.openers.map(p => ({
 				key: `${p.username}|${p.clientId}|${p.port}|${p.protocol}`,
-				main: `${p.username || 'The device itself'}: ${deviceName(p)}, port ${portOf(p.port, p.protocol)}`,
-				detail: join(plural(p.times, 'time'), p.openedBy ? `with ${p.openedBy}` : '', reason(p.why)),
+				main: p.username
+					? t('{person}: {device}, port {port}', { person: p.username, device: deviceName(p), port: portOf(p.port, p.protocol) })
+					: t('The device itself: {device}, port {port}', { device: deviceName(p), port: portOf(p.port, p.protocol) }),
+				detail: join(tn('{n} time', '{n} times', p.times), p.openedBy ? t('with {opener}', { opener: p.openedBy }) : '', reason(p.why)),
 			})),
 		},
 	];
@@ -205,13 +222,13 @@ export const ERR_DEVICE_REFUSES_SERVER = 'ERR_CODE_DEVICE_REFUSES_SERVER';
 
 /** The messages of the codes, as the server words them; used when an answer comes without one. */
 export const PORTS_MESSAGES: Record<string, string> = {
-	[ERR_PORTS_OFF]: 'Public ports are off in this organization. Connect with procy forward instead: procy forward DEVICE PORT.',
-	[ERR_PORTS_LIST_REQUIRED]: 'This organization allows public ports only with an IP list. Add the addresses that may connect.',
-	[ERR_PORTS_LIST_TOO_WIDE]: 'An entry of the IP list is wider than this organization allows (at most /8 for IPv4, /32 for IPv6).',
-	[ERR_PORTS_UNKNOWN]: 'The server couldn\'t check this organization\'s public ports setting. Try again in a minute.',
-	[ERR_PORTS_ABOVE_MAX]: 'Your server doesn’t allow this setting.',
-	[ERR_PORTS_NODES_UPDATING]: 'The server is being updated. Try again when the update is finished.',
-	[ERR_DEVICE_REFUSES_SERVER]: 'This device doesn\'t accept connections made by the Procy server (its [connections] accept_from_server setting).',
+	get [ERR_PORTS_OFF]() { return t('Public ports are off in this organization. Connect with procy forward instead: procy forward DEVICE PORT.'); },
+	get [ERR_PORTS_LIST_REQUIRED]() { return t('This organization allows public ports only with an IP list. Add the addresses that may connect.'); },
+	get [ERR_PORTS_LIST_TOO_WIDE]() { return t('An entry of the IP list is wider than this organization allows (at most /8 for IPv4, /32 for IPv6).'); },
+	get [ERR_PORTS_UNKNOWN]() { return t('The server couldn\'t check this organization\'s public ports setting. Try again in a minute.'); },
+	get [ERR_PORTS_ABOVE_MAX]() { return t('Your server doesn’t allow this setting.'); },
+	get [ERR_PORTS_NODES_UPDATING]() { return t('The server is being updated. Try again when the update is finished.'); },
+	get [ERR_DEVICE_REFUSES_SERVER]() { return t('This device doesn\'t accept connections made by the Procy server (its [connections] accept_from_server setting).'); },
 };
 
 /** The message for a public ports refusal, or null for any other error. */
@@ -226,9 +243,9 @@ export const portsProblem = (err: unknown): { title: string; text: string } | nu
 	const text = portsErrorMessage(err);
 	if (!text) return null;
 	const code = apiErrorCode(err);
-	if (code === ERR_PORTS_OFF) return { title: 'Public ports are off', text };
-	if (code === ERR_DEVICE_REFUSES_SERVER) return { title: 'The device doesn’t accept this connection', text };
-	return { title: 'The tunnel couldn’t be opened', text };
+	if (code === ERR_PORTS_OFF) return { title: t('Public ports are off'), text };
+	if (code === ERR_DEVICE_REFUSES_SERVER) return { title: t('The device doesn’t accept this connection'), text };
+	return { title: t('The tunnel couldn’t be opened'), text };
 };
 
 /** The impact sent with a 409 ERR_CODE_PUBLIC_PORTS_CONFIRM (in the answer's meta, or the error's), or null. */
@@ -246,7 +263,7 @@ export const MAX_PREFIX_V4 = 8;
 export const MAX_PREFIX_V6 = 32;
 
 export const tooWideMessage = (entry: string): string =>
-	`${entry} is wider than this organization allows (at most /8 for IPv4, /32 for IPv6).`;
+	t('{entry} is wider than this organization allows (at most /8 for IPv4, /32 for IPv6).', { entry });
 
 /** The first entry of a list wider than /8 (IPv4) or /32 (IPv6), or ''. Single addresses are never too wide. */
 export const tooWideEntry = (acl: string | null | undefined): string => {
@@ -272,10 +289,10 @@ export const listProblem = (mode: PortsMode | null | undefined, acl: string | nu
 
 /** Why a saved tunnel can't start in this mode, or '' when it can. */
 export const storedTunnelNote = (mode: PortsMode | null | undefined, acl: string | null | undefined): string => {
-	if (mode === 'off') return 'Can’t start while public ports are off';
+	if (mode === 'off') return t('Can’t start while public ports are off');
 	if (mode !== 'list') return '';
-	if (!(acl ?? '').trim()) return 'Can’t start without an IP list';
-	return tooWideEntry(acl) ? 'Can’t start: its IP list is too wide' : '';
+	if (!(acl ?? '').trim()) return t('Can’t start without an IP list');
+	return tooWideEntry(acl) ? t('Can’t start: its IP list is too wide') : '';
 };
 
 // ---- The way in without a public port ----
@@ -317,7 +334,7 @@ export const wayInCommand = (device: WayInDevice): string | null =>
 export const refusesServerText = (device: WayInDevice): string => {
 	const name = device.name || device.id;
 	const way = wayInCommand(device) ?? (device.windows ? 'procy rdp' : 'procy ssh');
-	return `${name} doesn't accept connections made by the Procy server, so the website can't open a terminal, desktop or files there. From your computer: ${way}.`;
+	return t('{device} doesn\'t accept connections made by the Procy server, so the website can\'t open a terminal, desktop or files there. From your computer: {command}.', { device: name, command: way });
 };
 
-export const REFUSES_PEOPLE_TEXT = 'This device doesn’t accept connections from people’s procy.';
+export const refusesPeopleText = (): string => t('This device doesn’t accept connections from people’s procy.');

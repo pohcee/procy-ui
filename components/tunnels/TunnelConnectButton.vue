@@ -9,7 +9,7 @@
 		v-if="kind !== 'other'"
 		:variant="variant"
 		size="sm"
-		:aria-label="`${label} ${deviceName || clientId} (${kindName}, port ${tunnel.lport})`"
+		:aria-label="buttonLabel"
 		@click="onClick"
 	>
 		<component
@@ -25,7 +25,7 @@
 				:variant="variant"
 				size="sm"
 				class="!px-1.5"
-				:aria-label="`Other ways to connect to ${deviceName || clientId}`"
+				:aria-label="t('Other ways to connect to {device}', { device: deviceName || clientId })"
 			>
 				<ChevronDown
 					class="h-3.5 w-3.5"
@@ -51,9 +51,9 @@
 
 	<Modal
 		v-model="sshOpen"
-		:title="`SSH to ${deviceName || clientId}`"
-		ok-text="Connect"
-		cancel-text="Cancel"
+		:title="t('SSH to {device}', { device: deviceName || clientId })"
+		:ok-text="t('Connect')"
+		:cancel-text="t('Cancel')"
 		:show-cancel="true"
 		@ok="connectSsh"
 	>
@@ -65,7 +65,7 @@
 				<label
 					:for="`${uid}-user`"
 					class="text-[13px] font-medium text-app-text-2"
-				>Username on the device</label>
+				>{{ t('Username on the device') }}</label>
 				<input
 					:id="`${uid}-user`"
 					ref="userInput"
@@ -73,14 +73,14 @@
 					type="text"
 					autocomplete="username"
 					spellcheck="false"
-					placeholder="e.g. root"
+					:placeholder="t('e.g. {example}', { example: 'root' })"
 					class="h-11 rounded-[10px] border border-app-border-strong bg-app-surface-2 px-3 font-mono text-sm text-app-text focus:border-app-accent focus:outline-hidden"
 				>
 			</div>
 			<p class="text-[13px] text-app-text-3">
 				{{ prefs.useSecureShellExtension.value
-					? 'Opens the Secure Shell extension for Chrome (Settings → Profile).'
-					: 'Opens your system’s SSH client via an ssh:// link. If nothing opens, run this command:' }}
+					? t('Opens the Secure Shell extension for Chrome (Settings → Profile).')
+					: t('Opens your system’s SSH client via an ssh:// link. If nothing opens, run this command:') }}
 			</p>
 			<div class="flex items-center gap-2 rounded-[10px] bg-[#0F151D] py-1.5 pl-3 pr-1.5">
 				<code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[13px] text-[#E6EBF2]">{{ command }}</code>
@@ -93,7 +93,7 @@
 						class="h-3.5 w-3.5"
 						aria-hidden="true"
 					/>
-					Copy
+					{{ t('Copy') }}
 				</button>
 			</div>
 		</form>
@@ -107,6 +107,7 @@ import Modal from '~/components/Modal.vue';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';
 import { connectLabel, sshCommand, tunnelHostOf, tunnelKind, useTunnelConnect, useTunnelHost } from '~/composables/useTunnelConnect';
 import type { Tunnel } from '~/types';
+import { t } from '~/utils/i18n';
 
 const props = withDefaults(defineProps<{
 	tunnel: Tunnel;
@@ -132,9 +133,13 @@ onMounted(() => {
 
 const kind = computed(() => tunnelKind(props.tunnel));
 const label = computed(() => connectLabel(kind.value));
-const kindName = computed(() => ({ ssh: 'SSH', rdp: 'Remote Desktop', http: 'HTTP', https: 'HTTPS', vnc: 'VNC', other: '' })[kind.value]);
+const kindName = computed(() => ({ ssh: 'SSH', rdp: t('Remote Desktop'), http: 'HTTP', https: 'HTTPS', vnc: 'VNC', other: '' })[kind.value]);
 const icon = computed(() => (kind.value === 'http' || kind.value === 'https' ? ExternalLink : kind.value === 'ssh' ? SquareTerminal : Monitor));
 const clientId = computed(() => props.clientId || props.tunnel.client_id);
+const buttonLabel = computed(() => {
+	const params = { device: props.deviceName || clientId.value, kind: kindName.value, port: String(props.tunnel.lport) };
+	return kind.value === 'http' || kind.value === 'https' ? t('Open {device} ({kind}, port {port})', params) : t('Connect {device} ({kind}, port {port})', params);
+});
 const target = computed(() => ({ tunnel: props.tunnel, host: tunnelHostOf(props.tunnel, host.value), deviceName: props.deviceName, clientId: clientId.value }));
 
 const sshOpen = ref(false);
@@ -159,10 +164,10 @@ const onClick = async () => {
 	run();
 };
 
-const RDP_WAYS = [
-	{ value: 'microsoft_remote_desktop', label: 'Download an .rdp file' },
-	{ value: 'schema_link', label: 'Open an rdp:// link' },
-];
+const RDP_WAYS = computed(() => [
+	{ value: 'microsoft_remote_desktop', label: t('Download an .rdp file') },
+	{ value: 'schema_link', label: t('Open an rdp:// link') },
+]);
 const connectRdp = (way: string) => {
 	prefs.rdpConnectionMethod.value = way;
 	run();
@@ -175,6 +180,6 @@ const connectSsh = () => {
 
 const copyCommand = async () => {
 	await copy(command.value);
-	snackbar.add({ type: 'success', text: 'SSH command copied' });
+	snackbar.add({ type: 'success', text: t('SSH command copied') });
 };
 </script>

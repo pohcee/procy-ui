@@ -12,7 +12,7 @@
 			:stroke-width="2.4"
 			aria-hidden="true"
 		/>
-		<span class="sr-only">Status:</span>
+		<span class="sr-only">{{ t('Status:') }}</span>
 		<span class="min-w-0 [overflow-wrap:anywhere]">{{ status.label }}</span>
 	</span>
 </template>
@@ -20,6 +20,7 @@
 <script setup lang="ts">
 import { CircleAlert, CircleCheck, CircleDashed, PowerOff, TriangleAlert } from 'lucide-vue-next';
 import { deviceStatus, doorStatus, type Door, type DoorDevice } from '~/utils/doors';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{ door: Door; device?: DoorDevice }>();
 const status = computed(() => (props.device ? deviceStatus(props.door, props.device) : doorStatus(props.door)));

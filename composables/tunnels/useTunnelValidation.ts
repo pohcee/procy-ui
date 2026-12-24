@@ -1,5 +1,6 @@
 import type { TunnelFormState } from '~/types';
 import { validation } from '~/lib/validation';
+import { t } from '~/utils/i18n';
 
 export function useTunnelValidation(formState: TunnelFormState) {
 	const lportError = computed(() => {
@@ -10,10 +11,10 @@ export function useTunnelValidation(formState: TunnelFormState) {
 
 	const lportErrorMessage = computed(() => {
 		if (!formState.lport || formState.lport.toString().length === 0) {
-			return 'Port minimun value is 20000';
+			return t('Port minimun value is {port}', { port: '20000' });
 		}
-		if (formState.lport < 20000) return 'Port minimum value is 20000';
-		if (formState.lport > 30000) return 'Port maximum value is 30000';
+		if (formState.lport < 20000) return t('Port minimum value is {port}', { port: '20000' });
+		if (formState.lport > 30000) return t('Port maximum value is {port}', { port: '30000' });
 		return '';
 	});
 	const isFormValid = computed(() => {

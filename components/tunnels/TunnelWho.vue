@@ -18,7 +18,7 @@
 				class="font-sans text-xs text-app-text-3"
 				:title="sources.join(', ')"
 			>
-				and {{ sources.length - SHOWN }} more
+				{{ tn('and {n} more', 'and {n} more', sources.length - SHOWN) }}
 			</li>
 		</ul>
 		<NuxtLink
@@ -31,7 +31,7 @@
 				class="h-3.5 w-3.5"
 				aria-hidden="true"
 			/>
-			Activity
+			{{ t('Activity') }}
 		</NuxtLink>
 	</div>
 </template>
@@ -41,6 +41,7 @@ import { Waypoints } from 'lucide-vue-next';
 import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import { sourceText } from '~/utils/doors';
+import { t, tn } from '~/utils/i18n';
 import { activityLink } from '~/utils/tunnelActivity';
 import type { TunnelListRow } from '~/utils/tunnelList';
 
@@ -53,8 +54,8 @@ const sources = computed(() => (props.row.kind === 'device'
 	? (props.row.tunnel.acl ?? '').split(',').map(s => s.trim()).filter(Boolean)
 	: props.row.door.sources.map(sourceText)));
 const activity = computed(() => {
-	if (props.row.kind === 'between') return { to: activityLink(props.row.door.entryId, props.row.door.id), label: `Activity of ${props.row.door.name}` };
-	const t = props.row.tunnel;
-	return { to: activityLink(t.client_id, t.id), label: `Activity of the tunnel to ${t.client_name} on port ${t.lport}` };
+	if (props.row.kind === 'between') return { to: activityLink(props.row.door.entryId, props.row.door.id), label: t('Activity of {name}', { name: props.row.door.name }) };
+	const tunnel = props.row.tunnel;
+	return { to: activityLink(tunnel.client_id, tunnel.id), label: t('Activity of the tunnel to {device} on port {port}', { device: tunnel.client_name, port: String(tunnel.lport) }) };
 });
 </script>

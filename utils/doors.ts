@@ -9,15 +9,22 @@ import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
 import { apiErrorCode } from './billing.ts';
 import { compareVersions } from './deviceList.ts';
+import { intlLocale, language, t, tc } from './i18n.ts';
 
-/** The only thing Procy claims about the privacy of a tunnel between devices. Always shown with both ends of the path (doorPath). */
-export const DOORS_CLAIM = 'Procy servers relay this traffic encrypted and don\'t see its contents.';
+/**
+ * The only thing Procy claims about the privacy of a tunnel between devices. Always shown with both ends of the path
+ * (doorPath). The constants hold the English; the functions next to them say it in the current language.
+ */
+export const DOORS_CLAIM = 'Procy servers relay this traffic encrypted and don\'t see its contents.'; // i18n-ignore
+export const doorsClaim = (): string => t('Procy servers relay this traffic encrypted and don\'t see its contents.');
 export const DOORS_DOCS_URL = 'https://procy.sh/docs/remote-access/tunnels-between-devices/';
 export const DOORS_FAILOVER_DOCS_URL = `${DOORS_DOCS_URL}#failover-several-entry-or-exit-devices`;
 /** What a tunnel with several entry or exit devices does when one fails. Nothing more is claimed. */
-export const DOORS_FAILOVER_NOTE = 'New connections continue through the devices that work; connections open through a device that fails end, and the application connects again.';
+export const DOORS_FAILOVER_NOTE = 'New connections continue through the devices that work; connections open through a device that fails end, and the application connects again.'; // i18n-ignore
+export const doorsFailoverNote = (): string => t('New connections continue through the devices that work; connections open through a device that fails end, and the application connects again.');
 /** What a site with several entry devices has to do itself. */
-export const DOORS_SHARED_ADDRESS_NOTE = 'With several entry devices, your site must move the shared address to a working entry device, for example with keepalived.';
+export const DOORS_SHARED_ADDRESS_NOTE = 'With several entry devices, your site must move the shared address to a working entry device, for example with keepalived.'; // i18n-ignore
+export const doorsSharedAddressNote = (): string => t('With several entry devices, your site must move the shared address to a working entry device, for example with keepalived.');
 /** The most entry devices, and the most exit devices, of one tunnel (the server's MaxDevices). */
 export const DOOR_MAX_DEVICES = 8;
 
@@ -180,9 +187,12 @@ export const isGroup = (d: Pick<Door, 'entryIds' | 'exitIds'>): boolean => d.ent
 
 export const devicesOf = (d: Door, role: DoorRole): DoorDevice[] => d.devices.filter(x => x.role === role);
 
-/** "a", "a and b", "a, b and c". */
-export const listNames = (names: readonly string[]): string =>
-	(names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+/** "a", "a and b", "a, b and c"; in another language, as it lists things. */
+export const listNames = (names: readonly string[]): string => {
+	if (names.length < 2) return names.join('');
+	if (language() !== 'en') return new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(names);
+	return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`; // i18n-ignore
+};
 
 /** The doors of GET /doors, or null when the answer isn't a list of doors (an older server may send its web page). */
 export const parseDoors = (raw: unknown): Door[] | null => {
@@ -205,9 +215,9 @@ export interface DoorStatusText {
 
 /** The server's details as a sentence. A detail that starts with a setting's name keeps it as it is written in the config. */
 const sentence = (s: string): string => {
-	const t = s.trim();
-	if (!t) return '';
-	const start = /^\w+_\w+/.test(t) ? t : t[0]!.toUpperCase() + t.slice(1);
+	const text = s.trim();
+	if (!text) return '';
+	const start = /^\w+_\w+/.test(text) ? text : text[0]!.toUpperCase() + text.slice(1);
 	return /[.!?]$/.test(start) ? start : `${start}.`;
 };
 
@@ -219,15 +229,17 @@ const configStatus = (device: string, other: string, detail: string): DoorStatus
 	const key = /^exit_keys?\b|^entry_keys\b/.test(detail);
 	return {
 		label: off
-			? `Turned off in ${device}’s config`
-			: `${missing ? 'Missing' : different ? 'Different' : 'Missing or different'} in ${device}’s config`,
+			? t('Turned off in {device}’s config', { device })
+			: missing
+				? t('Missing in {device}’s config', { device })
+				: different ? t('Different in {device}’s config', { device }) : t('Missing or different in {device}’s config', { device }),
 		tone: 'warn',
 		detail: sentence(detail),
 		todo: off
-			? `Remove enabled = false from [doors] in ${device}’s config, or set it to true, then restart the Procy client on it.`
+			? t('Remove enabled = false from [doors] in {device}’s config, or set it to true, then restart the Procy client on it.', { device })
 			: key
-				? `Print the key on ${other} itself and compare it. If it is the key shown here, put it in ${device}’s config and restart the Procy client on ${device}.`
-				: `Add the lines shown here to the config of ${device}, then restart the Procy client on it.`,
+				? t('Print the key on {other} itself and compare it. If it is the key shown here, put it in {device}’s config and restart the Procy client on {device}.', { device, other })
+				: t('Add the lines shown here to the config of {device}, then restart the Procy client on it.', { device }),
 	};
 };
 
@@ -247,39 +259,42 @@ const UPDATE_FOR_FAILOVER = /uses only the first exit device/;
 
 const statusText = (status: DoorDeviceStatusCode | DoorStatusCode | '', detail: string, n: StatusNames): DoorStatusText => {
 	const { entry, exit } = n;
-	const offline = (name: string, effect: string): DoorStatusText => ({
-		label: `${name} is offline`, tone: 'warn', detail: sentence(detail),
-		todo: `${effect} until ${name} is connected to Procy again. Check that the device is on and that its Procy client is running.`,
+	const offline = (name: string, todo: string): DoorStatusText => ({
+		label: t('{name} is offline', { name }), tone: 'warn', detail: sentence(detail), todo,
 	});
 	const update = (name: string): DoorStatusText => {
 		if (UPDATE_FOR_FAILOVER.test(detail)) {
 			return {
-				label: `${name} uses only the first exit device`, tone: 'warn', detail: sentence(detail),
-				todo: `Update the Procy client on ${name} to the newest version. Until then, it doesn’t switch to another exit device when the first one fails.`,
+				label: t('{name} uses only the first exit device', { name }), tone: 'warn', detail: sentence(detail),
+				todo: t('Update the Procy client on {name} to the newest version. Until then, it doesn’t switch to another exit device when the first one fails.', { name }),
 			};
 		}
 		if (/server node .* is still being updated/.test(detail)) {
-			return { label: 'Procy is being updated', tone: 'neutral', detail: sentence(detail), todo: 'This ends by itself when the update is done.' };
+			return { label: t('Procy is being updated'), tone: 'neutral', detail: sentence(detail), todo: t('This ends by itself when the update is done.') };
 		}
 		return {
-			label: `${name} needs an update`, tone: 'warn', detail: sentence(detail),
-			todo: `Update the Procy client on ${name} to ${FIRST_DOORS_CLIENT} or newer.`,
+			label: t('{name} needs an update', { name }), tone: 'warn', detail: sentence(detail),
+			todo: t('Update the Procy client on {name} to {version} or newer.', { name, version: FIRST_DOORS_CLIENT }),
 		};
 	};
 	const noKey = (name: string): DoorStatusText => ({
-		label: `${name} can’t read its key`, tone: 'danger', detail: sentence(detail),
-		todo: `Look in the log of the Procy client on ${name}. The client must be allowed to read its file device.key.`,
+		label: t('{name} can’t read its key', { name }), tone: 'danger', detail: sentence(detail),
+		todo: t('Look in the log of the Procy client on {name}. The client must be allowed to read its file device.key.', { name }),
 	});
 	switch (status) {
-		case 'listening': return { label: 'Listening', tone: 'ok', detail: sentence(detail), todo: '' };
-		case 'ready': return { label: 'Ready', tone: 'ok', detail: sentence(detail), todo: '' };
-		case 'disabled': return { label: 'Turned off', tone: 'neutral', detail: sentence(detail), todo: 'Nobody can connect until the tunnel is turned on.' };
+		case 'listening': return { label: t('Listening'), tone: 'ok', detail: sentence(detail), todo: '' };
+		case 'ready': return { label: tc('tunnel device', 'Ready'), tone: 'ok', detail: sentence(detail), todo: '' };
+		case 'disabled': return { label: t('Turned off'), tone: 'neutral', detail: sentence(detail), todo: t('Nobody can connect until the tunnel is turned on.') };
 		case 'degraded': return {
-			label: 'Degraded', tone: 'warn', detail: sentence(detail),
-			todo: 'New connections go through the devices that work. The list of devices says what each one needs.',
+			label: t('Degraded'), tone: 'warn', detail: sentence(detail),
+			todo: t('New connections go through the devices that work. The list of devices says what each one needs.'),
 		};
-		case 'entry_offline': return offline(entry, n.member ? 'It takes no connections' : `Nothing listens on ${n.listen}`);
-		case 'exit_offline': return offline(exit, n.member ? 'New connections go to the other exit devices' : 'New connections fail');
+		case 'entry_offline': return offline(entry, n.member
+			? t('It takes no connections until {name} is connected to Procy again. Check that the device is on and that its Procy client is running.', { name: entry })
+			: t('Nothing listens on {listen} until {name} is connected to Procy again. Check that the device is on and that its Procy client is running.', { name: entry, listen: n.listen }));
+		case 'exit_offline': return offline(exit, n.member
+			? t('New connections go to the other exit devices until {name} is connected to Procy again. Check that the device is on and that its Procy client is running.', { name: exit })
+			: t('New connections fail until {name} is connected to Procy again. Check that the device is on and that its Procy client is running.', { name: exit }));
 		case 'entry_needs_update': return update(entry);
 		case 'exit_needs_update': return update(exit);
 		case 'entry_no_key': return noKey(entry);
@@ -287,20 +302,20 @@ const statusText = (status: DoorDeviceStatusCode | DoorStatusCode | '', detail: 
 		case 'entry_not_configured': return configStatus(entry, exit, detail);
 		case 'exit_not_configured': return configStatus(exit, entry, detail);
 		case 'address_in_use': return {
-			label: 'Address in use', tone: 'danger', detail: sentence(detail),
-			todo: `Stop the other program on ${entry}, or give the tunnel another port here and in ${entry}’s config.`,
+			label: t('Address in use'), tone: 'danger', detail: sentence(detail),
+			todo: t('Stop the other program on {entry}, or give the tunnel another port here and in {entry}’s config.', { entry }),
 		};
 		case 'error':
 			if (/hasn't answered/.test(detail)) {
-				return { label: `Waiting for ${entry}`, tone: 'neutral', detail: sentence(detail), todo: 'This usually takes a few seconds.' };
+				return { label: t('Waiting for {entry}', { entry }), tone: 'neutral', detail: sentence(detail), todo: t('This usually takes a few seconds.') };
 			}
 			return {
-				label: 'Not working', tone: 'danger', detail: sentence(detail),
+				label: t('Not working'), tone: 'danger', detail: sentence(detail),
 				todo: /can't listen/.test(detail)
-					? `Check that ${n.listen} is an address of ${entry}. On Linux, a port below 1024 needs an extra setting; the docs show it.`
-					: `Look in the log of the Procy client on ${entry}.`,
+					? t('Check that {listen} is an address of {entry}. On Linux, a port below 1024 needs an extra setting; the docs show it.', { listen: n.listen, entry })
+					: t('Look in the log of the Procy client on {name}.', { name: entry }),
 			};
-		default: return { label: 'Unknown status', tone: 'neutral', detail: sentence(detail), todo: 'Reload the page. If this stays, the website may be older than the server.' };
+		default: return { label: t('Unknown status'), tone: 'neutral', detail: sentence(detail), todo: t('Reload the page. If this stays, the website may be older than the server.') };
 	}
 };
 
@@ -392,14 +407,14 @@ export const sourceProblem = (source: string): string => {
 	const ip = parseIp(host);
 	const most = ip?.version === 4 ? 32 : 128;
 	if (!ip || more.length || (bits !== undefined && (!/^\d{1,3}$/.test(bits) || Number(bits) > most))) {
-		return `${source} isn’t an address or a range. Write it like 192.0.2.31 or 192.0.2.0/24.`;
+		return t('{source} isn’t an address or a range. Write it like 192.0.2.31 or 192.0.2.0/24.', { source });
 	}
 	if (bits === undefined) return '';
 	// An IPv4 address written as IPv6 counts as IPv4.
 	const mapped = ip.version === 6 && ip.text.startsWith('::ffff:') && Number(bits) >= 96;
 	const prefix = Number(bits) - (mapped ? 96 : 0);
-	if (prefix === 0) return `${source} allows every address. Enter the machines or the network that may connect.`;
-	return prefix < (ip.version === 4 || mapped ? 8 : 32) ? `${source} is too wide. The widest range is /8 for IPv4 and /32 for IPv6.` : '';
+	if (prefix === 0) return t('{source} allows every address. Enter the machines or the network that may connect.', { source });
+	return prefix < (ip.version === 4 || mapped ? 8 : 32) ? t('{source} is too wide. The widest range is /8 for IPv4 and /32 for IPv6.', { source }) : '';
 };
 
 const isHostName = (host: string): boolean => {
@@ -466,8 +481,8 @@ export const removeDevice = (list: readonly string[], index: number): string[] =
 
 const portProblem = (port: string): string => {
 	const p = port.trim();
-	if (!p) return 'Enter a port.';
-	return /^\d{1,5}$/.test(p) && Number(p) >= 1 && Number(p) <= 65535 ? '' : 'Use a number from 1 to 65535.';
+	if (!p) return t('Enter a port.');
+	return /^\d{1,5}$/.test(p) && Number(p) >= 1 && Number(p) <= 65535 ? '' : t('Use a number from 1 to 65535.');
 };
 
 /** What is wrong with the form, by field. */
@@ -478,33 +493,37 @@ const portProblem = (port: string): string => {
 export const checkDoorForm = (f: DoorForm, members = true): DoorFormErrors => {
 	const errors: DoorFormErrors = {};
 	const name = f.name.trim();
-	if (!name) errors.name = 'Give the tunnel a name.';
-	else if ([...name].length > 100) errors.name = 'Use at most 100 characters.';
+	if (!name) errors.name = t('Give the tunnel a name.');
+	else if ([...name].length > 100) errors.name = t('Use at most {n} characters.', { n: 100 });
 
 	const entries = devicesInForm(f, 'entry');
 	const exits = devicesInForm(f, 'exit');
 	const listProblem = (role: DoorRole, list: string[]): string => {
-		if (!members && list.length > 1) return `This server takes one ${role} device per tunnel. Remove the others.`;
-		if (list.slice(1).some(id => !id)) return 'Choose a device in each row, or remove the row.';
-		if (list.length > DOOR_MAX_DEVICES) return `Use at most ${DOOR_MAX_DEVICES} ${role} devices.`;
-		return new Set(list).size < list.length ? 'Each device can be in the list only once.' : '';
+		if (!members && list.length > 1) {
+			return role === 'entry' ? t('This server takes one entry device per tunnel. Remove the others.') : t('This server takes one exit device per tunnel. Remove the others.');
+		}
+		if (list.slice(1).some(id => !id)) return t('Choose a device in each row, or remove the row.');
+		if (list.length > DOOR_MAX_DEVICES) {
+			return role === 'entry' ? t('Use at most {n} entry devices.', { n: DOOR_MAX_DEVICES }) : t('Use at most {n} exit devices.', { n: DOOR_MAX_DEVICES });
+		}
+		return new Set(list).size < list.length ? t('Each device can be in the list only once.') : '';
 	};
-	if (!f.entryId) errors.entryId = 'Choose the entry device.';
+	if (!f.entryId) errors.entryId = t('Choose the entry device.');
 	const moreEntries = listProblem('entry', entries);
 	if (moreEntries) errors.moreEntryIds = moreEntries;
-	if (!f.exitId) errors.exitId = 'Choose the exit device.';
-	else if (entries.includes(f.exitId)) errors.exitId = 'Choose another device. The entry device can’t also be the exit device.';
+	if (!f.exitId) errors.exitId = t('Choose the exit device.');
+	else if (entries.includes(f.exitId)) errors.exitId = t('Choose another device. The entry device can’t also be the exit device.');
 	const moreExits = listProblem('exit', exits);
 	if (moreExits) errors.moreExitIds = moreExits;
-	else if (f.moreExitIds.some(id => entries.includes(id))) errors.moreExitIds = 'A device can’t be both an entry and an exit device.';
+	else if (f.moreExitIds.some(id => entries.includes(id))) errors.moreExitIds = t('A device can’t be both an entry and an exit device.');
 
 	const listen = bare(f.listenHost);
-	if (!listen) errors.listenHost = 'Enter an address of the entry device.';
-	else if (!parseIp(listen)) errors.listenHost = 'Enter one IP address of the entry device, not a name or a range.';
+	if (!listen) errors.listenHost = t('Enter an address of the entry device.');
+	else if (!parseIp(listen)) errors.listenHost = t('Enter one IP address of the entry device, not a name or a range.');
 
 	const target = bare(f.targetHost);
-	if (!target) errors.targetHost = 'Enter the address of the service.';
-	else if (!parseIp(target) && !isHostName(target)) errors.targetHost = 'Enter one IP address or host name.';
+	if (!target) errors.targetHost = t('Enter the address of the service.');
+	else if (!parseIp(target) && !isHostName(target)) errors.targetHost = t('Enter one IP address or host name.');
 
 	const listenPort = portProblem(f.listenPort);
 	if (listenPort) errors.listenPort = listenPort;
@@ -513,10 +532,10 @@ export const checkDoorForm = (f: DoorForm, members = true): DoorFormErrors => {
 
 	const sources = splitSources(f.sources);
 	const wrong = sources.map(sourceProblem).find(Boolean);
-	if (!sources.length) errors.sources = 'Enter at least one address or range that may connect.';
+	if (!sources.length) errors.sources = t('Enter at least one address or range that may connect.');
 	else if (wrong) errors.sources = wrong;
 	else if (isLoopback(listen) && !sources.some(s => isLoopback(s.split('/')[0]!))) {
-		errors.sources = `Only programs on the entry device can reach ${listen}. Use ${networkOf(listen)} here, or listen on another address.`;
+		errors.sources = t('Only programs on the entry device can reach {listen}. Use {network} here, or listen on another address.', { listen, network: networkOf(listen) });
 	}
 	return errors;
 };
@@ -573,20 +592,20 @@ export const doorErrorOf = (err: unknown): { field?: keyof DoorForm; text: strin
 	const title = apiErrorTitle(err);
 	const status = httpStatusOf(err);
 	if (code === 'listen_taken' || (status === 409 && !code)) {
-		return { field: 'listenPort', text: 'The entry device already has a tunnel on this address. Choose another port, or change the other tunnel.' };
+		return { field: 'listenPort', text: t('The entry device already has a tunnel on this address. Choose another port, or change the other tunnel.') };
 	}
 	if (code === 'too_many') {
-		return { text: 'The entry device already has the most tunnels between devices that this server allows. Delete one you don’t need, or ask whoever runs the server to raise the limit.' };
+		return { text: t('The entry device already has the most tunnels between devices that this server allows. Delete one you don’t need, or ask whoever runs the server to raise the limit.') };
 	}
 	if (code === 'invalid_door') {
 		const m = /^(\w+): ([\s\S]+)$/.exec(title);
 		const field = m ? FIELD_OF[m[1]!] : undefined;
 		const text = field ? m![2]! : title;
-		return { ...(field ? { field } : {}), text: text ? text[0]!.toUpperCase() + text.slice(1) : 'The server didn’t accept this tunnel. Check the fields.' };
+		return { ...(field ? { field } : {}), text: text ? text[0]!.toUpperCase() + text.slice(1) : t('The server didn’t accept this tunnel. Check the fields.') };
 	}
-	if (status === 403 && !title) return { text: 'Only administrators can change tunnels between devices.' };
-	if (status === 404) return { text: 'This tunnel no longer exists. Somebody may have deleted it.' };
-	return { text: `${apiErrorMessage(err).replace(/[.\s]+$/, '')}. Try again.` };
+	if (status === 403 && !title) return { text: t('Only administrators can change tunnels between devices.') };
+	if (status === 404) return { text: t('This tunnel no longer exists. Somebody may have deleted it.') };
+	return { text: t('{error}. Try again.', { error: apiErrorMessage(err).replace(/[.\s]+$/, '') }) };
 };
 
 // ---- What each device needs ----
@@ -660,13 +679,16 @@ export const firewallCommand = (d: Pick<Door, 'listen' | 'sources'>): string => 
 
 // ---- The path ----
 
-const PLAIN = 'Not encrypted by Procy';
-const staysOn = (address: string, device: string): string => (isLoopback(splitAddress(address)?.host ?? '') ? `Stays on ${device}` : PLAIN);
+/** "Stays on …" when the address is a loopback one; `several`: the text for a role with several devices. */
+const staysOn = (address: string, several: string | null, device: string): string => {
+	if (!isLoopback(splitAddress(address)?.host ?? '')) return t('Not encrypted by Procy');
+	return several ?? t('Stays on {device}', { device });
+};
 
 /** The two ends that Procy doesn't encrypt: to the entry device, and from the exit device to the target. */
 export const doorPath = (d: Door): { before: string; after: string; local: boolean } => ({
-	before: staysOn(d.listen, d.entryIds.length > 1 ? 'each entry device' : d.entryName),
-	after: staysOn(d.target, d.exitIds.length > 1 ? 'each exit device' : d.exitName),
+	before: staysOn(d.listen, d.entryIds.length > 1 ? t('Stays on each entry device') : null, d.entryName),
+	after: staysOn(d.target, d.exitIds.length > 1 ? t('Stays on each exit device') : null, d.exitName),
 	local: isLoopback(splitAddress(d.listen)?.host ?? ''),
 });
 
@@ -679,7 +701,8 @@ export const withOthers = (name: string, ids: string[]): string => (ids.length >
  * Said under what deleting devices does to tunnels between devices: the list holds only the tunnels the user may see, and
  * the server changes or deletes the others too.
  */
-export const DELETION_UNSEEN_NOTE = 'Tunnels between devices you can’t see aren’t listed.';
+export const DELETION_UNSEEN_NOTE = 'Tunnels between devices you can’t see aren’t listed.'; // i18n-ignore
+export const deletionUnseenNote = (): string => t('Tunnels between devices you can’t see aren’t listed.');
 
 /** A tunnel that keeps working without the deleted devices. */
 export interface DoorReduced {

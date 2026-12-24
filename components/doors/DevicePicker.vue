@@ -13,7 +13,7 @@
 			value=""
 			disabled
 		>
-			{{ loading ? 'Loading devices…' : devices.length ? 'Choose a device' : 'No devices' }}
+			{{ loading ? t('Loading devices…') : devices.length ? t('Choose a device') : t('No devices') }}
 		</option>
 		<option
 			v-if="model && !devices.some(d => d.id === model)"
@@ -27,7 +27,7 @@
 			:value="d.id"
 			:disabled="d.id !== model && (blocked.includes(d.id) || !!taken?.includes(d.id))"
 		>
-			{{ d.name || d.id }}{{ d.id === model ? (isClientOnline(d) ? '' : ' (offline)') : blocked.includes(d.id) ? ` (${notLabel})` : taken?.includes(d.id) ? ' (already chosen)' : isClientOnline(d) ? '' : ' (offline)' }}
+			{{ optionText(d) }}
 		</option>
 	</select>
 </template>
@@ -35,6 +35,7 @@
 <script setup lang="ts">
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import type { Client } from '~/types';
+import { t } from '~/utils/i18n';
 
 /**
  * `not`: devices that can't be picked here, as they are the `notLabel` already. `taken`: devices already chosen in
@@ -43,4 +44,14 @@ import type { Client } from '~/types';
 const props = defineProps<{ devices: Client[]; loading?: boolean; not?: string | string[]; notLabel?: string; taken?: string[]; invalid?: boolean }>();
 const model = defineModel<string>({ required: true });
 const blocked = computed(() => (Array.isArray(props.not) ? props.not : props.not ? [props.not] : []).filter(Boolean));
+
+/** The device's name, and why it can't be picked or that it is offline. */
+const optionText = (d: Client): string => {
+	const name = d.name || d.id;
+	const offline = !isClientOnline(d);
+	if (d.id === model.value) return offline ? t('{name} (offline)', { name }) : name;
+	if (blocked.value.includes(d.id)) return t('{name} ({what})', { name, what: props.notLabel ?? '' });
+	if (props.taken?.includes(d.id)) return t('{name} (already chosen)', { name });
+	return offline ? t('{name} (offline)', { name }) : name;
+};
 </script>

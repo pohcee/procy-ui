@@ -1,7 +1,7 @@
 <template>
 	<!-- The device picked on the connection map, and what is open to it. -->
 	<section
-		:aria-label="`Device ${name}`"
+		:aria-label="t('Device {name}', { name })"
 		class="rounded-xl border border-app-border bg-app-surface p-[18px]"
 	>
 		<div class="flex flex-wrap items-center justify-between gap-3">
@@ -33,7 +33,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Open tunnel
+					{{ t('Open tunnel') }}
 				</AppButton>
 				<AppButton
 					v-if="canMapDrives"
@@ -44,7 +44,7 @@
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
-					Map drive
+					{{ t('Map drive') }}
 				</AppButton>
 			</div>
 		</div>
@@ -60,7 +60,7 @@
 				<span :class="['min-w-[52px] rounded-md px-2 py-[3px] text-center text-xs font-semibold', tunnel.badge.class]">{{ tunnel.badge.label }}</span>
 				<span class="max-w-[min(100%,400px)] truncate font-mono text-app-text">:{{ tunnel.lport }} → {{ tunnel.destination }}</span>
 				<OpenToAnyBadge v-if="tunnel.openToAll" />
-				<span class="text-app-text-3">{{ tunnel.createdAgo }}, {{ tunnel.closes.never ? 'never closes' : `closes ${tunnel.closes.label}` }}</span>
+				<span class="text-app-text-3">{{ t('{opened}, {closes}', { opened: tunnel.createdAgo, closes: tunnel.closes.inline }) }}</span>
 				<div class="ml-auto inline-flex items-center gap-1">
 					<TunnelActions
 						compact
@@ -75,7 +75,7 @@
 				:key="drive.id"
 				class="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-app-border py-2.5 text-[13px] last:pb-0"
 			>
-				<span class="min-w-[52px] rounded-md bg-app-teal-bg px-2 py-[3px] text-center text-xs font-semibold text-app-teal">Drive</span>
+				<span class="min-w-[52px] rounded-md bg-app-teal-bg px-2 py-[3px] text-center text-xs font-semibold text-app-teal">{{ t('Drive') }}</span>
 				<span class="min-w-0 break-all font-mono text-app-text">{{ driveTitle(drive) }}</span>
 				<span class="min-w-0 text-app-text-3 [overflow-wrap:anywhere]">{{ mappedBy(drive) }}</span>
 			</li>
@@ -84,7 +84,7 @@
 			v-else
 			class="mt-3.5 border-t border-app-border pt-3 text-[13px] text-app-text-3"
 		>
-			{{ canMapDrives ? 'Nothing is open to this device.' : 'No tunnel is open to this device.' }}
+			{{ canMapDrives ? t('Nothing is open to this device.') : t('No tunnel is open to this device.') }}
 		</p>
 	</section>
 </template>
@@ -97,6 +97,7 @@ import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import type { Client, Drive } from '~/types';
 import { driveTitle, mappedBy } from '~/utils/drives';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{ device: Client; tunnels: TunnelRow[]; drives: Drive[] }>();
 defineEmits<{
@@ -111,6 +112,8 @@ const online = computed(() => isClientOnline(props.device));
 const summary = computed(() => [
 	osLabel(props.device),
 	props.device.labels?.city,
-	online.value ? 'online' : `offline${props.device.disconnected_at ? `, last seen ${relativeTime(props.device.disconnected_at)}` : ''}`,
+	online.value
+		? t('online')
+		: props.device.disconnected_at ? t('offline, last seen {time}', { time: relativeTime(props.device.disconnected_at) }) : t('offline'),
 ].filter(Boolean).join(', '));
 </script>

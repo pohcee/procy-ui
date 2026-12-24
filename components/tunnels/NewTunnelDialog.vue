@@ -5,8 +5,8 @@
 	-->
 	<OpDialog
 		:model-value="modelValue && step !== 'between'"
-		:title="step === 'device' ? 'New tunnel to a device' : 'New tunnel'"
-		:description="step === 'device' ? undefined : 'Where does it start?'"
+		:title="step === 'device' ? t('New tunnel to a device') : t('New tunnel')"
+		:description="step === 'device' ? undefined : t('Where does it start?')"
 		@update:model-value="close"
 	>
 		<div
@@ -52,15 +52,19 @@
 				v-if="device"
 				class="text-[13px] text-app-text-3 [overflow-wrap:anywhere]"
 			>
-				From a port on the Procy server to <span class="font-mono font-medium text-app-text">{{ device.name || device.id }}</span>.
+				<AppRich :text="t('From a port on the Procy server to {device}.')">
+					<template #device>
+						<span class="font-mono font-medium text-app-text">{{ device.name || device.id }}</span>
+					</template>
+				</AppRich>
 			</p>
 			<template v-else>
 				<CustomThemedSelect
 					:id="`${uid}-device`"
 					v-model="pickedId"
-					label="Device"
+					:label="t('Device')"
 					mono
-					:placeholder="devices.length ? 'Select a device…' : devicesLoading ? 'Loading devices…' : 'No devices'"
+					:placeholder="devices.length ? t('Select a device…') : devicesLoading ? t('Loading devices…') : t('No devices')"
 					:options="deviceOptions"
 				/>
 				<p
@@ -74,7 +78,7 @@
 						class="font-semibold underline"
 						@click="$emit('reload-devices')"
 					>
-						Try again
+						{{ t('Try again') }}
 					</button>
 				</p>
 			</template>
@@ -88,7 +92,7 @@
 				v-else
 				class="text-[13px] text-app-text-3"
 			>
-				Pick the device you want to reach.
+				{{ t('Pick the device you want to reach.') }}
 			</p>
 		</div>
 		<template
@@ -99,7 +103,7 @@
 				variant="ghost"
 				@click="step = 'choose'"
 			>
-				Back
+				{{ t('Back') }}
 			</AppButton>
 		</template>
 	</OpDialog>
@@ -128,6 +132,7 @@ import TunnelForm from '~/components/tunnels/TunnelForm.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import type { Client } from '~/types';
 import type { Door } from '~/utils/doors';
+import { t } from '~/utils/i18n';
 import { betweenLink, type TunnelStart } from '~/utils/tunnelList';
 
 const props = withDefaults(defineProps<{
@@ -157,18 +162,18 @@ const step = ref<'choose' | TunnelStart>('choose');
 const canGoBack = computed(() => kinds.value.length > 1);
 const pickedId = ref<string | undefined>(undefined);
 const target = computed(() => props.device ?? props.devices.find(d => d.id === pickedId.value) ?? null);
-const deviceOptions = computed(() => props.devices.map(c => ({ value: c.id, label: `${c.name || c.id}${c.disconnected_at ? ' (offline)' : ''}` })));
+const deviceOptions = computed(() => props.devices.map(c => ({ value: c.id, label: c.disconnected_at ? t('{name} (offline)', { name: c.name || c.id }) : c.name || c.id })));
 
 const KIND_TEXT = computed(() => [
 	{
-		value: 'device' as const, icon: Globe, title: 'To a device', start: 'Starts at a port on the Procy server.',
+		value: 'device' as const, icon: Globe, title: t('To a device'), start: t('Starts at a port on the Procy server.'),
 		use: portsOff.value
-			? 'Public ports are off in this organization, so you connect with procy instead. The next step shows the command.'
-			: 'Use it to connect from anywhere to a port on a device, such as SSH, remote desktop or a web page.',
+			? t('Public ports are off in this organization, so you connect with procy instead. The next step shows the command.')
+			: t('Use it to connect from anywhere to a port on a device, such as SSH, remote desktop or a web page.'),
 	},
 	{
-		value: 'between' as const, icon: ArrowLeftRight, title: 'Between devices', start: 'Starts at an address on one of your devices.',
-		use: 'Use it when a machine that can’t run Procy has to reach a service near another device.',
+		value: 'between' as const, icon: ArrowLeftRight, title: t('Between devices'), start: t('Starts at an address on one of your devices.'),
+		use: t('Use it when a machine that can’t run Procy has to reach a service near another device.'),
 	},
 ]);
 
@@ -199,12 +204,12 @@ watch(step, async () => {
 
 const close = () => emit('update:modelValue', false);
 const created = () => {
-	snackbar.add({ type: 'success', text: 'Tunnel created' });
+	snackbar.add({ type: 'success', text: t('Tunnel created') });
 	close();
 	emit('created');
 };
 const saved = async (door: Door) => {
-	snackbar.add({ type: 'success', text: 'Tunnel created. Now set up both devices.' });
+	snackbar.add({ type: 'success', text: t('Tunnel created. Now set up both devices.') });
 	close();
 	await navigateTo(betweenLink(door.id));
 };

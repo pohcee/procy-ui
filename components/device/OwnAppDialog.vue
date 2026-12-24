@@ -46,7 +46,7 @@
 							v-if="procy && refusesPeople"
 							class="rounded-[10px] border border-app-border bg-app-warn-row p-3.5"
 						>
-							{{ REFUSES_PEOPLE_TEXT }}
+							{{ refusesPeopleText() }}
 						</p>
 						<section
 							v-else-if="procy"
@@ -219,7 +219,7 @@ import CommandLine from '~/components/drives/CommandLine.vue';
 import { useOwnApp } from '~/composables/useOwnApp';
 import { copyText } from '~/utils/clipboard';
 import { appName, PROCY_DOCS_URL, tunnelAccessText } from '~/utils/ownApp';
-import { REFUSES_PEOPLE_TEXT } from '~/utils/publicPorts';
+import { refusesPeopleText } from '~/utils/publicPorts';
 
 const {
 	state, kind, deviceName, ready, problem, username, invalidUsername, launched, command, procy, downloadsFile, refusesPeople,

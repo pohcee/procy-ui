@@ -3,6 +3,7 @@
  * functions, tested in tests/connectionMap.test.ts; components/tunnels/ConnectionMap.vue draws the result.
  */
 import { isOnline, type DeviceLike } from './deviceList.ts';
+import { t, tn } from './i18n.ts';
 
 /** What a line to a device stands for. */
 export type LinkKind = 'ssh' | 'rdp' | 'web' | 'vnc' | 'other' | 'drive';
@@ -33,14 +34,14 @@ const IDLE_SHOWN = 6;
 /** The same with more than four groups, so that the middle of the map stays in view. */
 const IDLE_SHOWN_CROWDED = 3;
 
-const LABELS: Record<LinkKind, string> = { ssh: 'SSH', rdp: 'RDP', web: 'Web', vnc: 'VNC', other: 'Port', drive: 'Drive' };
+const labelOf = (kind: LinkKind): string => ({ ssh: 'SSH', rdp: 'RDP', web: t('Web'), vnc: 'VNC', other: t('Port'), drive: t('Drive') })[kind];
 const SCHEMES: Record<string, LinkKind> = { ssh: 'ssh', rdp: 'rdp', vnc: 'vnc', realvnc: 'vnc', http: 'web', https: 'web' };
 const PORTS: Record<string, LinkKind> = { 22: 'ssh', 3389: 'rdp', 5900: 'vnc', 80: 'web', 443: 'web' };
 
 interface TunnelLike { scheme?: string | null; rport: string | number; http_proxy?: boolean; tunnel_url?: string | null }
 
-export const linkKind = (t: TunnelLike): LinkKind =>
-	SCHEMES[(t.scheme || '').toLowerCase()] ?? (t.http_proxy || t.tunnel_url ? 'web' : PORTS[String(t.rport)] ?? 'other');
+export const linkKind = (tunnel: TunnelLike): LinkKind =>
+	SCHEMES[(tunnel.scheme || '').toLowerCase()] ?? (tunnel.http_proxy || tunnel.tunnel_url ? 'web' : PORTS[String(tunnel.rport)] ?? 'other');
 
 /** What is open to each device, by device ID: one entry per kind, mapped drives last. */
 export const linksOf = (tunnels: (TunnelLike & { client_id: string })[], drives: { client_id: string }[] = []): Map<string, MapLink[]> => {
@@ -50,21 +51,21 @@ export const linksOf = (tunnels: (TunnelLike & { client_id: string })[], drives:
 		result.set(id, links);
 		const link = links.find(l => l.kind === kind);
 		if (link) link.count++;
-		else links.push({ kind, label: LABELS[kind], count: 1 });
+		else links.push({ kind, label: labelOf(kind), count: 1 });
 	};
 	for (const tunnel of tunnels) add(tunnel.client_id, linkKind(tunnel));
 	for (const drive of drives) add(drive.client_id, 'drive');
 	return result;
 };
 
-export const countOf = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
-
 /** What is open, below the hub. `drives` is null where the server has none. */
 export const hubText = (tunnels: number, drives: number | null): string => {
-	if (tunnels && drives) return `${countOf(tunnels, 'tunnel')}, ${countOf(drives, 'drive')}`;
-	if (tunnels) return `${countOf(tunnels, 'tunnel')} open`;
-	if (drives) return `${countOf(drives, 'drive')} mapped`;
-	return drives === null ? 'No tunnels open' : 'Nothing open';
+	if (tunnels && drives) {
+		return t('{tunnels}, {drives}', { tunnels: tn('{n} tunnel', '{n} tunnels', tunnels), drives: tn('{n} drive', '{n} drives', drives) });
+	}
+	if (tunnels) return tn('{n} tunnel open', '{n} tunnels open', tunnels);
+	if (drives) return tn('{n} drive mapped', '{n} drives mapped', drives);
+	return drives === null ? t('No tunnels open') : t('Nothing open');
 };
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -99,9 +100,9 @@ const placesOf = <D extends MapDevice>(devices: D[]): Place<D>[] => {
 	const room = MAX_GROUPS - (without.length ? 1 : 0);
 	if (sorted.length > room) {
 		const rest = sorted.splice(room - 1);
-		sorted.push({ key: 'others', title: 'Other places', located: true, devices: rest.flatMap(p => p.devices) });
+		sorted.push({ key: 'others', title: t('Other places'), located: true, devices: rest.flatMap(p => p.devices) });
 	}
-	if (without.length) sorted.push({ key: 'none', title: sorted.length ? 'No location set' : 'Devices', located: false, devices: without });
+	if (without.length) sorted.push({ key: 'none', title: sorted.length ? t('No location set') : t('Devices'), located: false, devices: without });
 	return sorted;
 };
 

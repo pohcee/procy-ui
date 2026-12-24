@@ -13,7 +13,7 @@
 					{{ title }}: <span class="font-mono">{{ name }}</span>
 				</h3>
 				<p class="mt-0.5 text-[13px] text-app-text-3">
-					{{ role === 'entry' ? 'Listens for the machines on its network.' : 'Connects to the target.' }}
+					{{ role === 'entry' ? t('Listens for the machines on its network.') : t('Connects to the target.') }}
 				</p>
 				<div
 					v-if="group && device.status"
@@ -29,7 +29,7 @@
 				v-if="!os"
 				v-model="picked"
 				size="sm"
-				:label="`System of ${name}`"
+				:label="t('System of {name}', { name })"
 				:options="[{ value: 'linux', label: 'Linux' }, { value: 'windows', label: 'Windows' }]"
 			/>
 		</div>
@@ -42,21 +42,33 @@
 				v-if="!missing.length"
 				class="rounded-[10px] bg-app-warn-bg p-3 text-app-warn [overflow-wrap:anywhere]"
 			>
-				Don’t use these lines yet: they aren’t complete. The complete lines show here once Procy knows the keys of the devices at the other end.
+				{{ t('Don’t use these lines yet: they aren’t complete. The complete lines show here once Procy knows the keys of the devices at the other end.') }}
 			</p>
 			<p
 				v-else
 				class="rounded-[10px] bg-app-warn-bg p-3 text-app-warn [overflow-wrap:anywhere]"
 			>
-				Don’t use these lines yet: {{ missing.length > 1 ? 'the keys of' : 'the key of' }} <span class="font-mono">{{ listNames(missing) }}</span>
-				{{ missing.length > 1 ? 'are' : 'is' }} missing. {{ missing.length > 1 ? 'Each of them has' : `${listNames(missing)} has` }} to connect to
-				Procy once with a Procy client of version {{ FIRST_DOORS_CLIENT }} or newer. The complete lines then show here.
+				<AppRich
+					:text="missing.length > 1
+						? t('Don’t use these lines yet: the keys of {names} are missing. Each of them has to connect to Procy once with a Procy client of version {version} or newer. The complete lines then show here.')
+						: t('Don’t use these lines yet: the key of {names} is missing. {name} has to connect to Procy once with a Procy client of version {version} or newer. The complete lines then show here.')"
+				>
+					<template #names>
+						<span class="font-mono">{{ listNames(missing) }}</span>
+					</template>
+					<template #name>
+						{{ listNames(missing) }}
+					</template>
+					<template #version>
+						{{ FIRST_DOORS_CLIENT }}
+					</template>
+				</AppRich>
 			</p>
 			<ConfigLines
 				incomplete
 				:file="configPath(system)"
 				:lines="config"
-				:label="`the config lines for ${name}`"
+				:label="t('the config lines for {name}', { name })"
 			/>
 		</div>
 		<ol
@@ -68,41 +80,62 @@
 				class="flex min-w-0 flex-col gap-2"
 			>
 				<p>
-					<span class="font-semibold text-app-text">1.</span> Open the config file on {{ name }} and look for a
-					<code class="font-mono">[doors]</code> section. If there is one, set <code class="font-mono">enabled = true</code> in it. If there is none, add one:
+					<span class="font-semibold text-app-text">1.</span> <AppRich :text="t('Open the config file on {name} and look for a {section} section. If there is one, set {enabled} in it. If there is none, add one:')">
+						<template #name>
+							{{ name }}
+						</template>
+						<template #section>
+							<code class="font-mono">[doors]</code>
+						</template>
+						<template #enabled>
+							<code class="font-mono">enabled = true</code>
+						</template>
+					</AppRich>
 				</p>
 				<p class="text-app-text-3">
-					{{ version ? `${name} has version ${version} of the Procy client. From ${ENABLED_BY_LINES_CLIENT}, this step isn’t needed.` : `From version ${ENABLED_BY_LINES_CLIENT} of the Procy client, this step isn’t needed.` }}
+					{{ version
+						? t('{name} has version {version} of the Procy client. From {first}, this step isn’t needed.', { name, version, first: ENABLED_BY_LINES_CLIENT })
+						: t('From version {first} of the Procy client, this step isn’t needed.', { first: ENABLED_BY_LINES_CLIENT }) }}
 				</p>
 				<ConfigLines
 					:file="configPath(system)"
 					:lines="DOORS_SECTION"
-					:label="`the [doors] section for ${name}`"
+					:label="t('the [doors] section for {name}', { name })"
 				/>
 				<p class="font-medium text-app-text">
-					The file may have only one [doors] section. With a second one, the Procy client doesn’t start.
+					{{ t('The file may have only one [doors] section. With a second one, the Procy client doesn’t start.') }}
 				</p>
 			</li>
 			<li class="flex min-w-0 flex-col gap-2">
 				<p>
 					<template v-if="sectionNeeded">
-						<span class="font-semibold text-app-text">2.</span> Add these lines under that section:
+						<span class="font-semibold text-app-text">2.</span> {{ t('Add these lines under that section:') }}
 					</template>
 					<template v-else>
-						<span class="font-semibold text-app-text">1.</span> Add these lines at the end of the config file on {{ name }}:
+						<span class="font-semibold text-app-text">1.</span> {{ t('Add these lines at the end of the config file on {name}:', { name }) }}
 					</template>
 				</p>
 				<ConfigLines
 					:file="configPath(system)"
 					:lines="config"
-					:label="`the config lines for ${name}`"
+					:label="t('the config lines for {name}', { name })"
 				/>
 				<p
 					v-if="role === 'exit'"
 					class="text-app-text-3"
 				>
-					If the file already has a <code class="font-mono">[[doors.exit]]</code> with this target, add the {{ entries > 1 ? 'keys' : 'key' }} to its
-					<code class="font-mono">entry_keys</code> instead.
+					<AppRich
+						:text="entries > 1
+							? t('If the file already has a {exit} with this target, add the keys to its {keys} instead.')
+							: t('If the file already has a {exit} with this target, add the key to its {keys} instead.')"
+					>
+						<template #exit>
+							<code class="font-mono">[[doors.exit]]</code>
+						</template>
+						<template #keys>
+							<code class="font-mono">entry_keys</code>
+						</template>
+					</AppRich>
 				</p>
 			</li>
 			<li
@@ -110,32 +143,32 @@
 				class="flex min-w-0 flex-col gap-2"
 			>
 				<p>
-					<span class="font-semibold text-app-text">{{ sectionNeeded ? 3 : 2 }}.</span> Let the allowed sources through the Windows firewall. Run this in PowerShell as administrator:
+					<span class="font-semibold text-app-text">{{ sectionNeeded ? 3 : 2 }}.</span> {{ t('Let the allowed sources through the Windows firewall. Run this in PowerShell as administrator:') }}
 				</p>
 				<CommandLine
 					:command="firewall"
-					:label="`the firewall command for ${name}`"
+					:label="t('the firewall command for {name}', { name })"
 				/>
 			</li>
 			<li class="flex min-w-0 flex-col gap-2">
 				<p>
 					<span class="font-semibold text-app-text">{{ 2 + Number(sectionNeeded) + Number(!!firewall) }}.</span>
-					Restart the Procy client on {{ name }}. Connections through this device end, and it reconnects by itself.
+					{{ t('Restart the Procy client on {name}. Connections through this device end, and it reconnects by itself.', { name }) }}
 					<template v-if="system === 'windows'">
-						In PowerShell as administrator:
+						{{ t('In PowerShell as administrator:') }}
 					</template>
 				</p>
 				<CommandLine
 					v-if="restartCommand(system)"
 					:command="restartCommand(system)"
-					:label="`the restart command for ${name}`"
+					:label="t('the restart command for {name}', { name })"
 				/>
 			</li>
 		</ol>
 
 		<div class="flex min-w-0 flex-col gap-2 border-t border-app-border-subtle pt-4 text-[13px] text-app-text-2">
 			<h4 class="font-semibold text-app-text">
-				Key of {{ name }}
+				{{ t('Key of {name}', { name }) }}
 			</h4>
 			<p
 				v-if="fingerprint"
@@ -144,20 +177,21 @@
 				{{ fingerprint }}
 			</p>
 			<p v-else>
-				Not known yet. {{ name }} has to connect to Procy once with a Procy client of version {{ FIRST_DOORS_CLIENT }} or newer.
+				{{ t('Not known yet. {name} has to connect to Procy once with a Procy client of version {version} or newer.', { name, version: FIRST_DOORS_CLIENT }) }}
 			</p>
 			<p>
-				{{ system === 'windows' ? 'Check this on the device, in PowerShell as administrator:' : 'Check this on the device:' }}
+				{{ system === 'windows' ? t('Check this on the device, in PowerShell as administrator:') : t('Check this on the device:') }}
 			</p>
 			<CommandLine
 				:command="keyCommand(system)"
-				:label="`the command that prints the key of ${name}`"
+				:label="t('the command that prints the key of {name}', { name })"
 			/>
 		</div>
 	</section>
 </template>
 
 <script setup lang="ts">
+import AppRich from '~/components/app/AppRich.vue';
 import CommandLine from '~/components/drives/CommandLine.vue';
 import ConfigLines from '~/components/doors/ConfigLines.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
@@ -166,6 +200,7 @@ import {
 	configPath, deviceLinesReady, devicesOf, DOORS_SECTION, ENABLED_BY_LINES_CLIENT, FIRST_DOORS_CLIENT, firewallCommand, isGroup, keyCommand, listNames,
 	missingKeysFor, needsDoorsEnabled, restartCommand, type Door, type DoorDevice, type OsKind,
 } from '~/utils/doors';
+import { t } from '~/utils/i18n';
 
 /**
  * `device`: one of the door's devices. `os`: null when it isn't known; then the person picks it. `version`: of the
@@ -183,8 +218,9 @@ const entries = computed(() => props.door.entryIds.length);
 const name = computed(() => props.device.name);
 const title = computed(() => {
 	const same = devicesOf(props.door, role.value);
-	const what = role.value === 'entry' ? 'Entry device' : 'Exit device';
-	return same.length > 1 ? `${what} ${same.indexOf(props.device) + 1}` : what;
+	const n = same.indexOf(props.device) + 1;
+	if (role.value === 'entry') return same.length > 1 ? t('Entry device {n}', { n }) : t('Entry device');
+	return same.length > 1 ? t('Exit device {n}', { n }) : t('Exit device');
 });
 const missing = computed(() => missingKeysFor(props.door, props.device));
 const config = computed(() => props.device.config.trimEnd());

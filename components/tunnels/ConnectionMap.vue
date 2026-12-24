@@ -1,7 +1,7 @@
 <template>
 	<!-- Procy in the middle, the devices around it by place, and a line for each connection. Stacked on narrow screens. -->
 	<section
-		aria-label="Connection map"
+		:aria-label="t('Connection map')"
 		class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 	>
 		<div
@@ -12,8 +12,8 @@
 				v-if="!devices.length"
 				:loading="loading"
 				:icon="Monitor"
-				:title="loading ? 'Loading devices…' : error || 'No devices yet'"
-				:description="loading || error ? undefined : 'Devices show up here once they connect.'"
+				:title="loading ? t('Loading devices…') : error || t('No devices yet')"
+				:description="loading || error ? undefined : t('Devices show up here once they connect.')"
 			/>
 			<div
 				v-else
@@ -70,7 +70,7 @@
 						>{{ host }}</span>
 					</div>
 					<p :class="['text-[13px] leading-normal text-app-text-3', wide ? 'mt-5 rounded-lg bg-app-surface-2 px-2 text-center' : '']">
-						<strong class="block font-semibold text-app-text">{{ countOf(online, 'device') }} online</strong>
+						<strong class="block font-semibold text-app-text">{{ tn('{n} device online', '{n} devices online', online) }}</strong>
 						{{ hubText(tunnels.length, drives?.length ?? null) }}
 					</p>
 				</div>
@@ -94,7 +94,7 @@
 						<span
 							v-if="!card.group.continued"
 							class="ml-auto shrink-0"
-						>{{ card.group.online }} of {{ card.group.total }} online</span>
+						>{{ t('{online} of {total} online', { online: card.group.online, total: card.group.total }) }}</span>
 					</div>
 					<ul>
 						<li
@@ -134,7 +134,7 @@
 								<span
 									v-if="!isOnline(device)"
 									class="shrink-0 text-xs text-app-text-3"
-								>offline</span>
+								>{{ t('offline') }}</span>
 							</button>
 						</li>
 					</ul>
@@ -145,14 +145,14 @@
 						class="flex h-11 w-full items-center rounded-[10px] px-2.5 text-[13px] font-medium text-app-link hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-app-accent"
 						@click="toggle(card.group.openKey)"
 					>
-						{{ opened.has(card.group.openKey) ? 'Show fewer' : `${card.group.hidden} more` }}
+						{{ opened.has(card.group.openKey) ? t('Show fewer') : tn('{n} more', '{n} more', card.group.hidden) }}
 					</button>
 				</section>
 			</div>
 		</div>
 		<ul
 			v-if="devices.length"
-			aria-label="Colours"
+			:aria-label="t('Colours')"
 			class="flex flex-wrap gap-x-[22px] gap-y-2 border-t border-app-border px-[18px] py-3 text-xs text-app-text-3"
 		>
 			<li
@@ -176,8 +176,9 @@ import { MapPin, Monitor } from 'lucide-vue-next';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import type { Client, Drive, Tunnel } from '~/types';
-import { CARD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, countOf, groupDevices, hubText, layoutMap, linksOf, type LinkKind } from '~/utils/connectionMap';
+import { CARD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, groupDevices, hubText, layoutMap, linksOf, type LinkKind } from '~/utils/connectionMap';
 import { isOnline } from '~/utils/deviceList';
+import { t, tn } from '~/utils/i18n';
 
 const props = defineProps<{
 	devices: Client[];
@@ -192,14 +193,16 @@ const props = defineProps<{
 /** The ID of the selected device. */
 defineModel<string | null>({ required: true });
 
-const KINDS: Record<LinkKind, { name: string; line: string; badge: string }> = {
-	ssh: { name: 'SSH', line: 'text-app-blue', badge: 'bg-app-blue-bg text-app-blue' },
-	rdp: { name: 'Remote desktop', line: 'text-app-purple', badge: 'bg-app-purple-bg text-app-purple' },
-	web: { name: 'Web', line: 'text-app-ok', badge: 'bg-app-ok-bg text-app-ok' },
-	vnc: { name: 'VNC', line: 'text-app-warn', badge: 'bg-app-warn-bg text-app-warn' },
-	other: { name: 'Other port', line: 'text-app-text-3', badge: 'bg-app-chip text-app-text-2' },
-	drive: { name: 'Drive', line: 'text-app-teal', badge: 'bg-app-teal-bg text-app-teal' },
+const KINDS: Record<LinkKind, { line: string; badge: string }> = {
+	ssh: { line: 'text-app-blue', badge: 'bg-app-blue-bg text-app-blue' },
+	rdp: { line: 'text-app-purple', badge: 'bg-app-purple-bg text-app-purple' },
+	web: { line: 'text-app-ok', badge: 'bg-app-ok-bg text-app-ok' },
+	vnc: { line: 'text-app-warn', badge: 'bg-app-warn-bg text-app-warn' },
+	other: { line: 'text-app-text-3', badge: 'bg-app-chip text-app-text-2' },
+	drive: { line: 'text-app-teal', badge: 'bg-app-teal-bg text-app-teal' },
 };
+const kindName = (kind: LinkKind): string =>
+	({ ssh: 'SSH', rdp: t('Remote desktop'), web: t('Web'), vnc: 'VNC', other: t('Other port'), drive: t('Drive') })[kind];
 
 const area = ref<HTMLElement | null>(null);
 const { width } = useElementSize(area);
@@ -224,8 +227,8 @@ const legend = computed(() => {
 	return [
 		...(Object.keys(KINDS) as LinkKind[])
 			.filter(kind => always.includes(kind) || used.has(kind))
-			.map(kind => ({ label: KINDS[kind].name, line: KINDS[kind].line })),
-		{ label: 'Connected, nothing open', line: 'text-app-border-strong' },
+			.map(kind => ({ label: kindName(kind), line: KINDS[kind].line })),
+		{ label: t('Connected, nothing open'), line: 'text-app-border-strong' },
 	];
 });
 </script>
