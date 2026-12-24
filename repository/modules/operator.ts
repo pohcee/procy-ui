@@ -2,6 +2,7 @@ import { HttpFactory } from '~/repository/factory';
 import { parseMembers, type OrgMember } from '~/utils/membership';
 import { parseDeletion, parseDeletions, parseSignups, type OrgDeletion, type SignupRow } from '~/utils/signup';
 import type { OrgUsageRow, UsageReport } from '~/utils/usage';
+import type { CostRates, FixedCost } from '~/utils/usageCosts';
 import {
 	parseActivity, parseConsoleInvitation, parseConsoleInvitations, parseConsoleMembers, parseConsoleOrgs, parseOrgDevices,
 	parseOverview, parseStatsReport,
@@ -54,6 +55,10 @@ export interface OperatorUsage {
 	to: string;
 	sort?: string;
 	organizations: OrgUsageRow[];
+	/** The rates of the cost estimates ([metering]); absent from servers without the estimates. */
+	rates?: CostRates | null;
+	/** Costs per month that are not any organization's. */
+	fixed_costs?: FixedCost[] | null;
 }
 
 const node = (id: string) => `/api/v1/operator/nodes/${encodeURIComponent(id)}`;

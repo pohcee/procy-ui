@@ -22,6 +22,18 @@ export interface UsageTotals {
 	devices_billable?: number;
 	devices_peak_day?: number;
 	monitoring_rows?: number;
+	// From servers with the operators' cost estimates (absent on older ones):
+	/** The part of tunnel_bytes_to_user that ended at the server and went on as api_bytes_out. */
+	stream_bytes_to_user?: number;
+	/** Bytes sent out, each once: transfer and API bytes without the stream bytes. */
+	egress_bytes?: number;
+	desktop_seconds?: number;
+	recording_terminal_seconds?: number;
+	recording_desktop_seconds?: number;
+	agent_calls?: number;
+	/** Recordings stored in byte-months: 2^30 is one GiB kept for a whole month. */
+	recording_terminal_byte_months?: number;
+	recording_desktop_byte_months?: number;
 }
 
 export interface UsagePeriod extends UsageTotals {
