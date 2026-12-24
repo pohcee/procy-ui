@@ -53,7 +53,7 @@
 				</AppButton>
 			</div>
 			<template v-else>
-				<table class="st-table hidden md:table">
+				<table class="st-table hidden xl:table">
 					<thead>
 						<tr>
 							<th scope="col">
@@ -140,7 +140,7 @@
 					</tbody>
 				</table>
 
-				<ul class="divide-y divide-app-border-subtle md:hidden">
+				<ul class="divide-y divide-app-border-subtle xl:hidden">
 					<li
 						v-for="group in groups"
 						:key="group.id"

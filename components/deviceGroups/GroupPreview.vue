@@ -45,7 +45,7 @@
 							<strong>{{ result.total }}</strong>
 						</template>
 					</AppRich>
-					<span class="text-app-text-3">· {{ t('{n} online', { n: result.connected }) }}</span>
+					{{ ' ' }}<span class="text-app-text-3">· {{ t('{n} online', { n: result.connected }) }}</span>
 				</template>
 				<template v-else>
 					{{ t('No device matches these rules.') }}

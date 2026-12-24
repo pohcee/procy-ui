@@ -152,7 +152,7 @@
 						:key="client.id"
 						class="flex items-start gap-2 px-4 py-3"
 					>
-						<dl class="grid min-w-0 flex-1 grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
+						<dl class="grid min-w-0 flex-1 grid-cols-[minmax(72px,max-content)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
 							<dt class="text-xs text-app-text-3">
 								{{ t('Credential ID') }}
 							</dt>

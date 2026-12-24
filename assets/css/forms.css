@@ -49,10 +49,10 @@ select.st-ctl:read-only {
 	@apply w-full border-collapse text-left text-sm;
 }
 .st-table th {
-	@apply whitespace-nowrap border-b border-app-border bg-app-surface-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3;
+	@apply border-b border-app-border bg-app-surface-2 px-3 first:pl-4 last:pr-4 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3;
 }
 .st-table td {
-	@apply border-b border-app-border-subtle px-4 py-3 align-middle text-app-text;
+	@apply border-b border-app-border-subtle px-3 first:pl-4 last:pr-4 py-3 align-middle text-app-text;
 }
 .st-table tbody tr:last-child td {
 	@apply border-b-0;

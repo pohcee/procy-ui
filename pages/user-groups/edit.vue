@@ -114,7 +114,7 @@
 					<legend class="sr-only">
 						{{ t('Permissions') }}
 					</legend>
-					<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2">
 						<label
 							v-for="permission in permissionKeys"
 							:key="permission"

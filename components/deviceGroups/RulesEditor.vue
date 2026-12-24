@@ -8,7 +8,7 @@
 			v-if="form.mode !== 'json' || !form.jsonReason"
 			role="radiogroup"
 			:aria-label="t('How the group chooses its devices')"
-			class="grid grid-cols-1 gap-2 md:grid-cols-3"
+			class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2"
 		>
 			<label
 				v-for="m in MODES"
@@ -95,7 +95,7 @@
 						<strong class="text-app-text">{{ tc('all of the rules', 'all') }}</strong>
 					</template>
 				</AppRich>
-				<span class="font-normal text-app-text-3">— {{ t('within a rule, any one value is enough.') }} <AppRich :text="t('{wildcard} matches any text; case doesn’t matter.')"><template #wildcard><code class="font-mono">*</code></template></AppRich></span>
+				{{ ' ' }}<span class="font-normal text-app-text-3">— {{ t('within a rule, any one value is enough.') }} <AppRich :text="t('{wildcard} matches any text; case doesn’t matter.')"><template #wildcard><code class="font-mono">*</code></template></AppRich></span>
 			</p>
 			<ul class="flex flex-col gap-2">
 				<li
