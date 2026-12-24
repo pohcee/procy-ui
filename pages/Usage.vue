@@ -1,8 +1,8 @@
 <template>
 	<new-page-wrapper>
 		<AppPage
-			title="Usage"
-			description="What your organization used this month: transfer through tunnels and uploads, devices and jobs."
+			:title="t('Usage')"
+			:description="t('What your organization used this month: transfer through tunnels and uploads, devices and jobs.')"
 		>
 			<template
 				v-if="available"
@@ -12,14 +12,14 @@
 				<AppButton
 					variant="secondary"
 					:disabled="loading"
-					aria-label="Reload usage"
+					:aria-label="t('Reload usage')"
 					@click="load"
 				>
 					<RefreshCw
 						:class="['h-4 w-4', loading ? 'animate-spin' : '']"
 						aria-hidden="true"
 					/>
-					<span class="hidden sm:inline">Reload</span>
+					<span class="hidden sm:inline">{{ t('Reload') }}</span>
 				</AppButton>
 			</template>
 
@@ -30,8 +30,8 @@
 				<OpEmpty
 					:icon="BarChart3"
 					:loading="!statusReady"
-					:title="statusReady ? 'Usage is not available' : 'Loading…'"
-					:description="statusReady ? 'Usage metering is off on this server, or your account is not in the Administrators group.' : undefined"
+					:title="statusReady ? t('Usage is not available') : t('Loading…')"
+					:description="statusReady ? t('Usage metering is off on this server, or your account is not in the Administrators group.') : undefined"
 				/>
 			</AppCard>
 			<UsageReportView
@@ -52,9 +52,10 @@ import { BarChart3, RefreshCw } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import UsageMonthPicker from '~/components/usage/UsageMonthPicker.vue';
 import UsageReportView from '~/components/usage/UsageReportView.vue';
+import { t } from '~/utils/i18n';
 import { currentMonth, isMonth, monthQuery, type UsageReport } from '~/utils/usage';
 
-useHead({ title: 'Usage' });
+useHead({ title: () => t('Usage') });
 
 const { $api } = useNuxtApp();
 const route = useRoute();
@@ -87,7 +88,7 @@ const load = async () => {
 	catch (e) {
 		if (mine !== seq) return;
 		report.value = null;
-		error.value = `Couldn't load the usage: ${apiErrorMessage(e)}`;
+		error.value = t('Couldn\'t load the usage: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		if (mine === seq) loading.value = false;

@@ -28,7 +28,7 @@
 					</h3>
 					<button
 						type="button"
-						aria-label="Close"
+						:aria-label="t('Close')"
 						class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
 						@click="closeModal"
 					>
@@ -64,6 +64,7 @@
 
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 defineOptions({ name: 'AppModal' });
 

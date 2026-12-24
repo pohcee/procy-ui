@@ -1,33 +1,46 @@
 import type { TunnelOption, InstallerOption } from '~/types';
+import { t } from '~/utils/i18n';
+
+// The labels are getters: they follow the language.
 
 export const INSTALLER_OPTIONS: InstallerOption[] = [
 	{
 		id: 'remote',
-		label: 'Enable remote script and command',
+		get label() {
+			return t('Enable remote script and command');
+		},
 		flag: 'x',
 		platformSupport: 'all',
 	},
 	{
 		id: 'sudoright',
-		label: 'Give remote scripts and command sudo rights',
+		get label() {
+			return t('Give remote scripts and command sudo rights');
+		},
 		flag: 's',
 		platformSupport: 'linux',
 	},
 	{
 		id: 'filetransfer',
-		label: 'Enable file transfer',
+		get label() {
+			return t('Enable file transfer');
+		},
 		flag: 'r',
 		platformSupport: 'all',
 	},
 	{
 		id: 'sudotransfer',
-		label: 'Enable file transfer sudo rights',
+		get label() {
+			return t('Enable file transfer sudo rights');
+		},
 		flag: 'b',
 		platformSupport: 'linux',
 	},
 	{
 		id: 'tacoscript',
-		label: 'Install Tacoscript along with the RPort client',
+		get label() {
+			return t('Install Tacoscript along with the RPort client');
+		},
 		flag: 'i',
 		platformSupport: 'all',
 	},
@@ -41,7 +54,9 @@ export const TUNNEL_OPTIONS: TunnelOption[] = [
 	},
 	{
 		id: 'rdp',
-		label: 'Remote Desktop (RDP)',
+		get label() {
+			return t('Remote Desktop (RDP)');
+		},
 		ports: '3389',
 	},
 	{
@@ -66,12 +81,16 @@ export const TUNNEL_OPTIONS: TunnelOption[] = [
 	},
 	{
 		id: 'other',
-		label: 'Any Service',
+		get label() {
+			return t('Any Service');
+		},
 		ports: '80',
 	},
 	{
 		id: 'forwarding',
-		label: 'Service Forwarding',
+		get label() {
+			return t('Service Forwarding');
+		},
 		ports: '',
 	},
 ] as const;

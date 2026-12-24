@@ -5,6 +5,7 @@
  * fields become null/0/[] rather than errors, so an older or newer server still renders. Pure functions with no
  * Vue or Nuxt imports, tested in tests/servers.test.ts.
  */
+import { intlLocale } from './i18n.ts';
 import { lastDays, utcDay, type InOut } from './operatorConsole.ts';
 
 type Obj = Record<string, unknown>;
@@ -296,10 +297,12 @@ export const parseServerDevices = (raw: unknown, offset = 0): ServerDevicePage =
 	return { devices, count: Math.max(count, offset + devices.length) };
 };
 
-// ---- labels ----
+// ---- labels (the operator console's, in English) ----
 
+// i18n-ignore
 export const STATUS_LABELS: Record<ServerStatus, string> = { live: 'Live', stale: 'Stale', gone: 'Gone' };
 
+// i18n-ignore
 const ROLE_LABELS: Record<string, string> = { all: 'All', api: 'API', device: 'Device' };
 
 /** "API, Device", "All", or "—" when the server doesn't say (a node on the previous release). */
@@ -308,6 +311,7 @@ export const rolesLabel = (roles: string[]): string =>
 
 /** "Connected" / "Disconnected" for the two known events, else the event as it is (or "Event"). */
 export const eventLabel = (event: string): string =>
+	// i18n-ignore
 	event === 'connected' ? 'Connected' : event === 'disconnected' ? 'Disconnected' : (event || 'Event');
 
 /**
@@ -324,7 +328,7 @@ export const earliestMeteredSince = (nodes: ServerNode[]): string | null =>
 /** "Nov 26, 2026" for a YYYY-MM-DD day (UTC), or ''. */
 export const dayLabel = (day: string | null | undefined): string => {
 	if (!day || !DAY_RE.test(day)) return '';
-	return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+	return new Intl.DateTimeFormat(intlLocale('en-US'), { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 };
 
 /** The console page of one server. */
