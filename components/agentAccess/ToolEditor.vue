@@ -6,8 +6,8 @@
 	<SettingsDialog
 		v-model="open"
 		wide
-		:title="editingId ? `Edit ${original?.name ?? 'tool'}` : 'New tool'"
-		:submit-text="editingId ? 'Save' : 'Publish'"
+		:title="editingId ? (original?.name ? t('Edit {name}', { name: original.name }) : t('Edit tool')) : t('New tool')"
+		:submit-text="editingId ? t('Save') : t('Publish')"
 		:submit-disabled="saving"
 		@submit="save"
 	>
@@ -16,11 +16,11 @@
 			class="st-field"
 		>
 			<legend class="st-label mb-1.5">
-				Kind
+				{{ t('Kind') }}
 			</legend>
 			<div class="flex flex-wrap gap-2">
 				<label
-					v-for="k in KINDS"
+					v-for="k in kinds"
 					:key="k.value"
 					:class="[
 						'flex min-w-[200px] flex-1 cursor-pointer items-start gap-3 rounded-[10px] border p-3 text-sm',
@@ -47,7 +47,7 @@
 				<label
 					class="st-label"
 					for="tool-name"
-				>Name</label>
+				>{{ t('Name') }}</label>
 				<input
 					id="tool-name"
 					v-model="tool.name"
@@ -68,7 +68,7 @@
 				<label
 					class="st-label"
 					for="tool-title"
-				>Title <span class="font-normal text-app-text-3">(optional)</span></label>
+				>{{ t('Title') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 				<input
 					id="tool-title"
 					v-model="tool.title"
@@ -82,7 +82,7 @@
 			<label
 				class="st-label"
 				for="tool-description"
-			>Description</label>
+			>{{ t('Description') }}</label>
 			<textarea
 				id="tool-description"
 				v-model="tool.description"
@@ -94,7 +94,7 @@
 				id="tool-description-help"
 				class="st-help"
 			>
-				The agent reads this to decide when to use the tool. Say what it does and when to use it.
+				{{ t('The agent reads this to decide when to use the tool. Say what it does and when to use it.') }}
 			</p>
 		</div>
 		<label class="flex items-center gap-3 text-sm text-app-text">
@@ -103,7 +103,7 @@
 				type="checkbox"
 				class="st-check"
 			>
-			Enabled
+			{{ t('Enabled') }}
 		</label>
 
 		<!-- Script -->
@@ -116,14 +116,14 @@
 				id="tool-script-title"
 				class="st-group-title"
 			>
-				Script
+				{{ t('Script') }}
 			</h4>
 			<div class="st-grid2">
 				<div class="st-field">
 					<label
 						class="st-label"
 						for="tool-entry"
-					>Library entry</label>
+					>{{ t('Library entry') }}</label>
 					<select
 						id="tool-entry"
 						:value="tool.script.entry_id"
@@ -135,13 +135,13 @@
 							value=""
 							disabled
 						>
-							{{ entriesLoading ? 'Loading…' : 'Pick a script' }}
+							{{ entriesLoading ? t('Loading…') : t('Pick a script') }}
 						</option>
 						<option
 							v-if="tool.script.entry_id && !entry"
 							:value="tool.script.entry_id"
 						>
-							{{ entriesLoading ? tool.script.entry_id : `${tool.script.entry_id} (gone)` }}
+							{{ entriesLoading ? tool.script.entry_id : t('{entry} (gone)', { entry: tool.script.entry_id }) }}
 						</option>
 						<option
 							v-for="e in entries"
@@ -156,7 +156,7 @@
 					<label
 						class="st-label"
 						for="tool-version"
-					>Version</label>
+					>{{ t('Version') }}</label>
 					<select
 						id="tool-version"
 						v-model.number="tool.script.version"
@@ -167,18 +167,18 @@
 							v-if="!versions.some(v => v.version === tool.script?.version)"
 							:value="tool.script.version"
 						>
-							{{ tool.script.version ? `Version ${tool.script.version}` : '—' }}
+							{{ tool.script.version ? t('Version {version}', { version: String(tool.script.version) }) : '—' }}
 						</option>
 						<option
 							v-for="v in versions"
 							:key="v.version"
 							:value="v.version"
 						>
-							Version {{ v.version }}{{ v.version === entry?.activeVersion ? ' (current)' : '' }}{{ v.message ? ` · ${v.message}` : '' }}
+							{{ versionLabel(v) }}
 						</option>
 					</select>
 					<p class="st-help">
-						Agents run this version. Later edits of the script change nothing until you pick the newer version here.
+						{{ t('Agents run this version. Later edits of the script change nothing until you pick the newer version here.') }}
 					</p>
 				</div>
 			</div>
@@ -200,7 +200,7 @@
 				role="alert"
 				class="rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
 			>
-				The published script is gone. Calls of this tool fail until you pick another one.
+				{{ t('The published script is gone. Calls of this tool fail until you pick another one.') }}
 			</p>
 			<div
 				v-if="entry && newerVersion(entry.activeVersion, tool.script.version)"
@@ -208,15 +208,14 @@
 				role="status"
 			>
 				<span class="min-w-0 flex-1">
-					A newer version of this script exists. Agents keep running version {{ tool.script.version }} until you
-					publish the newer one.
+					{{ t('A newer version of this script exists. Agents keep running version {version} until you publish the newer one.', { version: String(tool.script.version) }) }}
 				</span>
 				<AppButton
 					variant="secondary"
 					size="sm"
 					@click="tool.script.version = entry.activeVersion"
 				>
-					Use version {{ entry.activeVersion }}
+					{{ t('Use version {version}', { version: String(entry.activeVersion) }) }}
 				</AppButton>
 			</div>
 			<p
@@ -224,8 +223,7 @@
 				role="status"
 				class="rounded-[10px] border border-app-border bg-app-warn-row p-3 text-[13px] text-app-text-2"
 			>
-				Version {{ tool.script.version }} runs as root or administrator on {{ rootOn.join(', ') }}: an agent’s call can
-				do anything the script does with those rights.
+				{{ t('Version {version} runs as root or administrator on {systems}: an agent’s call can do anything the script does with those rights.', { version: String(tool.script.version), systems: rootOn.join(', ') }) }}
 			</p>
 			<ParamsEditor v-model="tool.script.params" />
 		</section>
@@ -240,18 +238,17 @@
 				id="tool-http-title"
 				class="st-group-title"
 			>
-				Service
+				{{ t('Service') }}
 			</h4>
 			<p class="st-help -mt-2">
-				The service as the device sees it, e.g. 127.0.0.1 and its port. Requests go through the device; no port is
-				opened.
+				{{ t('The service as the device sees it, e.g. 127.0.0.1 and its port. Requests go through the device; no port is opened.') }}
 			</p>
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
 				<div class="st-field">
 					<label
 						class="st-label"
 						for="tool-host"
-					>Address</label>
+					>{{ t('Address') }}</label>
 					<input
 						id="tool-host"
 						v-model="tool.http.host"
@@ -272,7 +269,7 @@
 					<label
 						class="st-label"
 						for="tool-port"
-					>Port</label>
+					>{{ t('Port') }}</label>
 					<input
 						id="tool-port"
 						v-model.number="tool.http.port"
@@ -306,7 +303,7 @@
 					<label
 						class="st-label"
 						for="tool-sni"
-					>Server name <span class="font-normal text-app-text-3">(optional)</span></label>
+					>{{ t('Server name') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span></label>
 					<input
 						id="tool-sni"
 						v-model="tool.http.tls_server_name"
@@ -315,7 +312,7 @@
 						autocomplete="off"
 					>
 					<p class="st-help">
-						The name in the service’s certificate, when it isn’t the address.
+						{{ t('The name in the service’s certificate, when it isn’t the address.') }}
 					</p>
 				</div>
 				<label class="flex items-start gap-3 text-sm text-app-text">
@@ -325,15 +322,15 @@
 						class="st-check mt-0.5"
 					>
 					<span>
-						Don’t check the certificate
-						<span class="block text-xs text-app-text-3">Only for a service with a self-signed certificate.</span>
+						{{ t('Don’t check the certificate') }}
+						<span class="block text-xs text-app-text-3">{{ t('Only for a service with a self-signed certificate.') }}</span>
 					</span>
 				</label>
 			</div>
 
 			<fieldset class="st-field">
 				<legend class="st-label mb-1.5">
-					Methods
+					{{ t('Methods') }}
 				</legend>
 				<div class="flex flex-wrap gap-x-5 gap-y-2">
 					<label
@@ -355,7 +352,7 @@
 					class="mt-1 rounded-[10px] border border-app-border bg-app-warn-row p-3 text-[13px] text-app-text-2"
 					role="status"
 				>
-					{{ writes.join(', ') }} can change things on the service.
+					{{ t('{methods} can change things on the service.', { methods: writes.join(', ') }) }}
 				</p>
 				<p
 					v-if="shown.methods"
@@ -367,10 +364,10 @@
 
 			<fieldset class="st-field">
 				<legend class="st-label mb-1.5">
-					Path prefixes
+					{{ t('Path prefixes') }}
 				</legend>
 				<p class="st-help -mt-0.5 mb-1">
-					The agent may request only paths under these. /api allows /api and /api/x, not /apix. Use / for every path.
+					{{ t('The agent may request only paths under these. /api allows /api and /api/x, not /apix. Use / for every path.') }}
 				</p>
 				<div
 					v-for="(_, i) in tool.http.path_prefixes"
@@ -384,12 +381,12 @@
 						type="text"
 						autocomplete="off"
 						placeholder="/api"
-						:aria-label="`Path prefix ${i + 1}`"
+						:aria-label="t('Path prefix {n}', { n: i + 1 })"
 					>
 					<AppButton
 						variant="ghost"
 						size="sm"
-						:aria-label="`Remove path prefix ${i + 1}`"
+						:aria-label="t('Remove path prefix {n}', { n: i + 1 })"
 						@click="tool.http.path_prefixes.splice(i, 1)"
 					>
 						<X
@@ -408,7 +405,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Add prefix
+						{{ t('Add prefix') }}
 					</AppButton>
 				</div>
 				<p
@@ -424,7 +421,7 @@
 					<label
 						class="st-label"
 						for="tool-max-bytes"
-					>Longest answer (bytes)</label>
+					>{{ t('Longest answer (bytes)') }}</label>
 					<input
 						id="tool-max-bytes"
 						v-model.number="tool.http.max_response_bytes"
@@ -445,7 +442,7 @@
 					<label
 						class="st-label"
 						for="tool-timeout"
-					>Time limit (seconds)</label>
+					>{{ t('Time limit (seconds)') }}</label>
 					<input
 						id="tool-timeout"
 						v-model.number="tool.http.timeout_sec"
@@ -466,11 +463,10 @@
 
 			<fieldset class="st-field">
 				<legend class="st-label mb-1.5">
-					Headers from the vault <span class="font-normal text-app-text-3">(optional)</span>
+					{{ t('Headers from the vault') }} <span class="font-normal text-app-text-3">{{ t('(optional)') }}</span>
 				</legend>
 				<p class="st-help -mt-0.5 mb-1">
-					Sent with every request; the agent never sees the value. Keep such values in a vault group only
-					administrators have.
+					{{ t('Sent with every request; the agent never sees the value. Keep such values in a vault group only administrators have.') }}
 				</p>
 				<p
 					v-if="vaultError"
@@ -488,7 +484,7 @@
 						<label
 							class="st-label"
 							:for="`hdr-name-${i}`"
-						>Header</label>
+						>{{ t('Header') }}</label>
 						<input
 							:id="`hdr-name-${i}`"
 							v-model="h.name"
@@ -502,7 +498,7 @@
 						<label
 							class="st-label"
 							:for="`hdr-prefix-${i}`"
-						>Before the value</label>
+						>{{ t('Before the value') }}</label>
 						<input
 							:id="`hdr-prefix-${i}`"
 							v-model="h.prefix"
@@ -516,7 +512,7 @@
 						<label
 							class="st-label"
 							:for="`hdr-vault-${i}`"
-						>Vault value</label>
+						>{{ t('Vault value') }}</label>
 						<select
 							:id="`hdr-vault-${i}`"
 							v-model.number="h.vault_id"
@@ -526,13 +522,13 @@
 								:value="0"
 								disabled
 							>
-								Pick a value
+								{{ t('Pick a value') }}
 							</option>
 							<option
 								v-if="h.vault_id && !vaultKeys.some(k => k.id === h.vault_id)"
 								:value="h.vault_id"
 							>
-								Value #{{ h.vault_id }}
+								{{ t('Value #{id}', { id: String(h.vault_id) }) }}
 							</option>
 							<option
 								v-for="k in vaultKeys"
@@ -547,7 +543,7 @@
 						variant="ghost"
 						size="sm"
 						class="mb-1"
-						:aria-label="`Remove header ${h.name || i + 1}`"
+						:aria-label="t('Remove header {name}', { name: h.name || String(i + 1) })"
 						@click="tool.http.secret_headers.splice(i, 1)"
 					>
 						<X
@@ -566,7 +562,7 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Add header
+						{{ t('Add header') }}
 					</AppButton>
 				</div>
 				<p
@@ -581,7 +577,7 @@
 		<!-- Approval -->
 		<fieldset class="st-field">
 			<legend class="st-group-title mb-2">
-				Approval
+				{{ t('Approval') }}
 			</legend>
 			<label
 				v-for="c in approvalChoices(tool.kind)"
@@ -612,7 +608,7 @@
 				{{ approvalWarning }}
 			</p>
 			<p class="st-help">
-				Approvals are asked on the Access requests page; nobody approves their own.
+				{{ t('Approvals are asked on the Access requests page; nobody approves their own.') }}
 			</p>
 		</fieldset>
 
@@ -627,13 +623,13 @@
 
 		<fieldset class="st-field">
 			<legend class="st-label mb-1.5">
-				Agents
+				{{ t('Agents') }}
 			</legend>
 			<p
 				v-if="!agents.length"
 				class="text-sm text-app-text-3"
 			>
-				No agents yet. Add one on the Agents tab; until then no agent sees this tool.
+				{{ t('No agents yet. Add one on the Agents tab; until then no agent sees this tool.') }}
 			</p>
 			<div class="flex flex-wrap gap-x-5 gap-y-2">
 				<label
@@ -654,7 +650,7 @@
 				v-if="agents.length && !tool.agent_ids.length"
 				class="st-help"
 			>
-				No agent picked: no agent sees this tool.
+				{{ t('No agent picked: no agent sees this tool.') }}
 			</p>
 		</fieldset>
 
@@ -665,8 +661,8 @@
 			@toggle="onDefinitionToggle"
 		>
 			<summary class="cursor-pointer px-3 py-2.5 text-sm font-medium text-app-text">
-				What the agent sees
-				<span class="font-normal text-app-text-3">(as saved, version {{ original?.version }})</span>
+				{{ t('What the agent sees') }}
+				<span class="font-normal text-app-text-3">{{ t('(as saved, version {version})', { version: String(original?.version ?? '') }) }}</span>
 			</summary>
 			<div class="border-t border-app-border p-3">
 				<p
@@ -681,7 +677,7 @@
 					class="text-sm text-app-text-3"
 					role="status"
 				>
-					Loading…
+					{{ t('Loading…') }}
 				</p>
 				<pre
 					v-else
@@ -710,6 +706,7 @@ import {
 	approvalChoices, HTTP_METHODS, MAX_RESPONSE_BYTES, MAX_HTTP_TIMEOUT_SEC, newerVersion, newTool, pathPrefixProblem,
 	setToolKind, sudoSystems, toolProblems, writeMethods, type Agent, type Tool, type ToolKind,
 } from '~/utils/agentAccess';
+import { t } from '~/utils/i18n';
 
 defineProps<{ agents: Agent[] }>();
 const emit = defineEmits<{ (e: 'saved', tool: Tool): void }>();
@@ -717,10 +714,10 @@ const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const library = useRunLibrary();
 
-const KINDS: { value: ToolKind; label: string; help: string }[] = [
-	{ value: 'script', label: 'Script', help: 'Runs a script from the library, at a version you pin.' },
-	{ value: 'http', label: 'HTTP', help: 'Requests to one service behind the devices, limited to methods and paths.' },
-];
+const kinds = computed((): { value: ToolKind; label: string; help: string }[] => [
+	{ value: 'script', label: t('Script'), help: t('Runs a script from the library, at a version you pin.') },
+	{ value: 'http', label: 'HTTP', help: t('Requests to one service behind the devices, limited to methods and paths.') },
+]);
 
 const open = ref(false);
 const saving = ref(false);
@@ -750,7 +747,7 @@ const loadEntries = async () => {
 		entries.value = (await library.listAll()).sort((a, b) => a.name.localeCompare(b.name));
 	}
 	catch (e) {
-		entriesError.value = `Couldn’t load the script library: ${apiErrorMessage(e)}`;
+		entriesError.value = t('Couldn’t load the script library: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		entriesLoading.value = false;
@@ -785,6 +782,13 @@ watch(() => [tool.value.script?.entry_id, tool.value.script?.version] as const, 
 }, { immediate: true });
 
 /** A newly picked entry starts at its current version. */
+/** "Version 3 (current) · its message" */
+const versionLabel = (v: EntryVersion): string => {
+	const version = String(v.version);
+	const label = v.version === entry.value?.activeVersion ? t('Version {version} (current)', { version }) : t('Version {version}', { version });
+	return v.message ? `${label} · ${v.message}` : label;
+};
+
 const pickEntry = (id: string) => {
 	if (!tool.value.script) return;
 	tool.value.script.entry_id = id;
@@ -803,7 +807,7 @@ const loadVault = async () => {
 			.sort((a, b) => a.key.localeCompare(b.key));
 	}
 	catch (e) {
-		vaultError.value = `Couldn’t read the vault’s keys: ${apiErrorMessage(e)}`;
+		vaultError.value = t('Couldn’t read the vault’s keys: {error}', { error: apiErrorMessage(e) });
 	}
 };
 
@@ -823,7 +827,7 @@ const onDefinitionToggle = async (e: Event) => {
 		definition.value = JSON.stringify(await $api.agentAccess.definition(editingId.value), null, 2);
 	}
 	catch (err) {
-		definitionError.value = `Couldn’t load it: ${apiErrorMessage(err)}`;
+		definitionError.value = t('Couldn’t load it: {error}', { error: apiErrorMessage(err) });
 	}
 };
 
@@ -837,8 +841,8 @@ const toggleAgent = (id: string) => {
 	tool.value.agent_ids = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
 };
 
-const start = (t: Tool, id: string) => {
-	tool.value = t;
+const start = (next: Tool, id: string) => {
+	tool.value = next;
 	editingId.value = id;
 	tried.value = false;
 	error.value = '';
@@ -846,29 +850,29 @@ const start = (t: Tool, id: string) => {
 	definitionError.value = '';
 	versions.value = [];
 	open.value = true;
-	if (t.kind === 'script') {
+	if (next.kind === 'script') {
 		void loadEntries();
-		if (t.script?.entry_id) void loadVersions(t.script.entry_id);
+		if (next.script?.entry_id) void loadVersions(next.script.entry_id);
 	}
 	else void loadVault();
 };
 
 const openForCreate = () => {
 	original.value = null;
-	const t = newTool('script');
-	t.http = newTool('http').http;
-	start(t, '');
+	const next = newTool('script');
+	next.http = newTool('http').http;
+	start(next, '');
 };
 
-const openForEdit = (t: Tool) => {
-	original.value = t;
-	start(structuredClone(toRaw(t)), t.id);
+const openForEdit = (edited: Tool) => {
+	original.value = edited;
+	start(structuredClone(toRaw(edited)), edited.id);
 };
 
 const save = async () => {
 	tried.value = true;
 	if (Object.keys(problems.value).length) {
-		error.value = 'Some fields need attention.';
+		error.value = t('Some fields need attention.');
 		return;
 	}
 	saving.value = true;
@@ -877,12 +881,12 @@ const save = async () => {
 		const saved = editingId.value
 			? await $api.agentAccess.saveTool(editingId.value, tool.value)
 			: await $api.agentAccess.createTool(tool.value);
-		snackbar.add({ type: 'success', text: editingId.value ? 'Tool saved' : 'Tool published' });
+		snackbar.add({ type: 'success', text: editingId.value ? t('Tool saved') : t('Tool published') });
 		open.value = false;
 		emit('saved', saved);
 	}
 	catch (e) {
-		error.value = `Couldn’t save the tool: ${apiErrorMessage(e)}`;
+		error.value = t('Couldn’t save the tool: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		saving.value = false;

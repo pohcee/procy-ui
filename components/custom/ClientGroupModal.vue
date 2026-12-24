@@ -71,13 +71,13 @@
 			role="alert"
 			class="rounded-lg border border-app-warn/40 bg-app-warn-bg/40 p-3 text-[13px] text-app-text-2"
 		>
-			{{ CONNECTION_STATE_ONLY }}
+			{{ connectionStateOnlyText() }}
 		</p>
 		<p
 			v-if="access.available.value && policyOn"
 			class="rounded-lg border border-app-border p-3 text-[13px] text-app-text-2"
 		>
-			{{ SHARED_CREDENTIALS }}
+			{{ sharedCredentials() }}
 		</p>
 		<HeldDevices
 			v-if="isEditing && isAdmin"
@@ -94,7 +94,7 @@ import { t } from '~/utils/i18n';
 import AccessPolicyFields from '~/components/accessRequests/AccessPolicyFields.vue';
 import HeldDevices from '~/components/accessRequests/HeldDevices.vue';
 import {
-	CONNECTION_STATE_ONLY, SHARED_CREDENTIALS, DEFAULT_POLICY_MINUTES, KIND_RECORDED_TERMINAL, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem,
+	connectionStateOnlyText, sharedCredentials, DEFAULT_POLICY_MINUTES, KIND_RECORDED_TERMINAL, MAX_POLICY_MINUTES, connectionStateOnly, durationProblem,
 	policyBody, policyErrorMessage, type ClosedPublicTunnel, type DoorInto, type KindChoice, type RecordedKind,
 } from '~/utils/accessRequests';
 

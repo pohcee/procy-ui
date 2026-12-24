@@ -194,7 +194,7 @@
 					class="rounded-[10px] border border-app-warn/40 bg-app-warn-bg p-3 text-sm text-app-warn"
 					role="status"
 				>
-					{{ DOOR_INTO_GATED }}
+					{{ doorIntoGated() }}
 				</p>
 				<div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
 					<OpField
@@ -290,7 +290,7 @@
 
 <script setup lang="ts">
 import DoorDevicesField from '~/components/doors/DoorDevicesField.vue';
-import { DOOR_INTO_GATED, leadsIntoGated } from '~/utils/accessRequests';
+import { doorIntoGated, leadsIntoGated } from '~/utils/accessRequests';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';

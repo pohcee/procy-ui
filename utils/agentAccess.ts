@@ -7,6 +7,8 @@
  * The server checks everything again; these checks only say early what it would refuse.
  */
 
+import { t } from './i18n.ts';
+
 export const DEFAULT_RATE_PER_MINUTE = 30;
 export const MAX_RATE_PER_MINUTE = 600;
 export const DEFAULT_MAX_CONCURRENT = 2;
@@ -321,10 +323,10 @@ export const newAgentForm = (): AgentForm => ({
 
 export const agentNameProblem = (name: string): string => {
 	const n = name.trim();
-	if (!n) return 'Give the agent a name.';
-	if (n.length > 40) return 'At most 40 characters.';
-	if (!/^[a-z0-9-]+$/.test(n)) return 'Only lowercase letters, digits and -.';
-	if (!/^[a-z0-9]/.test(n)) return 'Must start with a letter or a digit.';
+	if (!n) return t('Give the agent a name.');
+	if (n.length > 40) return t('At most {n} characters.', { n: 40 });
+	if (!/^[a-z0-9-]+$/.test(n)) return t('Only lowercase letters, digits and -.');
+	if (!/^[a-z0-9]/.test(n)) return t('Must start with a letter or a digit.');
 	return '';
 };
 
@@ -338,8 +340,8 @@ export const agentProblems = (f: AgentForm): Partial<Record<keyof AgentForm, str
 	const out: Partial<Record<keyof AgentForm, string>> = {};
 	const name = agentNameProblem(f.name);
 	if (name) out.name = name;
-	if (!inRange(f.rate_per_minute, 1, MAX_RATE_PER_MINUTE)) out.rate_per_minute = `From 1 to ${MAX_RATE_PER_MINUTE}.`;
-	if (!inRange(f.max_concurrent, 1, MAX_MAX_CONCURRENT)) out.max_concurrent = `From 1 to ${MAX_MAX_CONCURRENT}.`;
+	if (!inRange(f.rate_per_minute, 1, MAX_RATE_PER_MINUTE)) out.rate_per_minute = t('From 1 to {max}.', { max: MAX_RATE_PER_MINUTE });
+	if (!inRange(f.max_concurrent, 1, MAX_MAX_CONCURRENT)) out.max_concurrent = t('From 1 to {max}.', { max: MAX_MAX_CONCURRENT });
 	return out;
 };
 
@@ -430,28 +432,28 @@ export interface ApprovalChoice {
 export const approvalChoices = (kind: ToolKind): ApprovalChoice[] => [
 	{
 		value: 'always',
-		label: 'Needs a person’s approval for every call',
-		help: kind === 'script' ? 'Recommended: a script can change anything on the device.' : 'Every request waits for an approver.',
+		label: t('Needs a person’s approval for every call'),
+		help: kind === 'script' ? t('Recommended: a script can change anything on the device.') : t('Every request waits for an approver.'),
 	},
 	...(kind === 'http'
-		? [{ value: 'writes' as const, label: 'Approval for writes only', help: 'GET and HEAD run without approval; other methods wait for an approver.' }]
+		? [{ value: 'writes' as const, label: t('Approval for writes only'), help: t('GET and HEAD run without approval; other methods wait for an approver.') }]
 		: []),
 	{
 		value: 'never',
-		label: 'No approval (risky)',
-		help: 'Every call runs right away.',
+		label: t('No approval (risky)'),
+		help: t('Every call runs right away.'),
 		warning: kind === 'script'
-			? 'The agent runs this script whenever it decides to, unattended. An agent can be tricked by what it reads.'
-			: 'The agent sends every allowed request unattended, writes included. An agent can be tricked by what it reads.',
+			? t('The agent runs this script whenever it decides to, unattended. An agent can be tricked by what it reads.')
+			: t('The agent sends every allowed request unattended, writes included. An agent can be tricked by what it reads.'),
 	},
 ];
 
 export const toolNameProblem = (name: string): string => {
 	const n = name.trim();
-	if (!n) return 'Give the tool a name.';
-	if (n.length > 64) return 'At most 64 characters.';
-	if (!/^[a-zA-Z0-9_.-]+$/.test(n)) return 'Only letters, digits and _ . -';
-	if (n.startsWith('procy_')) return 'Names starting with procy_ are kept for Procy’s own tools.';
+	if (!n) return t('Give the tool a name.');
+	if (n.length > 64) return t('At most {n} characters.', { n: 64 });
+	if (!/^[a-zA-Z0-9_.-]+$/.test(n)) return t('Only letters, digits and _ . -');
+	if (n.startsWith('procy_')) return t('Names starting with procy_ are kept for Procy’s own tools.');
 	return '';
 };
 
@@ -459,10 +461,10 @@ export const toolNameProblem = (name: string): string => {
 export const paramVariable = (name: string): string => `PROCY_PARAM_${name.toUpperCase()}`;
 
 export const paramNameProblem = (name: string): string => {
-	if (!name) return 'Give the parameter a name.';
-	if (name.length > 40) return 'At most 40 characters.';
-	if (!/^[a-z0-9_]+$/.test(name)) return 'Only lowercase letters, digits and _.';
-	if (!/^[a-z]/.test(name)) return 'Must start with a letter.';
+	if (!name) return t('Give the parameter a name.');
+	if (name.length > 40) return t('At most {n} characters.', { n: 40 });
+	if (!/^[a-z0-9_]+$/.test(name)) return t('Only lowercase letters, digits and _.');
+	if (!/^[a-z]/.test(name)) return t('Must start with a letter.');
 	return '';
 };
 
@@ -470,21 +472,21 @@ const paramProblem = (p: ToolParam): string => {
 	const name = paramNameProblem(p.name);
 	if (name) return name;
 	if (p.type === 'string') {
-		if (!isInt(Number(p.max_length)) || Number(p.max_length) < 0) return 'The longest length must be 0 (no limit) or more.';
+		if (!isInt(Number(p.max_length)) || Number(p.max_length) < 0) return t('The longest length must be 0 (no limit) or more.');
 		if (p.pattern) {
 			try {
 				new RegExp(p.pattern);
 			}
 			catch {
-				return 'The pattern isn’t a valid regular expression.';
+				return t('The pattern isn’t a valid regular expression.');
 			}
 		}
 	}
-	if (p.type === 'integer' && p.min !== null && p.max !== null && p.min > p.max) return 'The smallest value is above the largest.';
+	if (p.type === 'integer' && p.min !== null && p.max !== null && p.min > p.max) return t('The smallest value is above the largest.');
 	if (p.type === 'enum') {
 		const values = p.values.map(v => v.trim()).filter(Boolean);
-		if (!values.length) return 'List at least one value.';
-		if (new Set(values).size !== values.length) return 'A value is listed twice.';
+		if (!values.length) return t('List at least one value.');
+		if (new Set(values).size !== values.length) return t('A value is listed twice.');
 	}
 	return '';
 };
@@ -494,7 +496,7 @@ export const paramProblems = (params: ToolParam[]): Record<number, string> => {
 	const out: Record<number, string> = {};
 	const seen = new Set<string>();
 	params.forEach((p, i) => {
-		const problem = paramProblem(p) || (seen.has(p.name) ? `Two parameters are called ${p.name}.` : '');
+		const problem = paramProblem(p) || (seen.has(p.name) ? t('Two parameters are called {name}.', { name: p.name }) : '');
 		seen.add(p.name);
 		if (problem) out[i] = problem;
 	});
@@ -503,38 +505,38 @@ export const paramProblems = (params: ToolParam[]): Record<number, string> => {
 
 export const hostProblem = (host: string): string => {
 	const h = host.trim();
-	if (!h) return 'Enter the service’s address as the device sees it.';
-	if (/\s/.test(h)) return 'No spaces.';
+	if (!h) return t('Enter the service’s address as the device sees it.');
+	if (/\s/.test(h)) return t('No spaces.');
 	// An IPv6 address, bare or in brackets, has colons; anything else with these is a URL or host:port.
 	const ipv6 = /^\[?[0-9a-fA-F:.]+\]?$/.test(h) && h.includes(':');
-	if (!ipv6 && /[/:@?#]/.test(h)) return 'The address only, without http:// or a path.';
+	if (!ipv6 && /[/:@?#]/.test(h)) return t('The address only, without http:// or a path.');
 	return '';
 };
 
-export const portProblem = (port: unknown): string => (inRange(port, 1, 65535) ? '' : 'Enter a port from 1 to 65535.');
+export const portProblem = (port: unknown): string => (inRange(port, 1, 65535) ? '' : t('Enter a port from 1 to 65535.'));
 
 /** Paths are checked like the server does: once percent-decoded, no dot segments, empty segments, \ or %. */
 export const pathPrefixProblem = (prefix: string): string => {
-	if (!prefix.startsWith('/')) return 'Must start with /.';
+	if (!prefix.startsWith('/')) return t('Must start with /.');
 	if (prefix === '/') return '';
 	// eslint-disable-next-line no-control-regex
-	if (/[\u0000-\u001f\u007f]/.test(prefix)) return 'No control characters.';
-	if (prefix.includes('#')) return 'No #.';
-	if (prefix.includes('?')) return 'No ? (a prefix is a path, without a query).';
-	if (prefix.includes('\\')) return 'No \\.';
+	if (/[\u0000-\u001f\u007f]/.test(prefix)) return t('No control characters.');
+	if (prefix.includes('#')) return t('No #.');
+	if (prefix.includes('?')) return t('No ? (a prefix is a path, without a query).');
+	if (prefix.includes('\\')) return t('No \\.');
 	let decoded: string;
 	try {
 		decoded = decodeURIComponent(prefix);
 	}
 	catch {
-		return 'A % must be followed by two hex digits.';
+		return t('A % must be followed by two hex digits.');
 	}
-	if (decoded.includes('%')) return 'No % after decoding.';
-	if (decoded.includes('\\')) return 'No \\.';
-	if (decoded.endsWith('/')) return 'Leave out the / at the end.';
+	if (decoded.includes('%')) return t('No % after decoding.');
+	if (decoded.includes('\\')) return t('No \\.');
+	if (decoded.endsWith('/')) return t('Leave out the / at the end.');
 	const segments = decoded.slice(1).split('/');
-	if (segments.some(s => s === '')) return 'No empty segments (//).';
-	if (segments.some(s => s === '.' || s === '..')) return 'No . or .. segments.';
+	if (segments.some(s => s === '')) return t('No empty segments (//).');
+	if (segments.some(s => s === '.' || s === '..')) return t('No . or .. segments.');
 	return '';
 };
 
@@ -545,9 +547,9 @@ const FORBIDDEN_HEADERS = ['host', 'connection', 'keep-alive', 'proxy-authentica
 
 export const headerNameProblem = (name: string): string => {
 	const n = name.trim();
-	if (!n) return 'Give the header a name.';
-	if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/.test(n)) return 'Only letters, digits and - in a header name.';
-	if (FORBIDDEN_HEADERS.includes(n.toLowerCase())) return `The header ${n} can’t be set.`;
+	if (!n) return t('Give the header a name.');
+	if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/.test(n)) return t('Only letters, digits and - in a header name.');
+	if (FORBIDDEN_HEADERS.includes(n.toLowerCase())) return t('The header {name} can’t be set.', { name: n });
 	return '';
 };
 
@@ -555,34 +557,34 @@ export type ToolProblemField = 'name' | 'client_ids' | 'agent_ids' | 'script' | 
 	| 'max_response_bytes' | 'timeout_sec' | 'secret_headers';
 
 /** What is wrong, by field ({} = nothing). */
-export const toolProblems = (t: Tool): Partial<Record<ToolProblemField, string>> => {
+export const toolProblems = (tool: Tool): Partial<Record<ToolProblemField, string>> => {
 	const out: Partial<Record<ToolProblemField, string>> = {};
-	const name = toolNameProblem(t.name);
+	const name = toolNameProblem(tool.name);
 	if (name) out.name = name;
-	if (!t.client_ids.length) out.client_ids = 'Pick at least one device.';
-	if (t.kind === 'script') {
-		if (!t.script?.entry_id || !(Number(t.script.version) > 0)) out.script = 'Pick a script and a version.';
-		const params = paramProblems(t.script?.params ?? []);
+	if (!tool.client_ids.length) out.client_ids = t('Pick at least one device.');
+	if (tool.kind === 'script') {
+		if (!tool.script?.entry_id || !(Number(tool.script.version) > 0)) out.script = t('Pick a script and a version.');
+		const params = paramProblems(tool.script?.params ?? []);
 		const first = Object.values(params)[0];
 		if (first) out.params = first;
 	}
 	else {
-		const h = t.http;
-		if (!h) return { ...out, host: 'Enter the service.' };
+		const h = tool.http;
+		if (!h) return { ...out, host: t('Enter the service.') };
 		const host = hostProblem(h.host);
 		if (host) out.host = host;
 		const port = portProblem(h.port);
 		if (port) out.port = port;
-		if (!h.methods.length) out.methods = 'Allow at least one method.';
+		if (!h.methods.length) out.methods = t('Allow at least one method.');
 		const prefixes = h.path_prefixes.map(p => p.trim()).filter(Boolean);
-		if (!prefixes.length) out.path_prefixes = 'Add at least one path prefix, / for every path.';
+		if (!prefixes.length) out.path_prefixes = t('Add at least one path prefix, / for every path.');
 		else {
 			const bad = prefixes.map(p => [p, pathPrefixProblem(p)] as const).find(([, problem]) => problem);
 			if (bad) out.path_prefixes = `${bad[0]}: ${bad[1]}`;
 		}
-		if (!inRange(h.max_response_bytes, 1, MAX_RESPONSE_BYTES)) out.max_response_bytes = `From 1 to ${MAX_RESPONSE_BYTES} bytes.`;
-		if (!inRange(h.timeout_sec, 1, MAX_HTTP_TIMEOUT_SEC)) out.timeout_sec = `From 1 to ${MAX_HTTP_TIMEOUT_SEC} seconds.`;
-		const header = h.secret_headers.map(s => headerNameProblem(s.name) || (s.vault_id > 0 ? '' : `Pick a vault value for ${s.name || 'the header'}.`)).find(Boolean);
+		if (!inRange(h.max_response_bytes, 1, MAX_RESPONSE_BYTES)) out.max_response_bytes = t('From 1 to {max} bytes.', { max: String(MAX_RESPONSE_BYTES) });
+		if (!inRange(h.timeout_sec, 1, MAX_HTTP_TIMEOUT_SEC)) out.timeout_sec = t('From 1 to {max} seconds.', { max: MAX_HTTP_TIMEOUT_SEC });
+		const header = h.secret_headers.map(s => headerNameProblem(s.name) || (s.vault_id > 0 ? '' : s.name ? t('Pick a vault value for {name}.', { name: s.name }) : t('Pick a vault value for the header.'))).find(Boolean);
 		if (header) out.secret_headers = header;
 	}
 	return out;
@@ -643,18 +645,18 @@ export const newerVersion = (activeVersion: number | undefined, pinned: number):
 
 export type CallTone = 'pending' | 'active' | 'ok' | 'muted' | 'danger';
 
-const CALL_LABELS: Record<CallState, { label: string; tone: CallTone }> = {
-	waiting: { label: 'Waiting for approval', tone: 'pending' },
-	running: { label: 'Running', tone: 'active' },
-	done: { label: 'Done', tone: 'ok' },
-	failed: { label: 'Failed', tone: 'danger' },
-	denied: { label: 'Denied', tone: 'danger' },
-	cancelled: { label: 'Cancelled', tone: 'muted' },
-	refused: { label: 'Refused', tone: 'danger' },
-	expired: { label: 'No answer in time', tone: 'muted' },
+const CALL_LABELS: Record<CallState, () => { label: string; tone: CallTone }> = {
+	waiting: () => ({ label: t('Waiting for approval'), tone: 'pending' }),
+	running: () => ({ label: t('Running'), tone: 'active' }),
+	done: () => ({ label: t('Done'), tone: 'ok' }),
+	failed: () => ({ label: t('Failed'), tone: 'danger' }),
+	denied: () => ({ label: t('Denied'), tone: 'danger' }),
+	cancelled: () => ({ label: t('Cancelled'), tone: 'muted' }),
+	refused: () => ({ label: t('Refused'), tone: 'danger' }),
+	expired: () => ({ label: t('No answer in time'), tone: 'muted' }),
 };
 
-export const callStateLabel = (state: CallState): { label: string; tone: CallTone } => CALL_LABELS[state] ?? { label: String(state), tone: 'muted' };
+export const callStateLabel = (state: CallState): { label: string; tone: CallTone } => CALL_LABELS[state]?.() ?? { label: String(state), tone: 'muted' };
 
 const formatBytes = (n: number): string => {
 	if (n < 1024) return `${n} B`;
@@ -664,10 +666,10 @@ const formatBytes = (n: number): string => {
 
 export const callOutcomeText = (o: CallOutcome): string => {
 	const parts: string[] = [];
-	if (o.exit_code !== undefined) parts.push(`Exit code ${o.exit_code}`);
+	if (o.exit_code !== undefined) parts.push(t('Exit code {code}', { code: String(o.exit_code) }));
 	if (o.http_status !== undefined) parts.push(`HTTP ${o.http_status}`);
 	if (o.bytes !== undefined) parts.push(formatBytes(o.bytes));
-	if (o.truncated) parts.push('cut short');
+	if (o.truncated) parts.push(t('cut short'));
 	if (o.error) parts.push(o.error);
 	return parts.join(' · ');
 };
@@ -795,8 +797,8 @@ export const markNonAscii = (s: string): MarkedText[] => {
 
 /** Why an agent's request can't be approved on its page yet ('' when it can): its details must be shown first. */
 export const agentApproveBlock = (d: AgentRequestDetails | null, loadError: string): string => {
-	if (loadError || !d) return 'Approve is off: Procy couldn’t show the details of what the agent asks to run, and an agent’s request is approved only with them. Reload the page.';
-	if (d.cleared) return 'Procy no longer keeps the details of this request, so it can’t be approved.';
-	if (!d.details_hash) return 'Approve is off: the server didn’t send what approving needs with the details. Reload the page.';
+	if (loadError || !d) return t('Approve is off: Procy couldn’t show the details of what the agent asks to run, and an agent’s request is approved only with them. Reload the page.');
+	if (d.cleared) return t('Procy no longer keeps the details of this request, so it can’t be approved.');
+	if (!d.details_hash) return t('Approve is off: the server didn’t send what approving needs with the details. Reload the page.');
 	return '';
 };

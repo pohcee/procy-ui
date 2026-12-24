@@ -1,5 +1,6 @@
 <!--
 	A translated sentence with markup inside: each {name} of the text is the slot of that name.
+	Braces that name no slot (a device called "{x}", filled in by t()) show as they are.
 	<AppRich :text="t('Write to {mail}.')"><template #mail><a …>…</a></template></AppRich>
 -->
 <template>
@@ -8,11 +9,11 @@
 		:key="i"
 	>
 		<slot
-			v-if="'slot' in part"
+			v-if="'slot' in part && $slots[part.slot]"
 			:name="part.slot"
 		/>
 		<!-- eslint-disable-next-line vue/singleline-html-element-content-newline -- a line break here would show as a space -->
-		<template v-else>{{ part.text }}</template>
+		<template v-else>{{ 'slot' in part ? `{${part.slot}}` : part.text }}</template>
 	</template>
 </template>
 

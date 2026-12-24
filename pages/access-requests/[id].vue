@@ -15,13 +15,13 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						All access requests
+						{{ t('All access requests') }}
 					</NuxtLink>
 					<h1 class="text-2xl font-bold tracking-tight text-app-text sm:text-[28px] sm:leading-tight">
-						Access request
+						{{ t('Access request') }}
 					</h1>
 					<p class="mt-1.5 max-w-2xl text-sm text-app-text-3">
-						Open sessions end when the approval ends. Administrators keep their access.
+						{{ t('Open sessions end when the approval ends. Administrators keep their access.') }}
 					</p>
 				</div>
 			</template>
@@ -32,7 +32,7 @@
 					class="py-10 text-center text-sm text-app-text-3"
 					role="status"
 				>
-					Loading the request…
+					{{ t('Loading the request…') }}
 				</p>
 				<div
 					v-else-if="error"
@@ -51,7 +51,7 @@
 						variant="secondary"
 						@click="load"
 					>
-						Try again
+						{{ t('Try again') }}
 					</AppButton>
 				</div>
 				<template v-else-if="request">
@@ -70,8 +70,9 @@ import { ChevronLeft } from 'lucide-vue-next';
 import AccessRequestCard from '~/components/accessRequests/AccessRequestCard.vue';
 import { httpStatusOf } from '~/utils/apiStatus';
 import type { AccessRequest } from '~/utils/accessRequests';
+import { t } from '~/utils/i18n';
 
-useHead({ title: 'Access request' });
+useHead({ title: () => t('Access request') });
 
 const route = useRoute();
 const { $api } = useNuxtApp();
@@ -90,9 +91,9 @@ const load = async () => {
 	catch (e) {
 		const status = httpStatusOf(e);
 		request.value = null;
-		if (status === 404) error.value = { title: 'Request not found', text: 'It may belong to another organization, or you may not see it. Check the organization you are signed in to.', retry: false };
-		else if (status === 403) error.value = { title: 'You can’t see this request', text: apiErrorMessage(e), retry: false };
-		else error.value = { title: 'Couldn’t load the request', text: apiErrorMessage(e), retry: true };
+		if (status === 404) error.value = { title: t('Request not found'), text: t('It may belong to another organization, or you may not see it. Check the organization you are signed in to.'), retry: false };
+		else if (status === 403) error.value = { title: t('You can’t see this request'), text: apiErrorMessage(e), retry: false };
+		else error.value = { title: t('Couldn’t load the request'), text: apiErrorMessage(e), retry: true };
 	}
 	finally {
 		loading.value = false;

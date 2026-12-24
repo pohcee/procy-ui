@@ -284,7 +284,7 @@ import { keyboardForLanguages } from '~/utils/desktopKeyboards';
 import type { DesktopPreferences } from '~/utils/preferences';
 import type { OpenRequest, ReadyInfo } from '~/utils/remoteSessionProtocol';
 import { authReasonText, endMessage, sessionTitle } from '~/utils/sessionMessages';
-import { RECORDED_DESKTOP_APPROVAL, approvalRunning, isRecordedKind, scopeAllows } from '~/utils/accessRequests';
+import { approvalRunning, isRecordedKind, recordedDesktopApproval, scopeAllows } from '~/utils/accessRequests';
 import { DESKTOP_RECORDED_NOTICE, desktopRecordingNotice, RECORDING_STOPPED, recordingBadge, shownRecording, type RecordingSettings, type SessionRecording } from '~/utils/recordings';
 
 const props = defineProps<{ deviceId: string }>();
@@ -369,7 +369,7 @@ const { session, state } = useRemoteSession({
 		if (!(recording.value === 'stopped' && ready.resumed)) recording.value = ready.recording;
 		held.value = [];
 		view.value?.begin();
-		const approval = ready.recordedOnly && !ready.resumed ? RECORDED_DESKTOP_APPROVAL : '';
+		const approval = ready.recordedOnly && !ready.resumed ? recordedDesktopApproval() : '';
 		if (ready.replaced) say('The earlier connection had ended. This is a new one.');
 		else if (ready.notice || approval) say([ready.notice, approval].filter(Boolean).join(' '), 12_000);
 		focusDesktop();

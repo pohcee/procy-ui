@@ -5,17 +5,17 @@
 <template>
 	<fieldset class="st-field">
 		<legend class="st-label mb-1.5">
-			Devices <span class="font-normal text-app-text-3">({{ model.length }} picked)</span>
+			{{ t('Devices') }} <span class="font-normal text-app-text-3">{{ tn('({n} picked)', '({n} picked)', model.length) }}</span>
 		</legend>
 		<p class="st-help -mt-0.5 mb-1">
-			Only the devices you pick; tags and groups don’t add devices.
+			{{ t('Only the devices you pick; tags and groups don’t add devices.') }}
 		</p>
 		<input
 			v-model="search"
 			class="st-ctl"
 			type="search"
-			placeholder="Find a device"
-			aria-label="Find a device"
+			:placeholder="t('Find a device')"
+			:aria-label="t('Find a device')"
 			autocomplete="off"
 		>
 		<p
@@ -31,13 +31,13 @@
 				class="px-3 py-4 text-center text-sm text-app-text-3"
 				role="status"
 			>
-				Loading devices…
+				{{ t('Loading devices…') }}
 			</p>
 			<p
 				v-else-if="!shown.length"
 				class="px-3 py-4 text-center text-sm text-app-text-3"
 			>
-				No devices match.
+				{{ t('No devices match.') }}
 			</p>
 			<label
 				v-for="d in shown"
@@ -54,7 +54,7 @@
 				<span
 					v-if="d.missing"
 					class="st-chip"
-				>Not found</span>
+				>{{ t('Not found') }}</span>
 				<span
 					v-else-if="d.os"
 					class="shrink-0 text-xs text-app-text-3"
@@ -65,6 +65,8 @@
 </template>
 
 <script setup lang="ts">
+import { t, tn } from '~/utils/i18n';
+
 const model = defineModel<string[]>({ required: true });
 
 const { devices, loading, error, load } = useAllDevices();
