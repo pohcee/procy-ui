@@ -107,7 +107,7 @@
 									class="hover:bg-app-hover"
 								>
 									<td class="w-full max-w-0 border-b border-app-border-subtle py-3.5 pl-4 pr-3 align-middle text-[13px]">
-										<div class="flex items-center gap-2">
+										<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 											<span class="truncate font-medium text-app-text">{{ item.name }}</span>
 											<span
 												v-if="item.builtinKey"
