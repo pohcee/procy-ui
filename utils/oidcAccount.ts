@@ -137,10 +137,21 @@ export const confirmStatement = (info: ConfirmInfo): string => {
 	return `${withClause(who, info)} asked to sign in here as ${shownText(info.email)}. We sent a code to that address. ${CODE_WARNING}`;
 };
 
-/** "Connect Microsoft account ann@contoso.com (Ann Lee), Microsoft tenant …, to your account ann?" */
+/** "Add Microsoft account ann@contoso.com (Ann Lee), Microsoft tenant …, as a way to sign in as ann?" */
 export const connectQuestion = (a: ProviderAccount, username: string): string => {
 	const user = shownText(username);
-	return `Connect ${withClause(phraseFor(a, a.account || a.email), a)} to your account${user ? ` ${user}` : ''}?`;
+	return `Add ${withClause(phraseFor(a, a.account || a.email), a)} as a way to sign in as ${user || 'this Procy user'}?`;
+};
+
+/**
+ * The provider account's address when it isn't the signed-in user's login ('' when it is, or either is unknown):
+ * someone with two users, one per address, must see that the account would open this one, not the other.
+ */
+export const connectAddressMismatch = (a: ProviderAccount, username: string): string => {
+	const address = shownText(a.email || a.account);
+	const user = shownText(username);
+	if (!address || !user || address.toLowerCase() === user.toLowerCase()) return '';
+	return address;
 };
 
 export type ConfirmInfoResult = { kind: 'ready'; info: ConfirmInfo } | { kind: 'failed'; failure: ConfirmFailure };

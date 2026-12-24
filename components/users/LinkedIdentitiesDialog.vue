@@ -5,7 +5,7 @@
 	-->
 	<Modal
 		v-model="isOpen"
-		:title="`Sign-in accounts of ${username}`"
+		:title="`Ways to sign in of ${username}`"
 		ok-text="Done"
 		@ok="isOpen = false"
 	>

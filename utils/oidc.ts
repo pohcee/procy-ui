@@ -113,11 +113,14 @@ export const providerName = (p: OidcProviderEntry | null | undefined): string =>
 	return shortProviderLabel(p.buttonLabel) || SSO_FALLBACK_NAME;
 };
 
-/** The provider with this id, else the first one (the server's default), else null. */
+/**
+ * The provider with this id; with no id (older servers and sessions name none), the first one (the server's default);
+ * else null. An id that isn't in the list never stands for the first provider: it reads "single sign-on".
+ */
 export const providerById = (list: readonly OidcProviderEntry[], id: string | null | undefined): OidcProviderEntry | null =>
-	(id ? list.find(p => p.id === id) : undefined) ?? list[0] ?? null;
+	(id ? list.find(p => p.id === id) : list[0]) ?? null;
 
-/** The name of the provider with this id (else the first one's, else "single sign-on"). */
+/** The name of the provider with this id (no id: the first one's), else "single sign-on". */
 export const providerNameFor = (list: readonly OidcProviderEntry[], id: string | null | undefined): string =>
 	providerName(providerById(list, id));
 
@@ -281,7 +284,7 @@ const confirmMessages = (n: string, noEmail: string): Record<string, string> => 
 	email_confirmation_unavailable: `${n} didn’t confirm your email address, and this server can’t send email to confirm it. ${noEmail}`,
 	confirmation_limited: 'Too many confirmation codes were asked for. Please try again later.',
 	confirmation_failed: 'The code wasn’t confirmed. Please start again.',
-	other_provider: `This account already signs in another way. Sign in that way, then connect ${n} from your profile.`,
+	other_provider: `This account already signs in another way. Sign in that way, then add your ${n} account under Ways to sign in in your profile.`,
 	reauth_required: 'For your security, sign in again before connecting an account.',
 	connect_mismatch: 'This account connection was started in another browser session. Start it again from your profile.',
 	email_required: `${n} didn’t send an email address for this account, and this server can’t send email to confirm one. ${noEmail}`,
@@ -329,7 +332,7 @@ export const oidcErrorMessage = (reason: string, description = '', providerLabel
 const connectErrorMessages = (n: string): Record<string, string> => ({
 	access_denied: `Connecting your ${n} account was canceled.`,
 	invalid_state: 'This account connection expired or was started in another browser. Start it again from your profile.',
-	account_mismatch: `This ${n} account is linked to another Procy account, or yours already has one.`,
+	account_mismatch: `This ${n} account already opens another Procy user, or this user has a ${n} account already. Nothing was changed.`,
 	already_linked: `Your account already has a ${n} account connected.`,
 	connect_expired: 'The account connection took too long and expired. Start it again from your profile.',
 	server_error: `The server couldn’t connect your ${n} account. Please try again later.`,

@@ -39,9 +39,15 @@ describe('legal facts', () => {
 		assert.match(LEGAL.privacyContact, /^[^@\s]+@procy\.sh$/);
 		assert.equal(LEGAL.securityContact, 'security@procy.sh');
 	});
+	it('name both sign-in providers of procy.sh', () => {
+		const names = SUBPROCESSORS.map(s => s.name);
+		assert.ok(names.includes('Google sign-in (Google LLC)'));
+		assert.ok(names.includes('Microsoft sign-in (Microsoft Corporation)'));
+		for (const p of ['/terms', '/privacy', '/security']) assert.match(read(`pages${p}.vue`), /Microsoft/, p);
+	});
 	it('carry a valid last-updated date', () => {
 		assert.match(LEGAL.lastUpdated, /^\d{4}-\d{2}-\d{2}$/);
-		assert.equal(formatLegalDate(LEGAL.lastUpdated), '23 December 2026');
+		assert.equal(formatLegalDate(LEGAL.lastUpdated), '24 December 2026');
 	});
 });
 

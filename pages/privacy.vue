@@ -28,7 +28,11 @@
 
 			<h3>Your account</h3>
 			<ul>
-				<li>Your login, which is your email address, and the Google account it is linked to.</li>
+				<li>
+					Your login, which is your email address, and the Google or Microsoft accounts it is linked to. To recognize such
+					an account we keep its address and the provider’s ID for it; for a Microsoft account, also the ID of its
+					organization’s directory (the tenant ID).
+				</li>
 				<li>The organizations you belong to, your user groups, and how you sign in.</li>
 				<li>Your API tokens, if you create any, and your session while you are signed in.</li>
 				<li>The address you sign in from, used to spot unfamiliar connections to your tunnels.</li>
@@ -103,7 +107,10 @@
 					To keep it secure and free of abuse: review new organizations, investigate suspicious activity, and enforce our
 					<NuxtLink to="/terms#acceptable-use">acceptable use</NuxtLink> rules.
 				</li>
-				<li>To email you about your account: signup, invitations, the trial, billing and changes to the Service.</li>
+				<li>
+					To email you about your account: signup, sign-in confirmation codes, invitations, the trial, billing and changes
+					to the Service.
+				</li>
 				<li>To bill you for paid plans, once they exist.</li>
 				<li>To understand how visitors use the public pages, only with your consent.</li>
 				<li>To meet legal obligations.</li>
@@ -294,7 +301,7 @@
 			<p>
 				Devices connect out to the Service and check the server’s key; the web interface and API use HTTPS.
 				Organizations are separated from each other, vault entries and recordings are encrypted with a key per organization, and sign-in
-				is through Google. Our <NuxtLink to="/security">security page</NuxtLink> has more, and how to report a
+				is through Google or Microsoft. Our <NuxtLink to="/security">security page</NuxtLink> has more, and how to report a
 				vulnerability.
 			</p>
 			<p>

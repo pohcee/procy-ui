@@ -447,57 +447,55 @@
 			</AppCard>
 		</div>
 
-		<!-- Sign-in: how this session signed in, and how the account may sign in (Postgres servers with [oidc]). -->
+		<!--
+			Ways to sign in: the provider accounts that open this one Procy user (any of them works), which one this session
+			used, and adding another (Postgres servers with [oidc]).
+		-->
 		<AppCard
 			v-if="mySignIn || sessionMethod"
-			title="Sign-in"
+			title="Ways to sign in"
 		>
 			<div class="flex flex-col gap-4">
-				<dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-					<div v-if="sessionMethod">
-						<dt class="st-label">
-							This session
-						</dt>
-						<dd class="mt-1 text-app-text">
-							Signed in with {{ profile.auth_method === 'oidc' ? sessionMethod : 'a password' }}
-						</dd>
-					</div>
-					<div v-if="mySignIn && myIdentities === null">
-						<dt class="st-label">
-							{{ capitalize(sso) }} account
-						</dt>
-						<dd class="mt-1 text-app-text">
-							{{ profile.oidc_linked ? 'Linked' : `Not linked yet: it is linked the first time you sign in with ${ssoAll}.` }}
-						</dd>
-					</div>
-				</dl>
-				<!-- Newer servers: each linked sign-in account, one per provider. -->
+				<!-- Newer servers: each linked account, one per provider. -->
 				<div
 					v-if="mySignIn && myIdentities !== null"
 					class="flex flex-col gap-2"
 				>
-					<p class="st-label">
-						Sign-in accounts
+					<p class="text-sm text-app-text-2">
+						Use any of these accounts to sign in as <span class="font-semibold text-app-text">{{ profile.username }}</span>.
+						Each one opens this same Procy user.
 					</p>
 					<LinkedIdentities
 						:identities="myIdentities"
-						:empty-text="`None linked yet: an account is linked the first time you sign in with ${ssoAll}.`"
+						:current="profile.auth_method === 'oidc' ? (profile.auth_provider ?? '') : ''"
+						:empty-text="`None yet: an account is added the first time you sign in with ${ssoAll}.`"
 					/>
-					<!-- Newer servers: connect another configured provider to this account (POST /me/oidc-connect). -->
+					<p
+						v-if="profile.auth_method === 'password'"
+						class="text-[13px] text-app-text-3"
+					>
+						This session signed in with a password.
+					</p>
+					<!-- Newer servers: add an account of another configured provider (POST /me/oidc-connect). -->
 					<div
 						v-if="connectable.length"
-						class="flex flex-wrap gap-2"
+						class="mt-1 flex flex-col gap-2"
 					>
-						<AppButton
-							v-for="p in connectable"
-							:key="p.id"
-							variant="secondary"
-							:disabled="!!connectBusy"
-							@click="startConnect(p)"
-						>
-							<ProviderLogo :type="p.type" />
-							{{ connectBusy === p.id ? 'Connecting…' : `Connect ${providerName(p)}` }}
-						</AppButton>
+						<div class="flex flex-wrap gap-2">
+							<AppButton
+								v-for="p in connectable"
+								:key="p.id"
+								variant="secondary"
+								:disabled="!!connectBusy"
+								@click="startConnect(p)"
+							>
+								<ProviderLogo :type="p.type" />
+								{{ connectBusy === p.id ? 'Opening…' : `Add a ${providerName(p)} account` }}
+							</AppButton>
+						</div>
+						<p class="st-help">
+							Optional: another way to sign in as this same user, {{ profile.username }}.
+						</p>
 					</div>
 					<div
 						v-if="connectError"
@@ -515,12 +513,34 @@
 						</AppButton>
 					</div>
 				</div>
+				<!-- Older servers: only whether an account is linked, and how this session signed in. -->
+				<dl
+					v-else
+					class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2"
+				>
+					<div v-if="sessionMethod">
+						<dt class="st-label">
+							This session
+						</dt>
+						<dd class="mt-1 text-app-text">
+							Signed in with {{ profile.auth_method === 'oidc' ? sessionMethod : 'a password' }}
+						</dd>
+					</div>
+					<div v-if="mySignIn">
+						<dt class="st-label">
+							{{ capitalize(sso) }} account
+						</dt>
+						<dd class="mt-1 text-app-text">
+							{{ profile.oidc_linked ? 'Linked' : `Not linked yet: it is linked the first time you sign in with ${ssoAll}.` }}
+						</dd>
+					</div>
+				</dl>
 				<p
 					v-if="systemOrg"
 					class="rounded-[10px] bg-app-muted p-3 text-[13px] text-app-text-2"
 					role="note"
 				>
-					Platform operators sign in with {{ sso }} only.
+					Platform operators sign in with {{ sso }} only, with any account listed above. There is no password.
 				</p>
 				<form
 					v-else-if="mySignIn"
@@ -550,7 +570,7 @@
 							v-if="!profile.oidc_linked"
 							class="st-help"
 						>
-							“{{ signInLabel('oidc', sso) }}” is available once {{ severalProviders ? 'one of your sign-in accounts' : `your ${sso} account` }} is linked.
+							“{{ signInLabel('oidc', sso) }}” is available once {{ severalProviders ? 'one of these accounts' : `your ${sso} account` }} is linked.
 						</p>
 					</fieldset>
 					<p

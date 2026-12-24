@@ -40,8 +40,8 @@
 					invite.
 				</li>
 				<li>
-					You sign in with a Google account. Keep that account secure; we recommend Google’s 2-Step Verification. Keep
-					API tokens and device credentials secret, and revoke them when they may have leaked.
+					You sign in with a Google account or a Microsoft work or school account. Keep that account secure; we
+					recommend Google’s 2-Step Verification or Microsoft’s multifactor authentication. Keep API tokens and device credentials secret, and revoke them when they may have leaked.
 				</li>
 				<li>
 					Give us accurate information when you sign up, and keep your email address current so you get our notices.

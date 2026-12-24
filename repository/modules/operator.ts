@@ -148,6 +148,11 @@ class OperatorModule extends HttpFactory {
 		return parseConsoleInvitation(await this.call<unknown>('POST', `${org(id)}/invitations/${encodeURIComponent(username)}/resend`));
 	}
 
+	/** DELETE …/admins/{username}: never the last administrator (409). Servers with capability `operator_members`. */
+	async removeAdmin(id: string, username: string): Promise<void> {
+		await this.call<unknown>('DELETE', `${org(id)}/admins/${encodeURIComponent(username)}`);
+	}
+
 	async revokeInvitation(id: string, username: string): Promise<void> {
 		await this.call<unknown>('DELETE', `${org(id)}/invitations/${encodeURIComponent(username)}`);
 	}
