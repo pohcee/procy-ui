@@ -508,7 +508,7 @@ export interface RecordingFilters {
 
 export const RECORDING_KIND_FILTERS = ['', 'ssh', 'desktop'] as const;
 export type RecordingKindFilter = typeof RECORDING_KIND_FILTERS[number];
-export const RECORDING_KIND_FILTER_TEXT: Record<RecordingKindFilter, string> = { '': 'Terminals and desktops', 'ssh': 'Terminals', 'desktop': 'Remote desktops' };
+export const RECORDING_KIND_FILTER_TEXT: Record<RecordingKindFilter, string> = { '': 'All', 'ssh': 'Terminals', 'desktop': 'Remote desktops' };
 
 export const emptyRecordingFilters = (): RecordingFilters => ({ clientId: '', username: '', since: '', until: '', page: 0, accessRequestId: '', kind: '' });
 

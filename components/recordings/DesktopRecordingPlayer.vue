@@ -13,7 +13,8 @@
 		@keydown="onKey"
 	>
 		<div
-			:class="['relative flex min-h-[200px] flex-1 bg-app-surface-2', fit ? 'items-center justify-center overflow-hidden p-2 sm:p-3' : 'overflow-auto']"
+			ref="stage"
+			:class="['relative flex min-h-[200px] bg-app-surface-2', fullscreen ? 'min-h-0 flex-1' : '', fit ? 'items-center justify-center overflow-hidden p-2 sm:p-3' : 'max-h-[80dvh] overflow-auto']"
 		>
 			<div
 				class="relative flex-none"
@@ -59,23 +60,11 @@
 			</div>
 		</div>
 
-		<!-- The time line, with the gaps met so far -->
-		<div class="relative px-4 pt-3">
-			<div
-				class="pointer-events-none absolute inset-x-4 top-[calc(0.75rem+7px)] h-1.5 overflow-hidden rounded-full"
-				aria-hidden="true"
-			>
-				<span
-					v-for="g in gaps"
-					:key="g.fromPart"
-					class="absolute inset-y-0 bg-app-danger/70"
-					:style="{ left: `${share(g.fromT)}%`, width: `${Math.max(0.5, share(g.toT) - share(g.fromT))}%` }"
-					:title="gapText(g)"
-				/>
-			</div>
+		<!-- The time line, and under it the gaps met so far -->
+		<div class="px-4 pt-3">
 			<input
 				type="range"
-				class="relative w-full accent-app-accent"
+				class="w-full accent-app-accent"
 				aria-label="Position"
 				:aria-valuetext="`${formatRecordingDuration(position)} of ${formatRecordingDuration(duration)}`"
 				min="0"
@@ -85,22 +74,26 @@
 				:disabled="!ready"
 				@input="seek(Number(($event.target as HTMLInputElement).value))"
 			>
-			<p
-				v-if="gaps.length"
-				class="mt-1 text-xs text-app-text-3"
-			>
-				<span
-					class="mr-1 inline-block h-2 w-3 rounded-sm bg-app-danger/70 align-middle"
+			<template v-if="shownGaps.length">
+				<div
+					class="relative mx-[7px] mt-1 h-1.5 overflow-hidden rounded-full bg-app-muted"
 					aria-hidden="true"
-				/>
-				{{ gaps.length === 1 ? 'A part' : `${gaps.length} parts` }} of the recording can’t be shown:
-				<template
-					v-for="(g, i) in gaps"
-					:key="g.fromPart"
 				>
-					{{ i ? ', ' : '' }}{{ formatRecordingDuration(g.fromT) }} to {{ formatRecordingDuration(g.toT) }} ({{ GAP_SHORT[g.reason] }})
-				</template>
-			</p>
+					<span
+						v-for="g in shownGaps"
+						:key="g.fromT"
+						class="absolute inset-y-0 bg-app-danger"
+						:style="{ left: `${share(g.fromT)}%`, width: `${Math.max(0.5, share(g.toT) - share(g.fromT))}%` }"
+					/>
+				</div>
+				<p class="mt-1.5 text-xs text-app-text-3">
+					<span
+						class="mr-1 inline-block h-2 w-3 rounded-sm bg-app-danger align-middle"
+						aria-hidden="true"
+					/>
+					{{ gapsLine }}
+				</p>
+			</template>
 		</div>
 
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
@@ -180,10 +173,11 @@
 					@click="fit = !fit"
 				>
 					<component
-						:is="fit ? Scan : Shrink"
+						:is="fit ? ZoomIn : ZoomOut"
 						class="h-4 w-4"
 						aria-hidden="true"
 					/>
+					<span class="hidden lg:inline">{{ fit ? 'Actual size' : 'Fit' }}</span>
 				</AppButton>
 				<AppButton
 					v-if="canFullscreen"
@@ -239,12 +233,12 @@
 </template>
 
 <script setup lang="ts">
-import { useEventListener, useIntervalFn, useMediaQuery } from '@vueuse/core';
-import { LoaderCircle, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, Scan, Shrink } from 'lucide-vue-next';
+import { useElementSize, useEventListener, useIntervalFn, useMediaQuery, useWindowSize } from '@vueuse/core';
+import { LoaderCircle, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, ZoomIn, ZoomOut } from 'lucide-vue-next';
 import { apiErrorMessage } from '~/utils/apiError';
 import { apiErrorCode } from '~/utils/billing';
 import { httpStatusOf } from '~/utils/apiStatus';
-import { DesktopReplayer, gapText, type GapReason } from '~/utils/desktopReplay';
+import { DesktopReplayer, gapText, mergeGaps, type GapReason } from '~/utils/desktopReplay';
 import { bitmapDecoder, ReplayCanvas } from '~/utils/desktopReplayCanvas';
 import { SPEEDS } from '~/utils/recordingPlayer';
 import { formatRecordingDuration, missingPartsText, type Recording } from '~/utils/recordings';
@@ -254,7 +248,7 @@ const props = defineProps<{ recording: Recording }>();
 const { $api } = useNuxtApp();
 const touch = useMediaQuery('(pointer: coarse)');
 
-const GAP_SHORT: Record<GapReason, string> = { missing: 'missing', changed: 'changed', after_gap: 'after a missing part' };
+const GAP_SHORT: Record<GapReason, string> = { missing: 'missing from storage', changed: 'changed', after_gap: 'after a missing part' };
 
 const root = ref<HTMLElement | null>(null);
 const screenCanvas = ref<HTMLCanvasElement | null>(null);
@@ -285,6 +279,10 @@ const unknownFormat = fromPlayer(p => p?.unknownFormat ?? false);
 const badPictures = fromPlayer(p => p?.badPictures ?? 0);
 const loadError = fromPlayer(p => p?.error ?? '');
 const hasPicture = computed(() => !!size.value);
+/** Overlapping gaps (a missing part, and those after it) are one stretch on the time line. */
+const shownGaps = computed(() => mergeGaps(gaps.value));
+const gapsLine = computed(() => `Not shown: ${shownGaps.value
+	.map(g => `${formatRecordingDuration(g.fromT)} to ${formatRecordingDuration(g.toT)} (${GAP_SHORT[g.reason]})`).join(', ')}.`);
 useIntervalFn(() => {
 	if (player.value?.playing) tick.value++;
 }, 250);
@@ -313,15 +311,21 @@ function describe(e: unknown): string {
 // ---- fit, full screen ----
 
 const fit = ref(true);
+const stage = ref<HTMLElement | null>(null);
+const { width: stageWidth, height: stageHeight } = useElementSize(stage, undefined, { box: 'border-box' });
+const { height: windowHeight } = useWindowSize();
 const fullscreen = ref(false);
 const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled === true;
 const frameStyle = computed(() => {
 	const w = size.value?.w || props.recording.width || 1280;
 	const h = size.value?.h || props.recording.height || 720;
 	if (!fit.value) return { width: `${w}px`, height: `${h}px` };
-	// As large as the window allows, never larger than the screen was.
-	const room = fullscreen.value ? '100dvh - 140px' : '70dvh';
-	return { aspectRatio: `${w} / ${h}`, width: `min(100%, ${w}px, calc((${room}) * ${w / h}))` };
+	// As large as there is room for, never larger than the screen was. Full screen: the stage's own height.
+	const pad = stageWidth.value >= 640 ? 24 : 16;
+	const roomW = Math.max(100, stageWidth.value - pad);
+	const roomH = Math.max(100, (fullscreen.value ? stageHeight.value : windowHeight.value * 0.7) - pad);
+	const scale = Math.min(1, roomW / w, roomH / h);
+	return { width: `${Math.floor(w * scale)}px`, height: `${Math.floor(h * scale)}px` };
 });
 async function toggleFullscreen() {
 	try {

@@ -187,6 +187,17 @@ export const gapText = (g: Pick<PictureGap, 'reason'>): string => ({
 	after_gap: 'Not shown: this part can’t be drawn without the missing part before it.',
 }[g.reason]);
 
+/** Gaps that overlap or touch, as one stretch each (with the reason of its first), by time. */
+export const mergeGaps = (gaps: PictureGap[]): Pick<PictureGap, 'fromT' | 'toT' | 'reason'>[] => {
+	const out: Pick<PictureGap, 'fromT' | 'toT' | 'reason'>[] = [];
+	for (const g of [...gaps].sort((a, b) => a.fromT - b.fromT)) {
+		const last = out[out.length - 1];
+		if (last && g.fromT <= last.toT) last.toT = Math.max(last.toT, g.toT);
+		else out.push({ fromT: g.fromT, toT: g.toT, reason: g.reason });
+	}
+	return out;
+};
+
 export const UNKNOWN_FORMAT = 'This recording is in a newer format than this page can play. Reload the page; if that doesn’t help, the server is newer than its website.';
 
 // ---- the player ----

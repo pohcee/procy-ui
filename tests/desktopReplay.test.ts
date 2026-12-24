@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	DesktopReplayer, gapText, parseDesktopIndex, parsePicturesPage, PICTURE_PAGES_AHEAD, PREFETCH, UNKNOWN_FORMAT,
+	DesktopReplayer, gapText, mergeGaps, parseDesktopIndex, parsePicturesPage, PICTURE_PAGES_AHEAD, PREFETCH, UNKNOWN_FORMAT,
 	type DesktopSurface, type PictureDecoder, type PictureEvent, type PictureQuery, type PicturesPage, type PictureSource, type PictureType,
 } from '../utils/desktopReplay.ts';
 import { IDLE_CAP_MS, type PlayerClock } from '../utils/recordingPlayer.ts';
@@ -253,6 +253,17 @@ describe('gapText', () => {
 		assert.match(gapText({ reason: 'missing' }), /gone from storage/);
 		assert.match(gapText({ reason: 'changed' }), /changed/);
 		assert.match(gapText({ reason: 'after_gap' }), /without the missing part/);
+	});
+});
+
+describe('mergeGaps', () => {
+	it('makes one stretch of gaps that overlap or touch', () => {
+		const g = (fromPart: number, fromT: number, toT: number, reason: 'missing' | 'after_gap' | 'changed') => ({ fromPart, toPart: fromPart, fromT, toT, reason });
+		assert.deepEqual(mergeGaps([g(5, 9000, 12_000, 'changed'), g(2, 1000, 5000, 'missing'), g(3, 2000, 5000, 'after_gap'), g(4, 5000, 6000, 'after_gap')]), [
+			{ fromT: 1000, toT: 6000, reason: 'missing' },
+			{ fromT: 9000, toT: 12_000, reason: 'changed' },
+		]);
+		assert.deepEqual(mergeGaps([]), []);
 	});
 });
 

@@ -53,7 +53,7 @@
 				<div class="flex flex-col gap-1 text-[13px] text-app-text-3">
 					<p v-if="desktops">
 						Only terminals and remote desktops opened on the website are recorded, each when the organization turns it on
-						(Settings, Organization). Of a terminal: {{ RECORDED_SCREEN }} {{ desktopRecordedText(settings?.desktop?.picturesPerSecond) }}
+						(Settings, Organization). {{ RECORDED_SCREEN }} {{ desktopRecordedText(settings?.desktop?.picturesPerSecond) }}
 					</p>
 					<p v-else>
 						Only terminal sessions in the browser are recorded, when the organization turns it on (Settings, Organization).

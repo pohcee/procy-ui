@@ -241,7 +241,7 @@
 
 			<div class="flex flex-col gap-1.5 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2">
 				<p v-if="desktop">
-					Only terminals and remote desktops opened on the website are recorded. Of a terminal: {{ RECORDED_SCREEN }}
+					Only terminals and remote desktops opened on the website are recorded. {{ RECORDED_SCREEN }}
 					{{ desktopRecordedText(desktop.picturesPerSecond) }} A recording can show secrets that were on screen.
 				</p>
 				<p v-else>
