@@ -213,6 +213,8 @@ export interface ServerCapabilities {
 	session_files?: boolean;
 	/** Personal SSH keys that terminals sign in with (GET /me/ssh-keys). Reported only when true. */
 	ssh_keys?: boolean;
+	/** The server signs with personal SSH keys for `procy ssh` (SshKey.cli). Reported only when true. */
+	ssh_key_signing?: boolean;
 	/** A remote desktop (RDP) in the browser. Reported only when true. */
 	remote_desktop?: boolean;
 	/** Folders of a device and shared drives on its network, mapped with `procy mount`. Reported only when true. */
@@ -855,6 +857,8 @@ export interface SshKey {
 	/** A password change in this session deletes the key. Missing when false. */
 	ends_with_password_change?: boolean;
 	default: boolean;
+	/** `procy ssh` may sign in with it, from any computer the user is signed in on. Missing on older servers. */
+	cli?: boolean;
 	created_at: string;
 	updated_at: string;
 	last_used_at: string | null;
@@ -891,9 +895,11 @@ export interface SshKeyInput {
 	private_key?: string;
 	passphrase?: string;
 	all_organizations?: boolean;
+	/** Usable by `procy ssh`; the server's default is true for a generated key, false for an imported one. */
+	cli?: boolean;
 }
 
-export type SshKeyChange = Pick<SshKeyInput, 'name' | 'username' | 'default'>;
+export type SshKeyChange = Pick<SshKeyInput, 'name' | 'username' | 'default' | 'cli'>;
 
 /** A new key, and what became of it in the user's other organizations if that was asked for. */
 export interface AddedSshKey extends SshKey {
