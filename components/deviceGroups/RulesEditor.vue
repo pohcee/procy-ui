@@ -8,7 +8,7 @@
 			v-if="form.mode !== 'json' || !form.jsonReason"
 			role="radiogroup"
 			aria-label="How the group chooses its devices"
-			class="grid grid-cols-1 gap-2 md:grid-cols-3"
+			class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2"
 		>
 			<label
 				v-for="m in MODES"
