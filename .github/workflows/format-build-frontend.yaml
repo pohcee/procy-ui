@@ -31,6 +31,9 @@ jobs:
       - name: Typecheck Ui
         run: yarn typecheck
 
+      - name: Check Translations
+        run: yarn i18n
+
       - name: Test Ui
         run: yarn test
 

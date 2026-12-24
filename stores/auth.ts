@@ -5,6 +5,7 @@ import { loginNeedsOrgChoice, type OrgRef } from '~/utils/membership';
 import { isOidcRequiredError, oidcRequiredFallbackMessage, oidcTokenErrorMessage, oidcTokenOutcome } from '~/utils/oidc';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { keyPassphrases } from '~/utils/keyPassphrases';
+import { t } from '~/utils/i18n';
 import type { ApiErrorResponse, ILoginInput, TwoFa } from '~/types';
 
 /** Set or clear the signed-in session (the auth cookie is written immediately). */
@@ -80,7 +81,7 @@ export const useTokenStore = defineStore('token', {
 					}
 				}
 				else {
-					this.$state.errors = ['An error occurred. Please try again later.'];
+					this.$state.errors = [t('An error occurred. Please try again later.')];
 				}
 				this.loading = false;
 			}
@@ -108,7 +109,7 @@ export const useTokenStore = defineStore('token', {
 					this.refuseForOidc();
 				}
 				else {
-					this.$state.errors = [first?.detail || first?.title || 'An error occurred. Please try again later.'];
+					this.$state.errors = [first?.detail || first?.title || t('An error occurred. Please try again later.')];
 				}
 				console.log(error);
 			}
