@@ -127,14 +127,15 @@ export const fixedCostLabel = (name: string): string => {
 // ---- CSV ----
 
 /**
- * One CSV cell. Text that a spreadsheet would run as a formula (starting with =, +, -, @, a tab or a carriage return)
- * gets a leading apostrophe; cells with a comma, a quote or a line break are quoted.
+ * One CSV cell. Text that a spreadsheet would run as a formula (starting with =, +, -, @, their full-width forms, a tab
+ * or a carriage return, also after leading white space, which some spreadsheets skip) gets a leading apostrophe; cells
+ * with a comma, a quote or a line break are quoted.
  */
 export const csvCell = (v: string | number | null | undefined): string => {
 	if (v === null || v === undefined) return '';
 	if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
 	let s = v;
-	if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+	if (/^[\t\r]|^\s*[=+\-@\uff1d\uff0b\uff0d\uff20]/.test(s)) s = `'${s}`;
 	if (/[",\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
 	return s;
 };

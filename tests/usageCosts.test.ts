@@ -78,12 +78,15 @@ describe('estimateCosts', () => {
 
 describe('CSV', () => {
 	it('never lets a spreadsheet run a cell as a formula', () => {
-		for (const bad of ['=1+1', '+1', '-1', '@SUM(A1)', '\tx', '\rx', '=HYPERLINK("http://x","y")']) {
+		for (const bad of ['=1+1', '+1', '-1', '@SUM(A1)', '\tx', '\rx', '=HYPERLINK("http://x","y")',
+			' =1+1', '  +1', '\u00a0-1', '\n=1', ' \t@x', '＝1+1', '＋1', '－1', '＠SUM(A1)', ' ＝1']) {
 			const cell = csvCell(bad);
 			assert.ok(/^"?'/.test(cell), `${bad} -> ${cell}`);
 		}
 		assert.equal(csvCell('Acme, Inc. "West"'), '"Acme, Inc. ""West"""');
 		assert.equal(csvCell('a\nb'), '"a\nb"');
+		assert.equal(csvCell(' Acme'), ' Acme', 'a space alone is no formula');
+		assert.equal(csvCell('a=b'), 'a=b');
 		assert.equal(csvCell(12.5), '12.5');
 		assert.equal(csvCell(null), '');
 		assert.equal(csvCell(Number.NaN), '');
