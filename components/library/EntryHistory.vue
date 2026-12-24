@@ -1,8 +1,8 @@
 <template>
 	<OpDialog
 		:model-value="modelValue"
-		:title="`History of ${entry.name}`"
-		description="Pick a version to see what it changed, or compare it with another one."
+		:title="t('History of {name}', { name: entry.name })"
+		:description="t('Pick a version to see what it changed, or compare it with another one.')"
 		size="xl"
 		@update:model-value="emit('update:modelValue', $event)"
 	>
@@ -18,7 +18,7 @@
 			class="text-sm text-app-text-3"
 			aria-live="polite"
 		>
-			Loading versions…
+			{{ t('Loading versions…') }}
 		</p>
 		<div
 			v-else
@@ -26,7 +26,7 @@
 		>
 			<ul
 				class="flex max-h-[360px] flex-col gap-1 overflow-y-auto md:max-h-[60dvh]"
-				aria-label="Versions, newest first"
+				:aria-label="t('Versions, newest first')"
 			>
 				<li
 					v-for="v in versions"
@@ -42,13 +42,13 @@
 						@click="select(v.version)"
 					>
 						<span class="flex items-center gap-2">
-							<span class="font-semibold text-app-text">Version {{ v.version }}</span>
+							<span class="font-semibold text-app-text">{{ t('Version {n}', { n: String(v.version) }) }}</span>
 							<span
 								v-if="v.version === entry.activeVersion"
 								class="rounded-md bg-app-chip px-1.5 py-0.5 text-[11px] text-app-text-2"
-							>current</span>
+							>{{ t('current') }}</span>
 						</span>
-						<span class="text-xs text-app-text-3">{{ v.created_by || 'unknown' }} · <span class="font-mono">{{ formatTime(v.created_at) }}</span></span>
+						<span class="text-xs text-app-text-3">{{ v.created_by || t('unknown') }} · <span class="font-mono">{{ formatTime(v.created_at) }}</span></span>
 						<span
 							v-if="v.message"
 							class="text-xs text-app-text-2"
@@ -56,7 +56,7 @@
 						<span
 							v-if="v.changed?.length"
 							class="text-xs text-app-text-3"
-						>Changed: {{ v.changed.join(', ') }}</span>
+						>{{ t('Changed: {list}', { list: v.changed.join(', ') }) }}</span>
 					</button>
 				</li>
 			</ul>
@@ -69,21 +69,21 @@
 					<label
 						for="libHistoryBase"
 						class="text-app-text-2"
-					>Version {{ selected }} compared with</label>
+					>{{ t('Version {n} compared with', { n: String(selected) }) }}</label>
 					<select
 						id="libHistoryBase"
 						v-model="base"
 						class="min-h-[40px] rounded-lg border border-app-border bg-app-surface px-2 text-sm text-app-text focus:outline-hidden focus-visible:ring-2 focus-visible:ring-app-accent/40"
 					>
 						<option :value="0">
-							Nothing (empty)
+							{{ t('Nothing (empty)') }}
 						</option>
 						<option
 							v-for="v in otherVersions"
 							:key="v.version"
 							:value="v.version"
 						>
-							Version {{ v.version }}
+							{{ t('Version {n}', { n: String(v.version) }) }}
 						</option>
 					</select>
 				</div>
@@ -93,7 +93,7 @@
 					class="text-sm text-app-text-3"
 					aria-live="polite"
 				>
-					Loading…
+					{{ t('Loading…') }}
 				</p>
 				<p
 					v-else-if="compareError"
@@ -107,14 +107,16 @@
 					class="text-sm text-app-text-3"
 					role="status"
 				>
-					Content unavailable for version {{ unavailable.join(' and ') }}, so it can’t be compared.
+					{{ unavailable.length === 1
+						? t('Content unavailable for version {n}, so it can’t be compared.', { n: String(unavailable[0]) })
+						: t('Content unavailable for version {a} and {b}, so it can’t be compared.', { a: String(unavailable[0]), b: String(unavailable[1]) }) }}
 				</p>
 				<template v-else-if="changes">
 					<p
 						v-if="!changes.meta.length && !changes.os.length"
 						class="text-sm text-app-text-3"
 					>
-						No differences between these versions.
+						{{ t('No differences between these versions.') }}
 					</p>
 					<ul
 						v-if="changes.meta.length"
@@ -130,7 +132,7 @@
 					<section
 						v-for="o in changes.os"
 						:key="o.os"
-						:aria-label="`${LIBRARY_OS_LABELS[o.os]} changes`"
+						:aria-label="t('{os} changes', { os: LIBRARY_OS_LABELS[o.os] })"
 						class="flex flex-col gap-1.5"
 					>
 						<h4 class="text-[13px] font-semibold text-app-text">
@@ -144,19 +146,19 @@
 							v-if="o.settings.length"
 							class="text-xs text-app-text-3"
 						>
-							Settings: {{ o.settings.join('; ') }}.
+							{{ t('Settings: {list}.', { list: o.settings.join('; ') }) }}
 						</p>
 						<p
 							v-if="o.tooLarge"
 							class="text-xs text-app-text-3"
 						>
-							Too large to compare line by line; all lines of the old code are shown as removed and all lines of the new code as added.
+							{{ t('Too large to compare line by line; all lines of the old code are shown as removed and all lines of the new code as added.') }}
 						</p>
 						<p
 							v-else-if="o.lineEndingsOnly"
 							class="text-xs text-app-text-3"
 						>
-							Only the line endings differ.
+							{{ t('Only the line endings differ.') }}
 						</p>
 						<pre
 							v-if="o.lines.some(l => l.kind !== 'same')"
@@ -172,7 +174,7 @@
 						>{{ LINE_MARK[l.kind] }} </span><span
 							v-if="l.kind !== 'same'"
 							class="sr-only"
-						>{{ l.kind === 'add' ? 'Added: ' : 'Removed: ' }}</span>{{ l.text }}</span></pre>
+						>{{ `${l.kind === 'add' ? t('Added:') : t('Removed:')} ` }}</span>{{ l.text }}</span></pre>
 					</section>
 				</template>
 			</div>
@@ -180,26 +182,26 @@
 
 		<OpDialog
 			v-model="confirmOpen"
-			title="Restore this version?"
+			:title="t('Restore this version?')"
 			size="sm"
 		>
 			<p class="text-sm text-app-text-2">
-				This saves a new version with the content of version {{ selected }}. Nothing is lost: the current version stays in the history.
-				Unsaved edits in the editor are discarded.
+				{{ t('This saves a new version with the content of version {n}. Nothing is lost: the current version stays in the history.', { n: String(selected) }) }}
+				{{ t('Unsaved edits in the editor are discarded.') }}
 			</p>
 			<template #footer>
 				<AppButton
 					variant="secondary"
 					@click="confirmOpen = false"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 				<AppButton
 					class="ml-auto"
 					:disabled="isRestoring"
 					@click="restore"
 				>
-					Restore version {{ selected }}
+					{{ t('Restore version {n}', { n: String(selected) }) }}
 				</AppButton>
 			</template>
 		</OpDialog>
@@ -209,14 +211,14 @@
 				variant="secondary"
 				@click="emit('update:modelValue', false)"
 			>
-				Close
+				{{ t('Close') }}
 			</AppButton>
 			<AppButton
 				v-if="canRestore"
 				class="ml-auto"
 				@click="confirmOpen = true"
 			>
-				Restore this version
+				{{ t('Restore this version') }}
 			</AppButton>
 		</template>
 	</OpDialog>
@@ -227,6 +229,7 @@ import OpDialog from '~/components/operate/OpDialog.vue';
 import { LIBRARY_OS_LABELS, LIBRARY_OS_ORDER, type LibraryEntry } from '~/composables/useRunLibrary';
 import type { EntryContent, EntryImplementation, EntryVersion, LibraryOS } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
+import { intlLocale, t } from '~/utils/i18n';
 import { lineDiffInfo, type DiffLine } from '~/utils/lineDiff';
 
 const props = defineProps<{
@@ -249,12 +252,12 @@ const LINE_CLASS: Record<DiffLine['kind'], string> = {
 };
 const LINE_MARK: Record<DiffLine['kind'], string> = { same: ' ', add: '+', del: '-' };
 
-const SETTINGS: [keyof EntryImplementation, string][] = [
-	['interpreter', 'interpreter'],
-	['is_sudo', 'sudo'],
-	['cwd', 'working directory'],
-	['timeout_sec', 'timeout'],
-	['kind', 'run as'],
+const SETTINGS: [keyof EntryImplementation, () => string][] = [
+	['interpreter', () => t('interpreter')],
+	['is_sudo', () => 'sudo'], // i18n-ignore
+	['cwd', () => t('working directory')],
+	['timeout_sec', () => t('timeout')],
+	['kind', () => t('run as')],
 ];
 
 const versions = ref<EntryVersion[]>([]);
@@ -275,7 +278,7 @@ const canRestore = computed(() => !props.entry.builtinKey && selected.value !== 
 
 const formatTime = (iso: string) => {
 	const d = new Date(iso);
-	return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+	return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(intlLocale());
 };
 
 /** null for version 0 (nothing), undefined when the server sent no content for that version. */
@@ -308,7 +311,7 @@ const compare = async () => {
 		if (mine !== token) return;
 		from.value = null;
 		to.value = null;
-		compareError.value = `Couldn’t load the versions: ${apiErrorMessage(e)}`;
+		compareError.value = t('Couldn’t load the versions: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		if (mine === token) isComparing.value = false;
@@ -334,7 +337,7 @@ const load = async () => {
 		if (latest) select(latest.version);
 	}
 	catch (e) {
-		loadError.value = `Couldn’t load the history: ${apiErrorMessage(e)}`;
+		loadError.value = t('Couldn’t load the history: {error}', { error: apiErrorMessage(e) });
 	}
 	finally {
 		isLoading.value = false;
@@ -346,7 +349,7 @@ watch(() => props.modelValue, (open) => {
 	else confirmOpen.value = false;
 }, { immediate: true });
 
-const describe = (v: unknown) => (v === '' || v === undefined ? '(none)' : String(v));
+const describe = (v: unknown) => (v === '' || v === undefined ? t('(none)') : String(v));
 
 const unavailable = computed(() => {
 	if (selected.value === null || isComparing.value || compareError.value) return [];
@@ -361,25 +364,26 @@ const changes = computed(() => {
 	const a = from.value;
 	const b = to.value;
 	const meta: string[] = [];
-	if ((a?.name ?? '') !== b.name) meta.push(`Name: ${describe(a?.name)} → ${describe(b.name)}`);
-	if ((a?.description ?? '') !== b.description) meta.push(`Description: ${describe(a?.description)} → ${describe(b.description)}`);
+	if ((a?.name ?? '') !== b.name) meta.push(t('Name: {from} → {to}', { from: describe(a?.name), to: describe(b.name) }));
+	if ((a?.description ?? '') !== b.description) meta.push(t('Description: {from} → {to}', { from: describe(a?.description), to: describe(b.description) }));
 	const tagsA = a?.tags ?? [];
 	if (tagsA.join('\n') !== b.tags.join('\n')) {
-		const added = b.tags.filter(t => !tagsA.includes(t));
-		const removed = tagsA.filter(t => !b.tags.includes(t));
-		meta.push(`Tags: ${[...added.map(t => `added ${t}`), ...removed.map(t => `removed ${t}`)].join(', ') || 'reordered'}`);
+		const added = b.tags.filter(tag => !tagsA.includes(tag));
+		const removed = tagsA.filter(tag => !b.tags.includes(tag));
+		const list = [...added.map(tag => t('added {tag}', { tag })), ...removed.map(tag => t('removed {tag}', { tag }))].join(', ');
+		meta.push(list ? t('Tags: {changes}', { changes: list }) : t('Tags: reordered'));
 	}
 	const os = LIBRARY_OS_ORDER.flatMap((key: LibraryOS) => {
 		const ia = a?.implementations[key];
 		const ib = b.implementations[key];
 		if (!ia && !ib) return [];
 		const settings = ia && ib
-			? SETTINGS.filter(([k]) => ia[k] !== ib[k]).map(([k, label]) => `${label} ${describe(ia[k])} → ${describe(ib[k])}`)
+			? SETTINGS.filter(([k]) => ia[k] !== ib[k]).map(([k, label]) => `${label()} ${describe(ia[k])} → ${describe(ib[k])}`)
 			: [];
 		const { lines, tooLarge } = lineDiffInfo(ia?.code ?? '', ib?.code ?? '');
 		const lineEndingsOnly = !tooLarge && !!ia && !!ib && ia.code !== ib.code && lines.every(l => l.kind === 'same');
 		if (ia && ib && !settings.length && !tooLarge && !lineEndingsOnly && ia.code === ib.code) return [];
-		return [{ os: key, settings, lines, tooLarge, lineEndingsOnly, note: !ia ? 'added' : !ib ? 'removed' : '' }];
+		return [{ os: key, settings, lines, tooLarge, lineEndingsOnly, note: !ia ? t('added') : !ib ? t('removed') : '' }];
 	});
 	return { meta, os };
 });

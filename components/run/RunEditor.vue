@@ -5,7 +5,7 @@
 		"Insert from library", the editor, and an optional footer.
 	-->
 	<section
-		aria-label="Code to run"
+		:aria-label="t('Code to run')"
 		class="overflow-hidden rounded-xl border border-app-border bg-[#0F151D]"
 		@keydown.ctrl.enter.prevent="emit('submit')"
 		@keydown.meta.enter.prevent="emit('submit')"
@@ -16,21 +16,21 @@
 				<label
 					:for="`${uid}-kind`"
 					class="sr-only"
-				>Run as</label>
+				>{{ t('Run as') }}</label>
 				<select
 					:id="`${uid}-kind`"
 					v-model="kindChoice"
 					class="h-8 shrink-0 cursor-pointer rounded-md border border-[#2E3947] bg-[#131B25] py-0 pl-2 pr-7 font-mono text-xs text-[#C2CAD6] focus:border-[#3A4656] focus:outline-hidden"
-					title="How this runs on the device"
+					:title="t('How this runs on the device')"
 				>
 					<option value="auto">
-						Auto · {{ detectedKind }}
+						{{ detectedKind === 'script' ? t('Auto · script') : t('Auto · command') }}
 					</option>
 					<option value="command">
-						Command
+						{{ t('Command') }}
 					</option>
 					<option value="script">
-						Script
+						{{ t('Script') }}
 					</option>
 				</select>
 			</div>
@@ -43,14 +43,14 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				Insert from library
+				{{ t('Insert from library') }}
 			</button>
 		</div>
 		<div :class="['overflow-auto', compact ? 'max-h-[300px] min-h-[180px]' : 'max-h-[60vh] min-h-[200px] sm:min-h-[260px]']">
 			<CommandEditor
 				v-model="code"
 				:class="compact ? 'min-h-[180px]' : 'min-h-[200px] sm:min-h-[260px]'"
-				aria-label="Command or script"
+				:aria-label="t('Command or script')"
 			/>
 		</div>
 		<slot name="footer" />
@@ -60,6 +60,7 @@
 <script setup lang="ts">
 import { FolderOpen } from 'lucide-vue-next';
 import CommandEditor from '~/components/CommandEditor.vue';
+import { t } from '~/utils/i18n';
 import type { RunKind } from '~/utils/runKind';
 
 defineProps<{

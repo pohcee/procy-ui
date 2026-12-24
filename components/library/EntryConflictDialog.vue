@@ -1,7 +1,7 @@
 <template>
 	<OpDialog
 		:model-value="modelValue"
-		title="Someone else saved this entry"
+		:title="t('Someone else saved this entry')"
 		size="xl"
 		@update:model-value="emit('update:modelValue', $event)"
 	>
@@ -10,22 +10,29 @@
 				class="text-sm text-app-text-2"
 				aria-live="polite"
 			>
-				<span class="font-medium text-app-text">{{ saved.by || 'Someone' }}</span> saved version
-				<span class="font-medium text-app-text">{{ saved.version }}</span><template v-if="saved.at">
-					on <span class="font-mono text-xs">{{ saved.at }}</span>
-				</template>, after you opened this entry.
-				Your changes were not saved and nothing was overwritten.
+				<AppRich :text="saved.at ? t('{by} saved version {version} on {at}, after you opened this entry.') : t('{by} saved version {version}, after you opened this entry.')">
+					<template #by>
+						<span class="font-medium text-app-text">{{ saved.by || t('Someone') }}</span>
+					</template>
+					<template #version>
+						<span class="font-medium text-app-text">{{ saved.version }}</span>
+					</template>
+					<template #at>
+						<span class="font-mono text-xs">{{ saved.at }}</span>
+					</template>
+				</AppRich>
+				{{ t('Your changes were not saved and nothing was overwritten.') }}
 			</p>
 			<p
 				v-if="!diffs.length"
 				class="text-sm text-app-text-3"
 			>
-				The code is the same on every OS; only the name, description or tags differ. Reload to see their version.
+				{{ t('The code is the same on every OS; only the name, description or tags differ. Reload to see their version.') }}
 			</p>
 			<section
 				v-for="diff in diffs"
 				:key="diff.os"
-				:aria-label="`${LIBRARY_OS_LABELS[diff.os]} changes`"
+				:aria-label="t('{os} changes', { os: LIBRARY_OS_LABELS[diff.os] })"
 				class="flex flex-col gap-2"
 			>
 				<h4 class="text-[13px] font-semibold text-app-text">
@@ -35,26 +42,28 @@
 					v-if="diff.settings.length"
 					class="text-xs text-app-text-3"
 				>
-					{{ diff.mine === diff.theirs ? 'The code is the same, but these settings differ' : 'These settings also differ' }}: {{ diff.settings.join(', ') }}.
+					{{ diff.mine === diff.theirs
+						? t('The code is the same, but these settings differ: {settings}.', { settings: diff.settings.join(', ') })
+						: t('These settings also differ: {settings}.', { settings: diff.settings.join(', ') }) }}
 				</p>
 				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 					<div class="min-w-0">
 						<p class="mb-1 text-xs font-medium text-app-text-3">
-							Yours
+							{{ t('Yours') }}
 						</p>
 						<pre
 							class="max-h-[240px] min-h-[60px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-app-border bg-app-surface-2 p-3 font-mono text-xs text-app-text"
 							tabindex="0"
-						>{{ diff.mine ?? '(not implemented)' }}</pre>
+						>{{ diff.mine ?? t('(not implemented)') }}</pre>
 					</div>
 					<div class="min-w-0">
 						<p class="mb-1 text-xs font-medium text-app-text-3">
-							Theirs
+							{{ t('Theirs') }}
 						</p>
 						<pre
 							class="max-h-[240px] min-h-[60px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-app-border bg-app-surface-2 p-3 font-mono text-xs text-app-text"
 							tabindex="0"
-						>{{ diff.theirs ?? '(not implemented)' }}</pre>
+						>{{ diff.theirs ?? t('(not implemented)') }}</pre>
 					</div>
 				</div>
 			</section>
@@ -64,13 +73,13 @@
 				variant="secondary"
 				@click="emit('copy')"
 			>
-				Copy my code
+				{{ t('Copy my code') }}
 			</AppButton>
 			<AppButton
 				class="ml-auto"
 				@click="emit('reload')"
 			>
-				Reload theirs
+				{{ t('Reload theirs') }}
 			</AppButton>
 		</template>
 	</OpDialog>
@@ -80,6 +89,7 @@
 import OpDialog from '~/components/operate/OpDialog.vue';
 import { LIBRARY_OS_LABELS, LIBRARY_OS_ORDER } from '~/composables/useRunLibrary';
 import type { EntryImplementation, EntryImplementations, LibraryOS } from '~/types';
+import { t } from '~/utils/i18n';
 
 const props = defineProps<{
 	modelValue: boolean;
@@ -96,12 +106,12 @@ const emit = defineEmits<{
 	(e: 'reload' | 'copy'): void;
 }>();
 
-const SETTINGS: [keyof EntryImplementation, string][] = [
-	['interpreter', 'interpreter'],
-	['is_sudo', 'sudo'],
-	['cwd', 'working directory'],
-	['timeout_sec', 'timeout'],
-	['kind', 'run as'],
+const SETTINGS: [keyof EntryImplementation, () => string][] = [
+	['interpreter', () => t('interpreter')],
+	['is_sudo', () => 'sudo'], // i18n-ignore
+	['cwd', () => t('working directory')],
+	['timeout_sec', () => t('timeout')],
+	['kind', () => t('run as')],
 ];
 
 const diffs = computed(() => {
@@ -110,9 +120,9 @@ const diffs = computed(() => {
 	return LIBRARY_OS_ORDER
 		.map((os: LibraryOS) => {
 			const m = props.mine[os];
-			const t = theirs[os];
-			const settings = m && t ? SETTINGS.filter(([key]) => m[key] !== t[key]).map(([, label]) => label) : [];
-			return { os, mine: m?.code, theirs: t?.code, settings };
+			const th = theirs[os];
+			const settings = m && th ? SETTINGS.filter(([key]) => m[key] !== th[key]).map(([, label]) => label()) : [];
+			return { os, mine: m?.code, theirs: th?.code, settings };
 		})
 		.filter(d => d.mine !== d.theirs || d.settings.length);
 });
