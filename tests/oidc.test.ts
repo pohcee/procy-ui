@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	authMethodLabel, DEFAULT_OIDC_BUTTON_LABEL, DEFAULT_OIDC_LOGIN_URL, isOidcRequiredError, isSystemOrg, lifetimeParam,
 	oidcErrorMessage, oidcLoginHref, oidcTokenErrorMessage, oidcTokenOutcome, parseOidcFragment, parseOidcProvider,
-	isServiceAccount, parseOrgSignIn, parseSignIn, passwordAllowed, safeReturnTo, serviceAccountNameError, signInLabel,
+	isServiceAccount, parseOrgSignIn, parseSignIn, passwordAllowed, removePasswordOffer, safeReturnTo, serviceAccountNameError, signInLabel,
 	googleSignupHref, parseGoogleSignupFragment, googleSignupErrorMessage,
 } from '../utils/oidc.ts';
 
@@ -153,6 +153,14 @@ describe('sign-in methods', () => {
 		assert.equal(passwordAllowed({ signIn: 'oidc' }), false);
 		assert.equal(passwordAllowed({ signIn: 'password', systemOrg: true }), false);
 		assert.equal(passwordAllowed({ signIn: 'both', orgRequiresOidc: true }), false);
+	});
+	it('offers to remove a password only where there is one and a provider account is linked', () => {
+		assert.equal(removePasswordOffer({ hasPassword: true, linked: true, authMethod: 'oidc' }), 'ready');
+		assert.equal(removePasswordOffer({ hasPassword: true, authMethod: 'oidc' }), 'ready');
+		assert.equal(removePasswordOffer({ hasPassword: true, linked: true, authMethod: 'password' }), 'sign-in-first');
+		assert.equal(removePasswordOffer({ hasPassword: true, linked: false, authMethod: 'password' }), 'none');
+		assert.equal(removePasswordOffer({ hasPassword: false, linked: true, authMethod: 'oidc' }), 'none');
+		assert.equal(removePasswordOffer({ linked: true, authMethod: 'oidc' }), 'none');
 	});
 	it('knows service accounts: API tokens only, any name', () => {
 		assert.equal(parseSignIn('service'), 'service');

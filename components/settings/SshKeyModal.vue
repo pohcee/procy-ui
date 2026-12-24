@@ -190,7 +190,7 @@
 							<span
 								v-if="!locked"
 								class="font-normal text-app-text-3"
-							>(optional)</span></label>
+							>{{ passphraseRule.required ? '(required)' : '(optional)' }}</span></label>
 						<input
 							:id="`${uid}-passphrase`"
 							v-model="form.passphrase"
@@ -234,8 +234,28 @@
 					:id="problems.passphrase ? undefined : `${uid}-passphrase-help`"
 					class="st-help -mt-2"
 				>
-					Asked for when you connect, and not stored. It can’t be recovered. Without one, the key is deleted if an
-					administrator resets your password or two-factor settings, and possibly when you change your password.
+					<template v-if="passphraseRule.required && !locked">
+						{{ passphraseRequiredText(passphraseRule) }}
+						<template v-if="passphraseRule.reason === 'password'">
+							<button
+								v-if="passwordRemovable"
+								type="button"
+								class="font-medium text-app-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent"
+								@click="showRemovePassword"
+							>
+								Remove your password
+							</button>
+							<template v-else>
+								Change your password
+							</template>
+							to add keys without one.
+						</template>
+						Asked for when you connect, and not stored. It can’t be recovered.
+					</template>
+					<template v-else>
+						Asked for when you connect, and not stored. It can’t be recovered. Without one, the key is deleted if an
+						administrator resets your password or two-factor settings, and possibly when you change your password.
+					</template>
 				</p>
 			</template>
 
@@ -280,11 +300,21 @@
 
 <script setup lang="ts">
 import { CircleAlert, Copy } from 'lucide-vue-next';
-import type { AddedSshKey, SshKey } from '~/types';
+import type { AddedSshKey, PassphraseRule, SshKey } from '~/types';
 import { copyText } from '~/utils/clipboard';
-import { emptySshKeyForm, isLockedKey, sshKeyErrorMessage, sshKeyInput, sshKeyProblems, type SshKeyForm, type SshKeyProblems } from '~/utils/sshKeys';
+import {
+	emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyErrorMessage, sshKeyInput, sshKeyProblems,
+	type SshKeyForm, type SshKeyProblems,
+} from '~/utils/sshKeys';
 
-const props = defineProps<{ keys: SshKey[]; otherOrganizations: boolean }>();
+const props = withDefaults(defineProps<{
+	keys: SshKey[];
+	otherOrganizations: boolean;
+	/** Whether new keys need a passphrase (GET /me/ssh-keys meta). */
+	passphraseRule?: PassphraseRule;
+	/** The profile offers to remove the password (its #remove-password section). */
+	passwordRemovable?: boolean;
+}>(), { passphraseRule: () => OPTIONAL_PASSPHRASE, passwordRemovable: false });
 const emit = defineEmits<{ (e: 'saved'): void }>();
 
 const { $api } = useNuxtApp();
@@ -342,7 +372,7 @@ const save = async () => {
 		isOpen.value = false;
 		return;
 	}
-	const found = sshKeyProblems(form.value);
+	const found = sshKeyProblems(form.value, props.passphraseRule);
 	problems.value = existing.value ? { name: found.name } : found;
 	if (Object.values(problems.value).some(Boolean)) {
 		await nextTick();
@@ -371,6 +401,11 @@ const save = async () => {
 	finally {
 		isSaving.value = false;
 	}
+};
+
+const showRemovePassword = () => {
+	isOpen.value = false;
+	document.getElementById('remove-password')?.scrollIntoView({ behavior: 'smooth' });
 };
 
 const copyPublic = async (text: string) => {

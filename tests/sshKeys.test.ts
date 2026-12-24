@@ -1,6 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptySshKeyForm, isLockedKey, keyCount, loginText, passwordChangeWarning, sshKeyInput, sshKeyProblems } from '../utils/sshKeys.ts';
+import {
+	emptySshKeyForm, isLockedKey, keyCount, loginText, OPTIONAL_PASSPHRASE, parsePassphraseRule, passphraseRequiredText, passwordChangeWarning,
+	sshKeyInput, sshKeyProblems,
+} from '../utils/sshKeys.ts';
 
 /** Only the beginning of a key, which says how it is encrypted. */
 const openssh = (cipher: string) => {
@@ -45,6 +48,37 @@ describe('sshKeyProblems', () => {
 		const locked = { ...form, source: 'import' as const, privateKey: openssh('aes256-ctr') };
 		assert.ok(sshKeyProblems(locked).passphrase);
 		assert.deepEqual(sshKeyProblems({ ...locked, passphrase: 'x' }), {});
+	});
+});
+
+describe('a required passphrase', () => {
+	const form = { ...emptySshKeyForm(), name: 'laptop' };
+	const rule = { required: true, reason: 'password' as const };
+	it('is wanted for a new key and an unencrypted imported one', () => {
+		assert.ok(sshKeyProblems(form, rule).passphrase);
+		assert.ok(sshKeyProblems({ ...form, source: 'import', privateKey: openssh('none') }, rule).passphrase);
+		assert.deepEqual(sshKeyProblems({ ...form, passphrase: 'long enough', repeat: 'long enough' }, rule), {});
+		assert.ok(sshKeyProblems({ ...form, passphrase: 'short', repeat: 'short' }, rule).passphrase);
+	});
+	it('is the key’s own for an encrypted one', () => {
+		const locked = { ...form, source: 'import' as const, privateKey: openssh('aes256-ctr') };
+		assert.match(sshKeyProblems(locked, rule).passphrase!, /This key has a passphrase/);
+		assert.deepEqual(sshKeyProblems({ ...locked, passphrase: 'x' }, rule), {});
+	});
+	it('is optional unless the server says otherwise', () => {
+		assert.deepEqual(sshKeyProblems(form, OPTIONAL_PASSPHRASE), {});
+		assert.deepEqual(parsePassphraseRule(undefined), OPTIONAL_PASSPHRASE);
+		assert.deepEqual(parsePassphraseRule({ ends_with_password_change_elsewhere: 2 }), OPTIONAL_PASSPHRASE);
+		assert.deepEqual(parsePassphraseRule({ passphrase_required: false, passphrase_reason: 'password' }), OPTIONAL_PASSPHRASE);
+		assert.deepEqual(parsePassphraseRule({ passphrase_required: true, passphrase_reason: 'password' }), rule);
+		assert.deepEqual(parsePassphraseRule({ passphrase_required: true, passphrase_reason: 'old_session' }), { required: true, reason: 'old_session' });
+		assert.deepEqual(parsePassphraseRule({ passphrase_required: true, passphrase_reason: 'later' }), { required: true, reason: '' });
+	});
+	it('says why', () => {
+		assert.equal(passphraseRequiredText(OPTIONAL_PASSPHRASE), '');
+		assert.match(passphraseRequiredText(rule), /may know the password of your account/);
+		assert.match(passphraseRequiredText({ required: true, reason: 'old_session' }), /Sign out and in again/);
+		assert.ok(passphraseRequiredText({ required: true, reason: '' }));
 	});
 });
 

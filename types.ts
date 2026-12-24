@@ -267,6 +267,8 @@ export interface Profile {
 	auth_provider?: string;
 	/** An identity of a sign-in provider (Google, Microsoft, …) is linked (pinned) to this login. */
 	oidc_linked?: boolean;
+	/** The account has a password (newer servers; missing: unknown). DELETE /me/password removes it. */
+	has_password?: boolean;
 }
 export interface UserListResponse {
 	data: User[];
@@ -849,10 +851,23 @@ export interface SshKey {
 	last_used_at: string | null;
 }
 
+/**
+ * Why a new key needs a passphrase (GET /me/ssh-keys meta.passphrase_reason): somebody else may know the account's
+ * password, or how the user signs in changed after this session signed in. '' when it is optional.
+ */
+export type PassphraseReason = '' | 'password' | 'old_session';
+
+/** Whether new keys need a passphrase here (optional on older servers). */
+export interface PassphraseRule {
+	required: boolean;
+	reason: PassphraseReason;
+}
+
 export interface SshKeyOverview {
 	keys: SshKey[];
 	/** How many of the user's keys in other organizations a password change in this session deletes. */
 	endElsewhere: number;
+	passphrase: PassphraseRule;
 }
 
 /** What administrators see of somebody's SSH key (GET /users/{user}/ssh-keys). */

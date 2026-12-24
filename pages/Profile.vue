@@ -234,7 +234,9 @@
 			v-if="offersSshKeys"
 			v-model:keys="sshKeyList"
 			v-model:end-elsewhere="sshKeysEndElsewhere"
+			v-model:passphrase-rule="sshKeysPassphrase"
 			:other-organizations="otherOrganizations"
+			:password-removable="removeOffer !== 'none'"
 		/>
 
 		<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
@@ -290,7 +292,13 @@
 						>
 					</div>
 
-					<template v-if="showPasswordChange">
+					<p
+						v-if="profile.has_password === false"
+						class="st-help"
+					>
+						You sign in with {{ ssoAll }}. You have no password.
+					</p>
+					<template v-else-if="showPasswordChange">
 						<h3 class="mt-1 text-sm font-semibold text-app-text">
 							Change password
 						</h3>
@@ -361,6 +369,62 @@
 						</AppButton>
 					</div>
 				</form>
+
+				<!-- A password left over on an account that signs in with a provider (DELETE /me/password). -->
+				<div
+					v-if="removeOffer !== 'none'"
+					id="remove-password"
+					class="mt-5 flex scroll-mt-20 flex-col gap-3 border-t border-app-border-subtle pt-4"
+				>
+					<h3 class="text-sm font-semibold text-app-text">
+						Remove password
+					</h3>
+					<p class="text-[13px] text-app-text-2">
+						You sign in with {{ ssoAll }}. A password is another way in that you don’t need.
+						<template v-if="removeOffer === 'sign-in-first'">
+							To remove it, sign in with {{ ssoAll }} first: this session signed in with the password.
+						</template>
+					</p>
+					<p
+						v-if="removeError"
+						role="alert"
+						class="rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
+					>
+						{{ removeError }}
+					</p>
+					<div>
+						<AppButton
+							v-if="removeOffer === 'ready'"
+							variant="secondary"
+							class="!text-app-danger"
+							:disabled="removingPassword"
+							@click="removeOpen = true"
+						>
+							{{ removingPassword ? 'Removing…' : 'Remove password' }}
+						</AppButton>
+						<AppButton
+							v-else
+							variant="secondary"
+							@click="signInAgain"
+						>
+							Sign out and sign in again
+						</AppButton>
+					</div>
+				</div>
+				<Modal
+					v-model="removeOpen"
+					title="Remove your password?"
+					ok-text="Remove password"
+					cancel-text="Cancel"
+					:show-cancel="true"
+					@ok="removePassword"
+				>
+					<p class="text-sm text-app-text-2">
+						You then sign in with {{ ssoAll }} only, in all your organizations. Your other sessions are signed out;
+						this one stays. SSH keys without a passphrase that were added while somebody else may have known your
+						password are deleted. Keys with a passphrase stay.
+					</p>
+				</Modal>
 			</AppCard>
 
 			<!-- Two-factor authentication -->
@@ -601,6 +665,7 @@
 import { storeToRefs } from 'pinia';
 import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
+import Modal from '~/components/Modal.vue';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
 import LinkedIdentities from '~/components/users/LinkedIdentities.vue';
 import ProviderLogo from '~/components/ProviderLogo.vue';
@@ -614,10 +679,11 @@ import { apiBaseUrl } from '~/utils/apiBase';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
 	authMethodLabel, CONNECT_RETURN_TO, connectableProviders, connectStartFailure, connectStartHref, firstApiError, isSystemOrg,
-	OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, providerName, signInLabel, type OidcIdentity, type OidcProviderEntry, type OwnSignInMethod,
+	OWN_SIGN_IN_METHODS, parseSignIn, passwordAllowed, providerName, removePasswordOffer, signInLabel, type OidcIdentity, type OidcProviderEntry,
+	type OwnSignInMethod,
 } from '~/utils/oidc';
-import { keyCount, passwordChangeWarning } from '~/utils/sshKeys';
-import type { SshKey } from '~/types';
+import { keyCount, OPTIONAL_PASSPHRASE, passwordChangeWarning } from '~/utils/sshKeys';
+import type { PassphraseRule, SshKey } from '~/types';
 import { parseCommandHistory, type SaveState, type ThemePreference } from '~/utils/preferences';
 
 const store = useProfile();
@@ -721,6 +787,46 @@ const saveSignIn = async () => {
 	}
 };
 
+// ---- Removing a leftover password (GET /me → has_password; DELETE /me/password) ----
+/** False once an older server answered 404/405. */
+const removeSupported = ref(true);
+const removeOffer = computed(() => {
+	if (!removeSupported.value) return 'none';
+	return removePasswordOffer({
+		hasPassword: profile.value?.has_password,
+		linked: !!profile.value?.oidc_linked || !!myIdentities.value?.length,
+		authMethod: profile.value?.auth_method,
+	});
+});
+const removeOpen = ref(false);
+const removingPassword = ref(false);
+const removeError = ref('');
+const removePassword = async () => {
+	removeOpen.value = false;
+	if (removingPassword.value) return;
+	removingPassword.value = true;
+	removeError.value = '';
+	try {
+		await $api.profile.removePassword();
+		snackbar.add({ type: 'success', text: 'Password removed' });
+		oldPassword.value = '';
+		newPassword.value = '';
+		confirmPassword.value = '';
+		await Promise.all([store.fetchProfile(), reloadSshKeys()]);
+	}
+	catch (e) {
+		const status = httpStatusOf(e);
+		if (status === 404 || status === 405) {
+			removeSupported.value = false;
+			snackbar.add({ type: 'error', text: 'This server can’t remove passwords yet.' });
+		}
+		else removeError.value = `Couldn’t remove your password: ${apiErrorMessage(e)}`;
+	}
+	finally {
+		removingPassword.value = false;
+	}
+};
+
 // Mini previews of each theme (fixed colours: they depict the themes themselves).
 const LIGHT = { bg: '#F5F6F8', line: '#D5DAE1' };
 const DARK = { bg: '#0B0F14', line: '#2E3947' };
@@ -735,11 +841,12 @@ const offersSshKeys = computed(() => sshKeys.value && !systemOrg.value);
 /** Loaded by the card, null until then. */
 const sshKeyList = ref<SshKey[] | null>(null);
 const sshKeysEndElsewhere = ref(0);
+const sshKeysPassphrase = ref<PassphraseRule>(OPTIONAL_PASSPHRASE);
 const otherOrganizations = computed(() => (orgs.value?.length ?? 0) > 1);
 const keysWarning = computed(() => passwordChangeWarning(sshKeyList.value ?? [], sshKeysEndElsewhere.value));
 const reloadSshKeys = async () => {
 	const now = sshKeyList.value && await $api.sshKeys.overview().catch(() => null);
-	if (now) ({ keys: sshKeyList.value, endElsewhere: sshKeysEndElsewhere.value } = now);
+	if (now) ({ keys: sshKeyList.value, endElsewhere: sshKeysEndElsewhere.value, passphrase: sshKeysPassphrase.value } = now);
 };
 const showSshKeys = () => document.getElementById('ssh-keys')?.scrollIntoView({ behavior: 'smooth' });
 // A link to them, such as the terminal's. The card only shows once the server has said that it has keys.
