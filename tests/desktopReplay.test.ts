@@ -262,6 +262,7 @@ describe('gapText', () => {
 	it('names each reason', () => {
 		assert.match(gapText({ reason: 'missing' }), /gone from storage/);
 		assert.match(gapText({ reason: 'changed' }), /changed/);
+		assert.match(gapText({ reason: 'unreadable' }), /can’t be read/);
 		assert.match(gapText({ reason: 'after_gap' }), /without the missing part/);
 	});
 });

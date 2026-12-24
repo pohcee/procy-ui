@@ -72,7 +72,7 @@
 					<p class="mt-4 text-[13px] text-app-text-3">
 						Viewing a recording is written to the audit log.
 						<template v-if="recording.state && recording.state !== 'complete'">
-							{{ RECORDING_STATE_TEXT[recording.state].line }}
+							{{ recordingEndLine({ state: recording.state, endReason: recording.endReason }) }}
 						</template>
 					</p>
 					<div
@@ -212,7 +212,7 @@ import { fitSize, IDLE_CAP_MS, MAX_COLS, MAX_ROWS, RecordingPlayer, SPEEDS, type
 import DesktopRecordingPlayer from '~/components/recordings/DesktopRecordingPlayer.vue';
 import {
 	desktopRecordedText, formatRecordingDuration, formatWhen, integrityText, INTEGRITY_LIMIT, isDesktopRecording, missingPartsText, RECORDED_SCREEN,
-	recordingWho, RECORDING_STATE_TEXT, type Recording,
+	recordingEndLine, recordingWho, RECORDING_STATE_TEXT, type Recording,
 } from '~/utils/recordings';
 import { createReplayTerminal, ReplayScreen, type ReplayTerminal } from '~/utils/replayTerminal';
 import { terminalTheme } from '~/utils/terminalThemes';

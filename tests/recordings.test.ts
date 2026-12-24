@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	DESKTOP_NOT_RECORDED_HERE, DESKTOP_RECORDED_NOTICE, desktopModeError, desktopRecordedText, desktopRecordingNotice, desktopsNotRecordedWarning,
-	isDesktopRecording, missingPartsText, notRecorded, NOT_RECORDED_WITH_DESKTOPS, recordingKindLabel, recordingSize,
+	isDesktopRecording, missingPartsText, notRecorded, recordingEndLine, NOT_RECORDED_WITH_DESKTOPS, recordingKindLabel, recordingSize,
 	emptyRecordingFilters, formatRecordingDuration, formatWhen, integrityText, NOT_RECORDED, parseEnded, parseEventsPage, parseRecording,
 	parseRecordingIndex, parseRecordingPage, parseRecordingQuery, parseRecordingSettings, parseUnrecorded, RECORDED_SCREEN, recordingBadge, shownRecording,
 	hasRecordingFilters, recordingNotice, recordingParams, recordingQuery, SERVER_DOESNT_RECORD, serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, utcOffset, vaultWarning,
@@ -356,5 +356,13 @@ describe('remote desktops', () => {
 		assert.equal(parseRecordingQuery({ kind: 'desktop' }).kind, 'desktop');
 		assert.equal(parseRecordingQuery({ kind: 'video' }).kind, '');
 		assert.equal(hasRecordingFilters(f), true);
+	});
+});
+
+describe('recordingEndLine', () => {
+	it('says why a recording failed only when the server does', () => {
+		assert.match(recordingEndLine({ state: 'failed', endReason: 'recording_behind' }), /couldn’t keep up/);
+		assert.equal(recordingEndLine({ state: 'failed', endReason: 'closed' }), 'Recording failed partway; the rest of the session wasn’t recorded.');
+		assert.equal(recordingEndLine({ state: 'complete', endReason: 'recording_behind' }), 'Recorded to the end of the session.');
 	});
 });

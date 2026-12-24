@@ -42,7 +42,7 @@ export type PictureEvent
 		| { t: number; k: 'pointer'; x: number; y: number; img: Uint8Array | null }
 		| { t: number; k: 'place'; x: number; y: number };
 
-export const GAP_REASONS = ['missing', 'changed', 'after_gap'] as const;
+export const GAP_REASONS = ['missing', 'changed', 'unreadable', 'after_gap'] as const;
 export type GapReason = typeof GAP_REASONS[number];
 
 /** Parts that couldn't be replayed: what they showed is missing from `fromT` to `toT`. */
@@ -187,6 +187,7 @@ export const parseDesktopIndex = (raw: unknown): DesktopPart[] | null => {
 export const gapText = (g: Pick<PictureGap, 'reason'>): string => ({
 	missing: 'Missing: this part of the recording is gone from storage.',
 	changed: 'Not shown: this part of the recording was changed, or doesn’t belong to it.',
+	unreadable: 'Not shown: this part of the recording is as it was stored, but can’t be read.',
 	after_gap: 'Not shown: this part can’t be drawn without the missing part before it.',
 }[g.reason]);
 

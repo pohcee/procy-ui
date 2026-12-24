@@ -282,6 +282,11 @@ export const RECORDING_STATE_TEXT: Record<RecordingState, { label: string; line:
 	interrupted: { label: 'Interrupted', line: 'The server stopped without closing the recording; the last seconds may be missing.' },
 };
 
+/** How a recording ended, in a sentence: its state, or why it failed when the server says. */
+export const recordingEndLine = (r: { state: RecordingState; endReason: string }): string => (r.state === 'failed' && r.endReason === 'recording_behind'
+	? 'Recording failed partway: it couldn’t keep up with the desktop, or storing it took too long. The rest of the session wasn’t recorded.'
+	: RECORDING_STATE_TEXT[r.state].line);
+
 export interface Recording {
 	id: string;
 	sessionId: string;

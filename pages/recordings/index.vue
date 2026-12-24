@@ -247,7 +247,7 @@
 										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-2.5 text-[13px]">
 											<span
 												:class="['inline-flex items-center gap-1.5', r.state === 'complete' ? 'text-app-text-2' : r.state === 'recording' ? 'text-app-danger' : 'text-app-warn']"
-												:title="r.state ? RECORDING_STATE_TEXT[r.state].line : undefined"
+												:title="r.state ? recordingEndLine({ state: r.state, endReason: r.endReason }) : undefined"
 											>
 												<span
 													v-if="r.state === 'recording'"
@@ -342,7 +342,7 @@ import { httpStatusOf } from '~/utils/apiStatus';
 import {
 	desktopRecordedText, desktopsNotRecordedWarning, emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, isDesktopRecording,
 	missingPartsText, notRecorded, parseRecordingQuery, RECORDED_SCREEN, RECORDING_KIND_FILTER_TEXT, RECORDING_KIND_FILTERS, recordingKindLabel,
-	recordingQuery, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingKindFilter,
+	recordingEndLine, recordingQuery, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingKindFilter,
 	type RecordingPage, type RecordingSettings,
 } from '~/utils/recordings';
 import { requestPath } from '~/utils/accessRequests';

@@ -248,7 +248,7 @@ const props = defineProps<{ recording: Recording }>();
 const { $api } = useNuxtApp();
 const touch = useMediaQuery('(pointer: coarse)');
 
-const GAP_SHORT: Record<GapReason, string> = { missing: 'missing from storage', changed: 'changed', after_gap: 'after a missing part' };
+const GAP_SHORT: Record<GapReason, string> = { missing: 'missing from storage', changed: 'changed', unreadable: 'can’t be read', after_gap: 'after a missing part' };
 
 const root = ref<HTMLElement | null>(null);
 const screenCanvas = ref<HTMLCanvasElement | null>(null);
