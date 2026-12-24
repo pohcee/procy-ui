@@ -131,7 +131,6 @@
 	"Couldn’t remove the key: {message}": "No se pudo eliminar la clave: {message}",
 	"Couldn’t remove your password: {error}": "No se pudo quitar tu contraseña: {error}",
 	"Couldn’t save: {error}": "No se pudo guardar: {error}",
-	"Create a group to grant permissions to several users at once.": "Crea un grupo para conceder permisos a varios usuarios a la vez.",
 	"Create a token to use the API from scripts. It is shown only once.": "Crea un token para usar la API desde scripts. Solo se muestra una vez.",
 	"Created": "Creado",
 	"Created by": "Creado por",
@@ -155,7 +154,6 @@
 	"Deleted {name}": "{name} eliminada",
 	"Deletion requested": "Eliminación solicitada",
 	"Disable authenticator app": "Desactivar app de autenticación",
-	"Do you want to delete the group {name}?": "¿Quieres eliminar el grupo {name}?",
 	"Do you want to delete the token {name} ({prefix})?": "¿Quieres eliminar el token {name} ({prefix})?",
 	"Do you want to delete the user {user}? They will no longer be able to sign in.": "¿Quieres eliminar el usuario {user}? Ya no podrá iniciar sesión.",
 	"Do you want to delete {key}?": "¿Quieres eliminar {key}?",
@@ -238,7 +236,6 @@
 		"one": "Su administrador recibió por correo un enlace para cancelar hasta entonces.",
 		"other": "Sus {n} administradores recibieron por correo un enlace para cancelar hasta entonces."
 	},
-	"Its members lose the permissions it grants.": "Sus miembros pierden los permisos que concede.",
 	"It’s in your clipboard": "Está en tu portapapeles",
 	"It’s in your organization menu.": "Está en tu menú de organizaciones.",
 	"Joining another organization needs a confirmed email address. Accounts an administrator created start unconfirmed.": "Para unirte a otra organización necesitas un correo electrónico confirmado. Las cuentas creadas por un administrador empiezan sin confirmar.",

@@ -20,7 +20,7 @@
 			<span class="truncate">{{ value }}</span>
 			<button
 				type="button"
-				:aria-label="`Remove ${value}`"
+				:aria-label="t('Remove {value}', { value })"
 				:disabled="disabled"
 				class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-app-text-3 hover:bg-app-hover hover:text-app-text"
 				@click.stop="remove(i)"
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
+import { t } from '~/utils/i18n';
 
 const props = withDefaults(defineProps<{
 	modelValue: string[];

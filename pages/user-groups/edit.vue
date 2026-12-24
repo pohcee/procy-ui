@@ -1,7 +1,7 @@
 <template>
 	<SettingsLayout
-		:heading="isEditing ? `User group ${name}` : 'New user group'"
-		:description="operator ? 'What the group’s members may do.' : 'Who is in the group, what they may do, and which devices they can reach.'"
+		:heading="isEditing ? t('User group {group}', { group: name }) : t('New user group')"
+		:description="operator ? t('What the group’s members may do.') : t('Who is in the group, what they may do, and which devices they can reach.')"
 	>
 		<template #actions>
 			<AppButton
@@ -12,7 +12,7 @@
 					class="h-4 w-4"
 					aria-hidden="true"
 				/>
-				All user groups
+				{{ t('All user groups') }}
 			</AppButton>
 		</template>
 
@@ -26,7 +26,7 @@
 		</AppCard>
 		<AppCard v-else-if="loading">
 			<p class="text-sm text-app-text-3">
-				Loading the group…
+				{{ t('Loading the group…') }}
 			</p>
 		</AppCard>
 
@@ -38,20 +38,20 @@
 		>
 			<AppCard
 				v-if="!isEditing"
-				title="Group"
+				:title="t('Group')"
 			>
 				<div class="st-field max-w-md">
 					<label
 						class="st-label"
 						for="userGroupName"
-					>Group name</label>
+					>{{ t('Group name') }}</label>
 					<input
 						id="userGroupName"
 						v-model="name"
 						class="st-ctl"
 						type="text"
 						autocomplete="off"
-						placeholder="e.g. support"
+						:placeholder="t('e.g. {example}', { example: 'support' })"
 						:disabled="saving"
 						required
 					>
@@ -59,16 +59,16 @@
 			</AppCard>
 
 			<AppCard
-				title="Members"
-				:description="membersUnknown ? undefined : members.length === 1 ? '1 member' : `${members.length} members`"
+				:title="t('Members')"
+				:description="membersUnknown ? undefined : tn('{n} member', '{n} members', members.length)"
 			>
 				<CheckList
 					v-if="canSetMembers"
 					v-model="members"
 					:items="userItems"
-					search-label="Search users"
-					aria-label="Members"
-					empty="No users yet."
+					:search-label="t('Search users')"
+					:aria-label="t('Members')"
+					:empty="t('No users yet.')"
 					:disabled="saving"
 				/>
 				<p
@@ -76,7 +76,7 @@
 					role="alert"
 					class="text-[13px] text-app-danger"
 				>
-					Couldn’t load the users, so members can’t be changed here now. Reload the page to try again.
+					{{ t('Couldn’t load the users, so members can’t be changed here now. Reload the page to try again.') }}
 				</p>
 				<template v-else>
 					<div class="flex flex-wrap gap-1.5">
@@ -88,28 +88,31 @@
 						<span
 							v-if="!members.length"
 							class="text-[13px] text-app-text-3"
-						>No members yet.</span>
+						>{{ t('No members yet.') }}</span>
 					</div>
 					<p class="mt-3 text-[13px] text-app-text-3">
-						Add people to the group on the
-						<NuxtLink
-							to="/users"
-							class="text-app-link hover:underline"
-						>Users</NuxtLink> page.
+						<AppRich :text="t('Add people to the group on the {page} page.')">
+							<template #page>
+								<NuxtLink
+									to="/users"
+									class="text-app-link hover:underline"
+								>{{ t('Users') }}</NuxtLink>
+							</template>
+						</AppRich>
 					</p>
 				</template>
 			</AppCard>
 
-			<AppCard title="Permissions">
+			<AppCard :title="t('Permissions')">
 				<p
 					v-if="isAdministrators"
 					class="mb-3 text-[13px] text-app-text-3"
 				>
-					Administrators may do everything and reach every device, whatever is set here.
+					{{ t('Administrators may do everything and reach every device, whatever is set here.') }}
 				</p>
 				<fieldset class="flex flex-col gap-2">
 					<legend class="sr-only">
-						Permissions
+						{{ t('Permissions') }}
 					</legend>
 					<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
 						<label
@@ -138,27 +141,27 @@
 						</label>
 					</div>
 					<p class="st-help">
-						Permissions say what members can do on the devices they reach. On conflicting permissions, authorization wins over the denial.
+						{{ t('Permissions say what members can do on the devices they reach.') }} {{ t('On conflicting permissions, authorization wins over the denial.') }}
 					</p>
 				</fieldset>
 			</AppCard>
 
 			<AppCard
 				v-if="!operator && !isAdministrators"
-				title="Devices this group can reach"
+				:title="t('Devices this group can reach')"
 				:description="reachDescription"
 			>
 				<div class="flex flex-col gap-4">
 					<div class="flex flex-col gap-2">
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<h3 class="text-sm font-semibold text-app-text">
-								Through device groups
+								{{ t('Through device groups') }}
 							</h3>
 							<NuxtLink
 								:to="{ path: '/device-groups/edit', query: name.trim() ? { allow: name.trim() } : {} }"
 								class="text-[13px] text-app-link hover:underline"
 							>
-								New device group for {{ name.trim() || 'this group' }}
+								{{ name.trim() ? t('New device group for {group}', { group: name.trim() }) : t('New device group for this group') }}
 							</NuxtLink>
 						</div>
 						<p
@@ -166,15 +169,15 @@
 							role="alert"
 							class="text-[13px] text-app-danger"
 						>
-							Couldn’t load the device groups, so they can’t be changed here now. Reload the page to try again.
+							{{ t('Couldn’t load the device groups, so they can’t be changed here now. Reload the page to try again.') }}
 						</p>
 						<CheckList
 							v-else-if="deviceAccess"
 							v-model="clientGroups"
 							:items="clientGroupItems"
-							search-label="Search device groups"
-							aria-label="Device groups that allow this user group"
-							empty="No device groups yet."
+							:search-label="t('Search device groups')"
+							:aria-label="t('Device groups that allow this user group')"
+							:empty="t('No device groups yet.')"
 							mono
 							:disabled="saving"
 						/>
@@ -191,10 +194,10 @@
 								<span
 									v-if="!clientGroups.length"
 									class="text-[13px] text-app-text-3"
-								>None.</span>
+								>{{ t('None.') }}</span>
 							</div>
 							<p class="text-[13px] text-app-text-3">
-								Allow the group on a device group’s page.
+								{{ t('Allow the group on a device group’s page.') }}
 							</p>
 						</template>
 					</div>
@@ -204,7 +207,7 @@
 						class="flex flex-col gap-2"
 					>
 						<h3 class="text-sm font-semibold text-app-text">
-							On devices’ own lists
+							{{ t('On devices’ own lists') }}
 						</h3>
 						<ul
 							v-if="ownListDevices.length"
@@ -223,7 +226,7 @@
 							</li>
 						</ul>
 						<p class="text-[13px] text-app-text-3">
-							{{ ownListDevices.length ? 'These devices allow the group themselves. ' : 'No device allows the group on its own list. ' }}Change that in the Access card on a device’s page.
+							{{ ownListDevices.length ? t('These devices allow the group themselves.') : t('No device allows the group on its own list.') }} {{ t('Change that in the Access card on a device’s page.') }}
 						</p>
 					</div>
 				</div>
@@ -234,13 +237,13 @@
 					type="submit"
 					:disabled="!name.trim() || saving"
 				>
-					{{ saving ? 'Saving…' : isEditing ? 'Save changes' : 'Create group' }}
+					{{ saving ? t('Saving…') : isEditing ? t('Save changes') : t('Create group') }}
 				</AppButton>
 				<AppButton
 					variant="secondary"
 					to="/user-groups"
 				>
-					Cancel
+					{{ t('Cancel') }}
 				</AppButton>
 			</div>
 		</form>
@@ -249,10 +252,12 @@
 
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import CheckList, { type CheckItem } from '~/components/deviceGroups/CheckList.vue';
 import type { ClientGroup, Permissions, User } from '~/types';
 import { describeRules, type RawParams } from '~/utils/clientGroup';
-import { ADMINISTRATORS, PERMISSION_INFO, clientGroupsAllowing, membersOf, permissionLabel, reachesText, sameSet } from '~/utils/userGroupAccess';
+import { t, tn } from '~/utils/i18n';
+import { ADMINISTRATORS, PERMISSION_INFO, clientGroupsAllowing, membersOf, permissionLabel, reachesInAll, sameSet } from '~/utils/userGroupAccess';
 
 const { $api } = useNuxtApp();
 const route = useRoute();
@@ -305,13 +310,13 @@ const clientGroupItems = computed<CheckItem[]>(() => allClientGroups.value.map((
 	return {
 		value: g.id,
 		label: g.id,
-		sublabel: [g.description, s.text, `${n} ${n === 1 ? 'device' : 'devices'}`].filter(Boolean).join(' · '),
+		sublabel: [g.description, s.text, tn('{n} device', '{n} devices', n)].filter(Boolean).join(' · '),
 		warn: s.matchesNothing,
 	};
 }));
 const reachDescription = computed(() => {
-	if (!deviceAccess.value || !isEditing.value || numDevices.value === null) return 'Members reach the devices of the device groups that allow the group, and devices that list it themselves.';
-	return `Reaches ${reachesText(numDevices.value, name.value).toLowerCase()} in all (as saved).`;
+	if (!deviceAccess.value || !isEditing.value || numDevices.value === null) return t('Members reach the devices of the device groups that allow the group, and devices that list it themselves.');
+	return reachesInAll(numDevices.value, name.value);
 });
 
 const load = async () => {
@@ -355,7 +360,7 @@ const load = async () => {
 		}
 	}
 	catch (e) {
-		loadError.value = `Couldn’t load the user group ${editName}: ${apiErrorMessage(e)}`;
+		loadError.value = t('Couldn’t load the user group {group}: {error}', { group: editName, error: apiErrorMessage(e) });
 	}
 	finally {
 		loading.value = false;
@@ -368,7 +373,7 @@ const save = async () => {
 	if (!groupName || saving.value) return;
 	// Saving is a PUT, which would overwrite a group of that name.
 	if (!isEditing.value && (groupName === ADMINISTRATORS || existingNames.value.includes(groupName))) {
-		snackbar.add({ type: 'error', text: `A user group named ${groupName} already exists. Open it from the list to change it.` });
+		snackbar.add({ type: 'error', text: t('A user group named {group} already exists. Open it from the list to change it.', { group: groupName }) });
 		return;
 	}
 	saving.value = true;
@@ -378,14 +383,15 @@ const save = async () => {
 		await $api.userGroups.save(groupName, { permissions: chosen });
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: `Couldn’t save the user group: ${apiErrorMessage(e)}` });
+		snackbar.add({ type: 'error', text: t('Couldn’t save the user group: {error}', { error: apiErrorMessage(e) }) });
 		saving.value = false;
 		return;
 	}
 	// The group exists now: saving again updates it.
 	isEditing.value = true;
 	if (!editing) await navigateTo({ query: { name: groupName } }, { replace: true });
-	const failed: string[] = [];
+	let membersError = '';
+	let groupsError = '';
 	if (deviceAccess.value) {
 		if (canSetMembers.value && !sameSet(members.value, savedMembers.value)) {
 			try {
@@ -393,7 +399,7 @@ const save = async () => {
 				savedMembers.value = [...members.value];
 			}
 			catch (e) {
-				failed.push(`its members (${apiErrorMessage(e)})`);
+				membersError = apiErrorMessage(e);
 			}
 		}
 		if (!operator.value && !isAdministrators.value && !clientGroupsUnknown.value && !sameSet(clientGroups.value, savedClientGroups.value)) {
@@ -402,16 +408,21 @@ const save = async () => {
 				savedClientGroups.value = [...clientGroups.value];
 			}
 			catch (e) {
-				failed.push(`its device groups (${apiErrorMessage(e)})`);
+				groupsError = apiErrorMessage(e);
 			}
 		}
 	}
 	saving.value = false;
-	if (failed.length) {
-		snackbar.add({ type: 'error', text: `The user group was saved, but not ${failed.join(' or ')}.` });
+	if (membersError || groupsError) {
+		const text = membersError && groupsError
+			? t('The user group was saved, but not its members ({membersError}) or its device groups ({groupsError}).', { membersError, groupsError })
+			: membersError
+				? t('The user group was saved, but not its members ({error}).', { error: membersError })
+				: t('The user group was saved, but not its device groups ({error}).', { error: groupsError });
+		snackbar.add({ type: 'error', text });
 		return;
 	}
-	snackbar.add({ type: 'success', text: `User group ${editing ? 'updated' : 'created'}` });
+	snackbar.add({ type: 'success', text: editing ? t('User group updated') : t('User group created') });
 	await navigateTo('/user-groups');
 };
 </script>

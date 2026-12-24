@@ -23,7 +23,7 @@
 				v-for="(tag, index) in tags"
 				:key="index"
 				class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
-				:title="tagUse[tag]?.length ? `Puts this device in ${tagUse[tag]!.join(', ')}` : undefined"
+				:title="tagUse[tag]?.length ? t('Puts this device in {groups}', { groups: tagUse[tag]!.join(', ') }) : undefined"
 			>
 				<Tag
 					class="h-3 w-3 flex-none text-app-text-3"
@@ -71,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import { t } from '~/utils/i18n';
+import { t, tn } from '~/utils/i18n';
 import { Pencil, Tag } from 'lucide-vue-next';
 import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
 import { isClientOnline } from '~/components/device/deviceHelpers';
@@ -107,8 +107,12 @@ const editState = computed(() => tagEditState({
 const tagUse = computed(() => tagsUsedBy(access.value?.groups ?? []));
 /** "Tag ci puts it in device group ci-runners." for each tag or label a device group takes it by. */
 const usedLines = computed(() => [
-	...Object.entries(tagUse.value).map(([t, ids]) => `Tag ${t} puts it in device group${ids.length === 1 ? '' : 's'} ${ids.join(', ')}.`),
-	...Object.entries(labelsUsedBy(access.value?.groups ?? [])).map(([k, ids]) => `Label ${k} puts it in device group${ids.length === 1 ? '' : 's'} ${ids.join(', ')}.`),
+	...Object.entries(tagUse.value).map(([tag, ids]) => tn(
+		'Tag {tag} puts it in device group {groups}.', 'Tag {tag} puts it in device groups {groups}.', ids.length, { tag, groups: ids.join(', ') },
+	)),
+	...Object.entries(labelsUsedBy(access.value?.groups ?? [])).map(([k, ids]) => tn(
+		'Label {key} puts it in device group {groups}.', 'Label {key} puts it in device groups {groups}.', ids.length, { key: k, groups: ids.join(', ') },
+	)),
 ]);
 const openTagsLabel = () => {
 	isModalOpen.value = true;

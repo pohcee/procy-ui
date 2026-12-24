@@ -2,7 +2,7 @@
 <template>
 	<div
 		role="radiogroup"
-		aria-label="Which tags a device needs"
+		:aria-label="t('Which tags a device needs')"
 		class="inline-flex w-fit rounded-[10px] border border-app-border-strong p-0.5"
 	>
 		<label
@@ -22,18 +22,19 @@
 				:disabled="disabled"
 				@change="emit('update:modelValue', o.value)"
 			>
-			{{ o.label }}
+			{{ o.label() }}
 		</label>
 	</div>
 </template>
 
 <script setup lang="ts">
 import type { TagOperator } from '~/utils/clientGroup';
+import { t } from '~/utils/i18n';
 
 defineProps<{ modelValue: TagOperator; name: string; disabled?: boolean }>();
 const emit = defineEmits<{ (e: 'update:modelValue', value: TagOperator): void }>();
-const OPTIONS: { value: TagOperator; label: string }[] = [
-	{ value: 'or', label: 'Any of these tags' },
-	{ value: 'and', label: 'All of these tags' },
+const OPTIONS: { value: TagOperator; label: () => string }[] = [
+	{ value: 'or', label: () => t('Any of these tags') },
+	{ value: 'and', label: () => t('All of these tags') },
 ];
 </script>

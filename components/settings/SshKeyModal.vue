@@ -302,15 +302,15 @@
 							class="st-check"
 							:aria-describedby="`${uid}-cli-help`"
 						>
-						Use with <code class="font-mono text-[13px]">procy ssh</code>
+						<span><AppRich :text="t('Use with {command}')"><template #command><code class="font-mono text-[13px]">procy ssh</code></template></AppRich></span>
 					</label>
 					<p
 						:id="`${uid}-cli-help`"
 						class="st-help ml-[26px]"
 					>
-						{{ CLI_HELP }}
+						{{ cliHelp() }}
 						<template v-if="imported">
-							{{ CLI_IMPORT_WARNING }}
+							{{ cliImportWarning() }}
 						</template>
 					</p>
 				</template>
@@ -336,7 +336,7 @@ import type { AddedSshKey, PassphraseRule, SshKey } from '~/types';
 import { copyText } from '~/utils/clipboard';
 import { t, tc } from '~/utils/i18n';
 import {
-	CLI_HELP, CLI_IMPORT_WARNING, emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyChange, sshKeyErrorMessage,
+	cliHelp, cliImportWarning, emptySshKeyForm, isLockedKey, OPTIONAL_PASSPHRASE, passphraseRequiredText, sshKeyChange, sshKeyErrorMessage,
 	sshKeyInput, sshKeyProblems, type SshKeyForm, type SshKeyProblems, usesCli,
 } from '~/utils/sshKeys';
 

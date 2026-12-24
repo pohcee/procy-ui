@@ -9,7 +9,7 @@
 			class="flex flex-wrap items-center gap-1.5"
 			aria-live="polite"
 		>
-			<span class="mr-1 text-[13px] text-app-text-3">{{ modelValue.length }} chosen:</span>
+			<span class="mr-1 text-[13px] text-app-text-3">{{ tn('{n} chosen:', '{n} chosen:', modelValue.length) }}</span>
 			<span
 				v-for="cid in modelValue"
 				:key="cid"
@@ -19,10 +19,10 @@
 				<span
 					v-if="!byId.has(cid) && loaded"
 					class="text-app-text-4"
-				>(no such device)</span>
+				>{{ t('(no such device)') }}</span>
 				<button
 					type="button"
-					:aria-label="`Remove ${nameOf(cid)}`"
+					:aria-label="t('Remove {value}', { value: nameOf(cid) })"
 					class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-app-text-3 hover:bg-app-hover hover:text-app-text"
 					@click="toggle(cid)"
 				>
@@ -37,7 +37,7 @@
 			<label
 				:for="searchId"
 				class="sr-only"
-			>Search devices</label>
+			>{{ t('Search devices') }}</label>
 			<Search
 				class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-text-3"
 				aria-hidden="true"
@@ -47,7 +47,7 @@
 				v-model="search"
 				type="search"
 				class="st-ctl !pl-9"
-				placeholder="Search by name, ID, hostname or tag"
+				:placeholder="t('Search by name, ID, hostname or tag')"
 				autocomplete="off"
 				@keydown.enter.prevent="addTyped"
 			>
@@ -57,7 +57,7 @@
 				v-if="loading && !devices.length"
 				class="px-3 py-6 text-center text-[13px] text-app-text-3"
 			>
-				Loading devices…
+				{{ t('Loading devices…') }}
 			</p>
 			<p
 				v-else-if="error"
@@ -82,14 +82,14 @@
 						>
 						<span
 							:class="['h-2 w-2 shrink-0 rounded-full', d.connection_state === 'connected' ? 'bg-app-ok' : 'bg-app-text-4']"
-							:title="d.connection_state === 'connected' ? 'Online' : 'Offline'"
+							:title="d.connection_state === 'connected' ? t('Online') : t('Offline')"
 							aria-hidden="true"
 						/>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate text-sm text-app-text">{{ d.name || d.id }}</span>
 							<span class="block truncate font-mono text-xs text-app-text-3">{{ d.id }}<template v-if="d.hostname && d.hostname !== d.name"> · {{ d.hostname }}</template></span>
 						</span>
-						<span class="sr-only">{{ d.connection_state === 'connected' ? 'online' : 'offline' }}</span>
+						<span class="sr-only">{{ d.connection_state === 'connected' ? t('online') : t('offline') }}</span>
 					</label>
 				</li>
 				<li
@@ -105,20 +105,20 @@
 							class="h-4 w-4"
 							aria-hidden="true"
 						/>
-						Add the device ID “{{ typedId }}”
+						{{ t('Add the device ID “{id}”', { id: typedId }) }}
 					</AppButton>
 				</li>
 				<li
 					v-if="!shown.length && !typedId"
 					class="px-3 py-6 text-center text-[13px] text-app-text-3"
 				>
-					{{ devices.length ? 'No device matches the search.' : 'No devices yet.' }}
+					{{ devices.length ? t('No device matches the search.') : t('No devices yet.') }}
 				</li>
 				<li
 					v-if="matching.length > shown.length"
 					class="px-3 py-2 text-center text-[13px] text-app-text-3"
 				>
-					{{ matching.length - shown.length }} more — refine the search.
+					{{ tn('{n} more — refine the search.', '{n} more — refine the search.', matching.length - shown.length) }}
 				</li>
 			</ul>
 		</div>
@@ -127,6 +127,7 @@
 
 <script setup lang="ts">
 import { Plus, Search, X } from 'lucide-vue-next';
+import { t, tn } from '~/utils/i18n';
 
 interface PickerDevice { id: string; name?: string; hostname?: string; connection_state?: string; tags?: string[] | null }
 

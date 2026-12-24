@@ -319,7 +319,7 @@
 						v-for="tag in device?.tags ?? []"
 						:key="`t-${tag}`"
 						class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
-						:title="tagUse[tag]?.length ? `Puts this device in ${tagUse[tag]!.join(', ')}` : undefined"
+						:title="tagUse[tag]?.length ? t('Puts this device in {groups}', { groups: tagUse[tag]!.join(', ') }) : undefined"
 					>
 						<Tag
 							class="h-3 w-3 flex-none text-app-text-3"
