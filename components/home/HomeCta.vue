@@ -16,20 +16,19 @@
 							id="home-cta"
 							class="text-balance text-[30px] font-bold leading-[1.12] tracking-[-0.022em] sm:text-[38px]"
 						>
-							Bring your first device online
+							{{ t('Bring your first device online') }}
 						</h2>
 						<p class="mt-4 text-pretty text-[17px] leading-relaxed text-[#C2CAD6]">
-							Create your organization with your Google or Microsoft account, install the client, and reach the device from
-							your browser.
+							{{ t('Create your organization with your Google or Microsoft account, install the client, and reach the device from your browser.') }}
 						</p>
 						<div class="mt-8 flex flex-wrap gap-3">
 							<AppButton to="/signup">
-								Start free trial
+								{{ t('Start free trial') }}
 							</AppButton>
 							<a
 								href="/docs/hosted/getting-started/"
 								class="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/25 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93B8FF]"
-							>Read the getting-started guide</a>
+							>{{ t('Read the getting-started guide') }}</a>
 						</div>
 					</div>
 					<img
@@ -44,3 +43,7 @@
 		</div>
 	</section>
 </template>
+
+<script setup lang="ts">
+import { t } from '~/utils/i18n';
+</script>

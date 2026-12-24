@@ -19,38 +19,39 @@
 			id="analytics-consent-title"
 			class="font-semibold"
 		>
-			Analytics cookies
+			{{ t('Analytics cookies') }}
 		</p>
 		<p
 			id="analytics-consent-text"
 			class="mt-1 leading-relaxed text-app-text-2"
 		>
-			May we use Google Analytics cookies to count visits to these public pages? It’s analytics only: no advertising
-			cookies, and nothing from inside the app. Declining sends no analytics cookies.
+			{{ t('May we use Google Analytics cookies to count visits to these public pages? It’s analytics only: no advertising cookies, and nothing from inside the app. Declining sends no analytics cookies.') }}
 			<NuxtLink
 				to="/privacy#cookies"
 				class="underline underline-offset-2 hover:text-app-text"
-			>Privacy Policy</NuxtLink>
+			>{{ t('Privacy Policy') }}</NuxtLink>
 		</p>
 		<div class="mt-3 flex gap-2">
 			<AppButton
 				size="sm"
 				@click="accept"
 			>
-				Accept
+				{{ tc('analytics cookies', 'Accept') }}
 			</AppButton>
 			<AppButton
 				size="sm"
 				variant="secondary"
 				@click="decline"
 			>
-				Decline
+				{{ tc('analytics cookies', 'Decline') }}
 			</AppButton>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { t, tc } from '~/utils/i18n';
+
 const { state, accept, decline, close } = useAnalyticsConsent();
 const banner = ref<HTMLElement | null>(null);
 

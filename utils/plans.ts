@@ -4,6 +4,7 @@
  * in plain words, and the free trial card that always comes first (also the fallback when there is no catalog).
  * Pure functions, tested in tests/plans.test.ts.
  */
+import { intlLocale, t, tn } from './i18n.ts';
 import { formatBytes } from './usage.ts';
 
 export interface PublicPlan {
@@ -67,27 +68,26 @@ export const trialDaysOf = (plans: PublicPlan[], fallback = 0): number =>
 /** "$29", "$2.50": whole dollars without cents. */
 export const formatPlanPrice = (cents: number): string => {
 	const n = int(cents);
-	return new Intl.NumberFormat('en-US', {
+	return new Intl.NumberFormat(intlLocale('en-US'), {
 		style: 'currency', currency: 'USD', minimumFractionDigits: n % 100 === 0 ? 0 : 2, maximumFractionDigits: 2,
 	}).format(n / 100);
 };
-
-const devices = (n: number) => `${n} device${n === 1 ? '' : 's'}`;
 
 /** What a plan includes, one short line each. */
 export const planFeatures = (p: PublicPlan): string[] => {
 	const out: string[] = [];
 	const included = p.includedDevices > 0 && (p.maxClients === null || p.includedDevices < p.maxClients);
-	if (included) out.push(`${devices(p.includedDevices)} included`);
-	if (p.pricePerDeviceCents > 0) out.push(`${formatPlanPrice(p.pricePerDeviceCents)} a month for each device after that`);
-	out.push(p.maxClients === null ? 'No device limit' : `Up to ${devices(p.maxClients)}`);
+	if (included) out.push(tn('{n} device included', '{n} devices included', p.includedDevices));
+	if (p.pricePerDeviceCents > 0) out.push(t('{price} a month for each device after that', { price: formatPlanPrice(p.pricePerDeviceCents) }));
+	out.push(p.maxClients === null ? t('No device limit') : tn('Up to {n} device', 'Up to {n} devices', p.maxClients));
 	if (p.transferBaseBytes > 0 || p.transferPerDeviceBytes > 0) {
-		const base = p.transferBaseBytes > 0 ? `${formatBytes(p.transferBaseBytes)} of tunnel traffic a month` : 'Tunnel traffic';
-		out.push(p.transferPerDeviceBytes > 0
-			? `${base}${p.transferBaseBytes > 0 ? ', plus' : ''} ${formatBytes(p.transferPerDeviceBytes)} per device`
-			: base);
-		if (p.overage === 'bill' && p.overagePricePerGibCents > 0) out.push(`Extra traffic ${formatPlanPrice(p.overagePricePerGibCents)} per GiB`);
-		else if (p.overage === 'cap') out.push('Tunnels pause when the month\'s traffic is used up');
+		const base = formatBytes(p.transferBaseBytes);
+		const each = formatBytes(p.transferPerDeviceBytes);
+		if (p.transferPerDeviceBytes <= 0) out.push(t('{size} of tunnel traffic a month', { size: base }));
+		else if (p.transferBaseBytes > 0) out.push(t('{size} of tunnel traffic a month, plus {each} per device', { size: base, each }));
+		else out.push(t('Tunnel traffic {each} per device', { each }));
+		if (p.overage === 'bill' && p.overagePricePerGibCents > 0) out.push(t('Extra traffic {price} per GiB', { price: formatPlanPrice(p.overagePricePerGibCents) }));
+		else if (p.overage === 'cap') out.push(t('Tunnels pause when the month\'s traffic is used up'));
 	}
 	return out;
 };
@@ -120,20 +120,20 @@ export const homePlans = (plans: PublicPlan[] | null, trialDaysFallback = 0): Ho
 	const trialPlan = list.find(p => p.trial);
 	return {
 		trial: {
-			title: 'Free trial',
+			title: t('Free trial'),
 			// no number of days unless the server says so (no trial configured: never promise one)
-			summary: days > 0 ? `${days} days, no card` : 'No card needed',
+			summary: days > 0 ? tn('{n} days, no card', '{n} days, no card', days) : t('No card needed'),
 			detail: days > 0
 				? trialPlan
-					? `Every new organization starts on ${trialPlan.name} for ${days} days. Add a payment method only if you stay.`
-					: `Every new organization starts with a ${days}-day trial. No payment method needed to start.`
-				: 'Try every feature with your whole team before you decide.',
+					? tn('Every new organization starts on {plan} for {n} days. Add a payment method only if you stay.', 'Every new organization starts on {plan} for {n} days. Add a payment method only if you stay.', days, { plan: trialPlan.name })
+					: tn('Every new organization starts with a {n}-day trial. No payment method needed to start.', 'Every new organization starts with a {n}-day trial. No payment method needed to start.', days)
+				: t('Try every feature with your whole team before you decide.'),
 		},
 		plans: list.map(p => ({
 			id: p.id,
 			name: p.name,
-			price: p.free ? 'Free' : formatPlanPrice(p.monthlyPriceCents),
-			period: p.free ? '' : 'a month',
+			price: p.free ? t('Free') : formatPlanPrice(p.monthlyPriceCents),
+			period: p.free ? '' : t('a month'),
 			features: planFeatures(p),
 			trial: p.trial,
 		})),

@@ -38,6 +38,7 @@ import LoginNewPassword from '~/components/LoginNewPassword.vue';
 import type { ILoginInput } from '~/types';
 import { checkoutPlanFromQuery, safeNext } from '~/utils/signup';
 import { apiBaseUrl } from '~/utils/apiBase';
+import { t } from '~/utils/i18n';
 import { oidcLoginHref } from '~/utils/oidc';
 
 const store = useTokenStore();
@@ -78,7 +79,7 @@ onMounted(async () => {
 	await loadProviders();
 });
 useHead({
-	title: 'Login',
+	title: () => t('Login'),
 });
 
 // The middleware sends platform operators on to their organization list. A signup that needs a payment method
@@ -94,7 +95,7 @@ const goHome = async () => {
 			}
 		}
 		catch (e) {
-			snackbar.add({ type: 'error', text: `Couldn't open the checkout: ${apiErrorMessage(e)}` });
+			snackbar.add({ type: 'error', text: t('Couldn\'t open the checkout: {error}', { error: apiErrorMessage(e) }) });
 		}
 	}
 	// A page that sent the user to sign in first (`?next=`, a path of this site only), else home.

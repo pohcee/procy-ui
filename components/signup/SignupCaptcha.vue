@@ -10,13 +10,13 @@
 			class="text-[13px] text-app-danger"
 			role="alert"
 		>
-			The verification widget couldn’t load (a content blocker or the network may be stopping it). Allow
-			{{ providerHost }} and reload the page.
+			{{ t('The verification widget couldn’t load (a content blocker or the network may be stopping it). Allow {host} and reload the page.', { host: providerHost }) }}
 		</p>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { t } from '~/utils/i18n';
 import { CAPTCHA_SCRIPTS, type CaptchaProvider } from '~/utils/signup';
 
 interface CaptchaApi {
@@ -50,7 +50,7 @@ const loadScript = (provider: CaptchaProvider): Promise<void> => {
 		s.onerror = () => {
 			loads.delete(provider);
 			s.remove();
-			reject(new Error('captcha script failed to load'));
+			reject(new Error('captcha script failed to load')); // i18n-ignore: internal
 		};
 		document.head.appendChild(s);
 	});
@@ -64,7 +64,7 @@ onMounted(async () => {
 	try {
 		await loadScript(props.provider);
 		const captcha = api();
-		if (!captcha || !host.value) throw new Error('captcha unavailable');
+		if (!captcha || !host.value) throw new Error('captcha unavailable'); // i18n-ignore: internal
 		widgetId = captcha.render(host.value, {
 			'sitekey': props.siteKey,
 			'theme': dark() ? 'dark' : 'light',

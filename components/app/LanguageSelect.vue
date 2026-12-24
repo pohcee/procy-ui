@@ -1,6 +1,9 @@
-<!-- The language switcher of the website and the sign-in page: each language by its own name. -->
+<!--
+	The language switcher of the website and the sign-in page: each language by its own name. On narrow screens only
+	the globe shows, with the invisible select over it (the label names it for screen readers).
+-->
 <template>
-	<label class="relative inline-flex items-center text-app-text-2">
+	<label class="relative inline-flex items-center rounded-[10px] text-app-text-2 max-lg:h-9 max-lg:w-9 max-lg:overflow-hidden max-lg:focus-within:outline max-lg:focus-within:outline-2 max-lg:focus-within:outline-offset-2 max-lg:focus-within:outline-app-accent max-lg:hover:bg-app-hover">
 		<span class="sr-only">{{ t('Language') }}</span>
 		<Globe
 			class="pointer-events-none absolute left-2.5 h-4 w-4"
@@ -8,7 +11,7 @@
 		/>
 		<select
 			:value="language()"
-			class="h-9 max-w-[11rem] cursor-pointer appearance-none rounded-[10px] border-0 bg-transparent pl-8 pr-2 text-[13px] font-medium hover:bg-app-hover hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+			class="h-9 max-w-[11rem] cursor-pointer appearance-none rounded-[10px] border-0 bg-transparent pl-8 pr-2 text-[13px] max-lg:absolute max-lg:inset-0 max-lg:opacity-0 font-medium hover:bg-app-hover hover:text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 			@change="pick(($event.target as HTMLSelectElement).value)"
 		>
 			<option

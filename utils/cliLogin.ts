@@ -9,6 +9,7 @@
 
 import { isAccessRequestPath } from './accessRequests.ts';
 import { isConnectPath } from './connectSession.ts';
+import { t } from './i18n.ts';
 
 export const CLI_LOGIN_PATH = '/cli-login';
 
@@ -79,41 +80,41 @@ export const needsTypedCode = (req: Pick<CliLoginRequest, 'sameIp'>): boolean =>
 
 /** Whether a typed code is the request's code (any case, dash or spaces optional). */
 export const typedCodeMatches = (typed: string, userCode: string): boolean => {
-	const t = normalizeUserCode(typed);
-	return t !== null && t === normalizeUserCode(userCode);
+	const code = normalizeUserCode(typed);
+	return code !== null && code === normalizeUserCode(userCode);
 };
 
 /** Whether a request has expired by its `expires_at` (the server's state may not say so yet). */
 export const isExpired = (req: Pick<CliLoginRequest, 'state' | 'expiresAt'>, now = Date.now()): boolean => {
 	if (req.state === 'expired') return true;
-	const t = Date.parse(req.expiresAt);
-	return !Number.isNaN(t) && t <= now;
+	const at = Date.parse(req.expiresAt);
+	return !Number.isNaN(at) && at <= now;
 };
 
 /** Why a request can no longer be answered (approved, denied, expired), or null while it is pending. */
 export const closedMessage = (req: Pick<CliLoginRequest, 'state' | 'expiresAt'>, now = Date.now()): { title: string; text: string } | null => {
 	if (req.state === 'approved') {
-		return { title: 'Already approved', text: 'This sign-in request was already approved. To sign in again, run procy login again.' };
+		return { title: t('Already approved'), text: t('This sign-in request was already approved. To sign in again, run procy login again.') };
 	}
 	if (req.state === 'denied') {
-		return { title: 'Already denied', text: 'This sign-in request was denied. To sign in, run procy login again.' };
+		return { title: t('Already denied'), text: t('This sign-in request was denied. To sign in, run procy login again.') };
 	}
 	if (isExpired(req, now)) {
-		return { title: 'This code has expired', text: 'Sign-in codes are valid for a few minutes. Run procy login again for a new code.' };
+		return { title: t('This code has expired'), text: t('Sign-in codes are valid for a few minutes. Run procy login again for a new code.') };
 	}
 	return null;
 };
 
 /** A clear message for a failed request (load, approve or deny) by HTTP status. */
 export const cliLoginErrorMessage = (status: number | undefined, serverMessage = ''): string => {
-	if (status === 404) return 'There is no sign-in request with this code. Check the code the CLI shows, or run procy login again for a new one.';
-	if (status === 410) return 'This code has expired. Run procy login again for a new code.';
-	if (status === 409) return serverMessage || 'This sign-in request was already answered. Run procy login again to sign in.';
-	if (status === 429) return 'Too many attempts. Wait a few minutes, then try again.';
-	if (status === 403) return serverMessage || 'This session can’t approve CLI sign-ins. Sign in to the web interface again, then retry.';
-	if (status === 400) return serverMessage || 'This code isn’t valid. Check the code the CLI shows.';
-	if (status === undefined) return 'Couldn’t reach the server. Check your connection and try again.';
-	return serverMessage || 'Something went wrong. Please try again.';
+	if (status === 404) return t('There is no sign-in request with this code. Check the code the CLI shows, or run procy login again for a new one.');
+	if (status === 410) return t('This code has expired. Run procy login again for a new code.');
+	if (status === 409) return serverMessage || t('This sign-in request was already answered. Run procy login again to sign in.');
+	if (status === 429) return t('Too many attempts. Wait a few minutes, then try again.');
+	if (status === 403) return serverMessage || t('This session can’t approve CLI sign-ins. Sign in to the web interface again, then retry.');
+	if (status === 400) return serverMessage || t('This code isn’t valid. Check the code the CLI shows.');
+	if (status === undefined) return t('Couldn’t reach the server. Check your connection and try again.');
+	return serverMessage || t('Something went wrong. Please try again.');
 };
 
 /** Whether a path is the CLI sign-in page (any case, trailing slash, query or fragment). */
@@ -133,7 +134,7 @@ export const signInPathFor = (fullPath: string): string => {
 
 /** A timestamp for the page ("12 Dec 2026, 14:03:12"), or the raw value when it isn't one. */
 export const formatRequestTime = (iso: string, locale?: string): string => {
-	const t = Date.parse(iso);
-	if (Number.isNaN(t)) return iso;
-	return new Date(t).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'medium' });
+	const at = Date.parse(iso);
+	if (Number.isNaN(at)) return iso;
+	return new Date(at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'medium' });
 };

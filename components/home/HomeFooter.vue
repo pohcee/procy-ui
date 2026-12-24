@@ -4,7 +4,7 @@
 			<div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
 				<div class="max-w-xs">
 					<NuxtLink
-						to="/"
+						:to="homePath(language())"
 						class="inline-flex items-center gap-2 rounded-lg font-bold tracking-tight text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent"
 					>
 						<img
@@ -17,14 +17,13 @@
 						Procy
 					</NuxtLink>
 					<p class="mt-3 leading-relaxed text-app-text-3">
-						Remote access and management for your servers, routers and workstations. Hosted at procy.sh, or on
-						your own server.
+						{{ t('Remote access and management for your servers, routers and workstations. Hosted at procy.sh, or on your own server.') }}
 					</p>
 				</div>
 				<div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4">
 					<nav
 						v-for="col in columns"
-						:key="col.title"
+						:key="col.id"
 						:aria-labelledby="`footer-${col.id}`"
 					>
 						<h2
@@ -36,7 +35,7 @@
 						<ul class="mt-3 flex flex-col gap-2.5 text-app-text-3">
 							<li
 								v-for="l in col.links"
-								:key="l.label"
+								:key="l.to ?? l.href"
 							>
 								<NuxtLink
 									v-if="l.to"
@@ -61,14 +60,15 @@
 				</div>
 			</div>
 			<p class="mt-14 border-t border-app-border-subtle pt-6 text-[13px] text-app-text-4">
-				© {{ year }} {{ LEGAL.operator }}. Procy is operated by {{ LEGAL.operator }} and is open source under the
-				AGPL-3.0.
+				© {{ year }} {{ LEGAL.operator }}. {{ t('Procy is operated by {operator} and is open source under the AGPL-3.0.', { operator: LEGAL.operator }) }}
 			</p>
 		</div>
 	</footer>
 </template>
 
 <script setup lang="ts">
+import { homePath } from '~/utils/homePath';
+import { language, t } from '~/utils/i18n';
 import { LEGAL } from '~/utils/legal';
 
 interface FooterLink {
@@ -81,48 +81,48 @@ interface FooterLink {
 
 const year = new Date().getFullYear();
 
-const columns: { id: string; title: string; links: FooterLink[] }[] = [
+const columns = computed<{ id: string; title: string; links: FooterLink[] }[]>(() => [
 	{
 		id: 'product',
-		title: 'Product',
+		title: t('Product'),
 		links: [
-			{ label: 'Features', to: '/#features' },
-			{ label: 'Pricing', to: '/#pricing' },
-			{ label: 'Start free trial', to: '/signup' },
-			{ label: 'Sign in', to: '/auth' },
+			{ label: t('Features'), to: `${homePath(language())}#features` },
+			{ label: t('Pricing'), to: `${homePath(language())}#pricing` },
+			{ label: t('Start free trial'), to: '/signup' },
+			{ label: t('Sign in'), to: '/auth' },
 		],
 	},
 	{
 		id: 'resources',
-		title: 'Resources',
+		title: t('Resources'),
 		links: [
-			{ label: 'Docs', href: '/docs/' },
-			{ label: 'What’s new', href: '/docs/whats-new/' },
-			{ label: 'Getting started', href: '/docs/hosted/getting-started/' },
-			{ label: 'Self-hosting', href: '/docs/self-hosting/' },
-			{ label: 'Source on GitHub', href: 'https://github.com/pohcee/procy-server' },
+			{ label: t('Docs'), href: '/docs/' },
+			{ label: t('What’s new'), href: '/docs/whats-new/' },
+			{ label: t('Getting started'), href: '/docs/hosted/getting-started/' },
+			{ label: t('Self-hosting'), href: '/docs/self-hosting/' },
+			{ label: t('Source on GitHub'), href: 'https://github.com/pohcee/procy-server' },
 		],
 	},
 	{
 		id: 'contact',
-		title: 'Contact',
+		title: t('Contact'),
 		links: [
 			{ label: LEGAL.supportContact, href: `mailto:${LEGAL.supportContact}` },
-			{ label: 'Report a vulnerability', to: '/security' },
-			{ label: 'Network requirements', href: '/docs/hosted/network-requirements/' },
+			{ label: t('Report a vulnerability'), to: '/security' },
+			{ label: t('Network requirements'), href: '/docs/hosted/network-requirements/' },
 		],
 	},
 	{
 		id: 'legal',
-		title: 'Legal',
+		title: t('Legal'),
 		links: [
-			{ label: 'Terms of Service', to: '/terms' },
-			{ label: 'Acceptable use', to: '/terms#acceptable-use' },
-			{ label: 'Privacy Policy', to: '/privacy' },
-			{ label: 'Cookies', to: '/privacy#cookies' },
+			{ label: t('Terms of Service'), to: '/terms' },
+			{ label: t('Acceptable use'), to: '/terms#acceptable-use' },
+			{ label: t('Privacy Policy'), to: '/privacy' },
+			{ label: t('Cookies'), to: '/privacy#cookies' },
 		],
 	},
-];
+]);
 
 const analytics = useAnalyticsState();
 const link = 'rounded underline-offset-2 hover:text-app-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';

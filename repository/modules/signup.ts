@@ -6,7 +6,7 @@ import { parseSignupConfig, verifyOutcome, type SignupConfig, type VerifyOutcome
 /**
  * Self-service signup (Postgres servers with `[signup] enabled`; public routes, sent without a session):
  *   GET  /signup                  → { data: { enabled, captcha, captcha_site_key, require_approval, password_min_length, trial_days } } (404: off)
- *   POST /signup                  { email, organization, captcha } → 202 { data: { status: "sent", message } } (always the same answer)
+ *   POST /signup                  { email, organization, captcha, language } (language: only when GET /signup says languages: true) → 202 { data: { status: "sent", message } } (always the same answer)
  *   POST /signup/verify           { token, password } → 201 completed | 202 awaiting_approval (SignupResult)
  *   POST /signup/cancel-deletion  { token } → { data: { organization, state } }
  *   GET  /plans                   → { data: PlanInfo[] } (the public plan catalog; 404 without [billing] plans)
@@ -35,7 +35,7 @@ class SignupModule extends HttpFactory {
 		}
 	}
 
-	async request(body: { email: string; organization: string; captcha?: string }): Promise<string> {
+	async request(body: { email: string; organization: string; captcha?: string; language?: string }): Promise<string> {
 		const res = await this.call<{ data?: { message?: string } }>('POST', '/api/v1/signup', body);
 		return res?.data?.message ?? '';
 	}

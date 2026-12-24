@@ -2,11 +2,11 @@
 	<div class="flex min-h-[100dvh] bg-app-bg font-sans text-app-text">
 		<!-- Form column -->
 		<div class="flex min-w-0 flex-1 flex-col px-4 py-5 sm:px-8 sm:py-7">
-			<header>
+			<header class="flex items-center justify-between gap-3">
 				<NuxtLink
-					to="/"
+					:to="homePath(language())"
 					class="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent"
-					aria-label="Procy home"
+					:aria-label="t('Procy home')"
 				>
 					<img
 						src="/favicon.svg"
@@ -17,6 +17,7 @@
 					>
 					<span class="text-[17px] font-bold tracking-tight text-app-text">Procy</span>
 				</NuxtLink>
+				<LanguageSelect />
 			</header>
 			<main class="flex flex-1 items-center justify-center py-8 sm:py-12">
 				<div class="w-full max-w-[400px]">
@@ -24,21 +25,21 @@
 				</div>
 			</main>
 			<footer class="text-xs text-app-text-3">
-				© Procy · Remote management for your fleet ·
+				© Procy · {{ t('Remote management for your fleet') }} ·
 				<a
 					href="https://procy.sh/docs/"
 					target="_blank"
 					rel="noopener"
 					class="underline underline-offset-2 hover:text-app-text"
-				>Documentation</a> ·
+				>{{ t('Documentation') }}</a> ·
 				<NuxtLink
 					to="/terms"
 					class="underline underline-offset-2 hover:text-app-text"
-				>Terms</NuxtLink> ·
+				>{{ t('Terms') }}</NuxtLink> ·
 				<NuxtLink
 					to="/privacy"
 					class="underline underline-offset-2 hover:text-app-text"
-				>Privacy</NuxtLink>
+				>{{ t('Privacy') }}</NuxtLink>
 
 				<template v-if="analytics.enabled">
 					·
@@ -58,10 +59,10 @@
 					Procy
 				</p>
 				<p class="mt-3 max-w-md text-[28px] font-bold leading-tight tracking-tight">
-					Every device, one secure tunnel away.
+					{{ t('Every device, one secure tunnel away.') }}
 				</p>
 				<p class="mt-3 max-w-md text-[15px] text-[#C2CAD6]">
-					Run commands, open tunnels and watch your fleet from anywhere.
+					{{ t('Run commands, open tunnels and watch your fleet from anywhere.') }}
 				</p>
 			</div>
 			<img
@@ -76,5 +77,9 @@
 </template>
 
 <script setup lang="ts">
+import LanguageSelect from '~/components/app/LanguageSelect.vue';
+import { homePath } from '~/utils/homePath';
+import { language, t } from '~/utils/i18n';
+
 const analytics = useAnalyticsState();
 </script>

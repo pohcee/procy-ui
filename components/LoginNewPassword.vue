@@ -13,10 +13,14 @@
 				<KeyRound class="h-6 w-6" />
 			</span>
 			<h1 class="text-2xl font-bold tracking-tight text-app-text">
-				Choose a new password
+				{{ t('Choose a new password') }}
 			</h1>
 			<p class="mt-1.5 text-sm text-app-text-3">
-				The password of <span class="font-medium text-app-text">{{ username }}</span> has expired or was a one-time password. Set your own to continue.
+				<AppRich :text="t('The password of {user} has expired or was a one-time password. Set your own to continue.')">
+					<template #user>
+						<span class="font-medium text-app-text">{{ username }}</span>
+					</template>
+				</AppRich>
 			</p>
 		</div>
 
@@ -25,7 +29,7 @@
 				<label
 					for="new-password"
 					class="text-[13px] font-medium text-app-text-2"
-				>New password</label>
+				>{{ t('New password') }}</label>
 				<input
 					id="new-password"
 					v-model="password"
@@ -39,7 +43,7 @@
 				<label
 					for="new-password-confirm"
 					class="text-[13px] font-medium text-app-text-2"
-				>Confirm new password</label>
+				>{{ t('Confirm new password') }}</label>
 				<input
 					id="new-password-confirm"
 					v-model="confirm"
@@ -53,7 +57,7 @@
 					v-if="mismatch"
 					class="text-[13px] text-app-danger"
 					role="alert"
-				>Passwords do not match</span>
+				>{{ t('Passwords do not match') }}</span>
 			</div>
 		</div>
 
@@ -80,14 +84,14 @@
 					class="h-4 w-4 animate-spin"
 					aria-hidden="true"
 				/>
-				Set password and sign in
+				{{ t('Set password and sign in') }}
 			</button>
 			<button
 				type="button"
 				class="inline-flex h-11 w-full items-center justify-center rounded-[10px] text-sm font-medium text-app-text-2 hover:bg-app-hover hover:text-app-text"
 				@click="emit('cancel')"
 			>
-				Back to sign in
+				{{ t('Back to sign in') }}
 			</button>
 		</div>
 	</form>
@@ -95,6 +99,8 @@
 
 <script setup lang="ts">
 import { CircleAlert, KeyRound, LoaderCircle } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
+import { t } from '~/utils/i18n';
 
 defineProps<{
 	username: string;
