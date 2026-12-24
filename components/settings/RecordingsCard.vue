@@ -1,12 +1,15 @@
 <!--
-	Recording of terminal sessions (GET/PUT /recordings/settings): every member sees the setting, administrators change
-	it. Only on servers with the `session_recording` capability.
+	Recording of terminal sessions and remote desktops (GET/PUT /recordings/settings): every member sees the setting,
+	administrators change it. Only on servers with the `session_recording` capability; desktops only on servers whose
+	settings have `desktop`, each with its own mode and the same retention.
 -->
 <template>
 	<AppCard
 		v-if="sessionRecording && (settings || error)"
-		title="Terminal recordings"
-		description="Whether what appears on the screen of terminal sessions in the browser is recorded, and for how long it is kept."
+		:title="desktop ? 'Session recordings' : 'Terminal recordings'"
+		:description="desktop
+			? 'Whether terminals and remote desktops opened on the website are recorded, each on its own, and for how long recordings are kept.'
+			: 'Whether what appears on the screen of terminal sessions in the browser is recorded, and for how long it is kept.'"
 	>
 		<p
 			v-if="!settings"
@@ -52,6 +55,13 @@
 					End them
 				</AppButton>
 			</div>
+			<p
+				v-if="desktopsOffText"
+				role="status"
+				class="rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] font-medium text-app-text"
+			>
+				{{ desktopsOffText }}
+			</p>
 			<div
 				role="radiogroup"
 				:aria-labelledby="`${uid}-label`"
@@ -59,8 +69,8 @@
 			>
 				<span
 					:id="`${uid}-label`"
-					class="sr-only"
-				>Recording</span>
+					:class="desktop ? 'text-sm font-semibold text-app-text' : 'sr-only'"
+				>{{ desktop ? 'Terminals' : 'Recording' }}</span>
 				<label
 					v-for="m in RECORDING_MODES"
 					:key="m"
@@ -81,6 +91,56 @@
 					<span class="min-w-0">
 						<span class="block text-sm font-medium text-app-text">{{ RECORDING_MODE_TEXT[m].label }}</span>
 						<span class="block text-[13px] text-app-text-3">{{ RECORDING_MODE_TEXT[m].line }}</span>
+					</span>
+				</label>
+			</div>
+
+			<div
+				v-if="desktop"
+				role="radiogroup"
+				:aria-labelledby="`${uid}-desktop-label`"
+				:aria-describedby="desktop.canTurnOn ? undefined : `${uid}-desktop-why`"
+				class="flex flex-col gap-2"
+			>
+				<span
+					:id="`${uid}-desktop-label`"
+					class="text-sm font-semibold text-app-text"
+				>Remote desktops</span>
+				<p
+					v-if="desktopServerText"
+					role="alert"
+					class="rounded-[10px] bg-app-danger-bg p-3 text-[13px] text-app-danger"
+				>
+					{{ desktopServerText }}
+				</p>
+				<p
+					v-else-if="!desktop.canTurnOn"
+					:id="`${uid}-desktop-why`"
+					class="rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2"
+				>
+					Recording of remote desktops can’t be turned on now. {{ desktop.unavailableMessage }}
+				</p>
+				<label
+					v-for="m in RECORDING_MODES"
+					:key="m"
+					:class="[
+						'flex min-h-[44px] items-start gap-3 rounded-[10px] border px-3 py-2.5 transition-colors',
+						desktopMode === m ? 'border-app-accent bg-app-accent/5 shadow-[inset_0_0_0_1px_rgb(var(--app-accent))]' : 'border-app-border-strong',
+						isAdmin && !saving && !desktopLocked(m) ? 'cursor-pointer hover:bg-app-hover' : 'cursor-default',
+						desktopLocked(m) ? 'opacity-60' : '',
+					]"
+				>
+					<input
+						v-model="desktopMode"
+						type="radio"
+						:name="`${uid}-desktop-mode`"
+						:value="m"
+						:disabled="!isAdmin || saving || unavailable || desktopLocked(m)"
+						class="mt-0.5 h-4 w-4 shrink-0 accent-app-accent"
+					>
+					<span class="min-w-0">
+						<span class="block text-sm font-medium text-app-text">{{ DESKTOP_MODE_TEXT[m].label }}</span>
+						<span class="block text-[13px] text-app-text-3">{{ DESKTOP_MODE_TEXT[m].line }}</span>
 					</span>
 				</label>
 			</div>
@@ -114,7 +174,7 @@
 
 			<div class="flex flex-col gap-1.5">
 				<div class="flex items-baseline justify-between gap-3 text-[13px]">
-					<span class="font-medium text-app-text">Storage used</span>
+					<span class="font-medium text-app-text">{{ desktop ? 'Storage used by terminals' : 'Storage used' }}</span>
 					<span class="tabular-nums text-app-text-2">
 						{{ formatBytes(settings.usedBytes) }}<template v-if="settings.maxOrganizationBytes"> of {{ formatBytes(settings.maxOrganizationBytes) }}</template>
 					</span>
@@ -146,12 +206,49 @@
 				</p>
 			</div>
 
+			<div
+				v-if="desktop"
+				class="flex flex-col gap-1.5"
+			>
+				<div class="flex items-baseline justify-between gap-3 text-[13px]">
+					<span class="font-medium text-app-text">Storage used by remote desktops</span>
+					<span class="tabular-nums text-app-text-2">
+						{{ formatBytes(desktop.usedBytes) }}<template v-if="desktop.maxOrganizationBytes"> of {{ formatBytes(desktop.maxOrganizationBytes) }}</template>
+					</span>
+				</div>
+				<div
+					v-if="desktop.maxOrganizationBytes"
+					class="h-1.5 w-full overflow-hidden rounded-full bg-app-muted"
+					role="progressbar"
+					aria-label="Storage used by recordings of remote desktops"
+					:aria-valuenow="Math.round(desktopShare)"
+					aria-valuemin="0"
+					aria-valuemax="100"
+				>
+					<span
+						:class="['block h-full', desktopShare >= 90 ? 'bg-app-danger' : 'bg-app-accent']"
+						:style="{ width: `${desktopShare}%` }"
+					/>
+				</div>
+				<p
+					v-if="desktop.maxSessionBytes"
+					class="text-[13px] text-app-text-3"
+				>
+					At most {{ formatBytes(desktop.maxSessionBytes) }} is stored for one remote desktop. Past half of that, the
+					screen is recorded every 2 seconds, past 80% every 5 seconds.
+				</p>
+			</div>
+
 			<div class="flex flex-col gap-1.5 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2">
-				<p>
+				<p v-if="desktop">
+					Only terminals and remote desktops opened on the website are recorded. Of a terminal: {{ RECORDED_SCREEN }}
+					{{ desktopRecordedText(desktop.picturesPerSecond) }} A recording can show secrets that were on screen.
+				</p>
+				<p v-else>
 					Only terminal sessions in the browser are recorded. {{ RECORDED_SCREEN }} A recording can show secrets that
 					were on screen.
 				</p>
-				<p>{{ NOT_RECORDED }} End-to-end tunnels: {{ RELAYED_ENCRYPTED }}</p>
+				<p>{{ notRecorded(settings) }} End-to-end tunnels: {{ RELAYED_ENCRYPTED }}</p>
 			</div>
 
 			<p class="text-[13px] text-app-text-3">
@@ -192,7 +289,7 @@
 
 		<Modal
 			:model-value="confirmLines.length > 0"
-			title="Change terminal recording?"
+			:title="desktop ? 'Change recording?' : 'Change terminal recording?'"
 			ok-text="Change it"
 			cancel-text="Cancel"
 			:show-cancel="true"
@@ -239,7 +336,8 @@ import { apiErrorMessage } from '~/utils/apiError';
 import Modal from '~/components/Modal.vue';
 import { apiErrorCode } from '~/utils/billing';
 import {
-	CONFIRMATION_REQUIRED, formatWhen, minRetention, NOT_RECORDED, RECORDED_SCREEN, RECORDING_MODE_TEXT, RECORDING_MODES, RELAYED_ENCRYPTED,
+	CONFIRMATION_REQUIRED, DESKTOP_MODE_TEXT, DESKTOP_RECORDING_UNAVAILABLE, desktopModeError, desktopRecordedText, desktopsNotRecordedWarning,
+	formatWhen, minRetention, notRecorded, RECORDED_SCREEN, RECORDING_MODE_TEXT, RECORDING_MODES, RELAYED_ENCRYPTED,
 	serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, vaultWarning,
 	type RecordingSettings, type RecordingSettingsMode, type Unrecorded,
 } from '~/utils/recordings';
@@ -254,6 +352,7 @@ const uid = useId();
 
 const settings = ref<RecordingSettings | null>(null);
 const mode = ref<RecordingSettingsMode>('off');
+const desktopMode = ref<RecordingSettingsMode>('off');
 const days = ref<string | number>('');
 const touched = ref(false);
 const saving = ref(false);
@@ -261,6 +360,7 @@ const error = ref('');
 
 const reset = () => {
 	mode.value = settings.value?.mode ?? 'off';
+	desktopMode.value = settings.value?.desktop?.mode ?? 'off';
 	days.value = settings.value?.retentionDays ?? '';
 	touched.value = false;
 	error.value = '';
@@ -281,6 +381,23 @@ watch(sessionRecording, async (on) => {
 }, { immediate: true });
 
 const minDays = computed(() => minRetention(settings.value?.minRetentionDays ?? 0));
+/** Recording of remote desktops; null on servers that can't record them, which show nothing of it. */
+const desktop = computed(() => settings.value?.desktop ?? null);
+const desktopsOffText = computed(() => desktopsNotRecordedWarning(settings.value));
+/** A mode for desktops that can't be chosen now. */
+const desktopLocked = (m: RecordingSettingsMode) => !!desktopModeError(desktop.value, m);
+/** Desktops are to be recorded, and this server can't now. */
+const desktopServerText = computed(() => {
+	const d = desktop.value;
+	if (!d || d.mode === 'off' || d.serverRecords) return '';
+	const what = d.mode === 'required' ? 'Remote desktops don’t open while it can’t.' : 'Remote desktops open unrecorded while it can’t, and the person is told.';
+	return `This server can’t record remote desktops now. ${d.unavailableMessage} ${what}`.replace(/\s+/g, ' ').trim();
+});
+const desktopShare = computed(() => {
+	const d = desktop.value;
+	return d?.maxOrganizationBytes ? Math.min(100, (d.usedBytes / d.maxOrganizationBytes) * 100) : 0;
+});
+const desktopChanged = computed(() => !!desktop.value && desktopMode.value !== desktop.value.mode);
 const vaultText = computed(() => vaultWarning(settings.value));
 const serverText = computed(() => serverWarning(settings.value));
 /** The server can't open its recordings: nothing can be changed. */
@@ -289,7 +406,7 @@ const invalid = computed(() => (settings.value
 	? settingsError(mode.value, days.value, settings.value.maxRetentionDays, settings.value.minRetentionDays)
 	: ''));
 const changed = computed(() => !!settings.value
-	&& (mode.value !== settings.value.mode || String(days.value).trim() !== String(settings.value.retentionDays)));
+	&& (mode.value !== settings.value.mode || desktopChanged.value || String(days.value).trim() !== String(settings.value.retentionDays)));
 const usedShare = computed(() => {
 	const s = settings.value;
 	return s?.maxOrganizationBytes ? Math.min(100, (s.usedBytes / s.maxOrganizationBytes) * 100) : 0;
@@ -329,6 +446,17 @@ async function endUnrecorded() {
 	}
 }
 
+/** Why desktops can't be recorded may have changed: shown again, without undoing what is being chosen. */
+async function refreshDesktop() {
+	try {
+		const fresh = await $api.recordings.settings();
+		if (fresh && settings.value) settings.value = { ...settings.value, desktop: fresh.desktop };
+	}
+	catch {
+		// The error above says enough.
+	}
+}
+
 // ---- saving ----
 
 /** What to confirm before saving; empty when nothing needs asking. */
@@ -339,7 +467,7 @@ const save = async () => {
 	if (!props.isAdmin || !changed.value || invalid.value || !settings.value) return;
 	const retention = Number(String(days.value).trim());
 	// Turning recording off or shortening the retention is asked about first; the server insists too.
-	const lines = settingsConfirmation(settingsChange(settings.value, mode.value, retention), retention);
+	const lines = settingsConfirmation(settingsChange(settings.value, mode.value, retention, desktopChanged.value ? desktopMode.value : undefined), retention);
 	if (lines.length) {
 		confirmLines.value = lines;
 		return;
@@ -357,7 +485,8 @@ async function send(confirm: boolean) {
 	saving.value = true;
 	error.value = '';
 	try {
-		const saved = await $api.recordings.saveSettings(mode.value, retention, confirm);
+		// Desktops are sent only when changed: left out, the server keeps them as they are.
+		const saved = await $api.recordings.saveSettings(mode.value, retention, confirm, desktopChanged.value ? desktopMode.value : undefined);
 		if (saved) settings.value = saved;
 		reset();
 		snackbar.add({ type: 'success', text: 'Recording setting saved' });
@@ -367,6 +496,10 @@ async function send(confirm: boolean) {
 	catch (e) {
 		// The server wants the confirmation this page didn't think was needed: ask with its words.
 		if (!confirm && apiErrorCode(e) === CONFIRMATION_REQUIRED) confirmLines.value = [apiErrorMessage(e)];
+		else if (apiErrorCode(e) === DESKTOP_RECORDING_UNAVAILABLE) {
+			error.value = `Nothing was changed. Remote desktops can’t be recorded now: ${apiErrorMessage(e)}`;
+			void refreshDesktop();
+		}
 		else error.value = `Couldn't save: ${apiErrorMessage(e)}`;
 	}
 	finally {

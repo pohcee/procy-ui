@@ -1,12 +1,13 @@
 <!--
-	Recordings of terminal sessions in the browser (GET /recordings, permission `recordings`): filters, the list, and
-	deletion for administrators. A recording is what appeared on the screen of a terminal in the browser.
+	Recordings of terminal sessions and remote desktops in the browser (GET /recordings, permission `recordings`):
+	filters, the list, and deletion for administrators. Desktops only on servers that record them (`desktop` in GET
+	/recordings/settings); others list terminals only, as before.
 -->
 <template>
 	<new-page-wrapper>
 		<AppPage
 			title="Recordings"
-			description="Terminal sessions in the browser, as they appeared on screen."
+			:description="desktops ? 'Terminals and remote desktops opened on the website, as they appeared on screen.' : 'Terminal sessions in the browser, as they appeared on screen.'"
 		>
 			<template
 				v-if="sessionRecording && !forbidden"
@@ -50,11 +51,21 @@
 
 			<template v-else>
 				<div class="flex flex-col gap-1 text-[13px] text-app-text-3">
-					<p>
+					<p v-if="desktops">
+						Only terminals and remote desktops opened on the website are recorded, each when the organization turns it on
+						(Settings, Organization). Of a terminal: {{ RECORDED_SCREEN }} {{ desktopRecordedText(settings?.desktop?.picturesPerSecond) }}
+					</p>
+					<p v-else>
 						Only terminal sessions in the browser are recorded, when the organization turns it on (Settings, Organization).
 						{{ RECORDED_SCREEN }}
 					</p>
-					<p>{{ NOT_RECORDED }}</p>
+					<p>{{ notRecorded(settings) }}</p>
+					<p
+						v-if="desktopsOffText"
+						class="font-medium text-app-text-2"
+					>
+						{{ desktopsOffText }}
+					</p>
 					<p v-if="filters.accessRequestId">
 						Sessions of the
 						<NuxtLink
@@ -67,10 +78,17 @@
 
 				<!-- Filters -->
 				<form
-					class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+					:class="['grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2', desktops ? 'lg:grid-cols-[repeat(5,minmax(0,1fr))_auto]' : 'lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]']"
 					aria-label="Filter recordings"
 					@submit.prevent="apply"
 				>
+					<CustomThemedSelect
+						v-if="desktops"
+						id="rec-kind"
+						v-model="draft.kind"
+						label="Kind"
+						:options="kindOptions"
+					/>
 					<CustomThemedSelect
 						id="rec-device"
 						v-model="draft.clientId"
@@ -155,7 +173,7 @@
 						v-else-if="page && !page.rows.length"
 						:icon="CirclePlay"
 						:title="hasRecordingFilters(filters) ? 'No matching recordings' : 'No recordings yet'"
-						:description="hasRecordingFilters(filters) ? 'Try different filters, or clear them.' : 'When the organization records terminals, their sessions show here.'"
+						:description="hasRecordingFilters(filters) ? 'Try different filters, or clear them.' : desktops ? 'When the organization records terminals or remote desktops, they show here.' : 'When the organization records terminals, their sessions show here.'"
 					>
 						<AppButton
 							v-if="hasRecordingFilters(filters)"
@@ -167,14 +185,14 @@
 					</OpEmpty>
 					<template v-else-if="page">
 						<div class="overflow-x-auto">
-							<table :class="['w-full min-w-[820px] border-collapse text-left', loading ? 'opacity-60' : '']">
+							<table :class="['w-full border-collapse text-left', desktops ? 'min-w-[920px]' : 'min-w-[820px]', loading ? 'opacity-60' : '']">
 								<caption class="sr-only">
-									Terminal recordings, newest first
+									{{ desktops ? 'Recordings of terminals and remote desktops, newest first' : 'Terminal recordings, newest first' }}
 								</caption>
 								<thead>
 									<tr class="bg-app-surface-2">
 										<th
-											v-for="h in ['Device', 'User', 'Started', 'Duration', 'Size', 'State', '']"
+											v-for="h in columns"
 											:key="h"
 											scope="col"
 											class="whitespace-nowrap border-b border-app-border px-3 py-2 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4"
@@ -195,6 +213,19 @@
 												class="font-mono text-app-text hover:text-app-link hover:underline"
 											>{{ r.clientName || r.clientId }}</NuxtLink>
 										</td>
+										<td
+											v-if="desktops"
+											class="whitespace-nowrap border-b border-app-border-subtle px-3 py-2.5 text-[13px] text-app-text-2"
+										>
+											<span class="inline-flex items-center gap-1.5">
+												<component
+													:is="isDesktopRecording(r) ? Monitor : SquareTerminal"
+													class="h-4 w-4 flex-none text-app-text-3"
+													aria-hidden="true"
+												/>
+												{{ recordingKindLabel(r) }}
+											</span>
+										</td>
 										<td class="border-b border-app-border-subtle px-3 py-2.5 text-[13px] text-app-text-2">
 											<span class="font-mono">{{ recordingWho(r) }}</span>
 										</td>
@@ -209,9 +240,9 @@
 										</td>
 										<td
 											class="whitespace-nowrap border-b border-app-border-subtle px-3 py-2.5 text-[13px] tabular-nums text-app-text-2"
-											:title="`${formatBytes(r.outputBytes)} of output, ${formatBytes(r.storedBytes)} stored`"
+											:title="recordingSize(r, formatBytes).title"
 										>
-											{{ formatBytes(r.storedBytes) }}
+											{{ recordingSize(r, formatBytes).text }}
 										</td>
 										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-2.5 text-[13px]">
 											<span
@@ -224,6 +255,17 @@
 													aria-hidden="true"
 												/>
 												{{ r.state ? RECORDING_STATE_TEXT[r.state].label : 'Unknown' }}
+											</span>
+											<span
+												v-if="r.missingParts"
+												class="mt-0.5 flex items-center gap-1 text-xs text-app-warn"
+												:title="missingPartsText(r)"
+											>
+												<CircleAlert
+													class="h-3.5 w-3.5 flex-none"
+													aria-hidden="true"
+												/>
+												{{ r.missingParts }} {{ r.missingParts === 1 ? 'part' : 'parts' }} missing
 											</span>
 										</td>
 										<td class="whitespace-nowrap border-b border-app-border-subtle py-2.5 pl-3 pr-4 text-right text-[13px]">
@@ -280,7 +322,7 @@
 				v-if="deleting"
 				class="text-sm text-app-text-2"
 			>
-				The recording of <span class="font-mono text-app-text">{{ deleting.clientName || deleting.clientId }}</span>
+				The recording of <span v-if="isDesktopRecording(deleting)">the remote desktop of </span><span class="font-mono text-app-text">{{ deleting.clientName || deleting.clientId }}</span>
 				by {{ recordingWho(deleting) }}, started {{ deleting.startedAt ? formatStarted(deleting.startedAt) : '' }}, is
 				deleted for good. The deletion is written to the audit log.
 			</p>
@@ -289,7 +331,7 @@
 </template>
 
 <script setup lang="ts">
-import { CirclePlay, Lock, RefreshCw, Trash2 } from 'lucide-vue-next';
+import { CircleAlert, CirclePlay, Lock, Monitor, RefreshCw, SquareTerminal, Trash2 } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpField from '~/components/operate/OpField.vue';
@@ -298,8 +340,10 @@ import OpPagination from '~/components/operate/OpPagination.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
-	emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, NOT_RECORDED, parseRecordingQuery, RECORDED_SCREEN,
-	recordingQuery, recordingWho, RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingPage,
+	desktopRecordedText, desktopsNotRecordedWarning, emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, isDesktopRecording,
+	missingPartsText, notRecorded, parseRecordingQuery, RECORDED_SCREEN, RECORDING_KIND_FILTER_TEXT, RECORDING_KIND_FILTERS, recordingKindLabel,
+	recordingQuery, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording, type RecordingFilters, type RecordingKindFilter,
+	type RecordingPage, type RecordingSettings,
 } from '~/utils/recordings';
 import { requestPath } from '~/utils/accessRequests';
 import { formatBytes, formatCount } from '~/utils/usage';
@@ -320,8 +364,8 @@ const { isAdmin } = useIsAdmin();
 const filters = computed(() => parseRecordingQuery(route.query));
 const go = (f: RecordingFilters) => router.push({ query: recordingQuery(f) });
 
-interface Draft { clientId: string; username: string; since: string; until: string }
-const toDraft = (f: RecordingFilters): Draft => ({ clientId: f.clientId || ANY, username: f.username, since: f.since, until: f.until });
+interface Draft { clientId: string; username: string; since: string; until: string; kind: string }
+const toDraft = (f: RecordingFilters): Draft => ({ clientId: f.clientId || ANY, username: f.username, since: f.since, until: f.until, kind: f.kind || ANY });
 const draft = reactive<Draft>(toDraft(filters.value));
 watch(filters, f => Object.assign(draft, toDraft(f)));
 
@@ -332,6 +376,7 @@ const apply = () => go({
 	until: draft.until,
 	page: 0,
 	accessRequestId: filters.value.accessRequestId,
+	kind: draft.kind === ANY ? '' : draft.kind as RecordingKindFilter,
 });
 const clear = () => go(emptyRecordingFilters());
 
@@ -359,6 +404,25 @@ const deviceOptions = computed(() => {
 	return [{ value: ANY, label: 'Any device' }, ...list];
 });
 
+// ---- whether the server records remote desktops (`desktop` in the settings) ----
+
+const settings = ref<RecordingSettings | null>(null);
+const desktops = computed(() => !!settings.value?.desktop);
+const desktopsOffText = computed(() => desktopsNotRecordedWarning(settings.value));
+const kindOptions = RECORDING_KIND_FILTERS.map(k => ({ value: k || ANY, label: RECORDING_KIND_FILTER_TEXT[k] }));
+const columns = computed(() => (desktops.value
+	? ['Device', 'Kind', 'User', 'Started', 'Duration', 'Size', 'State', '']
+	: ['Device', 'User', 'Started', 'Duration', 'Size', 'State', '']));
+let settingsLoaded: Promise<void> | null = null;
+const loadSettings = () => settingsLoaded ??= (async () => {
+	try {
+		settings.value = await $api.recordings.settings();
+	}
+	catch {
+		// Without it the list shows terminals, as from an older server.
+	}
+})();
+
 // ---- loading ----
 
 const page = ref<RecordingPage | null>(null);
@@ -372,7 +436,8 @@ const load = async () => {
 	loading.value = true;
 	listError.value = '';
 	try {
-		const res = await $api.recordings.list(filters.value, PER_PAGE);
+		await loadSettings();
+		const res = await $api.recordings.list(filters.value, PER_PAGE, desktops.value);
 		if (mine === seq) page.value = res;
 	}
 	catch (e) {
@@ -401,8 +466,11 @@ const remove = async () => {
 	if (!r) return;
 	removing.value = true;
 	try {
-		await $api.recordings.remove(r.id);
-		snackbar.add({ type: 'success', text: 'Recording deleted' });
+		const how = await $api.recordings.remove(r.id);
+		snackbar.add({
+			type: 'success',
+			text: how === 'later' ? 'Recording deleted. Some of its pictures are removed from storage within a few hours.' : 'Recording deleted',
+		});
 		deleting.value = null;
 		await load();
 	}

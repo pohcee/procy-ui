@@ -1,9 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	DESKTOP_NOT_RECORDED_HERE, DESKTOP_RECORDED_NOTICE, desktopModeError, desktopRecordedText, desktopRecordingNotice, desktopsNotRecordedWarning,
+	isDesktopRecording, missingPartsText, notRecorded, NOT_RECORDED_WITH_DESKTOPS, recordingKindLabel, recordingSize,
 	emptyRecordingFilters, formatRecordingDuration, formatWhen, integrityText, NOT_RECORDED, parseEnded, parseEventsPage, parseRecording,
 	parseRecordingIndex, parseRecordingPage, parseRecordingQuery, parseRecordingSettings, parseUnrecorded, RECORDED_SCREEN, recordingBadge, shownRecording,
-	recordingNotice, recordingParams, recordingQuery, SERVER_DOESNT_RECORD, serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, utcOffset, vaultWarning,
+	hasRecordingFilters, recordingNotice, recordingParams, recordingQuery, SERVER_DOESNT_RECORD, serverWarning, settingsChange, settingsConfirmation, settingsError, unrecordedText, utcOffset, vaultWarning,
 } from '../utils/recordings.ts';
 
 const settings = (over: Record<string, unknown> = {}) => ({
@@ -107,7 +109,7 @@ describe('settingsError', () => {
 describe('confirming a change', () => {
 	it('asks before turning recording off or keeping recordings for less time', () => {
 		const from = { mode: 'required' as const, retentionDays: 90 };
-		assert.deepEqual(settingsChange(from, 'on', 90), { turnsOff: false, shortens: false });
+		assert.deepEqual(settingsChange(from, 'on', 90), { turnsOff: false, desktopTurnsOff: false, shortens: false });
 		assert.deepEqual(settingsConfirmation(settingsChange(from, 'on', 120), 120), []);
 		const both = settingsConfirmation(settingsChange(from, 'off', 30), 30);
 		assert.equal(both.length, 2);
@@ -264,5 +266,95 @@ describe('recordingBadge', () => {
 		assert.equal(shownRecording('', failed), '');
 		assert.equal(shownRecording('required', { kind: 'ended', reason: 'exited' }), 'required', 'a recorded session that ended');
 		assert.equal(shownRecording('required', { kind: 'ready' }), 'required');
+	});
+});
+
+describe('remote desktops', () => {
+	const desktop = (over: Record<string, unknown> = {}) => ({
+		mode: 'off', can_turn_on: true, server_records: true, pictures_per_second: 1, max_session_bytes: 512_000_000,
+		max_organization_bytes: 5_000_000_000, used_bytes: 42_000_000, ...over,
+	});
+
+	it('are offered only by servers whose settings have them', () => {
+		assert.equal(parseRecordingSettings(settings())!.desktop, null);
+		const s = parseRecordingSettings(settings({ desktop: desktop({ mode: 'required' }) }))!;
+		assert.deepEqual(s.desktop, {
+			mode: 'required', canTurnOn: true, unavailable: '', unavailableMessage: '', serverRecords: true, picturesPerSecond: 1,
+			maxSessionBytes: 512_000_000, maxOrganizationBytes: 5_000_000_000, usedBytes: 42_000_000,
+		});
+		assert.equal(notRecorded(s), NOT_RECORDED_WITH_DESKTOPS);
+		assert.match(NOT_RECORDED_WITH_DESKTOPS, /VNC.*procy rdp, tunnels/);
+		assert.equal(notRecorded(parseRecordingSettings(settings())), NOT_RECORDED);
+	});
+
+	it('say why they can’t be turned on, in the server’s words or ours', () => {
+		const said = parseRecordingSettings(settings({ desktop: desktop({ can_turn_on: false, unavailable: 'no_store', unavailable_message: 'Set [recordings] desktop_store.' }) }))!.desktop!;
+		assert.deepEqual([said.canTurnOn, said.unavailable, said.unavailableMessage], [false, 'no_store', 'Set [recordings] desktop_store.']);
+		const ours = parseRecordingSettings(settings({ desktop: desktop({ can_turn_on: false, unavailable: 'nodes_updating' }) }))!.desktop!;
+		assert.match(ours.unavailableMessage, /earlier release/);
+		const unknown = parseRecordingSettings(settings({ desktop: desktop({ can_turn_on: false, unavailable: 'new_reason' }) }))!.desktop!;
+		assert.equal(unknown.unavailable, '');
+		assert.match(unknown.unavailableMessage, /can’t be recorded on this server now/);
+		// Off, or the mode it has, can always be kept; on or required only when it can be turned on.
+		assert.equal(desktopModeError(said, 'off'), '');
+		assert.equal(desktopModeError(said, 'on'), 'Set [recordings] desktop_store.');
+		assert.equal(desktopModeError({ ...said, mode: 'on' }, 'on'), '');
+		assert.equal(desktopModeError(null, 'on'), '');
+	});
+
+	it('tell an organization that requires terminals that desktops aren’t recorded', () => {
+		const s = (mode: string, d: string) => parseRecordingSettings(settings({ mode, desktop: desktop({ mode: d }) }));
+		assert.match(desktopsNotRecordedWarning(s('required', 'off')), /^Terminals must be recorded, but remote desktops .* aren’t recorded/);
+		assert.equal(desktopsNotRecordedWarning(s('required', 'on')), '');
+		assert.equal(desktopsNotRecordedWarning(s('on', 'off')), '');
+		assert.equal(desktopsNotRecordedWarning(parseRecordingSettings(settings({ mode: 'required' }))), '', 'an older server says nothing');
+	});
+
+	it('are announced before they open', () => {
+		const s = (d: Record<string, unknown>) => parseRecordingSettings(settings({ desktop: desktop(d) }));
+		assert.equal(desktopRecordingNotice(s({ mode: 'off' })), '');
+		assert.equal(desktopRecordingNotice(s({ mode: 'on' })), DESKTOP_RECORDED_NOTICE);
+		assert.equal(desktopRecordingNotice(s({ mode: 'required' })), DESKTOP_RECORDED_NOTICE);
+		assert.equal(desktopRecordingNotice(s({ mode: 'on', server_records: false })), DESKTOP_NOT_RECORDED_HERE);
+		assert.equal(desktopRecordingNotice(s({ mode: 'required', server_records: false })), '');
+		assert.equal(desktopRecordingNotice(parseRecordingSettings(settings({ mode: 'required' }))), '', 'terminals’ setting says nothing of desktops');
+		assert.match(DESKTOP_RECORDED_NOTICE, /Keys, the clipboard and sound aren’t recorded/);
+		assert.match(desktopRecordedText(2), /twice a second/);
+		assert.match(recordingBadge('required', true)!.title, /remote desktop is recorded, as this organization requires.*Keys, the clipboard and sound/);
+		assert.match(recordingBadge('on')!.title, /shell echoes/);
+	});
+
+	it('ask before desktops are turned off, and only then', () => {
+		const from = { mode: 'on' as const, retentionDays: 90, desktop: { mode: 'required' as const } };
+		assert.equal(settingsChange(from, 'on', 90).desktopTurnsOff, false, 'left out: unchanged');
+		assert.equal(settingsChange(from, 'on', 90, 'on').desktopTurnsOff, false);
+		const change = settingsChange(from, 'on', 90, 'off');
+		assert.equal(change.desktopTurnsOff, true);
+		assert.deepEqual(settingsConfirmation(change, 90), ['New remote desktops won’t be recorded. Turning recording off is written to the audit log.']);
+		assert.equal(settingsChange({ mode: 'on', retentionDays: 90 }, 'on', 90, 'off').desktopTurnsOff, false, 'a server without desktops');
+	});
+
+	it('are listed with their kind, size and missing parts', () => {
+		const r = parseRecording(rec({ kind: 'desktop', cols: 0, rows: 0, width: 1920, height: 1080, pictures_per_second: 1, parts: 12, missing_parts: 2, output_bytes: 9_000_000, stored_bytes: 9_100_000 }))!;
+		assert.deepEqual([r.width, r.height, r.picturesPerSecond, r.parts, r.missingParts], [1920, 1080, 1, 12, 2]);
+		assert.equal(isDesktopRecording(r), true);
+		assert.equal(recordingKindLabel(r), 'Remote desktop');
+		assert.equal(recordingKindLabel(parseRecording(rec())!), 'Terminal');
+		assert.deepEqual(recordingSize(r, n => `${n}`), { text: '9100000', title: '9000000 of pictures, 9100000 stored' });
+		assert.equal(missingPartsText(r), '2 parts are missing from storage (of 12): replay skips them.');
+		assert.equal(missingPartsText(parseRecording(rec())!), '');
+		const old = parseRecording(rec())!;
+		assert.deepEqual([old.width, old.parts, old.missingParts, old.picturesPerSecond], [0, 0, 0, 0]);
+	});
+
+	it('are asked for only from servers that record them, and filtered by kind', () => {
+		const f = { ...emptyRecordingFilters(), kind: 'desktop' as const };
+		assert.equal(recordingParams(emptyRecordingFilters(), 50).kind, undefined, 'an older server lists terminals as before');
+		assert.equal(recordingParams(emptyRecordingFilters(), 50, true).kind, 'all');
+		assert.equal(recordingParams(f, 50, true).kind, 'desktop');
+		assert.deepEqual(recordingQuery(f), { kind: 'desktop' });
+		assert.equal(parseRecordingQuery({ kind: 'desktop' }).kind, 'desktop');
+		assert.equal(parseRecordingQuery({ kind: 'video' }).kind, '');
+		assert.equal(hasRecordingFilters(f), true);
 	});
 });

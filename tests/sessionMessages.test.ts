@@ -117,4 +117,18 @@ describe('a recorded session', () => {
 		assert.match(m.title, /record/i);
 		assert.ok(failed('recording_unavailable').text);
 	});
+
+	it('says a remote desktop ended because its recording stopped', () => {
+		const m = endMessage({ kind: 'ended', reason: 'recording_failed' as EndReason, code: null }, 'win-01', 'rdp')!;
+		assert.match(m.text, /remote desktop ended because its recording stopped.*requires remote desktops to be recorded/);
+		assert.equal(m.retry, 'Reconnect');
+	});
+
+	it('says a remote desktop can’t open unrecorded, in the server’s words when it has them', () => {
+		const said = endMessage({ kind: 'error', code: 'recording_unavailable', message: 'Recording storage for remote desktops is full.' } as never, 'win-01', 'rdp')!;
+		assert.equal(said.title, 'This remote desktop can’t be recorded');
+		assert.equal(said.text, 'Recording storage for remote desktops is full.');
+		const ours = endMessage({ kind: 'error', code: 'recording_unavailable', message: '' } as never, 'win-01', 'rdp')!;
+		assert.match(ours.text, /requires remote desktops to be recorded/);
+	});
 });

@@ -53,6 +53,7 @@ const DESKTOP_ERRORS: typeof ERRORS = {
 	refused: () => ({ ...ERRORS.refused!(''), title: 'Couldn’t open the remote desktop' }),
 	connection_lost: () => ({ title: 'Connection lost', text: 'The connection dropped before the desktop was open.', retry: 'Try again' }),
 	internal: () => ({ title: 'Something went wrong', text: 'The server couldn’t open the remote desktop. Please try again.', retry: 'Try again' }),
+	recording_unavailable: () => ({ title: 'This remote desktop can’t be recorded', text: 'This organization requires remote desktops to be recorded, and recording isn’t possible right now. Ask an administrator.', retry: 'Try again' }),
 };
 
 const ENDS: Record<string, (name: string) => SessionMessage> = {
@@ -76,6 +77,7 @@ const DESKTOP_ENDS: typeof ENDS = {
 	exited: () => ({ title: 'Signed out', text: '', retry: 'Connect again' }),
 	desktop_taken: () => ({ title: 'Signed in elsewhere', text: 'Somebody signed in to this desktop from another place, and it can be used from one at a time.', retry: 'Connect again' }),
 	connection_lost: name => ({ title: 'Session ended', text: `${name} closed the connection, or it isn’t connected to Procy any more. Programs on its desktop usually keep running.`, retry: 'Reconnect' }),
+	recording_failed: () => ({ title: 'Session ended', text: 'The remote desktop ended because its recording stopped, and this organization requires remote desktops to be recorded. Programs on the desktop usually keep running.', retry: 'Reconnect' }),
 };
 
 /** Codes with several causes: the server says which. */

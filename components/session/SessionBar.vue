@@ -239,7 +239,7 @@ const props = defineProps<{
 	newHref: string;
 	/** For a remote desktop: how it is shown, and whether there is text to copy from it. */
 	desktop?: { scale: 'fit' | 'actual'; copy: boolean };
-	/** Whether the server records this session's output (terminals only). */
+	/** Whether the server records this session (its output, or a desktop's pictures). */
 	recording?: SessionRecording;
 }>();
 const emit = defineEmits<{
@@ -250,7 +250,7 @@ const emit = defineEmits<{
 }>();
 
 const live = computed(() => props.state.kind === 'ready' || props.state.kind === 'reconnecting');
-const badge = computed(() => recordingBadge(props.recording ?? ''));
+const badge = computed(() => recordingBadge(props.recording ?? '', !!props.desktop));
 const status = computed(() => ({
 	idle: 'Not connected', connecting: 'Connecting', signing_in: 'Signing in', auth: 'Waiting for a sign-in', prompt: 'Waiting for an answer', passphrase: 'Waiting for a passphrase',
 	host_key: 'Identity changed', ready: 'Connected', reconnecting: 'Reconnecting', ended: 'Disconnected', error: 'Not connected',
