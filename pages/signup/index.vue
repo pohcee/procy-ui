@@ -73,7 +73,7 @@
 				v-else
 				class="flex flex-col gap-6"
 				novalidate
-				@submit.prevent="config.emailSignup ? submit() : continueWith(providers[0])"
+				@submit.prevent="config.emailSignup ? submit() : continueWith(providers.length === 1 ? providers[0] : undefined)"
 			>
 				<div>
 					<h1 class="text-2xl font-bold tracking-tight text-app-text">
@@ -139,10 +139,15 @@
 									{{ p.buttonLabel }}
 								</button>
 							</div>
-							<span
+							<div
 								id="signup-google-help"
-								class="text-[13px] text-app-text-3"
-							>{{ providerNames }} {{ providers.length > 1 ? 'confirm' : 'confirms' }} your email address, so no link is mailed.</span>
+								class="flex flex-col gap-1 text-[13px] text-app-text-3"
+							>
+								<span
+									v-for="line in providerHelp"
+									:key="line"
+								>{{ line }}</span>
+							</div>
 						</div>
 						<div
 							v-if="config.emailSignup"
@@ -272,7 +277,7 @@ import SignupCaptcha from '~/components/signup/SignupCaptcha.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { googleSignupHref, joinOr, providerName } from '~/utils/oidc';
 import {
-	readSavedOrganization, saveOrganization, signupErrorMessage, signupOrgParam, signupProviders, validateSignup, type SignupConfig, type SignupForm,
+	readSavedOrganization, saveOrganization, signupErrorMessage, signupOrgParam, signupProviderHelp, signupProviders, validateSignup, type SignupConfig, type SignupForm,
 	type SignupProvider,
 } from '~/utils/signup';
 
@@ -370,10 +375,12 @@ const startOver = () => {
 };
 
 // "Continue with Google" (or Microsoft, …) needs only the organization name; the provider proves the email address.
+// With several providers, Enter in the name field doesn't pick one: continueWith(undefined) only checks the name.
 const runtimeConfig = useRuntimeConfig();
 const providers = computed(() => signupProviders(config.value));
 /** "Google", "Google or Microsoft": who confirms the address. */
 const providerNames = computed(() => joinOr([...new Set(providers.value.map(p => providerName({ id: p.id, type: p.type, buttonLabel: p.buttonLabel, loginUrl: '' })))]));
+const providerHelp = computed(() => signupProviderHelp(providerNames.value, providers.value));
 const orgInput = ref<HTMLInputElement | null>(null);
 /** The id of the provider the browser is leaving for, else null. */
 const leaving = ref<string | null>(null);

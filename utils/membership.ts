@@ -172,7 +172,7 @@ export type InviteOutcome = (
 	/** A new account, a member at once, with a generated password shown only this once. */
 	| { kind: 'new-account'; username: string; organization: string; password: string }
 	/** A new account without a password, a member at once: it signs in with a provider as its email address. */
-	| { kind: 'google'; username: string; organization: string }
+	| { kind: 'no-password'; username: string; organization: string }
 	/** An existing account that is a member at once (an operator adding itself). */
 	| { kind: 'joined'; username: string; organization: string }
 	/** An existing account: a member once its owner accepts. */
@@ -192,7 +192,7 @@ export const inviteOutcome = (raw: unknown, fallbackUsername = ''): InviteOutcom
 	const accessNotice = accessNoticeOf(o.access_notice);
 	const extra = { ...(o.notified === true ? { notified: true } : {}), ...(accessNotice ? { accessNotice } : {}) };
 	if (o.new_account === true && password) return { kind: 'new-account', username, organization, password, ...extra };
-	if (o.new_account === true && o.no_password === true) return { kind: 'google', username, organization, ...extra };
+	if (o.new_account === true && o.no_password === true) return { kind: 'no-password', username, organization, ...extra };
 	if (o.joined === true) return { kind: 'joined', username, organization, ...(accessNotice ? { accessNotice } : {}) };
 	return { kind: 'pending', username, organization, ...extra };
 };
@@ -286,3 +286,31 @@ export const switchLifetime = (stored: string | null | undefined): number | null
 	const n = Number(stored);
 	return n > 0 && n <= MAX_TOKEN_LIFETIME ? n : null;
 };
+
+// ---- Platform operators (the system organization's members) ----
+
+/** What a platform operator can do, said before adding one. */
+export const OPERATOR_POWERS = 'An operator manages every organization on this server: they can create, suspend and change '
+	+ 'organizations, add administrators to any of them, and see their members, devices and activity.';
+
+/** Whether removing `username` leaves another operator (every member of the system organization is one). */
+export const canRemoveOperator = (operators: readonly { username: string; groups?: string[] | null }[], username: string): boolean =>
+	operators.some(u => u.username !== username && (u.groups ?? []).includes('Administrators'));
+
+/** The status line after adding an operator: what happens next for them. */
+export const operatorAddedText = (o: InviteOutcome, sso: string, pendingListed: boolean): string => {
+	switch (o.kind) {
+		case 'pending':
+			return `${o.username} already has an account. They become an operator when they accept the invitation, which they see `
+				+ `after signing in.${pendingListed ? ' Until then it is listed under pending invitations, where you can resend or revoke it.' : ''}`;
+		case 'no-password':
+			return `${o.username} is an operator now and signs in with ${sso} using this address. There is no password.`;
+		case 'joined':
+			return `${o.username} is an operator now.`;
+		default:
+			return `${o.username} is an operator now.`;
+	}
+};
+
+/** What the operators are told about telling others: the operators aren't emailed, the audit log has it. */
+export const OPERATOR_AUDIT_NOTE = 'The other operators aren’t emailed; the operators’ audit log records who added whom.';

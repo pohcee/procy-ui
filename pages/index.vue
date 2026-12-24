@@ -160,7 +160,7 @@ const values = [
 	{
 		icon: Users,
 		title: 'Made for teams',
-		text: 'Invite your team, give each person only the permissions and devices they need, and sign in with Google.',
+		text: 'Invite your team, give each person only the permissions and devices they need, and sign in with Google or Microsoft.',
 	},
 ];
 

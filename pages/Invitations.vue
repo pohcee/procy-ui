@@ -2,7 +2,7 @@
 	<new-page-wrapper>
 		<AppPage
 			title="Invitations"
-			description="Organizations that invited your account. Accepting makes you a member with the groups of the invitation; your password and two-factor settings stay the same."
+			description="Organizations that invited your account. Accepting makes you a member with the groups of the invitation; how you sign in stays the same."
 		>
 			<AppCard
 				v-if="!available || invitations === null"
@@ -85,6 +85,13 @@
 									>{{ inv.id }} · </span>
 									{{ invitedLine(inv) }}
 								</p>
+								<!-- The operators' organization: accepting gives power over every organization. -->
+								<p
+									v-if="inv.id === SYSTEM_ORG"
+									class="mt-1.5 text-[13px] text-app-warn"
+								>
+									Accepting makes you a platform operator. {{ OPERATOR_POWERS }}
+								</p>
 							</div>
 							<div class="flex shrink-0 gap-2">
 								<AppButton
@@ -113,7 +120,9 @@
 import { Building2, CircleCheck, MailPlus } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import EmailConfirmCard from '~/components/account/EmailConfirmCard.vue';
-import type { MyInvitation } from '~/utils/membership';
+import { OPERATOR_POWERS, type MyInvitation } from '~/utils/membership';
+import { SYSTEM_ORG } from '~/utils/oidc';
+import { invitedByLabel } from '~/utils/operatorConsole';
 import { isUnconfirmedEmailError } from '~/utils/signup';
 
 useHead({ title: 'Invitations' });
@@ -182,7 +191,7 @@ const formatDate = (value: string) => {
 /** "Invited by x on <date>", with whichever parts are known. */
 const invitedLine = (inv: { invitedBy: string; createdAt: string }) => {
 	const date = formatDate(inv.createdAt);
-	if (inv.invitedBy) return `Invited by ${inv.invitedBy}${date ? ` on ${date}` : ''}`;
+	if (inv.invitedBy) return `Invited by ${invitedByLabel(inv.invitedBy)}${date ? ` on ${date}` : ''}`;
 	return date ? `Invited ${date}` : '';
 };
 </script>

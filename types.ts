@@ -224,6 +224,8 @@ export interface ServerCapabilities {
 	agent_access?: boolean;
 	/** A tunnel between devices takes several entry and exit devices (entry_client_ids, exit_client_ids). Reported only when true. */
 	door_members?: boolean;
+	/** The operator API manages the platform operators too: their members, invitations and removal (opt-in). */
+	operator_members?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

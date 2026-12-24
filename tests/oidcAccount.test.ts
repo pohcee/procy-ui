@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseGoogleSignupFragment, parseOidcFragment } from '../utils/oidc.ts';
 import {
-	accountPhrase, confirmInfoFailure, confirmStatement, confirmStep, connectFailure, connectQuestion, finishConnect, loadConfirmInfo,
+	accountPhrase, confirmInfoFailure, confirmStatement, confirmStep, connectAddressMismatch, connectFailure, connectQuestion, finishConnect, loadConfirmInfo,
 	loadPendingConnect, parseConfirmInfo, parsePendingConnect, shownText, type ConfirmInfo, type ProviderAccount,
 } from '../utils/oidcAccount.ts';
 
@@ -142,11 +142,20 @@ describe('connecting a provider: the pending connection', () => {
 	});
 	it('asks before connecting, naming the account and the signed-in user', () => {
 		const p = parsePendingConnect(pendingRaw)!;
-		assert.equal(connectQuestion(p, 'ann'), 'Connect Microsoft account ann@contoso.test (named "Ann Lee"), Microsoft tenant t-1, to your account ann?');
+		assert.equal(connectQuestion(p, 'ann'), 'Add Microsoft account ann@contoso.test (named "Ann Lee"), Microsoft tenant t-1, as a way to sign in as ann?');
 		const noAccount: ProviderAccount = { ...p, account: '', displayName: '', tenant: '' };
-		assert.equal(connectQuestion(noAccount, 'ann'), 'Connect Microsoft account ann@acme.test to your account ann?');
-		assert.equal(connectQuestion({ ...noAccount, email: '' }, 'ann'), 'Connect a Microsoft account without an email address to your account ann?');
-		assert.equal(connectQuestion({ ...noAccount, email: '' }, ''), 'Connect a Microsoft account without an email address to your account?');
+		assert.equal(connectQuestion(noAccount, 'ann'), 'Add Microsoft account ann@acme.test as a way to sign in as ann?');
+		assert.equal(connectQuestion({ ...noAccount, email: '' }, 'ann'), 'Add a Microsoft account without an email address as a way to sign in as ann?');
+		assert.equal(connectQuestion({ ...noAccount, email: '' }, ''), 'Add a Microsoft account without an email address as a way to sign in as this Procy user?');
+	});
+	it('points out an address that is not the signed-in login', () => {
+		const p = parsePendingConnect(pendingRaw)!;
+		assert.equal(connectAddressMismatch(p, 'ann@acme.test'), '', 'the address is the login');
+		assert.equal(connectAddressMismatch(p, 'ANN@acme.test'), '', 'in any case');
+		assert.equal(connectAddressMismatch(p, 'ann@gmail.test'), 'ann@acme.test');
+		assert.equal(connectAddressMismatch({ ...p, email: '' }, 'ann@gmail.test'), 'ann@contoso.test', 'the sign-in name without an address');
+		assert.equal(connectAddressMismatch({ ...p, email: '', account: '' }, 'ann@gmail.test'), '');
+		assert.equal(connectAddressMismatch(p, ''), '');
 	});
 	it('never finishes by itself: only finishConnect calls finish', async () => {
 		let finished = 0;
@@ -199,7 +208,7 @@ describe('connecting a provider: refusals', () => {
 		} }, 'c0de', 'Microsoft');
 		assert.equal(r.kind, 'failed');
 		assert.equal((r as { failure: { signIn: boolean } }).failure.signIn, true);
-		assert.match(connectFailure(409, 'account_mismatch', 'Okta').message, /linked to another Procy account/);
+		assert.match(connectFailure(409, 'account_mismatch', 'Okta').message, /already opens another Procy user/);
 		assert.doesNotMatch(connectFailure(500, 'x', 'Okta').message, /server title/);
 		assert.equal(connectFailure(401, '', 'Okta').signIn, true);
 	});

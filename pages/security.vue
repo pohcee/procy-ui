@@ -53,7 +53,7 @@
 			<ul>
 				<li>denial of service, load testing, and anything that degrades the Service for others;</li>
 				<li>social engineering or phishing of our staff or customers, and physical attacks;</li>
-				<li>the services of our providers, such as Google and Stripe (report those to them);</li>
+				<li>the services of our providers, such as Google, Microsoft and Stripe (report those to them);</li>
 				<li>reports from automated scanners without a demonstrated impact.</li>
 			</ul>
 		</section>
@@ -114,8 +114,9 @@
 					destroyed when the organization is deleted.
 				</li>
 				<li>
-					<strong>Google sign-in.</strong> Organizations created on procy.sh require Google sign-in, so their members have
-					no Procy password to lose or reuse, and Google’s 2-Step Verification protects their sign-ins.
+					<strong>Google or Microsoft sign-in.</strong> Organizations created on procy.sh require Google or Microsoft
+					sign-in, so their members have no Procy password to lose or reuse, and Google’s 2-Step Verification or Microsoft’s
+					multifactor authentication protects their sign-ins.
 				</li>
 				<li>
 					<strong>An audit log.</strong> Actions in an organization are recorded in its audit log, for members with the

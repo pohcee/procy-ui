@@ -106,6 +106,21 @@ export const signupProviders = (c: SignupConfig | null | undefined): SignupProvi
 	return c.googleSignup ? [{ id: '', type: 'google', buttonLabel: c.googleButtonLabel, signupUrl: c.googleSignupUrl }] : [];
 };
 
+/**
+ * The help under the signup buttons, for the providers offered ("Google or Microsoft confirms…"). Only Google always
+ * vouches for the address; Microsoft (and other providers) may need a code mailed to it, and a Microsoft signup needs
+ * a work or school account that its organization lets use Procy.
+ */
+export const signupProviderHelp = (names: string, list: readonly SignupProvider[]): string[] => {
+	if (!names) return [];
+	if (list.every(p => p.type === 'google')) return [`${names} confirms your email address, so no link is mailed.`];
+	const out = [`${names} confirms your email address, so usually nothing is mailed. If it can’t, we email you a code.`];
+	if (list.some(p => p.type === 'microsoft')) {
+		out.push('With Microsoft, use a work or school account (personal accounts aren’t accepted). Your organization’s Microsoft administrator may have to approve Procy first.');
+	}
+	return out;
+};
+
 /** The signup provider a fragment names; the only one when it names none (older servers); else null. */
 export const signupProviderFor = (list: readonly SignupProvider[], id: string): SignupProvider | null =>
 	(id ? list.find(p => p.id === id) : list.length === 1 ? list[0] : undefined) ?? null;

@@ -136,7 +136,7 @@ const features = [
 	{
 		icon: Building2,
 		title: 'Organizations and roles',
-		text: 'User groups grant permissions per function and access per device or device group. Require Google sign-in for everyone.',
+		text: 'User groups grant permissions per function and access per device or device group. Require Google or Microsoft sign-in for everyone.',
 		doc: '/docs/hosted/permissions-model/',
 	},
 	{
