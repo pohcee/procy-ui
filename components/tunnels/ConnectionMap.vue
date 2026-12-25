@@ -312,8 +312,8 @@ const map = computed(() => layoutMap(groups.value, width.value, links.value, sto
 const locationById = (id: string) => props.storage?.locations.find(l => l.id === id) ?? null;
 const byLocationName = (a: string, b: string) => (locationById(a)?.name ?? a).localeCompare(locationById(b)?.name ?? b, undefined, { numeric: true });
 const cloudErrors = computed(() => new Set(storageLines.value.filter(l => l.state === 'error').map(l => l.location)));
-/** A device with many badges shows the cloud ones as icons. */
-const crowded = (id: string) => (links.value.get(id)?.length ?? 0) > 2;
+/** A device with more than one badge shows the cloud ones as icons, so that its name keeps room. */
+const crowded = (id: string) => (links.value.get(id)?.length ?? 0) > 1;
 const online = computed(() => props.devices.filter(isOnline).length);
 
 // SSH, remote desktop, web and drives always, so that the colours can be learned; the others when there is one.

@@ -223,6 +223,14 @@ export const conflictsLabel = (conflicts: StorageConflicts): string => ({
 	bucket: t('Bucket wins'),
 })[conflicts];
 
+// Whole phrases, not the label lowercased into a sentence: German keeps its nouns capitalised.
+const conflictsSummary = (conflicts: StorageConflicts): string => ({
+	keep_both: t('when both changed: keep both'),
+	newer: t('when both changed: newer wins'),
+	device: t('when both changed: device wins'),
+	bucket: t('when both changed: bucket wins'),
+})[conflicts];
+
 export const conflictsHelp = (conflicts: StorageConflicts): string => ({
 	keep_both: t('The bucket’s version is saved next to the file as “name (conflict, bucket, date).ext”.'),
 	newer: t('The version changed last is kept on both sides.'),
@@ -626,7 +634,7 @@ export const lastRunText = (copy: StorageCopy, now: Date = new Date()): string =
 /** What a copy does, in a few words: "Upload, mirror deletions, every 5 min". */
 export const copySummary = (copy: StorageCopyInput): string => {
 	const parts = [directionLabel(copy.direction)];
-	if (copy.direction === 'both') parts.push(t('when both changed: {policy}', { policy: conflictsLabel(copy.conflicts ?? 'keep_both').toLowerCase() }));
+	if (copy.direction === 'both') parts.push(conflictsSummary(copy.conflicts ?? 'keep_both'));
 	else parts.push(copy.deletions === 'mirror' ? t('deletions mirrored') : t('deletions kept'));
 	parts.push(t('every {interval}', { interval: intervalLabel(copy.interval_s) }));
 	if (copy.window_from && copy.window_to) parts.push(t('only {from}–{to}', { from: copy.window_from, to: copy.window_to }));

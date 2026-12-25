@@ -297,7 +297,7 @@ const cloudLinesOf = <D extends MapDevice>(cards: MapCard<D>[], clouds: MapCloud
 					x = card.x + CARD_WIDTH;
 					ex = cloud.x;
 					// Above the hub for rows above its middle, else below its text.
-					const wy = y <= hub.y ? hub.y - HUB_SIZE / 2 - 24 - k * 6 : hub.y + HUB_SIZE / 2 + 96 + k * 6;
+					const wy = y <= hub.y ? hub.y - HUB_SIZE / 2 - 24 - k * 6 : hub.y + HUB_SIZE / 2 + 136 + k * 6;
 					const bend = Math.max(40, (hub.x - x) * 0.5);
 					d = `M${x} ${y} C${x + bend} ${y} ${hub.x - 90} ${wy} ${hub.x} ${wy} C${hub.x + 90} ${wy} ${ex - 40} ${ey} ${ex} ${ey}`;
 				}
