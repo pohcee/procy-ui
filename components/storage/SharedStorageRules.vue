@@ -5,7 +5,7 @@
 -->
 <template>
 	<AppCard
-		:title="t('Who can use it')"
+		:title="t('Who can use shared storage')"
 		:description="t('Administrators can always read and write everything. Everyone else needs a rule for one of their user groups.')"
 	>
 		<p
