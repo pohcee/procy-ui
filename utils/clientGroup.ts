@@ -111,7 +111,7 @@ export const parseTagRule = (v: unknown): { operator: TagOperator; values: strin
 
 /**
  * The operator of a tag rule written in capitals ("AND", "Or"), else ''. The server matches the operator as written, so
- * such a rule matches no device; servers from 0.41 refuse it on save (pohcee/procy#112).
+ * such a rule matches no device; newer servers refuse it on save (pohcee/procy#112).
  */
 export const tagOperatorInCapitals = (v: unknown): string => {
 	if (!isObject(v)) return '';
