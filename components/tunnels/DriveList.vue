@@ -1,7 +1,7 @@
 <template>
 	<!--
-		The Drives choice of the Tunnels page: folders mapped on people's computers, cloud drives on devices, and copies
-		of devices' folders to cloud storage. A table where there is room for it, cards elsewhere; each row leads to the
+		The Drives choice of the Tunnels page: folders mapped on people's computers, cloud drives on devices, copies
+		of devices' folders to cloud storage, and shared storage open on people's computers. A table where there is room for it, cards elsewhere; each row leads to the
 		device's tab.
 	-->
 	<section
@@ -73,7 +73,12 @@
 								<DriveKind :row="row" />
 							</td>
 							<td :class="tdClass">
+								<span
+									v-if="!row.device"
+									class="font-mono font-medium text-app-text [overflow-wrap:anywhere]"
+								>{{ row.deviceName }}</span>
 								<NuxtLink
+									v-else
 									:to="`/dashboard/${encodeURIComponent(row.device)}`"
 									class="rounded font-mono font-medium text-app-text [overflow-wrap:anywhere] hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 								>{{ row.deviceName }}</NuxtLink>
@@ -89,6 +94,18 @@
 							</td>
 							<td :class="[tdClass, 'whitespace-nowrap pr-4 text-right']">
 								<AppButton
+									v-if="row.kind === 'shared'"
+									size="sm"
+									variant="secondary"
+									:disabled="!canDisconnect"
+									:title="canDisconnect ? undefined : t('Only administrators can disconnect it.')"
+									:aria-label="t('Disconnect {user} on {computer}', { user: row.session.user, computer: row.deviceName })"
+									@click="$emit('disconnect', row.session.id)"
+								>
+									{{ t('Disconnect') }}
+								</AppButton>
+								<AppButton
+									v-else
 									size="sm"
 									variant="secondary"
 									:to="linkOf(row)"
@@ -113,7 +130,12 @@
 					<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px] [&>dt]:text-app-text-3">
 						<dt>{{ t('Device') }}</dt>
 						<dd>
+							<span
+								v-if="!row.device"
+								class="font-mono font-medium text-app-text [overflow-wrap:anywhere]"
+							>{{ row.deviceName }}</span>
 							<NuxtLink
+								v-else
 								:to="`/dashboard/${encodeURIComponent(row.device)}`"
 								class="rounded font-mono font-medium text-app-text [overflow-wrap:anywhere] hover:text-app-link hover:underline"
 							>{{ row.deviceName }}</NuxtLink>
@@ -133,6 +155,17 @@
 					</dl>
 					<div>
 						<AppButton
+							v-if="row.kind === 'shared'"
+							size="sm"
+							variant="secondary"
+							:disabled="!canDisconnect"
+							:aria-label="t('Disconnect {user} on {computer}', { user: row.session.user, computer: row.deviceName })"
+							@click="$emit('disconnect', row.session.id)"
+						>
+							{{ t('Disconnect') }}
+						</AppButton>
+						<AppButton
+							v-else
 							size="sm"
 							variant="secondary"
 							:to="linkOf(row)"
@@ -164,8 +197,13 @@ defineProps<{
 	filters: { value: TunnelFilter; label: string }[];
 	loading?: boolean;
 	error?: string;
+	/** Administrators disconnect open shared storage drives. */
+	canDisconnect?: boolean;
 }>();
-defineEmits<{ (e: 'update:filter', value: TunnelFilter): void }>();
+defineEmits<{
+	(e: 'update:filter', value: TunnelFilter): void;
+	(e: 'disconnect', sessionId: string): void;
+}>();
 
 const columns = computed(() => [
 	{ label: t('Drive'), width: 'w-[15%]' },
@@ -179,9 +217,10 @@ const tdClass = 'border-b border-app-border-subtle px-3 py-3.5 align-top text-[1
 
 const linkOf = (row: StorageListRow) => (row.kind === 'mapped' ? `/dashboard/${encodeURIComponent(row.device)}?tab=drives` : storageTab(row.device));
 const whoOf = (row: StorageListRow): string => {
+	if (row.kind === 'shared') return row.session.user;
 	if (row.kind === 'mapped') return row.drive.computer ? t('{user} on {computer}', { user: row.drive.user, computer: row.drive.computer }) : row.drive.user;
 	if (row.kind === 'cloud_drive') return row.drive.all_users ? t('All users of the device') : t('The Procy client’s account');
 	return t('The Procy client');
 };
-const needsAttention = (row: StorageListRow) => row.kind !== 'mapped' && (row.state.tone === 'danger' || row.state.held);
+const needsAttention = (row: StorageListRow) => (row.kind === 'copy' || row.kind === 'cloud_drive') && (row.state.tone === 'danger' || row.state.held);
 </script>

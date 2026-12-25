@@ -194,9 +194,35 @@
 					<dd class="text-right font-medium text-app-text">
 						{{ loading ? '–' : formatCount(totals.monitoring_rows) }}
 					</dd>
+					<template v-if="procy.any">
+						<dt class="text-app-text-3">
+							{{ t('Procy storage, most stored') }}
+						</dt>
+						<dd class="text-right font-medium text-app-text">
+							{{ loading ? '–' : formatBytes(procy.bytes) }}
+						</dd>
+						<dt class="text-app-text-3">
+							{{ t('Procy storage, downloaded') }}
+						</dt>
+						<dd class="text-right font-medium text-app-text">
+							{{ loading ? '–' : formatBytes(procy.downloads) }}
+						</dd>
+						<dt class="text-app-text-3">
+							{{ t('Procy storage, requests') }}
+						</dt>
+						<dd class="text-right font-medium text-app-text">
+							{{ loading ? '–' : formatCount(procy.requests) }}
+						</dd>
+					</template>
 				</dl>
 				<p class="mt-4 text-xs text-app-text-3">
 					{{ t('Billable devices is the average of the daily device counts so far, rounded up. Days are UTC.') }}
+				</p>
+				<p
+					v-if="procy.any"
+					class="mt-2 text-xs text-app-text-3"
+				>
+					{{ t('Procy storage is shared storage kept in Procy’s bucket. Your own buckets aren’t counted here: Google bills you for them.') }}
 				</p>
 			</AppCard>
 		</div>
@@ -214,6 +240,7 @@ import {
 	formatBytes,
 	formatCount,
 	monthLabel,
+	procyStorageOf,
 	transferOf,
 	type UsageReport,
 	type UsageTopDevice,
@@ -232,6 +259,7 @@ const props = defineProps<{
 }>();
 
 const totals = computed<UsageTotals>(() => props.report?.totals ?? {});
+const procy = computed(() => procyStorageOf(totals.value));
 const series = computed(() => dailyTransferSeries(props.report?.periods, props.month));
 const topDevices = computed(() => props.report?.top_devices ?? []);
 const topMax = computed(() => Math.max(1, ...topDevices.value.map(transferOf)));

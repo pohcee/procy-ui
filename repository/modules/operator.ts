@@ -17,6 +17,8 @@ import {
 	parseServerDetail, parseServerDevices, parseServerList,
 	type ServerDetail, type ServerDevicePage, type ServerList,
 } from '~/utils/servers';
+import type { FeatureState, OperatorFeatureRequest } from '~/types';
+import { featureRequestsOf, featureStatesOf } from '~/utils/features';
 
 /** An organization as platform operators see it (GET /operator/organizations). */
 export interface Organization {
@@ -256,6 +258,28 @@ class OperatorModule extends HttpFactory {
 	/** Every organization's totals for a month (YYYY-MM), heaviest first. */
 	async usage(month?: string): Promise<OperatorUsage> {
 		return (await this.call<{ data: OperatorUsage }>('GET', `/api/v1/operator/usage${query({ month })}`)).data;
+	}
+
+	// ---- Operator-enabled features (Procy storage, desktop recordings) ----
+
+	/** GET …/features: the organization's operator-enabled features, with its open or declined requests. */
+	async orgFeatures(id: string): Promise<FeatureState[]> {
+		return featureStatesOf(await this.call<unknown>('GET', `${org(id)}/features`));
+	}
+
+	/** PUT …/features/{key} { enabled, limit_bytes? }: also closes an open request as approved. */
+	async setOrgFeature(id: string, key: string, body: { enabled: boolean; limit_bytes?: number | null }): Promise<void> {
+		await this.call('PUT', `${org(id)}/features/${encodeURIComponent(key)}`, body);
+	}
+
+	/** GET /operator/feature-requests?status=open: the organizations' requests, oldest first as the server sends them. */
+	async featureRequests(status: 'open' | '' = 'open'): Promise<OperatorFeatureRequest[]> {
+		return featureRequestsOf(await this.call<unknown>('GET', `/api/v1/operator/feature-requests${query({ status })}`));
+	}
+
+	/** POST /operator/feature-requests/{id}/decline { answer }: the organization's administrators are emailed the answer. */
+	async declineFeatureRequest(id: string, answer: string): Promise<void> {
+		await this.call('POST', `/api/v1/operator/feature-requests/${encodeURIComponent(id)}/decline`, { answer });
 	}
 }
 

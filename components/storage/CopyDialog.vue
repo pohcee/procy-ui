@@ -206,7 +206,7 @@
 				v-if="location"
 				class="-mt-1 font-mono text-xs text-app-text-3 [overflow-wrap:anywhere]"
 			>
-				{{ bucketPath(location, form.prefix) }}
+				{{ placePath(location, form.prefix) }}
 			</p>
 		</fieldset>
 
@@ -427,8 +427,9 @@ import type { StorageConflicts, StorageCopy, StorageDirection, StorageLocation }
 import { apiErrorMessage } from '~/utils/apiError';
 import type { SavedShare } from '~/utils/drives';
 import { t, tc } from '~/utils/i18n';
+import { SHARED_LOCATION_ID, defaultSharedCopyPrefix } from '~/utils/sharedStorage';
 import {
-	INTERVALS_S, bucketPath, conflictsHelp, conflictsLabel, copyDefaults, copyFormOf, copyInput, copyProblems, defaultCopyPrefix, deletionsHelp,
+	INTERVALS_S, placePath, conflictsHelp, conflictsLabel, copyDefaults, copyFormOf, copyInput, copyProblems, defaultCopyPrefix, deletionsHelp,
 	deletionsLabel, directionHelp, directionLabel, intervalLabel, normalizeShareFolder, type CopyForm,
 } from '~/utils/storage';
 
@@ -475,8 +476,13 @@ watch(() => props.modelValue, (open) => {
 	error.value = '';
 }, { immediate: true });
 
-watch(() => [form.sourceKind, form.folder, form.credentialId, form.shareFolder] as const, () => {
+watch(() => [form.sourceKind, form.folder, form.credentialId, form.shareFolder, form.locationId] as const, () => {
 	if (prefixTouched.value) return;
+	// Into shared storage, each device copies into its own folder.
+	if (form.locationId === SHARED_LOCATION_ID) {
+		form.prefix = defaultSharedCopyPrefix(props.deviceName);
+		return;
+	}
 	let path = form.folder;
 	if (form.sourceKind === 'share') {
 		const share = props.shares.find(s => s.credential.id === form.credentialId);

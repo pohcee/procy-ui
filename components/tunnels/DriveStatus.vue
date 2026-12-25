@@ -12,6 +12,13 @@
 				class="font-semibold text-app-warn"
 			>{{ saved.text }}</span>
 		</template>
+		<template v-else-if="row.kind === 'shared'">
+			<span class="inline-flex items-center gap-1.5 rounded-md bg-app-sky-bg px-2 py-[3px] font-semibold text-app-sky">
+				<span class="sr-only">{{ t('Status:') }}</span>
+				{{ t('Open') }}
+			</span>
+			<span>{{ since }}</span>
+		</template>
 		<template v-else>
 			<StateChip :state="row.state" />
 			<span
@@ -31,8 +38,9 @@ import { lastRunText, type StorageListRow } from '~/utils/storage';
 
 const props = defineProps<{ row: StorageListRow }>();
 const since = computed(() => {
-	if (props.row.kind !== 'mapped') return '';
-	const time = sinceText(props.row.drive.started_at, new Date(), intlLocale('en-US'));
+	const started = props.row.kind === 'mapped' ? props.row.drive.started_at : props.row.kind === 'shared' ? props.row.session.created_at : '';
+	if (!started) return '';
+	const time = sinceText(started, new Date(), intlLocale('en-US'));
 	return time ? t('since {time}', { time }) : '';
 });
 const saved = computed(() => (props.row.kind === 'mapped' ? savedState(props.row.drive) : { saved: true, text: '' }));

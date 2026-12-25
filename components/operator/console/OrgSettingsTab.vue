@@ -24,6 +24,8 @@
 			</div>
 		</AppCard>
 
+		<OrgFeaturesCard :org="org" />
+
 		<AppCard
 			v-if="billing"
 			title="Transfer cap"
@@ -246,6 +248,7 @@
 import { Download, Gauge, Pause, Play } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
 import OrgDeviceLimit from '~/components/operator/OrgDeviceLimit.vue';
+import OrgFeaturesCard from '~/components/operator/console/OrgFeaturesCard.vue';
 import OrgStatusPill from '~/components/operator/OrgStatusPill.vue';
 import type { Organization } from '~/repository/modules/operator';
 import { downloadJson } from '~/utils/download';

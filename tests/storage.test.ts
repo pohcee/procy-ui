@@ -4,7 +4,7 @@ import {
 	DEFAULT_SKIP, bucketPath, bucketProblem, checkLines, cloudLinks, copyDefaults, copyFormOf, copyInput, copyProblems, copyState, copySourceText,
 	copySummary, defaultCopyPrefix, deviceSupport, driveDefaults, driveFormOf, driveInput, driveProblems, driveState, emptyLocationForm,
 	etaText, firstFreeLetter, locationInput, locationUses, locationProblems, locationText, normalizePrefix, normalizeShareFolder, parseDeviceFolder, parseKey,
-	prefixProblem, refusalText, shareTitleOf, shareTitles, storageRows, storageTab, type CopyForm,
+	placePath, prefixProblem, refusalText, shareTitleOf, shareTitles, storageRows, storageTab, type CopyForm,
 } from '../utils/storage.ts';
 import type { Credential, Drive, StorageCopy, StorageDrive, StorageLocation } from '../types.ts';
 
@@ -61,6 +61,8 @@ describe('storage locations', () => {
 		assert.equal(locationText(location(), 'web-01/'), 'Archive · procy/web-01/');
 		assert.equal(locationText(location({ prefix: '' }), ''), 'Archive');
 		assert.equal(locationText(null, ''), 'Unknown location');
+		assert.equal(placePath(location(), 'web-01'), 'gs://example-archive/procy/web-01/');
+		assert.equal(placePath(location({ id: 'shared', name: 'Shared storage', bucket: '', prefix: '' }), 'devices/web-01'), 'Shared storage · devices/web-01/');
 	});
 	it('tells what Check access found', () => {
 		const all = checkLines({ read: true, write: true, delete: true, soft_delete_days: 7 });
@@ -311,6 +313,15 @@ describe('Tunnels page', () => {
 		const first = rows[1]!;
 		assert.equal(first.kind === 'copy' && first.location?.name, 'Archive');
 		assert.equal(storageRows([], [copy({ location_id: 'gone' })], [], [location()])[0]!.kind === 'copy' && (storageRows([], [copy({ location_id: 'gone' })], [], [])[0] as { location: unknown }).location, null);
+	});
+	it('lists open shared storage drives by computer, after the devices\' drives on it', () => {
+		const sessions = [{ id: 's1', user: 'ana@example.com', computer: 'web-01', mount: 'S:', read_only: true }, { id: 's2', user: 'bo', computer: 'alpha', mount: '/mnt/shared', read_only: false }];
+		const rows = storageRows([], [copy()], [], [location()], { d1: 'web-01' }, {}, sessions, 'Team files');
+		assert.deepEqual(rows.map(r => [r.deviceName, r.kind]), [['alpha', 'shared'], ['web-01', 'copy'], ['web-01', 'shared']]);
+		const first = rows[0]!;
+		assert.equal(first.kind === 'shared' && first.name, 'Team files');
+		assert.equal(first.kind === 'shared' && first.session.user, 'bo');
+		assert.equal(first.device, '');
 	});
 	it('names a copy\'s shared drive as the device\'s tab does', () => {
 		const smb = (id: number, host: string, share: string) => ({ id, client_id: 'd1', type: 'smb', username: 'backup', settings: { host, share } }) as unknown as Credential;

@@ -80,7 +80,7 @@
 				v-if="location"
 				class="-mt-1 font-mono text-xs text-app-text-3 [overflow-wrap:anywhere]"
 			>
-				{{ bucketPath(location, form.prefix) }}
+				{{ placePath(location, form.prefix) }}
 			</p>
 		</fieldset>
 
@@ -240,7 +240,7 @@ import NumberField from '~/components/storage/NumberField.vue';
 import type { StorageDrive, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import { t } from '~/utils/i18n';
-import { bucketPath, driveDefaults, driveFormOf, driveInput, driveLetters, driveProblems, type DriveForm } from '~/utils/storage';
+import { placePath, driveDefaults, driveFormOf, driveInput, driveLetters, driveProblems, type DriveForm } from '~/utils/storage';
 
 const props = defineProps<{
 	modelValue: boolean;

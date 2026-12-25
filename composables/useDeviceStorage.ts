@@ -1,6 +1,7 @@
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
 import type { DeviceStorage, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
+import { withSharedLocation } from '~/utils/sharedStorage';
 
 /** How often the tab asks for news while it is seen: copies move fast during a first run. */
 const REFRESH_MS = 10_000;
@@ -14,6 +15,7 @@ export const useDeviceStorage = (clientId: string) => {
 	const errorText = ref('');
 
 	const { isAdmin, profileReady } = useIsAdmin();
+	const shared = useSharedStorage();
 
 	// The locations, for names and the dialogs' choices. They rarely change, so they are asked for once and after a
 	// save, not every 10 s. Administrators get them all; everyone else (GET /storage/locations is administrators')
@@ -21,7 +23,9 @@ export const useDeviceStorage = (clientId: string) => {
 	const loadLocations = async () => {
 		if (!profileReady.value) return;
 		try {
-			locations.value = isAdmin.value ? await $api.storage.locations() : (await $api.storage.overview()).locations;
+			const [list] = await Promise.all([isAdmin.value ? $api.storage.locations() : $api.storage.overview().then(o => o.locations), shared.load(true)]);
+			// Shared storage is a location too (id `shared`): copies and drives follow it wherever it lives.
+			locations.value = withSharedLocation(list, shared.settings.value);
 		}
 		catch {
 			// What was loaded before stays.

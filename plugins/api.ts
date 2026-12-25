@@ -38,6 +38,8 @@ import AgentAccessModule from '~/repository/modules/agentAccess';
 import GroupAccessModule from '~/repository/modules/groupAccess';
 import DeviceAccessModule from '~/repository/modules/deviceAccess';
 import StorageModule from '~/repository/modules/storage';
+import FeaturesModule from '~/repository/modules/features';
+import SharedStorageModule from '~/repository/modules/sharedStorage';
 import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
@@ -78,6 +80,8 @@ interface IApiInstance {
 	groupAccess: GroupAccessModule;
 	deviceAccess: DeviceAccessModule;
 	storage: StorageModule;
+	features: FeaturesModule;
+	sharedStorage: SharedStorageModule;
 }
 
 /**
@@ -166,6 +170,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 		groupAccess: new GroupAccessModule(apiFetcher),
 		deviceAccess: new DeviceAccessModule(apiFetcher),
 		storage: new StorageModule(apiFetcher),
+		features: new FeaturesModule(apiFetcher),
+		sharedStorage: new SharedStorageModule(apiFetcher),
 	};
 
 	return {

@@ -17,6 +17,7 @@ import {
 	orgIdError,
 	parseCostPerGiB,
 	parseDeviceLimit,
+	procyStorageOf,
 	shiftMonth,
 	sortByTransfer,
 	transferOf,
@@ -216,5 +217,13 @@ describe('operator forms', () => {
 		assert.equal(deviceLimitUse(45, 50), 0.9);
 		assert.equal(deviceLimitUse(3, null), null);
 		assert.equal(deviceLimitUse(1, 0), Infinity);
+	});
+});
+
+describe('procyStorageOf', () => {
+	it('reads the Procy storage metrics, and nothing from an older server', () => {
+		assert.deepEqual(procyStorageOf({ shared_storage_bytes: 5 * GiB, shared_storage_download_bytes: 2, shared_storage_requests: 30 }), { bytes: 5 * GiB, downloads: 2, requests: 30, any: true });
+		assert.deepEqual(procyStorageOf({ transfer_bytes: 1 }), { bytes: 0, downloads: 0, requests: 0, any: false });
+		assert.equal(procyStorageOf(null).any, false);
 	});
 });

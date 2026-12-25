@@ -38,6 +38,13 @@ export interface UsageTotals {
 	/** Cloud storage: bytes devices sent to and read from their organization's own buckets. Never through Procy, no cost. */
 	storage_up_bytes?: number;
 	storage_down_bytes?: number;
+	/**
+	 * Procy storage (shared storage in the operator's bucket): the highest stored bytes of the period (daily highest,
+	 * the last day's for a longer period), bytes read from it, and requests to it. Absent on older servers.
+	 */
+	shared_storage_bytes?: number;
+	shared_storage_download_bytes?: number;
+	shared_storage_requests?: number;
 }
 
 export interface UsagePeriod extends UsageTotals {
@@ -286,3 +293,11 @@ export const deviceLimitUse = (count: number | null | undefined, limit: number |
 
 /** The operator console page of one organization. */
 export const orgLink = (id: string): string => `/operator/organizations/${encodeURIComponent(id)}`;
+
+/** Procy storage usage of a period, and whether there is any. */
+export const procyStorageOf = (t: UsageTotals | null | undefined): { bytes: number; downloads: number; requests: number; any: boolean } => {
+	const bytes = t?.shared_storage_bytes ?? 0;
+	const downloads = t?.shared_storage_download_bytes ?? 0;
+	const requests = t?.shared_storage_requests ?? 0;
+	return { bytes, downloads, requests, any: bytes > 0 || downloads > 0 || requests > 0 };
+};

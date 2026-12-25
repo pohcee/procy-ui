@@ -50,7 +50,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import {
-	BarChart3, Building2, CreditCard, ExternalLink, LayoutDashboard, LifeBuoy, ListChecks, Mail, Server, Settings, ShieldCheck, Trash2, UserPlus,
+	BarChart3, Building2, CreditCard, ExternalLink, Inbox, LayoutDashboard, LifeBuoy, ListChecks, Mail, Server, Settings, ShieldCheck, Trash2, UserPlus,
 } from 'lucide-vue-next';
 
 const DOCS_URL = 'https://procy.sh/docs/';
@@ -88,6 +88,8 @@ const allSections: NavSection[] = [
 			{ label: 'Signups', to: '/operator/signups', icon: UserPlus, when: () => signup.value },
 			{ label: 'Invitations', to: '/operator/invitations', icon: Mail },
 			{ label: 'Deletions', to: '/operator/deletions', icon: Trash2, when: () => signup.value },
+			// Requests for operator-enabled features (Procy storage, desktop recordings): servers with organizations.
+			{ label: 'Feature requests', to: '/operator/requests', icon: Inbox, when: () => organizations.value },
 			{ label: 'Usage', to: '/operator/usage', icon: BarChart3, when: () => usage.value },
 			// Cluster nodes are recorded on Postgres servers only (the same ones that offer organizations).
 			{ label: 'Servers', to: '/operator/servers', icon: Server, when: () => organizations.value },
