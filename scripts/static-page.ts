@@ -19,7 +19,7 @@ export const staticPage = (dom: string, origin: string, site: string, code: Lang
 	const inner = start < 0 || end < start ? '' : dom.slice(dom.indexOf('>', start) + 1, dom.lastIndexOf('</div>', end));
 	const body = inner.replace(/<!--[\s\S]*?-->/g, '').replaceAll(origin, site)
 		// The language menu's choice is a property, which the drawn HTML doesn't have.
-		.replace(/ selected(="[^"]*")?(?=[ >])/g, '').replace(`<option value="${code}"`, `<option selected value="${code}"`);
+		.replace(/ selected(="[^"]*")?(?=[ >])/g, '').replace(new RegExp(`(<option\\b[^>]*\\bvalue="${code}")`), '$1 selected=""');
 	if (!title.includes('·') || !head.includes('rel="canonical"') || !head.includes('name="description"') || !body.includes('<h1'))
 		throw new Error(`${homeAddress(code)}: this isn't the home page`);
 	if (/<script\b/i.test(body)) throw new Error(`${homeAddress(code)}: a script in the static copy`);
