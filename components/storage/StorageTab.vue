@@ -36,6 +36,13 @@
 			</AppButton>
 		</div>
 		<template v-else>
+			<p
+				v-if="data?.device.push_error"
+				role="status"
+				class="rounded-[10px] bg-app-danger-bg px-3.5 py-3 text-[13px] text-app-danger [overflow-wrap:anywhere]"
+			>
+				{{ t('The settings couldn’t be sent to {device}: {reason}', { device: name, reason: data.device.push_error }) }}
+			</p>
 			<div
 				v-if="support.problem"
 				role="status"
@@ -288,7 +295,7 @@ const online = computed(() => isClientOnline(props.device));
 const { data, locations, state, errorText, load, retry } = useDeviceStorage(deviceId);
 const copies = computed(() => data.value?.copies ?? []);
 const drives = computed(() => data.value?.drives ?? []);
-const support = computed(() => deviceSupport(data.value?.device, { name: name.value, version: props.device.version, online: online.value }));
+const support = computed(() => deviceSupport(data.value?.device, { name: name.value, version: props.device.version }));
 const locationOf = (id: string) => locations.value.find(l => l.id === id) ?? null;
 
 // Saved shared drives can be copied from.

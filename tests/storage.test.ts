@@ -12,11 +12,11 @@ const KEY = JSON.stringify({ type: 'service_account', project_id: 'example', cli
 const location = (over: Partial<StorageLocation> = {}): StorageLocation => ({ id: 'l1', name: 'Archive', kind: 'gcs', bucket: 'example-archive', prefix: 'procy/', access: 'key', ...over });
 const copy = (over: Partial<StorageCopy> = {}): StorageCopy => ({
 	id: 'c1', client_id: 'd1', location_id: 'l1', prefix: 'web-01/exports/', source_kind: 'folder', source_path: 'D:\\Exports', direction: 'upload',
-	deletions: 'keep', interval_s: 300, skip: DEFAULT_SKIP, max_delete_pct: 25, paused: false, accept: { ok: true }, ...over,
+	deletions: 'keep', interval_s: 300, skip: DEFAULT_SKIP, max_delete_pct: 25, paused: false, ...over,
 });
 const drive = (over: Partial<StorageDrive> = {}): StorageDrive => ({
 	id: 'v1', client_id: 'd1', location_id: 'l1', prefix: '', mount: 'Z:', read_only: false, all_users: true, cache_max_mb: 10240,
-	cache_min_free_mb: 1024, cache_age_h: 168, save_after_s: 5, fresh_s: 60, accept: { ok: true }, ...over,
+	cache_min_free_mb: 1024, cache_age_h: 168, save_after_s: 5, fresh_s: 60, ...over,
 });
 
 describe('storage locations', () => {
@@ -74,39 +74,39 @@ describe('storage locations', () => {
 });
 
 describe('deviceSupport', () => {
-	const web = { name: 'web-01', version: '0.43.0', online: true };
+	const web = { name: 'web-01', version: '0.43.0' };
 	it('lets a new client do both', () => {
-		assert.deepEqual(deviceSupport({ storage_version: 1, features: ['copy', 'drive'] }, web), { copies: true, drives: true, problem: '', drivesProblem: '' });
+		assert.deepEqual(deviceSupport({ supported: true, features: ['copy', 'drive'] }, web), { copies: true, drives: true, problem: '', drivesProblem: '' });
 		// No report yet: drives aren't known to be missing.
-		assert.equal(deviceSupport({ storage_version: 1 }, web).drives, true);
+		assert.equal(deviceSupport({ supported: true, features: [] }, web).drives, true);
 	});
 	it('says when procy is missing', () => {
-		const support = deviceSupport({ storage_version: 1, features: ['copy'] }, web);
+		const support = deviceSupport({ supported: true, features: ['copy'] }, web);
 		assert.equal(support.copies, true);
 		assert.equal(support.drives, false);
 		assert.match(support.drivesProblem, /procy program/);
 	});
 	it('asks for an update of an old client', () => {
-		const support = deviceSupport({ storage_version: 0 }, { ...web, version: '0.42.1' });
-		assert.equal(support.copies, false);
-		assert.equal(support.problem, 'Update the Procy client on web-01 to 0.43.0 or newer to use cloud storage.');
-		// Online and connected without storage: whatever its version says.
-		assert.equal(deviceSupport({ storage_version: 0 }, web).copies, false);
-		assert.equal(deviceSupport(null, { ...web, version: '' }).copies, false);
+		const old = deviceSupport({ supported: false, reason: 'client_too_old', client_version: '0.42.1' }, web);
+		assert.equal(old.copies, false);
+		assert.equal(old.problem, 'Update the Procy client on web-01 to 0.43.0 or newer to use cloud storage.');
+		assert.equal(deviceSupport(null, { name: 'web-01', version: '' }).copies, false);
 	});
-	it('takes an offline device with a new client as able', () => {
-		assert.equal(deviceSupport({ storage_version: 0 }, { ...web, online: false }).copies, true);
-		assert.equal(deviceSupport({ storage_version: 0 }, { ...web, online: false, version: '0.40.0' }).copies, false);
+	it('says when a new client has it turned off', () => {
+		const off = deviceSupport({ supported: false, reason: 'client_too_old', client_version: '0.43.2' }, web);
+		assert.equal(off.copies, false);
+		assert.match(off.problem, /enabled = false/);
 	});
-	it('says when the device turned it off', () => {
-		const support = deviceSupport({ storage_version: 1, disabled: true }, web);
-		assert.equal(support.copies, false);
-		assert.match(support.problem, /enabled = false/);
+	it('lets a device that never connected have them, with a note', () => {
+		const never = deviceSupport({ supported: false, reason: 'never_connected' }, web);
+		assert.equal(never.copies, true);
+		assert.match(never.problem, /hasn’t connected yet/);
 	});
 	it('names refusals', () => {
-		assert.equal(refusalText({ ok: true }), '');
-		assert.equal(refusalText({ ok: false, refused: 'config' }), 'Not allowed by this device’s configuration');
-		assert.equal(refusalText({ ok: false, refused: 'unsupported', message: 'procy not found' }), 'This device can’t do this: procy not found');
+		assert.equal(refusalText(null), '');
+		assert.equal(refusalText({ refused: 'config' }), 'Not allowed by this device’s configuration');
+		assert.equal(refusalText({ refused: 'unsupported', message: 'procy not found' }), 'This device can’t do this: procy not found');
+		assert.equal(refusalText({ refused: 'server', message: 'no key' }), 'Couldn’t be sent to the device: no key');
 	});
 });
 
@@ -187,7 +187,11 @@ describe('copies', () => {
 });
 
 describe('copy states', () => {
-	const at = (status: Partial<NonNullable<StorageCopy['status']>>) => copy({ status: { state: 'waiting', files: 0, bytes: 0, ...status } });
+	type Report = NonNullable<NonNullable<StorageCopy['status']>['copy']>;
+	const at = (report: Partial<Report>, stale = false) => {
+		const full: Report = { state: 'waiting', files: 0, bytes: 0, ...report };
+		return copy({ status: { state: full.state, stale, seen_at: '2026-12-25T10:00:00Z', copy: full } });
+	};
 	it('tells the progress of a run', () => {
 		const state = copyState(at({ state: 'copying', pending_files: 1204, pending_bytes: 38e9, bytes_per_sec: 5e6 }));
 		assert.equal(state.label, 'Copying');
@@ -200,9 +204,10 @@ describe('copy states', () => {
 		assert.equal(copyState(at({ state: 'scanning' })).active, true);
 		assert.equal(copyState(at({ state: 'error', message: 'disk full' })).detail, 'disk full');
 		assert.equal(copyState(at({ state: 'error' })).tone, 'danger');
-		assert.equal(copyState(copy({ paused: true, status: { state: 'copying', files: 0, bytes: 0 } })).label, 'Paused');
+		assert.equal(copyState(copy({ paused: true, status: { state: 'copying', copy: { state: 'copying', files: 0, bytes: 0 } } })).label, 'Paused');
 		assert.equal(copyState(copy()).label, 'Waiting for the device');
-		assert.equal(copyState(copy({ accept: { ok: false, refused: 'config' } })).detail, 'Not allowed by this device’s configuration');
+		assert.equal(copyState(copy({ status: { state: 'pending' } })).label, 'Waiting for the device');
+		assert.equal(copyState(copy({ status: { state: 'refused', refused: 'config' } })).detail, 'Not allowed by this device’s configuration');
 	});
 	it('says why a run is held', () => {
 		const held = copyState(at({ state: 'held', held_reason: 'too_many_deletes', held_deletes: 600, files: 1000 }));
@@ -211,6 +216,13 @@ describe('copy states', () => {
 		assert.equal(held.detail, 'This run would delete 600 of 1,000 files (60%), more than the 25% allowed.');
 		assert.match(copyState(at({ state: 'held', held_reason: 'source_empty' })).detail, /empty/);
 		assert.match(copyState(at({ state: 'held', held_reason: 'source_missing' })).detail, /missing/);
+	});
+	it('says when the report is from before the device went offline, and doesn’t move then', () => {
+		const stale = copyState(at({ state: 'copying', pending_files: 2 }, true));
+		assert.equal(stale.active, false);
+		assert.equal(stale.detail, '2 files');
+		assert.match(stale.note, /^The device is offline; this is its last report, from /);
+		assert.equal(copyState(at({ state: 'copying' })).note, '');
 	});
 	it('estimates the time left', () => {
 		assert.equal(etaText(0, 10), '');
@@ -256,7 +268,11 @@ describe('cloud drives', () => {
 		});
 	});
 	it('names drive states', () => {
-		const s = (over: Partial<NonNullable<StorageDrive['status']>>) => driveState(drive({ status: { state: 'mounted', cache_bytes: 0, unsaved_files: 0, unsaved_bytes: 0, ...over } }));
+		type Report = NonNullable<NonNullable<StorageDrive['status']>['drive']>;
+		const s = (over: Partial<Report>) => {
+			const report: Report = { state: 'mounted', cache_bytes: 0, unsaved_files: 0, unsaved_bytes: 0, ...over };
+			return driveState(drive({ status: { state: report.state, drive: report } }));
+		};
 		assert.deepEqual([s({}).label, s({}).tone, s({}).detail], ['Mounted', 'ok', 'All saved']);
 		const busy = s({ unsaved_files: 2, unsaved_bytes: 2048 });
 		assert.equal(busy.active, true);
@@ -268,10 +284,10 @@ describe('cloud drives', () => {
 
 describe('Tunnels page', () => {
 	it('draws one line per device and location, the worst state winning', () => {
-		const status = (state: NonNullable<StorageCopy['status']>['state']) => ({ state, files: 0, bytes: 0 });
+		const status = (state: 'up_to_date' | 'copying' | 'held') => ({ state, copy: { state, files: 0, bytes: 0 } });
 		const lines = cloudLinks(
 			[copy({ status: status('up_to_date') }), copy({ id: 'c2', status: status('copying') }), copy({ id: 'c3', client_id: 'd2', status: status('held') })],
-			[drive({ client_id: 'd3', location_id: 'l2', status: { state: 'mounted', cache_bytes: 0, unsaved_files: 0, unsaved_bytes: 0 } })],
+			[drive({ client_id: 'd3', location_id: 'l2', status: { state: 'mounted', drive: { state: 'mounted', cache_bytes: 0, unsaved_files: 0, unsaved_bytes: 0 } } })],
 		);
 		assert.deepEqual(lines, [
 			{ device: 'd1', location: 'l1', state: 'active' },

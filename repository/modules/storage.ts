@@ -46,7 +46,7 @@ class StorageModule extends HttpFactory {
 	async ofDevice(clientId: string, options?: CallOptions): Promise<DeviceStorage> {
 		const response = await this.call<{ data: Partial<DeviceStorage> | null }>(HttpMethod.GET, this.device(clientId), undefined, options);
 		const data = response?.data;
-		return { device: data?.device ?? { storage_version: 0 }, copies: data?.copies ?? [], drives: data?.drives ?? [] };
+		return { device: data?.device ?? { supported: false }, copies: data?.copies ?? [], drives: data?.drives ?? [] };
 	}
 
 	async createCopy(clientId: string, input: StorageCopyInput): Promise<StorageCopy> {

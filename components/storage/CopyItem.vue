@@ -49,6 +49,12 @@
 		>
 			{{ state.detail }}
 		</p>
+		<p
+			v-if="state.note"
+			class="text-xs text-app-text-3"
+		>
+			{{ state.note }}
+		</p>
 
 		<div
 			v-if="state.held"
@@ -86,15 +92,15 @@
 
 		<p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-app-text-3">
 			<span>{{ lastRunText(copy) }}</span>
-			<span v-if="copy.status?.files">{{ tn('{n} file in sync, {size}', '{n} files in sync, {size}', copy.status.files, { size: fileSize(copy.status.bytes) }) }}</span>
+			<span v-if="report?.files">{{ tn('{n} file in sync, {size}', '{n} files in sync, {size}', report.files, { size: fileSize(report.bytes) }) }}</span>
 			<span
-				v-if="copy.status?.conflicts"
+				v-if="report?.conflicts"
 				class="font-medium text-app-warn"
-			>{{ tn('{n} conflict copy', '{n} conflict copies', copy.status.conflicts) }}</span>
+			>{{ tn('{n} conflict copy', '{n} conflict copies', report.conflicts) }}</span>
 		</p>
 
 		<details
-			v-if="copy.status?.errors?.length"
+			v-if="report?.errors?.length"
 			class="group rounded-[10px] border border-app-border bg-app-surface-2"
 		>
 			<summary class="flex min-h-[40px] cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-medium text-app-danger">
@@ -102,11 +108,11 @@
 					class="h-4 w-4 shrink-0 transition-transform group-open:rotate-90"
 					aria-hidden="true"
 				/>
-				{{ tn('{n} file couldn’t be copied', '{n} files couldn’t be copied', copy.status.errors.length) }}
+				{{ tn('{n} file couldn’t be copied', '{n} files couldn’t be copied', report.errors.length) }}
 			</summary>
 			<ul class="flex flex-col gap-1.5 border-t border-app-border px-3 py-2.5 text-xs">
 				<li
-					v-for="item in copy.status.errors"
+					v-for="item in report.errors"
 					:key="item.path"
 					class="[overflow-wrap:anywhere]"
 				>
@@ -198,11 +204,13 @@ defineEmits<{
 const DIRECTION_ICONS: Record<StorageDirection, typeof ArrowUp> = { upload: ArrowUp, download: ArrowDown, both: ArrowUpDown };
 
 const state = computed(() => copyState(props.copy));
+/** The device's last report. */
+const report = computed(() => props.copy.status?.copy ?? null);
 const source = computed(() => copySourceText(props.copy, props.shareTitle));
 /** Of this run: what is in sync against what is left. */
 const progress = computed(() => {
-	const done = props.copy.status?.bytes ?? 0;
-	const left = props.copy.status?.pending_bytes ?? 0;
+	const done = report.value?.bytes ?? 0;
+	const left = report.value?.pending_bytes ?? 0;
 	return done + left > 0 ? Math.round((done / (done + left)) * 100) : null;
 });
 </script>

@@ -1017,11 +1017,9 @@ export interface StorageUse { kind: 'copy' | 'drive'; id: string; client_id: str
 /** Path errors a device reported, at most 20. */
 export interface StoragePathError { path: string; message: string }
 
-/** The device's answer to the last settings it was sent (wire.ItemAccept), and its last report of an item. */
-export interface StorageAccept { ok: boolean; refused?: 'config' | 'disabled' | 'unsupported' | 'invalid' | string; message?: string }
-
 export type StorageCopyState = 'waiting' | 'scanning' | 'copying' | 'up_to_date' | 'held' | 'paused' | 'error' | 'refused';
 
+/** A copy as the device last reported it (share/storage CopyStatus). */
 export interface StorageCopyStatus {
 	state: StorageCopyState;
 	held_reason?: 'source_missing' | 'source_empty' | 'too_many_deletes' | string;
@@ -1037,8 +1035,22 @@ export interface StorageCopyStatus {
 	conflicts?: number;
 	errors?: StoragePathError[];
 	message?: string;
-	/** When the device sent it. */
-	seen_at?: string;
+}
+
+/**
+ * The status of a copy or cloud drive (the server's ItemStatus): `pending` until the device answered, `refused` when
+ * it or the server refused the item, else the device's last reported state with its report in `copy` or `drive`.
+ */
+export interface StorageItemStatus {
+	state: 'pending' | 'refused' | StorageCopyState | StorageDriveState;
+	/** The device isn't connected: this is what it said last. */
+	stale?: boolean;
+	seen_at?: string | null;
+	/** "config", "disabled", "unsupported", "invalid", or "server" (the server couldn't send it; `message` says why). */
+	refused?: string;
+	message?: string;
+	copy?: StorageCopyStatus | null;
+	drive?: StorageDriveStatus | null;
 }
 
 export type StorageDirection = 'upload' | 'download' | 'both';
@@ -1053,7 +1065,7 @@ export interface StorageCopyInput {
 	source_kind: 'folder' | 'share';
 	/** folder: absolute path on the device; share: the folder inside the shared drive ('' = all of it). */
 	source_path: string;
-	/** share: the saved shared drive (an smb credential of the device). */
+	/** share: the saved shared drive (an smb credential of the device); 0 or absent for a folder. */
 	credential_id?: number;
 	direction: StorageDirection;
 	/** One-way copies only. */
@@ -1081,12 +1093,12 @@ export interface StorageCopy extends StorageCopyInput {
 	created_by?: string;
 	created_at?: string;
 	updated_at?: string;
-	accept?: StorageAccept | null;
-	status?: StorageCopyStatus | null;
+	status?: StorageItemStatus | null;
 }
 
 export type StorageDriveState = 'mounted' | 'mounting' | 'not_mounted' | 'stopping';
 
+/** A cloud drive as the device last reported it (share/storage DriveStatus). */
 export interface StorageDriveStatus {
 	state: StorageDriveState;
 	message?: string;
@@ -1095,7 +1107,6 @@ export interface StorageDriveStatus {
 	unsaved_bytes: number;
 	conflicts?: number;
 	errors?: StoragePathError[];
-	seen_at?: string;
 }
 
 export interface StorageDriveInput {
@@ -1119,21 +1130,27 @@ export interface StorageDrive extends StorageDriveInput {
 	created_by?: string;
 	created_at?: string;
 	updated_at?: string;
-	accept?: StorageAccept | null;
-	status?: StorageDriveStatus | null;
+	status?: StorageItemStatus | null;
 }
 
-/**
- * What a device can do (from its connection and its last report): `storage_version` 0 = a client without cloud storage;
- * `features` "copy" and "drive" ("drive" only with a usable procy program next to the client); `procy` its version.
- */
+/** What the server knows of a device's cloud storage (its DeviceView), so that the tab can say why it is greyed. */
 export interface StorageDeviceInfo {
-	storage_version: number;
-	features?: string[];
-	procy?: string;
-	/** The device reported that [storage] enabled = false. */
-	disabled?: boolean;
+	client_id?: string;
+	name?: string;
 	connected?: boolean;
+	client_version?: string;
+	/** Its client said at its last connect that it takes cloud storage. */
+	supported: boolean;
+	/** Why not: "client_too_old" (older, or [storage] enabled = false), "never_connected". */
+	reason?: 'client_too_old' | 'never_connected' | string;
+	/** "copy", and "drive" with a usable procy program; empty until it said. */
+	features?: string[];
+	/** The version of the procy program beside its client; '' none found or not said yet. */
+	procy?: string;
+	seen_at?: string | null;
+	pushed_at?: string | null;
+	/** What the server couldn't send it last time. */
+	push_error?: string;
 }
 
 /** GET /clients/{id}/storage: the device and its copies and cloud drives. */

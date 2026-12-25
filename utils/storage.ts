@@ -5,7 +5,7 @@
  * components/storage/ shows them.
  */
 import type {
-	Drive, StorageAccept, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
+	Drive, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
 	StorageDriveInput, StorageLocation, StorageLocationInput,
 } from '../types';
 import type { CloudLineState } from './connectionMap.ts';
@@ -139,25 +139,28 @@ export const checkLines = (check: { read: boolean; write: boolean; delete: boole
 
 /**
  * Whether the device can have copies and cloud drives, and if not, why. `info` is what the server knows of the
- * device; an offline device whose client is new enough may not have told it yet, and is taken as able.
+ * device. A device that never connected may still get them: they start when it connects.
  */
 export const deviceSupport = (
 	info: StorageDeviceInfo | null | undefined,
-	device: { name: string; version?: string | null; online: boolean },
+	device: { name: string; version?: string | null },
 ): { copies: boolean; drives: boolean; problem: string; drivesProblem: string } => {
 	const { name } = device;
-	if (info?.disabled) {
-		const problem = t('{device} has cloud storage turned off in its configuration ([storage] enabled = false).', { device: name });
-		return { copies: false, drives: false, problem, drivesProblem: '' };
-	}
-	const known = (info?.storage_version ?? 0) >= 1;
-	const newEnough = !!device.version && compareVersions(device.version, FIRST_STORAGE_CLIENT) >= 0;
-	if (!known && (device.online || !newEnough)) {
-		const problem = t('Update the Procy client on {device} to {version} or newer to use cloud storage.', { device: name, version: FIRST_STORAGE_CLIENT });
-		return { copies: false, drives: false, problem, drivesProblem: '' };
+	const blocked = (problem: string) => ({ copies: false, drives: false, problem, drivesProblem: '' });
+	if (!info?.supported) {
+		if (info?.reason === 'never_connected') {
+			const problem = t('{device} hasn’t connected yet. Copies and cloud drives start once it connects with a Procy client {version} or newer.', { device: name, version: FIRST_STORAGE_CLIENT });
+			return { copies: true, drives: true, problem, drivesProblem: '' };
+		}
+		// Not said at its last connect: an older client, or a new one whose configuration turns cloud storage off.
+		const version = info?.client_version || device.version;
+		if (version && compareVersions(version, FIRST_STORAGE_CLIENT) >= 0) {
+			return blocked(t('{device} has cloud storage turned off in its configuration ([storage] enabled = false).', { device: name }));
+		}
+		return blocked(t('Update the Procy client on {device} to {version} or newer to use cloud storage.', { device: name, version: FIRST_STORAGE_CLIENT }));
 	}
 	// Before its first report the device's features aren't known.
-	const drives = !info?.features || info.features.includes('drive');
+	const drives = !info.features?.length || info.features.includes('drive');
 	return {
 		copies: true,
 		drives,
@@ -166,14 +169,15 @@ export const deviceSupport = (
 	};
 };
 
-/** Why the device didn't take an item. */
-export const refusalText = (accept: StorageAccept | null | undefined): string => {
-	if (!accept || accept.ok) return '';
-	const message = accept.message?.trim();
-	switch (accept.refused) {
+/** Why the device (or the server) didn't take an item. */
+export const refusalText = (status: Pick<StorageItemStatus, 'refused' | 'message'> | null | undefined): string => {
+	if (!status) return '';
+	const message = status.message?.trim();
+	switch (status.refused) {
 		case 'config': return t('Not allowed by this device’s configuration');
 		case 'disabled': return t('Cloud storage is turned off on this device');
 		case 'unsupported': return message ? t('This device can’t do this: {reason}', { reason: message }) : t('This device can’t do this');
+		case 'server': return message ? t('Couldn’t be sent to the device: {reason}', { reason: message }) : t('Couldn’t be sent to the device');
 		default: return message ? t('The device refused these settings: {reason}', { reason: message }) : t('The device refused these settings');
 	}
 };
@@ -273,7 +277,7 @@ export const copyDefaults = (locationId = ''): CopyForm => ({
 export const copyFormOf = (copy: StorageCopy): CopyForm => ({
 	sourceKind: copy.source_kind,
 	folder: copy.source_kind === 'folder' ? copy.source_path : '',
-	credentialId: copy.credential_id ?? null,
+	credentialId: copy.credential_id || null,
 	shareFolder: copy.source_kind === 'share' ? copy.source_path : '',
 	locationId: copy.location_id,
 	prefix: copy.prefix,
@@ -533,11 +537,13 @@ export interface StateView {
 	/** What else is worth knowing: the progress, why it is held, the error. */
 	detail: string;
 	held: boolean;
+	/** The device is offline: what is shown is its last report. */
+	note: string;
 }
 
 /** Why a copy is held, as a sentence. */
 export const heldText = (copy: StorageCopy): string => {
-	const status = copy.status;
+	const status = copy.status?.copy;
 	if (status?.held_reason === 'source_missing') return t('The folder to copy from is missing. Was a disk or shared drive disconnected?');
 	if (status?.held_reason === 'source_empty') return t('The folder to copy from is empty, but files were copied before. Was a disk or shared drive disconnected?');
 	const deletes = status?.held_deletes ?? 0;
@@ -550,12 +556,18 @@ export const heldText = (copy: StorageCopy): string => {
 	return t('This run would delete more files than allowed.');
 };
 
+/** The device is offline: its last word, and when. */
+const staleNote = (item: StorageItemStatus): string =>
+	(item.stale ? (item.seen_at ? t('The device is offline; this is its last report, from {time}.', { time: timeText(item.seen_at) }) : t('The device is offline.')) : '');
+
 export const copyState = (copy: StorageCopy): StateView => {
-	const status = copy.status;
-	const view = (label: string, tone: StorageTone, detail = '', active = false, held = false): StateView => ({ label, tone, active, detail, held });
-	if (copy.accept && !copy.accept.ok) return view(t('Refused'), 'danger', refusalText(copy.accept));
+	const item = copy.status;
+	const status = item?.copy;
+	const view = (label: string, tone: StorageTone, detail = '', active = false, held = false): StateView =>
+		({ label, tone, active: active && !item?.stale, detail, held, note: item ? staleNote(item) : '' });
+	if (item?.state === 'refused') return view(t('Refused'), 'danger', refusalText(item));
 	if (copy.paused) return view(t('Paused'), 'muted', t('Doesn’t run until it is resumed.'));
-	if (!status) return view(t('Waiting for the device'), 'muted', t('The device gets the settings the next time it is online.'));
+	if (!item || item.state === 'pending' || !status) return view(t('Waiting for the device'), 'muted', t('The device gets the settings the next time it is online.'));
 	switch (status.state) {
 		case 'scanning': return view(t('Scanning'), 'sky', t('Comparing the device with the bucket.'), true);
 		case 'copying': {
@@ -573,16 +585,18 @@ export const copyState = (copy: StorageCopy): StateView => {
 		case 'held': return view(t('Held'), 'warn', heldText(copy), false, true);
 		case 'paused': return view(t('Paused'), 'muted', t('Doesn’t run until it is resumed.'));
 		case 'error': return view(t('Error'), 'danger', status.message || t('The last run failed.'));
-		case 'refused': return view(t('Refused'), 'danger', status.message || refusalText(copy.accept));
+		case 'refused': return view(t('Refused'), 'danger', status.message || t('The device refused these settings'));
 		default: return view(t('Waiting'), 'muted', status.next_run ? t('Next run {time}', { time: timeText(status.next_run) }) : '');
 	}
 };
 
 export const driveState = (drive: StorageDrive): StateView => {
-	const status = drive.status;
-	const view = (label: string, tone: StorageTone, detail = '', active = false): StateView => ({ label, tone, active, detail, held: false });
-	if (drive.accept && !drive.accept.ok) return view(t('Refused'), 'danger', refusalText(drive.accept));
-	if (!status) return view(t('Waiting for the device'), 'muted', t('The device gets the settings the next time it is online.'));
+	const item = drive.status;
+	const status = item?.drive;
+	const view = (label: string, tone: StorageTone, detail = '', active = false): StateView =>
+		({ label, tone, active: active && !item?.stale, detail, held: false, note: item ? staleNote(item) : '' });
+	if (item?.state === 'refused') return view(t('Refused'), 'danger', refusalText(item));
+	if (!item || item.state === 'pending' || !status) return view(t('Waiting for the device'), 'muted', t('The device gets the settings the next time it is online.'));
 	const waiting = status.unsaved_files > 0
 		? tn('{n} file waiting to upload ({size})', '{n} files waiting to upload ({size})', status.unsaved_files, { n: count(status.unsaved_files), size: sizeOf(status.unsaved_bytes) })
 		: '';
@@ -605,7 +619,7 @@ export const timeText = (iso: string | null | undefined, now: Date = new Date())
 
 /** The last completed run. */
 export const lastRunText = (copy: StorageCopy, now: Date = new Date()): string => {
-	const finished = copy.status?.last_run_finished;
+	const finished = copy.status?.copy?.last_run_finished;
 	return finished ? t('Last completed run {time}', { time: timeText(finished, now) }) : t('No completed run yet');
 };
 

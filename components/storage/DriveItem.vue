@@ -37,17 +37,23 @@
 			{{ state.detail }}
 		</p>
 		<p
-			v-if="drive.status"
+			v-if="state.note"
+			class="text-xs text-app-text-3"
+		>
+			{{ state.note }}
+		</p>
+		<p
+			v-if="report"
 			class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-app-text-3"
 		>
-			<span>{{ t('Cache: {size} of {max}', { size: fileSize(drive.status.cache_bytes), max: fileSize(drive.cache_max_mb * 1024 * 1024) }) }}</span>
+			<span>{{ t('Cache: {size} of {max}', { size: fileSize(report.cache_bytes), max: fileSize(drive.cache_max_mb * 1024 * 1024) }) }}</span>
 			<span
-				v-if="drive.status.conflicts"
+				v-if="report.conflicts"
 				class="font-medium text-app-warn"
-			>{{ tn('{n} conflict copy', '{n} conflict copies', drive.status.conflicts) }}</span>
+			>{{ tn('{n} conflict copy', '{n} conflict copies', report.conflicts) }}</span>
 		</p>
 		<details
-			v-if="drive.status?.errors?.length"
+			v-if="report?.errors?.length"
 			class="group rounded-[10px] border border-app-border bg-app-surface-2"
 		>
 			<summary class="flex min-h-[40px] cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-medium text-app-danger">
@@ -55,11 +61,11 @@
 					class="h-4 w-4 shrink-0 transition-transform group-open:rotate-90"
 					aria-hidden="true"
 				/>
-				{{ tn('{n} recent error', '{n} recent errors', drive.status.errors.length) }}
+				{{ tn('{n} recent error', '{n} recent errors', report.errors.length) }}
 			</summary>
 			<ul class="flex flex-col gap-1.5 border-t border-app-border px-3 py-2.5 text-xs">
 				<li
-					v-for="item in drive.status.errors"
+					v-for="item in report.errors"
 					:key="item.path"
 					class="[overflow-wrap:anywhere]"
 				>
@@ -111,5 +117,6 @@ const props = defineProps<{ drive: StorageDrive; location: StorageLocation | nul
 defineEmits<{ (e: 'edit' | 'delete'): void }>();
 
 const state = computed(() => driveState(props.drive));
+const report = computed(() => props.drive.status?.drive ?? null);
 const isLetter = computed(() => /^[a-z]:$/i.test(props.drive.mount));
 </script>
