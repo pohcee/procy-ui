@@ -24,7 +24,7 @@
 		<!-- From -->
 		<fieldset class="flex flex-col gap-3">
 			<legend class="st-group-title mb-2">
-				{{ t('From') }}
+				{{ tc('copy', 'From') }}
 			</legend>
 			<div class="flex flex-wrap gap-x-5">
 				<label class="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
@@ -147,7 +147,7 @@
 		<!-- To -->
 		<fieldset class="flex flex-col gap-3">
 			<legend class="st-group-title mb-2">
-				{{ t('To') }}
+				{{ tc('copy', 'To') }}
 			</legend>
 			<div class="st-grid2">
 				<div class="st-field">
@@ -343,7 +343,7 @@
 					<label
 						class="sr-only"
 						:for="`${uid}-from`"
-					>{{ t('From') }}</label>
+					>{{ tc('window', 'From') }}</label>
 					<input
 						:id="`${uid}-from`"
 						v-model="form.windowFrom"
@@ -426,7 +426,7 @@ import SettingsDialog from '~/components/settings/SettingsDialog.vue';
 import type { StorageConflicts, StorageCopy, StorageDirection, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import type { SavedShare } from '~/utils/drives';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 import {
 	INTERVALS_S, bucketPath, conflictsHelp, conflictsLabel, copyDefaults, copyFormOf, copyInput, copyProblems, defaultCopyPrefix, deletionsHelp,
 	deletionsLabel, directionHelp, directionLabel, intervalLabel, normalizeShareFolder, type CopyForm,
