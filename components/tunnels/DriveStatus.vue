@@ -38,7 +38,7 @@ import { lastRunText, type StorageListRow } from '~/utils/storage';
 
 const props = defineProps<{ row: StorageListRow }>();
 const since = computed(() => {
-	const started = props.row.kind === 'mapped' ? props.row.drive.started_at : props.row.kind === 'shared' ? props.row.session.created_at : '';
+	const started = props.row.kind === 'mapped' ? props.row.drive.started_at : props.row.kind === 'shared' ? props.row.session.opened_at : '';
 	if (!started) return '';
 	const time = sinceText(started, new Date(), intlLocale('en-US'));
 	return time ? t('since {time}', { time }) : '';

@@ -315,12 +315,12 @@ describe('Tunnels page', () => {
 		assert.equal(storageRows([], [copy({ location_id: 'gone' })], [], [location()])[0]!.kind === 'copy' && (storageRows([], [copy({ location_id: 'gone' })], [], [])[0] as { location: unknown }).location, null);
 	});
 	it('lists open shared storage drives by computer, after the devices\' drives on it', () => {
-		const sessions = [{ id: 's1', user: 'ana@example.com', computer: 'web-01', mount: 'S:', read_only: true }, { id: 's2', user: 'bo', computer: 'alpha', mount: '/mnt/shared', read_only: false }];
+		const sessions = [{ id: 's1', username: 'ana@example.com', computer: 'web-01', mount: 'S:', read_only: true }, { id: 's2', username: 'bo', computer: 'alpha', mount: '/mnt/shared', read_only: false }];
 		const rows = storageRows([], [copy()], [], [location()], { d1: 'web-01' }, {}, sessions, 'Team files');
 		assert.deepEqual(rows.map(r => [r.deviceName, r.kind]), [['alpha', 'shared'], ['web-01', 'copy'], ['web-01', 'shared']]);
 		const first = rows[0]!;
 		assert.equal(first.kind === 'shared' && first.name, 'Team files');
-		assert.equal(first.kind === 'shared' && first.session.user, 'bo');
+		assert.equal(first.kind === 'shared' && first.session.username, 'bo');
 		assert.equal(first.device, '');
 	});
 	it('names a copy\'s shared drive as the device\'s tab does', () => {

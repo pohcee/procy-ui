@@ -99,7 +99,7 @@
 									variant="secondary"
 									:disabled="!canDisconnect"
 									:title="canDisconnect ? undefined : t('Only administrators can disconnect it.')"
-									:aria-label="t('Disconnect {user} on {computer}', { user: row.session.user, computer: row.deviceName })"
+									:aria-label="t('Disconnect {user} on {computer}', { user: row.session.username, computer: row.deviceName })"
 									@click="$emit('disconnect', row.session.id)"
 								>
 									{{ t('Disconnect') }}
@@ -159,7 +159,7 @@
 							size="sm"
 							variant="secondary"
 							:disabled="!canDisconnect"
-							:aria-label="t('Disconnect {user} on {computer}', { user: row.session.user, computer: row.deviceName })"
+							:aria-label="t('Disconnect {user} on {computer}', { user: row.session.username, computer: row.deviceName })"
 							@click="$emit('disconnect', row.session.id)"
 						>
 							{{ t('Disconnect') }}
@@ -217,7 +217,7 @@ const tdClass = 'border-b border-app-border-subtle px-3 py-3.5 align-top text-[1
 
 const linkOf = (row: StorageListRow) => (row.kind === 'mapped' ? `/dashboard/${encodeURIComponent(row.device)}?tab=drives` : storageTab(row.device));
 const whoOf = (row: StorageListRow): string => {
-	if (row.kind === 'shared') return row.session.user;
+	if (row.kind === 'shared') return row.session.username;
 	if (row.kind === 'mapped') return row.drive.computer ? t('{user} on {computer}', { user: row.drive.user, computer: row.drive.computer }) : row.drive.user;
 	if (row.kind === 'cloud_drive') return row.drive.all_users ? t('All users of the device') : t('The Procy client’s account');
 	return t('The Procy client');

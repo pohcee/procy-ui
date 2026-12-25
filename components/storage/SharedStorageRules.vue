@@ -107,6 +107,10 @@
 					v-if="shown[i]"
 					class="st-error"
 				>{{ shown[i] }}</span>
+				<span
+					v-else-if="warnings[i]"
+					class="st-help"
+				>{{ warnings[i] }}</span>
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<AppButton
@@ -159,7 +163,7 @@ import { Plus, Trash2 } from 'lucide-vue-next';
 import type { SharedStorageRule } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import { t } from '~/utils/i18n';
-import { accessText, ruleProblems, rulesInput, tooManyRulesText } from '~/utils/sharedStorage';
+import { accessText, ruleProblems, ruleWarnings, rulesInput, tooManyRulesText } from '~/utils/sharedStorage';
 
 defineProps<{ name: string }>();
 
@@ -203,7 +207,8 @@ onMounted(async () => {
 
 const add = () => rows.value.push(rowOf({ group: '', folder: '', access: 'read' }));
 
-const problems = computed(() => ruleProblems(rows.value, groupNames.value));
+const problems = computed(() => ruleProblems(rows.value));
+const warnings = computed(() => ruleWarnings(rows.value, groupNames.value));
 const shown = computed(() => (submitted.value ? problems.value : {}));
 const plain = (list: SharedStorageRule[]) => JSON.stringify(rulesInput(list).map(r => [r.group, r.folder, r.access]));
 const changed = computed(() => plain(rows.value) !== plain(saved.value));

@@ -93,9 +93,12 @@ export const featureRequestsOf = (raw: unknown): OperatorFeatureRequest[] => {
 	const list = unwrap(raw);
 	if (!Array.isArray(list)) return [];
 	return list.flatMap((v): OperatorFeatureRequest[] => {
-		const r = v as Partial<OperatorFeatureRequest> | null;
-		if (!r || typeof r.key !== 'string' || typeof r.organization_id !== 'string' || !isRequest(r)) return [];
-		return [{ ...r, id: String(r.id) } as OperatorFeatureRequest];
+		// The server names the organization `organization`; `organization_id` is taken too.
+		const raw = v as (Partial<OperatorFeatureRequest> & { organization?: unknown }) | null;
+		const org = raw?.organization_id ?? raw?.organization;
+		const r = raw ? { ...raw, organization_id: org } : null;
+		if (!r || typeof r.key !== 'string' || typeof org !== 'string' || !org || !isRequest(r)) return [];
+		return [{ ...r, id: String(r.id), organization_id: org } as OperatorFeatureRequest];
 	});
 };
 

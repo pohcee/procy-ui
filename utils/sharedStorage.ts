@@ -10,7 +10,7 @@ import type {
 	SharedStorageSettings, StorageLocation,
 } from '../types';
 import { intlLocale, t, tn } from './i18n.ts';
-import { folderSlug, normalizePrefix, prefixProblem } from './storage.ts';
+import { defaultCopyPrefix, normalizePrefix, prefixProblem } from './storage.ts';
 import { formatBytes } from './usage.ts';
 
 /** The location id copies and device cloud drives use for shared storage: they follow it wherever it lives. */
@@ -50,8 +50,14 @@ export interface SharedForm {
 export const emptySharedForm = (procyOffered: boolean): SharedForm =>
 	({ enabled: false, name: t('Shared storage'), place: procyOffered ? 'procy' : 'location', locationId: '', folder: '' });
 
-export const sharedFormOf = (s: SharedStorageSettings): SharedForm =>
-	({ enabled: s.enabled, name: s.name, place: s.place, locationId: s.location_id ?? '', folder: s.folder ?? '' });
+/** `fallback`: the place to offer when none is chosen yet (a server answers place '' before the first save). */
+export const sharedFormOf = (s: SharedStorageSettings, fallback: SharedForm['place'] = 'location'): SharedForm => ({
+	enabled: s.enabled,
+	name: s.name,
+	place: s.place === 'procy' || s.place === 'location' ? s.place : fallback,
+	locationId: s.location_id ?? '',
+	folder: s.folder ?? '',
+});
 
 /** The locations shared storage can live in: those with a key (a person's computer has no device access). */
 export const keyLocations = (locations: StorageLocation[]): StorageLocation[] => locations.filter(l => l.access === 'key' && l.id !== SHARED_LOCATION_ID);
@@ -62,6 +68,7 @@ export const sharedProblems = (form: SharedForm, locations: StorageLocation[]): 
 	const problems: SharedProblems = {};
 	if (!form.enabled) return problems;
 	if (!form.name.trim()) problems.name = t('Enter a name.');
+	if (form.place !== 'procy' && form.place !== 'location') problems.location = t('Choose where it lives.');
 	if (form.place === 'location') {
 		if (!form.locationId) problems.location = t('Choose a storage location.');
 		else if (!keyLocations(locations).some(l => l.id === form.locationId)) problems.location = t('Choose a location that uses a service account key.');
@@ -116,18 +123,26 @@ export const accessText = (access: SharedAccess | 'none'): string =>
 	({ read: t('Read only'), write: t('Read and write'), none: t('No access') })[access];
 
 /** Why each rule can't be saved, by its index. */
-export const ruleProblems = (rules: SharedStorageRule[], groups: string[]): Record<number, string> => {
+export const ruleProblems = (rules: SharedStorageRule[]): Record<number, string> => {
 	const problems: Record<number, string> = {};
 	const seen = new Set<string>();
 	rules.forEach((rule, i) => {
 		const folder = normalizePrefix(rule.folder);
 		if (!rule.group) problems[i] = t('Choose a user group.');
-		else if (!groups.includes(rule.group)) problems[i] = t('There is no user group {group}.', { group: rule.group });
 		else if (prefixProblem(rule.folder)) problems[i] = prefixProblem(rule.folder)!;
 		else if (seen.has(`${rule.group}|${folder}`)) problems[i] = t('{group} has a rule for this folder already.', { group: rule.group });
 		seen.add(`${rule.group}|${folder}`);
 	});
 	return problems;
+};
+
+/** Rules that can be saved but give nobody access yet: their group isn't a user group (yet), by index. */
+export const ruleWarnings = (rules: SharedStorageRule[], groups: string[]): Record<number, string> => {
+	const warnings: Record<number, string> = {};
+	rules.forEach((rule, i) => {
+		if (rule.group && !groups.includes(rule.group)) warnings[i] = t('There is no user group {group} yet: the rule applies once there is.', { group: rule.group });
+	});
+	return warnings;
 };
 
 /** PUT /shared-storage/rules: folders as stored ('' or ending in '/'). */
@@ -184,8 +199,11 @@ export const withSharedLocation = (locations: StorageLocation[], s: SharedStorag
 	return shared ? [shared, ...others] : others;
 };
 
-/** Where a device's copy goes in shared storage by default: its own folder. */
-export const defaultSharedCopyPrefix = (deviceName: string): string => `devices/${folderSlug(deviceName) || 'device'}/`;
+/**
+ * Where a device's copy goes in shared storage by default: in the device's own folder, a folder named after what it
+ * copies (so that two copies of one device don't share a folder).
+ */
+export const defaultSharedCopyPrefix = (deviceName: string, path = ''): string => `devices/${defaultCopyPrefix(deviceName, path)}`;
 
 // ---- Open drives and deleted files ----
 
@@ -199,8 +217,8 @@ export interface SessionRow {
 
 export const sessionRows = (sessions: SharedStorageSession[]): SessionRow[] =>
 	[...sessions]
-		.sort((a, b) => a.user.localeCompare(b.user, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id))
-		.map(s => ({ id: s.id, user: s.user, where: [s.computer, s.mount].filter(Boolean).join(' · '), access: accessText(s.read_only ? 'read' : 'write'), session: s }));
+		.sort((a, b) => (a.username ?? '').localeCompare(b.username ?? '', undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id))
+		.map(s => ({ id: s.id, user: s.username ?? '', where: [s.computer, s.mount].filter(Boolean).join(' · '), access: accessText(s.read_only ? 'read' : 'write'), session: s }));
 
 export interface DeletedRow {
 	key: string;

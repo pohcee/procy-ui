@@ -735,7 +735,7 @@ export const storageRows = (
 			kind: 'copy', key: `copy/${copy.client_id}/${copy.id}`, device: copy.client_id, deviceName: nameOf(copy.client_id, copy.client_name), copy, source: copySourceText(copy, shareTitleOf(shareTitles, copy)), location: locationOf(copy.location_id), state: copyState(copy),
 		})),
 		...sessions.map((session): StorageListRow => ({
-			kind: 'shared', key: `shared/${session.id}`, device: '', deviceName: session.computer || session.user, name: sharedName || t('Shared storage'), session,
+			kind: 'shared', key: `shared/${session.id}`, device: '', deviceName: session.computer || session.username, name: sharedName || t('Shared storage'), session,
 		})),
 	];
 	return rows.sort((a, b) => compare(a.deviceName, b.deviceName) || order[a.kind] - order[b.kind] || compare(a.key, b.key));

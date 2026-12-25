@@ -1234,6 +1234,10 @@ export interface SharedStorageSettings {
 	folder?: string;
 	my_access: SharedAccess | 'none';
 	procy?: ProcyStorageUsage | null;
+	/** The server offers Procy storage (it has a bucket for it). */
+	procy_offered?: boolean;
+	/** Why shared storage, turned on, can't be used now. */
+	problem?: string;
 }
 
 /** PUT /shared-storage. */
@@ -1267,11 +1271,11 @@ export interface SharedStorageRule {
 /** GET /shared-storage/sessions: a person's open drive. */
 export interface SharedStorageSession {
 	id: string;
-	user: string;
+	username: string;
 	computer: string;
 	mount: string;
 	read_only: boolean;
-	created_at?: string;
+	opened_at?: string;
 	seen_at?: string | null;
 	bytes_written?: number;
 	bytes_read?: number;

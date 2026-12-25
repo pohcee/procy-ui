@@ -227,14 +227,22 @@ const confirmOff = ref<FeatureState | null>(null);
 const usage = ref<ReturnType<typeof procyStorageOf> | null>(null);
 
 const limitInvalid = (key: string) => parseLimit(limits[key] ?? '') === undefined;
-const limitChanged = (f: FeatureState) => (parseLimit(limits[f.key] ?? '') ?? null) !== (f.settings?.limit_bytes ?? null);
+const limitEdited = (key: string) => (limits[key] ?? '').trim() !== (shownLimits[key] ?? '').trim();
+const limitChanged = (f: FeatureState) => limitEdited(f.key) && (parseLimit(limits[f.key] ?? '') ?? null) !== (f.settings?.limit_bytes ?? null);
+
+/** The limit as shown when loaded: sent back only when the operator changed the field. */
+const shownLimits: Record<string, string> = {};
 
 const load = async () => {
 	error.value = '';
 	try {
 		const list = await $api.operator.orgFeatures(props.org.id);
 		features.value = list;
-		for (const f of list) limits[f.key] = f.settings?.limit_bytes ? limitText(f.settings.limit_bytes) : '';
+		usage.value = null;
+		for (const f of list) {
+			limits[f.key] = f.settings?.limit_bytes ? limitText(f.settings.limit_bytes) : '';
+			shownLimits[f.key] = limits[f.key]!;
+		}
 		if (list.some(f => f.key === 'procy_storage')) void loadUsage();
 	}
 	catch (e) {
@@ -259,7 +267,9 @@ const save = async (f: FeatureState, enabled: boolean) => {
 	if (limit === undefined) return;
 	busy.value = f.key;
 	try {
-		await $api.operator.setOrgFeature(props.org.id, f.key, operatorFeatureInput(f.key, enabled, limit));
+		// The limit only when edited: the field shows it rounded, and without limit_bytes the server keeps it.
+		const body = limitEdited(f.key) ? operatorFeatureInput(f.key, enabled, limit) : { enabled };
+		await $api.operator.setOrgFeature(props.org.id, f.key, body);
 		snackbar.add({ type: 'success', text: `${featureName(f.key)} ${enabled === f.enabled ? 'saved' : enabled ? 'turned on' : 'turned off'}` });
 	}
 	catch (e) {

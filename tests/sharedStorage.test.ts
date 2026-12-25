@@ -2,7 +2,7 @@ import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	SHARED_LOCATION_ID, accessText, defaultSharedCopyPrefix, deletedRows, emptySharedForm, keyLocations, placeChangeImpactOf, placeChangeLines,
-	placeChanged, procyUsageView, ruleProblems, rulesInput, sessionRows, sharedFormOf, sharedInput, sharedLocation, sharedProblems, tooManyRulesText,
+	placeChanged, procyUsageView, ruleProblems, ruleWarnings, rulesInput, sessionRows, sharedFormOf, sharedInput, sharedLocation, sharedProblems, tooManyRulesText,
 	withSharedLocation,
 } from '../utils/sharedStorage.ts';
 import { setLanguage } from '../utils/i18n.ts';
@@ -26,6 +26,9 @@ describe('shared storage settings', () => {
 		assert.deepEqual(keyLocations([deviceOnly, keyed]).map(l => l.id), ['l1']);
 	});
 	it('checks the form', () => {
+		// Before the first save the server answers place '': the default place is offered.
+		assert.equal(sharedFormOf(settings({ enabled: false, place: '' as 'procy' }), 'procy').place, 'procy');
+		assert.ok(sharedProblems({ ...sharedFormOf(settings()), place: '' as 'procy' }, [keyed]).location);
 		const form = { ...sharedFormOf(settings()), name: ' ' };
 		assert.ok(sharedProblems(form, [keyed]).name);
 		assert.ok(sharedProblems({ ...form, name: 'x', locationId: '' }, [keyed]).location);
@@ -82,10 +85,14 @@ describe('rules', () => {
 			{ group: 'Nobody', folder: '', access: 'read' },
 			{ group: 'Support', folder: 'a/../b', access: 'read' },
 			{ group: 'Engineering', folder: '/', access: 'write' },
-		], groups);
+		]);
 		assert.equal(problems[0], undefined);
 		assert.equal(problems[1], 'Choose a user group.');
-		assert.equal(problems[2], 'There is no user group Nobody.');
+		// A group nobody is in yet can have a rule: a warning, not a problem.
+		assert.equal(problems[2], undefined);
+		assert.deepEqual(ruleWarnings([{ group: 'Nobody', folder: '', access: 'read' }, { group: 'Support', folder: '', access: 'read' }], groups), {
+			0: 'There is no user group Nobody yet: the rule applies once there is.',
+		});
 		assert.ok(problems[3]);
 		assert.equal(problems[4], 'Engineering has a rule for this folder already.');
 	});
@@ -140,6 +147,8 @@ describe('shared storage as a location', () => {
 	});
 	it('puts a device’s copy in its own folder', () => {
 		assert.equal(defaultSharedCopyPrefix('web-01'), 'devices/web-01/');
+		// Two copies of one device don't share a folder.
+		assert.equal(defaultSharedCopyPrefix('web-01', 'D:\\Exports'), 'devices/web-01/Exports/');
 		assert.equal(defaultSharedCopyPrefix('Front desk PC'), 'devices/Front-desk-PC/');
 		assert.equal(defaultSharedCopyPrefix(''), 'devices/device/');
 	});
@@ -149,8 +158,8 @@ describe('sessions and deleted files', () => {
 	const now = new Date('2026-12-25T12:00:00Z');
 	it('lists open drives by person', () => {
 		const rows = sessionRows([
-			{ id: 's2', user: 'zoe@example.com', computer: 'laptop-2', mount: 'S:', read_only: true },
-			{ id: 's1', user: 'ana@example.com', computer: 'desk-1', mount: '/mnt/shared', read_only: false, bytes_written: GiB },
+			{ id: 's2', username: 'zoe@example.com', computer: 'laptop-2', mount: 'S:', read_only: true },
+			{ id: 's1', username: 'ana@example.com', computer: 'desk-1', mount: '/mnt/shared', read_only: false, bytes_written: GiB },
 		]);
 		assert.deepEqual(rows.map(r => r.id), ['s1', 's2']);
 		assert.equal(rows[1]!.access, 'Read only');

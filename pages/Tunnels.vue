@@ -189,13 +189,20 @@ const shared = useSharedStorage();
 const sharedSessions = ref<SharedStorageSession[]>([]);
 const { isAdmin } = useIsAdmin();
 const snackbar = useSnackbar();
+const disconnecting = new Set<string>();
 const disconnectShared = async (id: string) => {
+	if (disconnecting.has(id)) return;
+	disconnecting.add(id);
 	try {
 		await $api.sharedStorage.disconnect(id);
 		snackbar.add({ type: 'success', text: t('Disconnected. The drive closes within 15 minutes; unsaved files stay on that computer.') });
 	}
 	catch (e) {
-		snackbar.add({ type: 'error', text: t('Couldn’t disconnect it: {reason}', { reason: apiErrorMessage(e) }) });
+		// Ended meanwhile: nothing to say.
+		if (httpStatusOf(e) !== 404) snackbar.add({ type: 'error', text: t('Couldn’t disconnect it: {reason}', { reason: apiErrorMessage(e) }) });
+	}
+	finally {
+		disconnecting.delete(id);
 	}
 	await loadDrives();
 };

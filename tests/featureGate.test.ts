@@ -56,6 +56,11 @@ describe('features from the server', () => {
 		const rows = featureRequestsOf({ data: [{ id: 'r1', key: 'procy_storage', organization_id: 'acme', status: 'open', created_at: 'x', created_by: 'y' }, { id: 2 }] });
 		assert.equal(rows.length, 1);
 		assert.equal(rows[0]!.organization_id, 'acme');
+		// As the server sends it: the tenant id as `organization`.
+		const server = featureRequestsOf({ data: [{ id: 'r2', organization: 'beta', organization_name: 'Beta', key: 'procy_storage', status: 'open', message: '', answer: '', created_at: 'x', created_by: 'y' }] });
+		assert.equal(server.length, 1);
+		assert.equal(server[0]!.organization_id, 'beta');
+		assert.equal(server[0]!.organization_name, 'Beta');
 	});
 	it('knows the refusal of a feature that is off', () => {
 		const err = { data: { errors: [{ code: FEATURE_OFF, title: 'x' }], feature: 'desktop_recordings' } };

@@ -478,17 +478,14 @@ watch(() => props.modelValue, (open) => {
 
 watch(() => [form.sourceKind, form.folder, form.credentialId, form.shareFolder, form.locationId] as const, () => {
 	if (prefixTouched.value) return;
-	// Into shared storage, each device copies into its own folder.
-	if (form.locationId === SHARED_LOCATION_ID) {
-		form.prefix = defaultSharedCopyPrefix(props.deviceName);
-		return;
-	}
 	let path = form.folder;
 	if (form.sourceKind === 'share') {
 		const share = props.shares.find(s => s.credential.id === form.credentialId);
 		path = normalizeShareFolder(form.shareFolder) || share?.credential.settings.share || '';
 	}
-	form.prefix = path.trim() ? defaultCopyPrefix(props.deviceName, path) : '';
+	// Into shared storage, each device copies into its own folder, devices/<device>/<folder>/.
+	if (form.locationId === SHARED_LOCATION_ID) form.prefix = defaultSharedCopyPrefix(props.deviceName, path.trim());
+	else form.prefix = path.trim() ? defaultCopyPrefix(props.deviceName, path) : '';
 });
 
 const problems = computed(() => copyProblems(form, props.windows));

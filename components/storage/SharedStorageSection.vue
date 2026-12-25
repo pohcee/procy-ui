@@ -68,6 +68,13 @@
 					</button>
 				</div>
 
+				<p
+					v-if="settings.enabled && settings.problem"
+					role="alert"
+					class="rounded-[10px] bg-app-danger-bg p-3 text-[13px] text-app-danger [overflow-wrap:anywhere]"
+				>
+					{{ t('Shared storage can’t be used now: {reason}', { reason: settings.problem }) }}
+				</p>
 				<template v-if="form.enabled || settings.enabled">
 					<div class="st-field">
 						<label
@@ -292,7 +299,7 @@
 			:show-cancel="true"
 			:ok-disabled="saving"
 			@update:model-value="(open: boolean) => { if (!open) impact = null }"
-			@ok="save(true)"
+			@ok="save(true, true)"
 		>
 			<ul class="flex list-disc flex-col gap-2 pl-5 text-sm text-app-text-2">
 				<li
@@ -302,6 +309,19 @@
 					{{ line }}
 				</li>
 			</ul>
+		</Modal>
+		<Modal
+			v-model="offOpen"
+			:title="t('Turn off shared storage?')"
+			:ok-text="t('Turn off')"
+			:cancel-text="t('Cancel')"
+			:show-cancel="true"
+			:ok-disabled="saving"
+			@ok="save(false, true)"
+		>
+			<p class="text-sm text-app-text-2">
+				{{ t('Drives and copies lose access to it. Its files in Procy storage are deleted after 30 days, unless you turn it on again before then.') }}
+			</p>
 		</Modal>
 	</section>
 	<p
@@ -353,7 +373,8 @@ const impact = ref<PlaceChangeImpact | null>(null);
 const loadError = ref('');
 
 /** Procy storage is offered where the server lists it among the operator-enabled features. */
-const procyOffered = computed(() => !!stateOf('procy_storage') || settings.value?.place === 'procy');
+/** Procy storage is offered where the server has a bucket for it (procy_offered), or where it is in use. */
+const procyOffered = computed(() => settings.value?.procy_offered === true || settings.value?.place === 'procy');
 const procyAllowed = computed(() => gateView(stateOf('procy_storage')).kind === 'on');
 const ownLocations = computed(() => keyLocations(props.locations));
 const usage = computed(() => (settings.value?.procy ? procyUsageView(settings.value.procy) : null));
@@ -361,8 +382,8 @@ const usageDeletion = computed(() => usage.value?.deletion ?? null);
 
 const reset = () => {
 	const s = settings.value;
-	Object.assign(form, s && (s.enabled || s.name) ? sharedFormOf(s) : emptySharedForm(procyOffered.value && procyAllowed.value));
-	if (s && !s.enabled && !s.name) form.enabled = false;
+	const fallback = emptySharedForm(procyOffered.value && procyAllowed.value);
+	Object.assign(form, s && (s.enabled || s.name) ? sharedFormOf(s, fallback.place) : fallback);
 	submitted.value = false;
 	error.value = '';
 };
@@ -391,16 +412,25 @@ const changed = computed(() => {
 	return now.enabled !== s.enabled || (now.enabled && (now.name !== s.name || placeChanged({ ...s, enabled: true }, form)));
 });
 
-const save = async (confirm: boolean) => {
+/** Turning off shared storage that lives in Procy storage deletes its files after 30 days: asked first. */
+const offOpen = ref(false);
+
+const save = async (confirm: boolean, offConfirmed = false) => {
 	submitted.value = true;
 	error.value = '';
 	if (Object.keys(problems.value).length || !settings.value) return;
+	if (!offConfirmed && settings.value.enabled && !form.enabled && settings.value.place === 'procy') {
+		offOpen.value = true;
+		return;
+	}
+	offOpen.value = false;
 	// Moving it is asked about first, with what it affects; the server counts and insists.
 	saving.value = true;
 	try {
-		const saved = await $api.sharedStorage.save(sharedInput(form, confirm));
+		await $api.sharedStorage.save(sharedInput(form, confirm));
 		impact.value = null;
-		settings.value = saved ?? await $api.sharedStorage.settings();
+		// Read again: the answer of GET has what the page shows (usage, procy_offered, problem).
+		settings.value = await $api.sharedStorage.settings({ retry: false });
 		reset();
 		snackbar.add({ type: 'success', text: t('Shared storage saved') });
 		shared.settings.value = settings.value;
