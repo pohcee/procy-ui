@@ -25,7 +25,11 @@ describe('rules → form', () => {
 		assert.equal(all.mode, 'tags');
 		assert.equal(all.tagOperator, 'and');
 		assert.deepEqual(all.tags, ['ci', 'linux']);
-		assert.equal(formFromParams({ tag: { OR: ['a'] } }).tagOperator, 'or');
+		const capitals = formFromParams({ tag: { OR: ['a'] } });
+		assert.equal(capitals.mode, 'json', 'an operator in capitals matches no device (pohcee/procy#112)');
+		assert.match(capitals.jsonReason, /“OR” is in capitals/);
+		assert.equal(describeRules({ tag: { AND: ['a', 'b'] } }).text, 'A tag rule with “AND” in capitals — matches no device');
+		assert.equal(describeRules({ tag: { AND: ['a', 'b'] } }).matchesNothing, true);
 	});
 	it('opens device ID patterns as custom rules, not chosen devices', () => {
 		const form = formFromParams(stored({ client_id: ['web-*'] }));
