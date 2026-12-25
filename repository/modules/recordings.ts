@@ -1,4 +1,5 @@
 import { HttpFactory } from '~/repository/factory';
+import type { DownloadFormat } from '~/utils/recordingDownload';
 import { parseDesktopIndex, parsePicturesPage, type DesktopPart, type PictureQuery, type PicturesPage } from '~/utils/desktopReplay';
 import {
 	parseEnded, parseEventsPage, parseRecording, parseRecordingIndex, parseRecordingPage, parseRecordingSettings, parseUnrecorded, recordingParams,
@@ -84,6 +85,14 @@ class RecordingsModule extends HttpFactory {
 	/** GET /recordings/{id}/events?from: the server writes the viewing to the audit log. */
 	async events(id: string, from: number, signal?: AbortSignal): Promise<EventsPage> {
 		return parseEventsPage(await this.call<unknown>('GET', `${this.RESOURCE}/${encodeURIComponent(id)}/events?from=${from}`, undefined, { retry: false, signal }));
+	}
+
+	/**
+	 * POST /recordings/{id}/download: administrators; the server writes the download to the audit log. The page then
+	 * makes the file itself (utils/recordingDownload.ts). 404 also from a server that doesn't have it yet.
+	 */
+	async download(id: string, format: DownloadFormat): Promise<void> {
+		await this.call<unknown>('POST', `${this.RESOURCE}/${encodeURIComponent(id)}/download`, { format });
 	}
 
 	/**

@@ -11,6 +11,34 @@
 			:description="desktop ? desktopRecordedText(recording?.picturesPerSecond || 1) : recordedScreen()"
 		>
 			<template #actions>
+				<template v-if="downloadable">
+					<AppButton
+						v-if="downloading"
+						variant="ghost"
+						@click="downloadAbort?.abort()"
+					>
+						{{ t('Cancel') }}
+					</AppButton>
+					<AppButton
+						variant="secondary"
+						:disabled="downloading || !videoOk"
+						:title="videoOk ? downloadHint : t('This browser can’t make a WebM video. Try a recent Chrome, Edge or Firefox.')"
+						@click="startDownload"
+					>
+						<component
+							:is="downloading ? LoaderCircle : Download"
+							:class="['h-4 w-4', downloading ? 'animate-spin' : '']"
+							aria-hidden="true"
+						/>
+						<span
+							v-if="downloading"
+							role="status"
+						>{{ t('Downloading… {percent}%', { percent: Math.round(downloadShare * 100) }) }}</span>
+						<template v-else>
+							{{ t('Download') }}
+						</template>
+					</AppButton>
+				</template>
 				<AppButton
 					variant="secondary"
 					to="/recordings"
@@ -70,7 +98,7 @@
 						</div>
 					</dl>
 					<p class="mt-4 text-[13px] text-app-text-3">
-						{{ t('Viewing a recording is written to the audit log.') }}
+						{{ downloadable ? t('Viewing or downloading a recording is written to the audit log.') : t('Viewing a recording is written to the audit log.') }}
 						<template v-if="recording.state && recording.state !== 'complete'">
 							{{ recordingEndLine({ state: recording.state, endReason: recording.endReason }) }}
 						</template>
@@ -203,7 +231,7 @@ import '@xterm/xterm/css/xterm.css';
 import { Terminal } from '@xterm/xterm';
 import { SerializeAddon } from '@xterm/addon-serialize';
 import { useIntervalFn, useMediaQuery } from '@vueuse/core';
-import { ArrowLeft, CircleAlert, CirclePlay, Lock, Pause, Play } from 'lucide-vue-next';
+import { ArrowLeft, CircleAlert, CirclePlay, Download, LoaderCircle, Lock, Pause, Play } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
@@ -214,6 +242,9 @@ import {
 	desktopRecordedText, formatRecordingDuration, formatWhen, integrityLimit, integrityText, isDesktopRecording, missingPartsText, recordedScreen,
 	recordingEndLine, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording,
 } from '~/utils/recordings';
+import { bitmapDecoder } from '~/utils/desktopReplayCanvas';
+import { downloadBlob } from '~/utils/download';
+import { canDownload, canMakeVideo, desktopVideo, downloadError, downloadFileName, downloadFormat, terminalCast } from '~/utils/recordingDownload';
 import { createReplayTerminal, ReplayScreen, type ReplayTerminal } from '~/utils/replayTerminal';
 import { terminalTheme } from '~/utils/terminalThemes';
 import { formatBytes } from '~/utils/usage';
@@ -281,6 +312,63 @@ watch(sessionRecording, async (on) => {
 			: apiErrorMessage(e);
 	}
 }, { immediate: true });
+
+// ---- downloading (administrators) ----
+
+const snackbar = useSnackbar();
+const { isAdmin } = useIsAdmin();
+const downloadable = computed(() => isAdmin.value && !!recording.value && canDownload(recording.value));
+/** A desktop's is made into a video by the browser, which needs WebCodecs. */
+const videoOk = computed(() => !desktop.value || canMakeVideo());
+const downloadHint = computed(() => (desktop.value
+	? t('Download as a WebM video. The download is written to the audit log.')
+	: t('Download as an asciinema .cast file. The download is written to the audit log.')));
+const downloading = ref(false);
+const downloadShare = ref(0);
+const downloadAbort = shallowRef<AbortController | null>(null);
+
+async function startDownload() {
+	const r = recording.value;
+	if (!r || downloading.value) return;
+	const ctrl = new AbortController();
+	downloadAbort.value = ctrl;
+	downloading.value = true;
+	downloadShare.value = 0;
+	const onProgress = (share: number) => {
+		downloadShare.value = share;
+	};
+	let dispose = () => {};
+	try {
+		await $api.recordings.download(r.id, downloadFormat(r));
+		let blob: Blob;
+		let missed = false;
+		if (isDesktopRecording(r)) {
+			// Only when a video is made: the encoder stays out of the page until then.
+			const { videoMaker } = await import('~/utils/desktopVideo');
+			const maker = videoMaker();
+			dispose = maker.dispose;
+			const res = await desktopVideo(r, (q, signal) => $api.recordings.pictures(r.id, q, signal), maker.surface, bitmapDecoder, maker.encoder, { onProgress, signal: ctrl.signal });
+			blob = res.video;
+			missed = res.gaps > 0 || res.badPictures > 0;
+		}
+		else {
+			blob = await terminalCast(r, (from, signal) => $api.recordings.events(r.id, from, signal), { onProgress, signal: ctrl.signal });
+		}
+		if (ctrl.signal.aborted) return;
+		downloadBlob(blob, downloadFileName(r));
+		snackbar.add(missed
+			? { type: 'info', text: t('Recording downloaded. Some parts couldn’t be read; the video shows the screen as it was before them.') }
+			: { type: 'success', text: t('Recording downloaded') });
+	}
+	catch (e) {
+		if (!ctrl.signal.aborted) snackbar.add({ type: 'error', text: downloadError(httpStatusOf(e) ?? 0, apiErrorMessage(e)) });
+	}
+	finally {
+		dispose();
+		downloading.value = false;
+		if (downloadAbort.value === ctrl) downloadAbort.value = null;
+	}
+}
 
 // ---- the player ----
 
@@ -365,6 +453,7 @@ function setSkipIdle(skip: boolean) {
 
 onBeforeUnmount(() => {
 	abort.abort();
+	downloadAbort.value?.abort();
 	player.value?.dispose();
 	term?.dispose();
 	term = null;
