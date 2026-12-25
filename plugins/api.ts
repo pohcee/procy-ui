@@ -37,6 +37,7 @@ import AccessRequestsModule from '~/repository/modules/accessRequests';
 import AgentAccessModule from '~/repository/modules/agentAccess';
 import GroupAccessModule from '~/repository/modules/groupAccess';
 import DeviceAccessModule from '~/repository/modules/deviceAccess';
+import StorageModule from '~/repository/modules/storage';
 import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
@@ -76,6 +77,7 @@ interface IApiInstance {
 	agentAccess: AgentAccessModule;
 	groupAccess: GroupAccessModule;
 	deviceAccess: DeviceAccessModule;
+	storage: StorageModule;
 }
 
 /**
@@ -163,6 +165,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 		agentAccess: new AgentAccessModule(apiFetcher),
 		groupAccess: new GroupAccessModule(apiFetcher),
 		deviceAccess: new DeviceAccessModule(apiFetcher),
+		storage: new StorageModule(apiFetcher),
 	};
 
 	return {

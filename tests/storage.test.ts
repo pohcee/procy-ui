@@ -1,0 +1,293 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+	DEFAULT_SKIP, bucketPath, bucketProblem, checkLines, cloudLinks, copyDefaults, copyFormOf, copyInput, copyProblems, copyState, copySourceText,
+	copySummary, defaultCopyPrefix, deviceSupport, driveDefaults, driveFormOf, driveInput, driveProblems, driveState, emptyLocationForm,
+	etaText, firstFreeLetter, locationInput, locationProblems, locationText, normalizePrefix, normalizeShareFolder, parseDeviceFolder, parseKey,
+	prefixProblem, refusalText, storageRows, storageTab, type CopyForm,
+} from '../utils/storage.ts';
+import type { Drive, StorageCopy, StorageDrive, StorageLocation } from '../types.ts';
+
+const KEY = JSON.stringify({ type: 'service_account', project_id: 'example', client_email: 'procy@example.iam.gserviceaccount.com', private_key: '-----BEGIN PRIVATE KEY-----\n…' });
+const location = (over: Partial<StorageLocation> = {}): StorageLocation => ({ id: 'l1', name: 'Archive', kind: 'gcs', bucket: 'example-archive', prefix: 'procy/', access: 'key', ...over });
+const copy = (over: Partial<StorageCopy> = {}): StorageCopy => ({
+	id: 'c1', client_id: 'd1', location_id: 'l1', prefix: 'web-01/exports/', source_kind: 'folder', source_path: 'D:\\Exports', direction: 'upload',
+	deletions: 'keep', interval_s: 300, skip: DEFAULT_SKIP, max_delete_pct: 25, paused: false, accept: { ok: true }, ...over,
+});
+const drive = (over: Partial<StorageDrive> = {}): StorageDrive => ({
+	id: 'v1', client_id: 'd1', location_id: 'l1', prefix: '', mount: 'Z:', read_only: false, all_users: true, cache_max_mb: 10240,
+	cache_min_free_mb: 1024, cache_age_h: 168, save_after_s: 5, fresh_s: 60, accept: { ok: true }, ...over,
+});
+
+describe('storage locations', () => {
+	it('normalizes the folder in a bucket', () => {
+		assert.equal(normalizePrefix(''), '');
+		assert.equal(normalizePrefix(' / '), '');
+		assert.equal(normalizePrefix('procy'), 'procy/');
+		assert.equal(normalizePrefix('/a//b\\c/'), 'a/b/c/');
+		assert.equal(prefixProblem('a/../b'), 'A folder name can’t be . or .. or have control characters.');
+		assert.equal(prefixProblem('a/b'), null);
+	});
+	it('checks bucket names as Google does', () => {
+		for (const ok of ['example-archive', 'abc', 'a.b.c', 'a_b-1', 'x'.repeat(63)]) assert.equal(bucketProblem(ok), null, ok);
+		for (const bad of ['', 'ab', 'Archive', '-ab', 'ab-', 'a..b', 'x'.repeat(64), '192.168.1.1', 'a b']) assert.notEqual(bucketProblem(bad), null, bad);
+		assert.match(bucketProblem('gs://example')!, /gs:\/\//);
+		assert.match(bucketProblem('google-files')!, /google/);
+		assert.match(bucketProblem('goog-x')!, /goog/);
+	});
+	it('reads a service account key', () => {
+		assert.deepEqual(parseKey(KEY), { email: 'procy@example.iam.gserviceaccount.com', project: 'example' });
+		assert.ok('problem' in parseKey('{'));
+		assert.ok('problem' in parseKey(JSON.stringify({ type: 'authorized_user' })));
+	});
+	it('asks for a key only where one is needed', () => {
+		const form = { ...emptyLocationForm(), name: 'Archive', bucket: 'example-archive' };
+		assert.deepEqual(locationProblems(form), { key: 'Paste the key, or choose its file.' });
+		assert.deepEqual(locationProblems(form, true), {});
+		assert.deepEqual(locationProblems({ ...form, access: 'device' }), {});
+		assert.deepEqual(locationProblems({ ...form, key: KEY }), {});
+		assert.ok(locationProblems({ ...form, key: 'nope' }).key);
+		assert.ok(locationProblems({ ...form, name: ' ' }, true).name);
+	});
+	it('sends the key only when one was given, and never for device access', () => {
+		const form = { ...emptyLocationForm(), name: ' Archive ', bucket: 'example-archive', prefix: '/procy', key: ` ${KEY} ` };
+		assert.deepEqual(locationInput(form), { name: 'Archive', bucket: 'example-archive', prefix: 'procy/', access: 'key', key: KEY });
+		assert.equal('key' in locationInput({ ...form, key: '' }), false);
+		assert.equal('key' in locationInput({ ...form, access: 'device' }), false);
+	});
+	it('writes paths as Google does', () => {
+		assert.equal(bucketPath(location()), 'gs://example-archive/procy/');
+		assert.equal(bucketPath(location(), 'web-01/x'), 'gs://example-archive/procy/web-01/x/');
+		assert.equal(locationText(location(), 'web-01/'), 'Archive · procy/web-01/');
+		assert.equal(locationText(location({ prefix: '' }), ''), 'Archive');
+		assert.equal(locationText(null, ''), 'Unknown location');
+	});
+	it('tells what Check access found', () => {
+		const all = checkLines({ read: true, write: true, delete: true, soft_delete_days: 7 });
+		assert.equal(all.ok, true);
+		assert.equal(all.lines[3]!.text, 'Deleted files can be recovered for 7 days');
+		const none = checkLines({ read: true, write: false, delete: false, soft_delete_days: 0 });
+		assert.equal(none.ok, false);
+		assert.deepEqual(none.lines.map(l => l.ok), [true, false, false, null]);
+		assert.equal(checkLines({ read: true, write: true, delete: true, soft_delete_days: null }).lines[3]!.ok, null);
+	});
+});
+
+describe('deviceSupport', () => {
+	const web = { name: 'web-01', version: '0.43.0', online: true };
+	it('lets a new client do both', () => {
+		assert.deepEqual(deviceSupport({ storage_version: 1, features: ['copy', 'drive'] }, web), { copies: true, drives: true, problem: '', drivesProblem: '' });
+		// No report yet: drives aren't known to be missing.
+		assert.equal(deviceSupport({ storage_version: 1 }, web).drives, true);
+	});
+	it('says when procy is missing', () => {
+		const support = deviceSupport({ storage_version: 1, features: ['copy'] }, web);
+		assert.equal(support.copies, true);
+		assert.equal(support.drives, false);
+		assert.match(support.drivesProblem, /procy program/);
+	});
+	it('asks for an update of an old client', () => {
+		const support = deviceSupport({ storage_version: 0 }, { ...web, version: '0.42.1' });
+		assert.equal(support.copies, false);
+		assert.equal(support.problem, 'Update the Procy client on web-01 to 0.43.0 or newer to use cloud storage.');
+		// Online and connected without storage: whatever its version says.
+		assert.equal(deviceSupport({ storage_version: 0 }, web).copies, false);
+		assert.equal(deviceSupport(null, { ...web, version: '' }).copies, false);
+	});
+	it('takes an offline device with a new client as able', () => {
+		assert.equal(deviceSupport({ storage_version: 0 }, { ...web, online: false }).copies, true);
+		assert.equal(deviceSupport({ storage_version: 0 }, { ...web, online: false, version: '0.40.0' }).copies, false);
+	});
+	it('says when the device turned it off', () => {
+		const support = deviceSupport({ storage_version: 1, disabled: true }, web);
+		assert.equal(support.copies, false);
+		assert.match(support.problem, /enabled = false/);
+	});
+	it('names refusals', () => {
+		assert.equal(refusalText({ ok: true }), '');
+		assert.equal(refusalText({ ok: false, refused: 'config' }), 'Not allowed by this device’s configuration');
+		assert.equal(refusalText({ ok: false, refused: 'unsupported', message: 'procy not found' }), 'This device can’t do this: procy not found');
+	});
+});
+
+describe('copies', () => {
+	const form = (over: Partial<CopyForm> = {}): CopyForm => ({ ...copyDefaults('l1'), folder: 'D:\\Exports', prefix: 'web-01/exports', ...over });
+	it('has the defaults of the design', () => {
+		const d = copyDefaults();
+		assert.equal(d.direction, 'upload');
+		assert.equal(d.deletions, 'keep');
+		assert.equal(d.conflicts, 'keep_both');
+		assert.equal(d.intervalS, 300);
+		assert.equal(d.window, false);
+		assert.equal(d.speed, '');
+		assert.deepEqual(d.skip.split('\n'), ['~$*', '*.tmp', 'Thumbs.db', 'desktop.ini', '.DS_Store']);
+		assert.equal(d.safety, true);
+		assert.equal(d.safetyPct, '25');
+	});
+	it('reads folders of the device', () => {
+		assert.deepEqual(parseDeviceFolder('d:/Exports//2026\\', true), { path: 'D:\\Exports\\2026' });
+		assert.deepEqual(parseDeviceFolder('E:', true), { path: 'E:\\' });
+		assert.deepEqual(parseDeviceFolder('/srv//exports/', false), { path: '/srv/exports' });
+		assert.ok('problem' in parseDeviceFolder('srv', false));
+		assert.ok('problem' in parseDeviceFolder('/srv', true));
+		assert.match((parseDeviceFolder('\\\\nas\\share', true) as { problem: string }).problem, /saved shared drive/);
+		assert.equal(normalizeShareFolder('\\Projects\\2026\\'), 'Projects/2026');
+	});
+	it('suggests where a copy goes', () => {
+		assert.equal(defaultCopyPrefix('web-01', 'D:\\Exports'), 'web-01/Exports/');
+		assert.equal(defaultCopyPrefix('web 01', '/srv/exports/'), 'web-01/exports/');
+		assert.equal(defaultCopyPrefix('web-01', 'D:\\'), 'web-01/d/');
+		assert.equal(defaultCopyPrefix('', ''), 'device/');
+	});
+	it('checks the form', () => {
+		assert.deepEqual(copyProblems(form(), true), {});
+		assert.ok(copyProblems(form({ folder: '' }), true).folder);
+		assert.ok(copyProblems(form({ locationId: '' }), true).location);
+		assert.ok(copyProblems(form({ sourceKind: 'share' }), true).share);
+		assert.deepEqual(copyProblems(form({ sourceKind: 'share', credentialId: 3, folder: '' }), true), {});
+		assert.ok(copyProblems(form({ window: true, windowFrom: '25:00' }), true).window);
+		assert.ok(copyProblems(form({ window: true, windowFrom: '06:00', windowTo: '06:00' }), true).window);
+		assert.ok(copyProblems(form({ speed: '0' }), true).speed);
+		assert.deepEqual(copyProblems(form({ speed: '2,5' }), true), {});
+		assert.ok(copyProblems(form({ safetyPct: '0' }), true).safety);
+		assert.deepEqual(copyProblems(form({ safety: false, safetyPct: '0' }), true), {});
+	});
+	it('sends deletions only one way and conflicts only both ways', () => {
+		const up = copyInput(form({ deletions: 'mirror', speed: '2.5', window: true }), true);
+		assert.deepEqual(up, {
+			location_id: 'l1', prefix: 'web-01/exports/', source_kind: 'folder', source_path: 'D:\\Exports', direction: 'upload', deletions: 'mirror',
+			interval_s: 300, window_from: '20:00', window_to: '06:00', rate_kbps: 2500, skip: DEFAULT_SKIP, max_delete_pct: 25,
+		});
+		const both = copyInput(form({ direction: 'both', conflicts: 'newer', safety: false }), true);
+		assert.equal(both.conflicts, 'newer');
+		assert.equal('deletions' in both, false);
+		assert.equal(both.max_delete_pct, 100);
+		assert.equal(both.rate_kbps, 0);
+		const share = copyInput(form({ sourceKind: 'share', credentialId: 7, shareFolder: '\\Projects\\' }), true);
+		assert.equal(share.source_path, 'Projects');
+		assert.equal(share.credential_id, 7);
+	});
+	it('reads a copy back into the form', () => {
+		const back = copyFormOf(copy({ rate_kbps: 2500, window_from: '20:00', window_to: '06:00', max_delete_pct: 100 }));
+		assert.equal(back.speed, '2.5');
+		assert.equal(back.window, true);
+		assert.equal(back.safety, false);
+		assert.equal(back.safetyPct, '25');
+		assert.deepEqual(copyInput(copyFormOf(copy()), true), {
+			location_id: 'l1', prefix: 'web-01/exports/', source_kind: 'folder', source_path: 'D:\\Exports', direction: 'upload', deletions: 'keep',
+			interval_s: 300, rate_kbps: 0, skip: DEFAULT_SKIP, max_delete_pct: 25,
+		});
+	});
+	it('sums a copy up', () => {
+		assert.equal(copySummary(copy()), 'Upload, deletions kept, every 5 min');
+		assert.equal(copySummary(copy({ direction: 'both', conflicts: 'keep_both', interval_s: 3600, window_from: '20:00', window_to: '06:00', rate_kbps: 10_000 })),
+			'Both ways, when both changed: keep both, every 1 h, only 20:00–06:00, at most 10 Mbit/s');
+		assert.equal(copySourceText({ source_kind: 'share', source_path: 'Projects/2026' }, '\\\\nas\\files'), '\\\\nas\\files\\Projects\\2026');
+	});
+});
+
+describe('copy states', () => {
+	const at = (status: Partial<NonNullable<StorageCopy['status']>>) => copy({ status: { state: 'waiting', files: 0, bytes: 0, ...status } });
+	it('tells the progress of a run', () => {
+		const state = copyState(at({ state: 'copying', pending_files: 1204, pending_bytes: 38e9, bytes_per_sec: 5e6 }));
+		assert.equal(state.label, 'Copying');
+		assert.equal(state.tone, 'sky');
+		assert.equal(state.active, true);
+		assert.equal(state.detail, '1,204 files, 35.4 GB left, ~2 h, 4.77 MB/s');
+	});
+	it('names every state', () => {
+		assert.equal(copyState(at({ state: 'up_to_date', files: 3, bytes: 2048 })).detail, '3 files, 2 KB');
+		assert.equal(copyState(at({ state: 'scanning' })).active, true);
+		assert.equal(copyState(at({ state: 'error', message: 'disk full' })).detail, 'disk full');
+		assert.equal(copyState(at({ state: 'error' })).tone, 'danger');
+		assert.equal(copyState(copy({ paused: true, status: { state: 'copying', files: 0, bytes: 0 } })).label, 'Paused');
+		assert.equal(copyState(copy()).label, 'Waiting for the device');
+		assert.equal(copyState(copy({ accept: { ok: false, refused: 'config' } })).detail, 'Not allowed by this device’s configuration');
+	});
+	it('says why a run is held', () => {
+		const held = copyState(at({ state: 'held', held_reason: 'too_many_deletes', held_deletes: 600, files: 1000 }));
+		assert.equal(held.held, true);
+		assert.equal(held.tone, 'warn');
+		assert.equal(held.detail, 'This run would delete 600 of 1,000 files (60%), more than the 25% allowed.');
+		assert.match(copyState(at({ state: 'held', held_reason: 'source_empty' })).detail, /empty/);
+		assert.match(copyState(at({ state: 'held', held_reason: 'source_missing' })).detail, /missing/);
+	});
+	it('estimates the time left', () => {
+		assert.equal(etaText(0, 10), '');
+		assert.equal(etaText(100, 0), '');
+		assert.equal(etaText(100, 10), 'less than a minute');
+		assert.equal(etaText(900, 1), '~15 min');
+		assert.equal(etaText(3 * 86_400, 1), '~3 days');
+	});
+});
+
+describe('cloud drives', () => {
+	it('picks the first free letter from Z: down', () => {
+		assert.equal(firstFreeLetter([]), 'Z:');
+		assert.equal(firstFreeLetter(['Z:', 'y:', '/mnt/x']), 'X:');
+		assert.equal(driveDefaults(true, ['Z:']).letter, 'Y:');
+		assert.equal(driveDefaults(true).mountKind, 'letter');
+		assert.equal(driveDefaults(false).mountKind, 'folder');
+	});
+	it('has the defaults of the design', () => {
+		assert.deepEqual(driveInput({ ...driveDefaults(true), locationId: 'l1' }, true), {
+			location_id: 'l1', prefix: '', mount: 'Z:', read_only: false, all_users: true, cache_max_mb: 10240, cache_min_free_mb: 1024,
+			cache_age_h: 168, save_after_s: 5, fresh_s: 60,
+		});
+	});
+	it('checks the form', () => {
+		const windows = { ...driveDefaults(true), locationId: 'l1' };
+		assert.deepEqual(driveProblems(windows, true), {});
+		assert.ok(driveProblems({ ...windows, letter: 'C:' }, true).mount);
+		assert.ok(driveProblems(windows, true, ['z:']).mount);
+		assert.deepEqual(driveProblems({ ...windows, mountKind: 'folder', folder: 'D:\\Cloud' }, true), {});
+		const linux = { ...driveDefaults(false), locationId: 'l1' };
+		assert.ok(driveProblems(linux, false).mount);
+		assert.ok(driveProblems({ ...linux, folder: '/' }, false).mount);
+		assert.deepEqual(driveProblems({ ...linux, folder: '/mnt/archive' }, false), {});
+		assert.ok(driveProblems({ ...linux, folder: '/mnt/archive', cacheGiB: '0' }, false).cache);
+		assert.ok(driveProblems({ ...linux, folder: '/mnt/archive', keepDays: '1.5' }, false).keep);
+		assert.ok(driveProblems({ ...linux, folder: '/mnt/archive', saveAfterS: '' }, false).saveAfter);
+	});
+	it('reads a drive back into the form', () => {
+		assert.deepEqual(driveInput(driveFormOf(drive({ mount: '/mnt/archive', cache_max_mb: 1536 })), false), {
+			location_id: 'l1', prefix: '', mount: '/mnt/archive', read_only: false, all_users: true, cache_max_mb: 1536, cache_min_free_mb: 1024,
+			cache_age_h: 168, save_after_s: 5, fresh_s: 60,
+		});
+	});
+	it('names drive states', () => {
+		const s = (over: Partial<NonNullable<StorageDrive['status']>>) => driveState(drive({ status: { state: 'mounted', cache_bytes: 0, unsaved_files: 0, unsaved_bytes: 0, ...over } }));
+		assert.deepEqual([s({}).label, s({}).tone, s({}).detail], ['Mounted', 'ok', 'All saved']);
+		const busy = s({ unsaved_files: 2, unsaved_bytes: 2048 });
+		assert.equal(busy.active, true);
+		assert.equal(busy.detail, '2 files waiting to upload (2 KB)');
+		assert.equal(s({ state: 'not_mounted', message: 'WinFsp is missing' }).detail, 'WinFsp is missing');
+		assert.equal(s({ state: 'not_mounted' }).tone, 'danger');
+	});
+});
+
+describe('Tunnels page', () => {
+	it('draws one line per device and location, the worst state winning', () => {
+		const status = (state: NonNullable<StorageCopy['status']>['state']) => ({ state, files: 0, bytes: 0 });
+		const lines = cloudLinks(
+			[copy({ status: status('up_to_date') }), copy({ id: 'c2', status: status('copying') }), copy({ id: 'c3', client_id: 'd2', status: status('held') })],
+			[drive({ client_id: 'd3', location_id: 'l2', status: { state: 'mounted', cache_bytes: 0, unsaved_files: 0, unsaved_bytes: 0 } })],
+		);
+		assert.deepEqual(lines, [
+			{ device: 'd1', location: 'l1', state: 'active' },
+			{ device: 'd2', location: 'l1', state: 'error' },
+			{ device: 'd3', location: 'l2', state: 'idle' },
+		]);
+	});
+	it('lists mapped drives, cloud drives and copies by device', () => {
+		const mapped = { id: 'm1', client_id: 'd2', kind: 'smb' } as Drive;
+		const rows = storageRows([mapped], [copy(), copy({ id: 'c2', client_id: 'd2' })], [drive()], [location()], { d1: 'web-01', d2: 'files' });
+		assert.deepEqual(rows.map(r => [r.deviceName, r.kind]), [['files', 'mapped'], ['files', 'copy'], ['web-01', 'cloud_drive'], ['web-01', 'copy']]);
+		const first = rows[1]!;
+		assert.equal(first.kind === 'copy' && first.location?.name, 'Archive');
+		assert.equal(storageRows([], [copy({ location_id: 'gone' })], [], [location()])[0]!.kind === 'copy' && (storageRows([], [copy({ location_id: 'gone' })], [], [])[0] as { location: unknown }).location, null);
+	});
+	it('links to the tab', () => {
+		assert.equal(storageTab('a b'), '/dashboard/a%20b?tab=storage');
+	});
+});

@@ -68,10 +68,13 @@ export const useCapabilities = () => {
 	/** Tags and labels are kept by the server, editable while the device is offline (opt-in: only an explicit `server_attributes: true` counts). */
 	const serverAttributes = computed(() => statusStore.isEnabled('server_attributes'));
 
+	/** Copies of device folders to Google Cloud Storage and cloud drives on devices (opt-in: only an explicit `storage: true` counts). */
+	const storage = computed(() => statusStore.isEnabled('storage'));
+
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
 		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails,
-		deviceAccess, serverAttributes,
+		deviceAccess, serverAttributes, storage,
 	};
 };

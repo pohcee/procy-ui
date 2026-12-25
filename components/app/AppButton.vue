@@ -1,7 +1,7 @@
 <template>
 	<!--
 		Button in the Procy style. Renders a NuxtLink when `to` is set.
-		variant: primary (accent fill) | secondary (outlined) | ghost | danger (red text) | teal (drives)
+		variant: primary (accent fill) | secondary (outlined) | ghost | danger (red text) | teal (drives) | sky (cloud storage)
 		size: md (44px, default) | sm (36px)
 	-->
 	<component
@@ -17,7 +17,7 @@
 
 <script setup lang="ts">
 const props = withDefaults(defineProps<{
-	variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'teal';
+	variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'teal' | 'sky';
 	size?: 'md' | 'sm';
 	type?: 'button' | 'submit' | 'reset';
 	to?: string;
@@ -42,6 +42,7 @@ const classes = computed(() => [
 		secondary: 'border border-app-border-strong bg-app-surface text-app-text hover:bg-app-hover',
 		ghost: 'text-app-text-2 hover:bg-app-hover hover:text-app-text',
 		teal: 'bg-app-teal-button font-semibold text-white hover:bg-app-teal-button-hover',
+		sky: 'bg-app-sky-button font-semibold text-white hover:bg-app-sky-button-hover',
 		danger: 'text-app-danger hover:bg-app-danger-bg',
 	}[props.variant],
 ]);
