@@ -1,12 +1,12 @@
 /**
  * Google Tag Manager on the public pages, behind a consent banner (components/AnalyticsConsent.vue). Off unless the
  * server sends a container ID (GET /auth/provider → analytics.gtm_container_id). The rules are in utils/analytics.ts:
- * Tag Manager is loaded only in a signed-out document on a public page with a clean URL, page views carry the path
- * only, and any navigation from such a document to a page that may not have it is a full page load.
+ * Tag Manager is loaded only in a signed-out document on a public page with a clean URL, page views and key events
+ * carry the path only, and any navigation from such a document to a page that may not have it is a full page load.
  */
 import {
-	analyticsAllowed, analyticsPath, CONSENT_DEFAULTS, CONSENT_KEY, consentUpdate, gtmScriptUrl, needsFullPageLoad,
-	pageViewEvent, parseGtmContainerId, parseStoredConsent, splitFullPath,
+	analyticsAllowed, analyticsPath, CONSENT_DEFAULTS, CONSENT_KEY, consentUpdate, gtmScriptUrl, keyEvent, keyEventAllowed,
+	needsFullPageLoad, pageViewEvent, parseGtmContainerId, parseStoredConsent, splitFullPath, type KeyEvent,
 } from '~/utils/analytics';
 import { readAuthToken } from '~/utils/authToken';
 
@@ -101,6 +101,22 @@ export default defineNuxtPlugin((nuxtApp) => {
 		});
 	});
 
+	// A key event of the open page ($trackKeyEvent). Judged by the address bar, not the route: the signup pages take the
+	// token or email address out of the first, the route keeps what the page was opened with.
+	const mayTrack = () => {
+		const { pathname, search, hash } = window.location;
+		return keyEventAllowed({ path: pathname, search, hash }, signedIn(), readConsent());
+	};
+	const trackKeyEvent = async (e: KeyEvent) => {
+		if (!mayTrack()) return;
+		if (!loaded) {
+			const id = await containerId();
+			if (!id || !mayTrack()) return;
+			load(id);
+		}
+		window.dataLayer?.push(keyEvent(e, window.location.pathname, window.location.origin, document.title, document.documentElement.lang || 'en'));
+	};
+
 	// Leaving a document that loaded Tag Manager for a page that may not have it: a full page load, so the container
 	// and its listeners are gone before the app (or a URL with codes or tokens) is shown.
 	router.beforeEach((to) => {
@@ -117,6 +133,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 	nuxtApp.hook('app:mounted', () => {
 		if (lastPath === null) void track(router.currentRoute.value.fullPath);
 	});
+
+	return { provide: { trackKeyEvent } };
 });
 
 const readConsent = () => {

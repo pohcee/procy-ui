@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	analyticsAllowed, analyticsPath, CONSENT_DEFAULTS, CONSENT_MAX_AGE_MS, consentUpdate, cookieDomains, gaCookieNames,
-	gtmScriptUrl, needsFullPageLoad, pageViewEvent, pageViewOnAccept, parseGtmContainerId, parseStoredConsent,
+	gtmScriptUrl, keyEvent, keyEventAllowed, needsFullPageLoad, pageViewEvent, pageViewOnAccept, parseGtmContainerId, parseStoredConsent,
 	serializeConsent, splitFullPath,
 } from '../utils/analytics.ts';
 
@@ -150,5 +150,29 @@ describe('pageViewOnAccept', () => {
 		assert.equal(pageViewOnAccept('granted', 'granted'), false);
 		assert.equal(pageViewOnAccept(null, 'denied'), false);
 		assert.equal(pageViewOnAccept('granted', 'denied'), false);
+	});
+});
+
+describe('key events', () => {
+	it('carry the event and the path only', () => {
+		assert.deepEqual(keyEvent({ event: 'procy_sign_up', method: 'google' }, '/auth/signup/google/?a=b#email=x', 'https://procy.sh', 'Sign up · Procy', 'pt-BR'), {
+			event: 'procy_sign_up',
+			method: 'google',
+			page_language: 'pt-BR',
+			page_path: '/auth/signup/google',
+			page_location: 'https://procy.sh/auth/signup/google',
+			page_title: 'Sign up · Procy',
+		});
+	});
+	it('need an Accept', () => {
+		assert.equal(keyEventAllowed(at('/auth/signup/google'), false, 'granted'), true);
+		assert.equal(keyEventAllowed(at('/auth/signup/google'), false, 'denied'), false);
+		assert.equal(keyEventAllowed(at('/auth/signup/google'), false, null), false);
+	});
+	it('need an address without the email address or token, and nobody signed in', () => {
+		assert.equal(keyEventAllowed(at('/auth/signup/google#status=completed&email=a@b.c'), false, 'granted'), false);
+		assert.equal(keyEventAllowed(at('/auth/signup/verify?token=secret'), false, 'granted'), false);
+		assert.equal(keyEventAllowed(at('/auth/signup/verify'), true, 'granted'), false);
+		assert.equal(keyEventAllowed(at('/dashboard'), false, 'granted'), false);
 	});
 });

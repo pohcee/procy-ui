@@ -191,7 +191,7 @@
 	"Made for teams": "チームのために",
 	"Main": "メイン",
 	"Manage it from anywhere": "どこからでも管理",
-	"May we use Google Analytics cookies to count visits to these public pages? It’s analytics only: no advertising cookies, and nothing from inside the app. Declining sends no analytics cookies.": "これらの公開ページへのアクセス数を数えるために、Google AnalyticsのCookieを使用してもよろしいですか？分析目的のみで、広告用Cookieは使用せず、アプリ内の情報も一切含みません。拒否した場合、分析用Cookieは送信されません。",
+	"May we use Google Analytics cookies to count visits to these public pages and signups? It’s analytics only: no advertising cookies, and nothing from inside the app. Declining sends no analytics cookies.": "これらの公開ページへのアクセス数と登録数を数えるために、Google AnalyticsのCookieを使用してもよろしいですか？分析目的のみで、広告用Cookieは使用せず、アプリ内の情報も一切含みません。拒否した場合、分析用Cookieは送信されません。",
 	"Monitoring": "モニタリング",
 	"Network requirements": "ネットワーク要件",
 	"Never approve a code that someone else sent you.": "他の人から送られてきたコードは絶対に承認しないでください。",

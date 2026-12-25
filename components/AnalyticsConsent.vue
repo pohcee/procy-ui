@@ -25,7 +25,7 @@
 			id="analytics-consent-text"
 			class="mt-1 leading-relaxed text-app-text-2"
 		>
-			{{ t('May we use Google Analytics cookies to count visits to these public pages? It’s analytics only: no advertising cookies, and nothing from inside the app. Declining sends no analytics cookies.') }}
+			{{ t('May we use Google Analytics cookies to count visits to these public pages and signups? It’s analytics only: no advertising cookies, and nothing from inside the app. Declining sends no analytics cookies.') }}
 			<NuxtLink
 				to="/privacy#cookies"
 				class="underline underline-offset-2 hover:text-app-text"

@@ -133,6 +133,7 @@
 					<a
 						:href="`mailto:${LEGAL.supportContact}`"
 						class="rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+						@click="$trackKeyEvent({ event: 'procy_generate_lead', lead_type: 'sales' })"
 					>{{ LEGAL.supportContact }}</a>
 				</template>
 			</AppRich>

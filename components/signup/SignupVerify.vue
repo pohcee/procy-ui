@@ -170,7 +170,7 @@ import {
 	type PasswordForm, type VerifyOutcome,
 } from '~/utils/signup';
 
-const { $api } = useNuxtApp();
+const { $api, $trackKeyEvent } = useNuxtApp();
 const route = useRoute();
 
 // The link's token must not leak to other sites.
@@ -238,6 +238,7 @@ const submit = async () => {
 	sending.value = true;
 	try {
 		outcome.value = await $api.signup.verify(token.value, form.password);
+		void $trackKeyEvent({ event: 'procy_sign_up', method: 'email' });
 		// The signup is through: the organization name kept by the signup form isn't needed any more.
 		try {
 			clearSavedOrganization(window.localStorage);
