@@ -228,32 +228,51 @@ describe('cloud storage on the map', () => {
 	it('draws a line from each online device to each location it uses', () => {
 		for (const map of [wide, narrow]) {
 			assert.deepEqual(map.cloudLines.map(l => [l.device, l.location, l.state]).sort(), [['a0', 'l1', 'active'], ['b', 'l2', 'error']]);
-			assert.ok(map.cloudLines.every(l => !/NaN|undefined/.test(l.d)));
+			assert.ok([...map.cloudLines, ...map.cloudTrunks].every(l => !/NaN|undefined/.test(l.d)));
+			// Each ends on its location, straight or through its location's trunk.
 			for (const line of map.cloudLines) {
 				const cloud = map.clouds.find(c => c.id === line.location)!;
-				assert.ok(line.ey >= cloud.y && line.ey <= cloud.y + CLOUD_HEIGHT);
+				const end = line.end ? line : map.cloudTrunks.find(t => t.location === line.location)!;
+				assert.ok(end.ey >= cloud.y && end.ey <= cloud.y + CLOUD_HEIGHT);
+				if (!line.end) assert.deepEqual([line.ex, line.ey], (end as { d: string }).d.match(/^M(-?[\d.]+) (-?[\d.]+)/)!.slice(1).map(Number));
 			}
 		}
 	});
 
-	it('routes lines from the left around the hub and its text, never through them', () => {
-		for (const line of narrow.cloudLines) {
-			// M x y C … hub.x wy C …: the middle point is at the hub's x, above it or below its text.
-			const numbers = line.d.match(/-?[\d.]+/g)!.map(Number);
-			assert.equal(numbers[6], narrow.hub.x);
-			const wy = numbers[7]!;
-			assert.ok(wy < narrow.hub.y - HUB_SIZE / 2 || wy > narrow.hub.y + HUB_SIZE / 2 + 120, `${line.key} at ${wy}`);
+	it('takes the lines from the left around the hub and its text, one arc per location', () => {
+		for (const map of [wide, narrow]) {
+			const left = map.cloudLines.filter(l => !l.end);
+			assert.ok(left.length > 0);
+			assert.equal(map.cloudTrunks.length, new Set(left.map(l => l.location)).size);
+			for (const trunk of map.cloudTrunks) {
+				// M joinX wy L leaveX wy C …: a level stretch above the hub, or below its text, then to the location.
+				const [jx, wy, lx, wy2] = trunk.d.match(/-?[\d.]+/g)!.map(Number);
+				assert.equal(wy, wy2);
+				assert.ok(jx! <= map.hub.x - HUB_SIZE / 2 && lx! >= map.hub.x + HUB_SIZE / 2);
+				assert.ok(wy! < map.hub.y - HUB_SIZE / 2 || wy! > map.hub.y + HUB_SIZE / 2 + 100, `${trunk.key} at ${wy}`);
+				assert.ok(wy! > 0 && wy! < map.height);
+			}
+			// The branches stay left of where the arcs start.
+			for (const line of left) assert.ok(line.ex <= map.hub.x - HUB_SIZE / 2);
 		}
 		// From the right: straight to the location's right edge.
-		for (const line of wide.cloudLines.filter(l => wide.cards.some(c => c.side === 'right' && c.group.devices.some(d => d.id === l.device)))) {
+		for (const line of wide.cloudLines.filter(l => l.end)) {
 			const cloud = wide.clouds.find(c => c.id === line.location)!;
 			assert.equal(line.ex, cloud.x + CLOUD_WIDTH);
 		}
 	});
 
+	it('gives the arc of a location the worst state of its lines', () => {
+		const both = layoutMap(groups, 900, used, { locations: ['l1'], lines: [
+			{ device: 'a0', location: 'l1', state: 'active' },
+			{ device: 'b', location: 'l1', state: 'error' },
+		] });
+		assert.deepEqual(both.cloudTrunks.map(t => t.state), ['error']);
+	});
+
 	it('leaves the map as it was without locations', () => {
 		const plain = layoutMap(groups, 1100, used);
-		assert.deepEqual([plain.clouds, plain.cloudLines], [[], []]);
+		assert.deepEqual([plain.clouds, plain.cloudLines, plain.cloudTrunks], [[], [], []]);
 		assert.equal(plain.hub.x, 550);
 	});
 

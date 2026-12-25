@@ -136,7 +136,7 @@ import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelAction
 import type { Client, Drive, StorageCopy, StorageDrive, StorageLocation } from '~/types';
 import { driveTitle, mappedBy } from '~/utils/drives';
 import { t } from '~/utils/i18n';
-import { copySourceText, copyState, directionLabel, driveState, locationText, storageTab } from '~/utils/storage';
+import { copySourceText, copyState, directionLabel, driveState, locationText, shareTitleOf, storageTab } from '~/utils/storage';
 
 const props = withDefaults(defineProps<{
 	device: Client;
@@ -146,7 +146,9 @@ const props = withDefaults(defineProps<{
 	cloudDrives?: StorageDrive[];
 	copies?: StorageCopy[];
 	locations?: StorageLocation[];
-}>(), { cloudDrives: () => [], copies: () => [], locations: () => [] });
+	/** Saved shared drives' titles by `device/credential` (shareTitles of utils/storage.ts). */
+	shareTitles?: Record<string, string>;
+}>(), { cloudDrives: () => [], copies: () => [], locations: () => [], shareTitles: () => ({}) });
 defineEmits<{
 	(e: 'tunnel'): void;
 	(e: 'connect' | 'close', tunnel: TunnelRow): void;
@@ -160,7 +162,7 @@ const cloudRows = computed(() => [
 		arrow: ArrowRight, arrowLabel: t('appears as'), state: driveState(drive),
 	})),
 	...props.copies.map(copy => ({
-		key: `copy/${copy.id}`, kind: 'copy' as const, from: copySourceText(copy), to: locationText(locationOf(copy.location_id), copy.prefix),
+		key: `copy/${copy.id}`, kind: 'copy' as const, from: copySourceText(copy, shareTitleOf(props.shareTitles, copy)), to: locationText(locationOf(copy.location_id), copy.prefix),
 		arrow: { both: ArrowLeftRight, download: ArrowLeft, upload: ArrowRight }[copy.direction], arrowLabel: directionLabel(copy.direction), state: copyState(copy),
 	})),
 ]);

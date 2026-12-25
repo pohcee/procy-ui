@@ -71,6 +71,7 @@
 					:cloud-drives="cloud.drives.filter(d => d.client_id === mapDevice?.id)"
 					:copies="cloud.copies.filter(c => c.client_id === mapDevice?.id)"
 					:locations="cloud.locations"
+					:share-titles="titles"
 					@tunnel="openNew(mapDevice.id)"
 					@connect="select"
 					@close="triggerDeleteTunnel"
@@ -151,11 +152,11 @@ import TunnelHowTo from '~/components/tunnels/TunnelHowTo.vue';
 import TunnelList from '~/components/tunnels/TunnelList.vue';
 import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
-import type { Drive, StorageOverview } from '~/types';
+import type { Credential, Drive, StorageOverview } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { t, tc, tn } from '~/utils/i18n';
 import { apiErrorMessage } from '~/utils/apiError';
-import { storageRows } from '~/utils/storage';
+import { shareTitles, storageRows } from '~/utils/storage';
 import {
 	BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, partOffered, tunnelFilters, viewOfQuery, type TunnelFilter, type TunnelStart,
 } from '~/utils/tunnelList';
@@ -170,7 +171,7 @@ const statusStore = useStatusStore();
 const profileStore = useProfile();
 const { kinds, canCreate } = useNewTunnel();
 const { canMapDrives } = useConnect();
-const { storage } = useCapabilities();
+const { storage, credentials: credentialsOffered } = useCapabilities();
 const { ip: profileIp } = storeToRefs(profileStore);
 
 const { device: devicePart, between, deviceRows: rows, loading, load } = useTunnelList();
@@ -197,6 +198,24 @@ const loadDrives = async () => {
 	drivesLoading.value = false;
 };
 watch([canMapDrives, storage], loadDrives, { immediate: true });
+
+// The saved shared drives that copies copy from, so that they read as \\host\share as on the device's tab. Each
+// device's credentials are asked for once (also when that fails); without them a copy reads "Shared drive\…".
+const credentialsOf = ref<Record<string, Credential[]>>({});
+const asked = new Set<string>();
+watch(() => cloud.value.copies, (copies) => {
+	if (!credentialsOffered.value) return;
+	for (const device of new Set(copies.filter(c => c.source_kind === 'share' && c.credential_id).map(c => c.client_id))) {
+		if (asked.has(device)) continue;
+		asked.add(device);
+		$api.credentials.list(device).then((list) => {
+			credentialsOf.value = { ...credentialsOf.value, [device]: list };
+		}, () => {
+			// Not asked again: the copy reads "Shared drive\…".
+		});
+	}
+});
+const titles = computed(() => shareTitles(credentialsOf.value));
 const reload = () => Promise.all([load(), loadDevices(), loadDrives()]);
 
 // --- the Drives list: mapped drives, cloud drives and copies ---
@@ -204,7 +223,7 @@ const reload = () => Promise.all([load(), loadDevices(), loadDrives()]);
 const drivesOffered = computed(() => canMapDrives.value || storage.value);
 const listFilters = computed(() => tunnelFilters({ device: partOffered(devicePart.value), between: partOffered(between.value), drives: drivesOffered.value }));
 const deviceNames = computed(() => Object.fromEntries(devices.value.map(d => [d.id, d.name || d.id])));
-const driveRows = computed(() => storageRows(drives.value, cloud.value.copies, cloud.value.drives, cloud.value.locations, deviceNames.value));
+const driveRows = computed(() => storageRows(drives.value, cloud.value.copies, cloud.value.drives, cloud.value.locations, deviceNames.value, titles.value));
 
 onMounted(() => {
 	void loadDevices();

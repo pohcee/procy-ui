@@ -5,11 +5,12 @@
  * components/storage/ shows them.
  */
 import type {
-	Drive, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
+	Credential, Drive, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
 	StorageDriveInput, StorageLocation, StorageLocationInput, StorageUse,
 } from '../types';
 import type { CloudLineState } from './connectionMap.ts';
 import { compareVersions } from './deviceList.ts';
+import { savedShares } from './drives.ts';
 import { intlLocale, language, t, tn } from './i18n.ts';
 import { formatBytes } from './usage.ts';
 
@@ -691,7 +692,7 @@ export const cloudLinks = (copies: StorageCopy[], drives: StorageDrive[]): { dev
 /** A row of the Drives list of the Tunnels page. */
 export type StorageListRow
 	= | { kind: 'mapped'; key: string; device: string; deviceName: string; drive: Drive }
-		| { kind: 'copy'; key: string; device: string; deviceName: string; copy: StorageCopy; location: StorageLocation | null; state: StateView }
+		| { kind: 'copy'; key: string; device: string; deviceName: string; copy: StorageCopy; source: string; location: StorageLocation | null; state: StateView }
 		| { kind: 'cloud_drive'; key: string; device: string; deviceName: string; drive: StorageDrive; location: StorageLocation | null; state: StateView };
 
 const compare = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
@@ -703,6 +704,7 @@ export const storageRows = (
 	drives: StorageDrive[],
 	locations: StorageLocation[],
 	names: Record<string, string> = {},
+	shareTitles: Record<string, string> = {},
 ): StorageListRow[] => {
 	const nameOf = (id: string, given?: string) => names[id] || given || id;
 	const locationOf = (id: string) => locations.find(l => l.id === id) ?? null;
@@ -713,7 +715,7 @@ export const storageRows = (
 			kind: 'cloud_drive', key: `cloud/${drive.client_id}/${drive.id}`, device: drive.client_id, deviceName: nameOf(drive.client_id, drive.client_name), drive, location: locationOf(drive.location_id), state: driveState(drive),
 		})),
 		...copies.map((copy): StorageListRow => ({
-			kind: 'copy', key: `copy/${copy.client_id}/${copy.id}`, device: copy.client_id, deviceName: nameOf(copy.client_id, copy.client_name), copy, location: locationOf(copy.location_id), state: copyState(copy),
+			kind: 'copy', key: `copy/${copy.client_id}/${copy.id}`, device: copy.client_id, deviceName: nameOf(copy.client_id, copy.client_name), copy, source: copySourceText(copy, shareTitleOf(shareTitles, copy)), location: locationOf(copy.location_id), state: copyState(copy),
 		})),
 	];
 	return rows.sort((a, b) => compare(a.deviceName, b.deviceName) || order[a.kind] - order[b.kind] || compare(a.key, b.key));
@@ -725,6 +727,21 @@ export const locationText = (location: StorageLocation | null, prefix: string): 
 	const path = `${location.prefix}${prefix}`;
 	return path ? `${location.name} · ${path}` : location.name;
 };
+
+/**
+ * The titles of the saved shared drives (\\\\host\\share) the copies of these devices use, by `device/credential`:
+ * `credentials` holds each device's saved credentials.
+ */
+export const shareTitles = (credentials: Record<string, Credential[]>): Record<string, string> => Object.fromEntries(
+	Object.entries(credentials).flatMap(([device, list]) => {
+		const shares = savedShares(list);
+		return [...shares.device, ...shares.network].map(s => [`${device}/${s.credential.id}`, s.title]);
+	}),
+);
+
+/** A copy's shared drive title from shareTitles(), if it copies one. */
+export const shareTitleOf = (titles: Record<string, string>, copy: Pick<StorageCopy, 'client_id' | 'source_kind' | 'credential_id'>): string | undefined =>
+	copy.source_kind === 'share' && copy.credential_id ? titles[`${copy.client_id}/${copy.credential_id}`] : undefined;
 
 /** What a copy copies from, as written on the device. */
 export const copySourceText = (copy: Pick<StorageCopy, 'source_kind' | 'source_path'>, shareTitle?: string): string => {

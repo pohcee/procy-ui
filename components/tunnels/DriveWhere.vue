@@ -9,7 +9,7 @@
 			>{{ t('as {folder}', { folder: row.drive.mounted_as }) }}</span>
 		</template>
 		<template v-else>
-			<span class="font-mono text-app-text [overflow-wrap:anywhere]">{{ row.kind === 'copy' ? copySourceText(row.copy) : row.drive.mount }}</span>
+			<span class="font-mono text-app-text [overflow-wrap:anywhere]">{{ row.kind === 'copy' ? row.source : row.drive.mount }}</span>
 			<span class="flex min-w-0 items-start gap-1 font-mono text-xs text-app-text-2">
 				<component
 					:is="arrow"
@@ -27,7 +27,7 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight } from 'lucide-vue-next';
 import { driveTitle } from '~/utils/drives';
 import { t } from '~/utils/i18n';
-import { copySourceText, directionLabel, locationText, type StorageListRow } from '~/utils/storage';
+import { directionLabel, locationText, type StorageListRow } from '~/utils/storage';
 
 const props = defineProps<{ row: StorageListRow }>();
 const arrow = computed(() => {

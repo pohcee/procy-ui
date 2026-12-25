@@ -42,7 +42,7 @@ const classes = computed(() => [
 		secondary: 'border border-app-border-strong bg-app-surface text-app-text hover:bg-app-hover',
 		ghost: 'text-app-text-2 hover:bg-app-hover hover:text-app-text',
 		teal: 'bg-app-teal-button font-semibold text-white hover:bg-app-teal-button-hover',
-		sky: 'bg-app-sky-button font-semibold text-white hover:bg-app-sky-button-hover',
+		sky: 'bg-app-sky-bg font-semibold text-app-sky ring-1 ring-inset ring-app-sky-line/60 hover:bg-app-sky-button',
 		danger: 'text-app-danger hover:bg-app-danger-bg',
 	}[props.variant],
 ]);

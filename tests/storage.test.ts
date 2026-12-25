@@ -4,9 +4,9 @@ import {
 	DEFAULT_SKIP, bucketPath, bucketProblem, checkLines, cloudLinks, copyDefaults, copyFormOf, copyInput, copyProblems, copyState, copySourceText,
 	copySummary, defaultCopyPrefix, deviceSupport, driveDefaults, driveFormOf, driveInput, driveProblems, driveState, emptyLocationForm,
 	etaText, firstFreeLetter, locationInput, locationUses, locationProblems, locationText, normalizePrefix, normalizeShareFolder, parseDeviceFolder, parseKey,
-	prefixProblem, refusalText, storageRows, storageTab, type CopyForm,
+	prefixProblem, refusalText, shareTitleOf, shareTitles, storageRows, storageTab, type CopyForm,
 } from '../utils/storage.ts';
-import type { Drive, StorageCopy, StorageDrive, StorageLocation } from '../types.ts';
+import type { Credential, Drive, StorageCopy, StorageDrive, StorageLocation } from '../types.ts';
 
 const KEY = JSON.stringify({ type: 'service_account', project_id: 'example', client_email: 'procy@example.iam.gserviceaccount.com', private_key: '-----BEGIN PRIVATE KEY-----\n…' });
 const location = (over: Partial<StorageLocation> = {}): StorageLocation => ({ id: 'l1', name: 'Archive', kind: 'gcs', bucket: 'example-archive', prefix: 'procy/', access: 'key', ...over });
@@ -309,6 +309,17 @@ describe('Tunnels page', () => {
 		const first = rows[1]!;
 		assert.equal(first.kind === 'copy' && first.location?.name, 'Archive');
 		assert.equal(storageRows([], [copy({ location_id: 'gone' })], [], [location()])[0]!.kind === 'copy' && (storageRows([], [copy({ location_id: 'gone' })], [], [])[0] as { location: unknown }).location, null);
+	});
+	it('names a copy\'s shared drive as the device\'s tab does', () => {
+		const smb = (id: number, host: string, share: string) => ({ id, client_id: 'd1', type: 'smb', username: 'backup', settings: { host, share } }) as unknown as Credential;
+		const titles = shareTitles({ d1: [smb(7, 'nas', 'scans'), { ...smb(8, 'nas', ''), type: 'ssh' } as Credential] });
+		assert.deepEqual(Object.keys(titles), ['d1/7']);
+		assert.match(titles['d1/7']!, /nas.scans/);
+		const share = copy({ source_kind: 'share', credential_id: 7, source_path: 'Scans/2026' });
+		assert.equal(shareTitleOf(titles, share), titles['d1/7']);
+		assert.equal(shareTitleOf(titles, copy({ credential_id: 7 })), undefined);
+		const rows = storageRows([], [share, copy({ id: 'c2', source_kind: 'share', credential_id: 9, source_path: '' })], [], [location()], {}, titles);
+		assert.deepEqual(rows.map(r => r.kind === 'copy' && r.source), [`${titles['d1/7']}\\Scans\\2026`, 'Shared drive']);
 	});
 	it('links to the tab', () => {
 		assert.equal(storageTab('a b'), '/dashboard/a%20b?tab=storage');

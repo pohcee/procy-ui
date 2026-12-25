@@ -59,6 +59,7 @@
 	"Cloud drives": "Lecteurs cloud",
 	"Cloud drives need the procy program next to the Procy client on {device}. Install the full Procy client package there.": "Les lecteurs cloud nécessitent le programme procy à côté du client Procy sur {device}. Installez-y le paquet complet du client Procy.",
 	"Cloud storage": "Stockage cloud",
+	"Cloud storage goes directly from the device to the bucket.": "Le stockage cloud va directement de l’appareil au bucket.",
 	"Cloud storage is turned off on this device": "Le stockage cloud est désactivé sur cet appareil",
 	"Cloud storage needs attention": "Stockage cloud à vérifier",
 	"Comparing the device with the bucket.": "Comparaison de l’appareil avec le bucket.",

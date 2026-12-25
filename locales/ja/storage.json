@@ -59,6 +59,7 @@
 	"Cloud drives": "クラウドドライブ",
 	"Cloud drives need the procy program next to the Procy client on {device}. Install the full Procy client package there.": "クラウドドライブには、{device}のProcyクライアントと同じ場所にprocyプログラムが必要です。そのデバイスにProcyクライアントのフルパッケージをインストールしてください。",
 	"Cloud storage": "クラウドストレージ",
+	"Cloud storage goes directly from the device to the bucket.": "クラウドストレージはデバイスからバケットへ直接送られます。",
 	"Cloud storage is turned off on this device": "このデバイスではクラウドストレージがオフになっています",
 	"Cloud storage needs attention": "クラウドストレージ要対応",
 	"Comparing the device with the bucket.": "デバイスとバケットを比較しています。",

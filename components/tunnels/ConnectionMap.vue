@@ -45,11 +45,11 @@
 							fill="currentColor"
 						/>
 					</g>
-					<!-- Cloud storage goes from the device straight to the bucket, never through Procy. -->
+					<!-- Cloud storage goes from the device straight to the bucket, never through Procy: around the hub. -->
 					<g
-						v-for="line in map.cloudLines"
+						v-for="line in [...map.cloudLines, ...map.cloudTrunks]"
 						:key="line.key"
-						:class="line.state === 'error' ? 'text-app-danger' : 'text-app-sky'"
+						:class="line.state === 'error' ? 'text-app-danger' : 'text-app-sky-line'"
 					>
 						<path
 							:d="line.d"
@@ -61,12 +61,14 @@
 							stroke-linecap="round"
 						/>
 						<circle
+							v-if="'x' in line"
 							:cx="line.x"
 							:cy="line.y"
 							r="3.5"
 							fill="currentColor"
 						/>
 						<circle
+							v-if="!('end' in line) || line.end"
 							:cx="line.ex"
 							:cy="line.ey"
 							r="3.5"
@@ -203,7 +205,7 @@
 						:key="cloud.id"
 						:to="LOCATIONS_PAGE"
 						:class="[
-							'flex items-center gap-2.5 rounded-[14px] border border-app-sky/40 bg-app-surface px-3 text-left hover:border-app-sky focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+							'flex items-center gap-2.5 rounded-[14px] border border-app-sky-line/50 bg-app-surface px-3 text-left hover:border-app-sky-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
 							wide ? 'absolute z-10 map-cloud' : 'h-14',
 						]"
 						:style="wide ? { left: `${cloud.x}px`, top: `${cloud.y}px`, width: `${CLOUD_WIDTH}px`, height: `${CLOUD_HEIGHT}px` } : undefined"
@@ -244,6 +246,16 @@
 				/>
 				{{ entry.label }}
 			</li>
+			<li
+				v-if="storage"
+				class="inline-flex items-center gap-1.5 text-app-sky sm:ml-auto"
+			>
+				<CloudUpload
+					class="h-3.5 w-3.5 shrink-0"
+					aria-hidden="true"
+				/>
+				{{ t('Cloud storage goes directly from the device to the bucket.') }}
+			</li>
 		</ul>
 	</section>
 </template>
@@ -283,8 +295,8 @@ const KINDS: Record<LinkKind, { line: string; badge: string }> = {
 	vnc: { line: 'text-app-warn', badge: 'bg-app-warn-bg text-app-warn' },
 	other: { line: 'text-app-text-3', badge: 'bg-app-chip text-app-text-2' },
 	drive: { line: 'text-app-teal', badge: 'bg-app-teal-bg text-app-teal' },
-	cloud_drive: { line: 'text-app-sky', badge: 'bg-app-sky-bg text-app-sky' },
-	copy: { line: 'text-app-sky', badge: 'bg-app-sky-bg text-app-sky' },
+	cloud_drive: { line: 'text-app-sky-line', badge: 'bg-app-sky-bg text-app-sky' },
+	copy: { line: 'text-app-sky-line', badge: 'bg-app-sky-bg text-app-sky' },
 };
 const kindName = (kind: LinkKind): string =>
 	({ ssh: 'SSH', rdp: t('Remote desktop'), web: t('Web'), vnc: 'VNC', other: t('Other port'), drive: t('Drive'), cloud_drive: t('Cloud drive'), copy: t('Copy') })[kind];
@@ -325,7 +337,7 @@ const legend = computed(() => {
 			.filter(kind => !CLOUD_KINDS.includes(kind) && (always.includes(kind) || used.has(kind)))
 			.map(kind => ({ label: kindName(kind), line: KINDS[kind].line })),
 		// Cloud storage: one colour for copies and cloud drives, and how a line looks when one needs someone.
-		...(props.storage ? [{ label: t('Cloud storage'), line: 'text-app-sky' }] : []),
+		...(props.storage ? [{ label: t('Cloud storage'), line: 'text-app-sky-line' }] : []),
 		...(cloudErrors.value.size ? [{ label: t('Cloud storage needs attention'), line: 'text-app-danger', dashed: true }] : []),
 		{ label: t('Connected, nothing open'), line: 'text-app-border-strong' },
 	];

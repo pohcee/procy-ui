@@ -59,6 +59,7 @@
 	"Cloud drives": "Unidades na nuvem",
 	"Cloud drives need the procy program next to the Procy client on {device}. Install the full Procy client package there.": "Unidades na nuvem precisam do programa procy junto ao cliente do Procy em {device}. Instale lá o pacote completo do cliente do Procy.",
 	"Cloud storage": "Armazenamento em nuvem",
+	"Cloud storage goes directly from the device to the bucket.": "O armazenamento em nuvem vai diretamente do dispositivo para o bucket.",
 	"Cloud storage is turned off on this device": "O armazenamento em nuvem está desativado neste dispositivo",
 	"Cloud storage needs attention": "O armazenamento em nuvem precisa de atenção",
 	"Comparing the device with the bucket.": "Comparando o dispositivo com o bucket.",
