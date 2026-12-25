@@ -1,5 +1,5 @@
 /** Saves a file in the browser (a Blob URL, released right after). */
-const downloadBlob = (blob: Blob, fileName: string): void => {
+export const downloadBlob = (blob: Blob, fileName: string): void => {
 	const url = URL.createObjectURL(blob);
 	try {
 		const a = document.createElement('a');

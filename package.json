@@ -76,6 +76,7 @@
     "cronstrue": "^3.71.0",
     "guacamole-common-js": "1.6.0",
     "lucide-vue-next": "^1.0.0",
+    "mediabunny": "1.66.8",
     "pinia": "^4.1.0",
     "reka-ui": "^2.11.0",
     "tailwind-merge": "^3.7.1",
