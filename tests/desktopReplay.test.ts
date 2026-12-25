@@ -297,6 +297,20 @@ describe('DesktopReplayer', () => {
 		assert.ok(decoder.types.every(t => t === 'image/jpeg'));
 	});
 
+	it('shows the first picture before playing when it was taken after the start, and plays on at the right times', async () => {
+		const { clock, surface, player } = setup([[screen(1200), tiles(1200), place(1200, 5, 5), tiles(2000)]]);
+		await tick();
+		assert.deepEqual(surface.log, ['screen 800x600', 'draw i12 0,0', 'draw i12 64,0', 'place 5,5']);
+		assert.deepEqual(player.size, { w: 800, h: 600 });
+		assert.equal(player.position(), 0, 'the position stays at the start');
+		player.play();
+		await clock.advance(1999);
+		assert.equal(surface.log.length, 4);
+		await clock.advance(1);
+		assert.deepEqual(surface.log.slice(4), ['draw i20 64,0']);
+		assert.equal(player.ended, true);
+	});
+
 	it('plays faster, and shortens long pauses unless told not to', async () => {
 		const { clock, surface, player } = setup([[screen(0), tiles(60_000), tiles(60_400)]]);
 		await tick();
