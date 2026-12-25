@@ -1277,6 +1277,8 @@ export interface SharedStorageSession {
 	read_only: boolean;
 	opened_at?: string;
 	seen_at?: string | null;
+	/** Not heard from for 30 minutes (listed until it ends, for up to 7 days). */
+	stale?: boolean;
 	bytes_written?: number;
 	bytes_read?: number;
 }

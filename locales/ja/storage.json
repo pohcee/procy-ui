@@ -199,6 +199,7 @@
 	"Nobody can use it until an administrator turns it on.": "管理者が有効にするまで誰も使えません。",
 	"Not allowed by this device’s configuration": "このデバイスの設定で許可されていません",
 	"Not for databases, virtual machine disks, Outlook data files or several people writing the same file at once.": "データベース、仮想マシンのディスク、Outlookのデータファイルや、複数人が同時に同じファイルに書き込む用途には向いていません。",
+	"Not heard from for a while": "しばらく応答がありません",
 	"Not mounted": "未マウント",
 	"Not used yet": "未使用",
 	"Nothing deleted that can be restored.": "復元できる削除済みファイルはありません。",

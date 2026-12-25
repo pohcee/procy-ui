@@ -201,6 +201,7 @@
 	"Nobody can use it until an administrator turns it on.": "Personne ne peut l’utiliser tant qu’un administrateur ne l’a pas activé.",
 	"Not allowed by this device’s configuration": "Non autorisé par la configuration de cet appareil",
 	"Not for databases, virtual machine disks, Outlook data files or several people writing the same file at once.": "Pas pour les bases de données, les disques de machines virtuelles, les fichiers de données Outlook ni plusieurs personnes écrivant le même fichier en même temps.",
+	"Not heard from for a while": "Sans nouvelles depuis un moment",
 	"Not mounted": "Non monté",
 	"Not used yet": "Pas encore utilisé",
 	"Nothing deleted that can be restored.": "Aucun fichier supprimé à restaurer.",

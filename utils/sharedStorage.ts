@@ -212,13 +212,15 @@ export interface SessionRow {
 	user: string;
 	where: string;
 	access: string;
+	/** Not heard from for 30 minutes: still listed, so that an administrator can disconnect it. */
+	stale: boolean;
 	session: SharedStorageSession;
 }
 
 export const sessionRows = (sessions: SharedStorageSession[]): SessionRow[] =>
 	[...sessions]
 		.sort((a, b) => (a.username ?? '').localeCompare(b.username ?? '', undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id))
-		.map(s => ({ id: s.id, user: s.username ?? '', where: [s.computer, s.mount].filter(Boolean).join(' · '), access: accessText(s.read_only ? 'read' : 'write'), session: s }));
+		.map(s => ({ id: s.id, user: s.username ?? '', where: [s.computer, s.mount].filter(Boolean).join(' · '), access: accessText(s.read_only ? 'read' : 'write'), stale: s.stale === true, session: s }));
 
 export interface DeletedRow {
 	key: string;

@@ -158,13 +158,15 @@ describe('sessions and deleted files', () => {
 	const now = new Date('2026-12-25T12:00:00Z');
 	it('lists open drives by person', () => {
 		const rows = sessionRows([
-			{ id: 's2', username: 'zoe@example.com', computer: 'laptop-2', mount: 'S:', read_only: true },
+			{ id: 's2', username: 'zoe@example.com', computer: 'laptop-2', mount: 'S:', read_only: true, stale: true },
 			{ id: 's1', username: 'ana@example.com', computer: 'desk-1', mount: '/mnt/shared', read_only: false, bytes_written: GiB },
 		]);
 		assert.deepEqual(rows.map(r => r.id), ['s1', 's2']);
 		assert.equal(rows[1]!.access, 'Read only');
 		assert.equal(rows[0]!.access, 'Read and write');
 		assert.equal(rows[0]!.where, 'desk-1 · /mnt/shared');
+		assert.equal(rows[1]!.stale, true);
+		assert.equal(rows[0]!.stale, false);
 	});
 	it('lists deleted files newest first, with how long they can be restored', () => {
 		const rows = deletedRows([

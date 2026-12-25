@@ -38,6 +38,10 @@
 						{{ row.where }}
 					</p>
 				</div>
+				<span
+					v-if="row.stale"
+					class="text-app-text-3"
+				>{{ t('Not heard from for a while') }}</span>
 				<span class="text-app-text-2">{{ row.access }}</span>
 				<AppButton
 					v-if="isAdmin"
