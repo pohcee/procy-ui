@@ -218,7 +218,7 @@
 						</span>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate text-[13px] font-semibold text-app-text">{{ locationById(cloud.id)?.name ?? cloud.id }}</span>
-							<span class="block truncate font-mono text-[11px] text-app-text-3">{{ locationById(cloud.id) ? `gs://${locationById(cloud.id)!.bucket}` : t('Unknown location') }}</span>
+							<span class="block truncate font-mono text-[11px] text-app-text-3">{{ cloudWhere(cloud.id) }}</span>
 						</span>
 						<span
 							v-if="cloudErrors.has(cloud.id)"
@@ -322,6 +322,12 @@ const storageLines = computed(() => {
 const storageMap = computed(() => ({ locations: [...new Set(storageLines.value.map(l => l.location))].sort(byLocationName), lines: storageLines.value }));
 const map = computed(() => layoutMap(groups.value, width.value, links.value, storageMap.value));
 const locationById = (id: string) => props.storage?.locations.find(l => l.id === id) ?? null;
+/** The bucket a cloud card shows; shared storage in Procy storage has none to show. */
+const cloudWhere = (id: string) => {
+	const location = locationById(id);
+	if (!location) return t('Unknown location');
+	return location.bucket ? `gs://${location.bucket}` : t('Procy storage');
+};
 const byLocationName = (a: string, b: string) => (locationById(a)?.name ?? a).localeCompare(locationById(b)?.name ?? b, undefined, { numeric: true });
 const cloudErrors = computed(() => new Set(storageLines.value.filter(l => l.state === 'error').map(l => l.location)));
 /** A device with more than one badge shows the cloud ones as icons, so that its name keeps room. */
