@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CARD_WIDTH, MAX_GROUPS, groupDevices, hubText, layoutMap, linkKind, linksOf, type MapDevice, type MapLink } from '../utils/connectionMap.ts';
+import { CARD_WIDTH, CLOUD_HEIGHT, CLOUD_WIDTH, HUB_SIZE, MAX_GROUPS, MIN_CLOUD_BOTH_SIDES, groupDevices, hubText, layoutMap, linkKind, linksOf, type MapDevice, type MapLink } from '../utils/connectionMap.ts';
 
 const device = (id: string, city?: string, over: Partial<MapDevice> = {}): MapDevice => ({
 	id, name: id, connection_state: 'connected', disconnected_at: null, labels: city ? { city } : {}, ...over,
@@ -176,5 +176,109 @@ describe('layoutMap', () => {
 		const empty = layoutMap([], 1000);
 		assert.deepEqual([empty.cards, empty.lines], [[], []]);
 		assert.ok(empty.height > 0);
+	});
+});
+
+describe('cloud storage on the map', () => {
+	const storage = { copies: [{ client_id: 'a0' }, { client_id: 'a0' }, { client_id: 'b' }], drives: [{ client_id: 'a0' }, { client_id: 'c' }] };
+	const used = linksOf([{ client_id: 'a0', scheme: 'ssh', rport: '22' }], [], storage);
+	const devices = [...Array.from({ length: 5 }, (_, i) => device(`a${i}`, 'Austin')), device('b', 'Boston'), device('c', 'Chicago', offline), device('d')];
+	const groups = groupDevices(devices, used);
+	const lines = [
+		{ device: 'a0', location: 'l1', state: 'active' as const },
+		{ device: 'b', location: 'l2', state: 'error' as const },
+		{ device: 'c', location: 'l1', state: 'idle' as const },
+	];
+	const wide = layoutMap(groups, 1300, used, { locations: ['l1', 'l2'], lines });
+	const narrow = layoutMap(groups, 900, used, { locations: ['l1', 'l2'], lines });
+
+	it('gives devices badges for cloud drives and copies, after the tunnels', () => {
+		assert.deepEqual(used.get('a0')!.map(l => [l.kind, l.count]), [['ssh', 1], ['cloud_drive', 1], ['copy', 2]]);
+		assert.deepEqual(used.get('b')!.map(l => l.label), ['Copy']);
+		assert.deepEqual(used.get('c')!.map(l => l.label), ['Cloud drive']);
+	});
+
+	it('draws no line to the hub for them', () => {
+		assert.deepEqual(wide.lines.filter(l => l.device === 'a0').map(l => l.kind), ['ssh']);
+		// Connected with only a copy: the plain line to the hub.
+		assert.deepEqual(wide.lines.filter(l => l.device === 'b').map(l => l.kind), [null]);
+	});
+
+	it('puts the locations right of the hub, between the cards, without overlap', () => {
+		assert.equal(wide.clouds.length, 2);
+		for (const map of [wide, narrow]) {
+			for (const cloud of map.clouds) {
+				assert.ok(cloud.x > map.hub.x + HUB_SIZE / 2);
+				assert.ok(cloud.y >= 0 && cloud.y + CLOUD_HEIGHT <= map.height);
+				for (const card of map.cards) {
+					const apart = cloud.x + CLOUD_WIDTH <= card.x || card.x + CARD_WIDTH <= cloud.x;
+					assert.ok(apart, `cloud at ${cloud.x} and card at ${card.x} (${map.width})`);
+				}
+			}
+			assert.ok(map.clouds[1]!.y >= map.clouds[0]!.y + CLOUD_HEIGHT);
+		}
+	});
+
+	it('keeps devices on both sides when there is room, else left of the hub', () => {
+		assert.ok(1300 >= MIN_CLOUD_BOTH_SIDES);
+		assert.ok(wide.cards.some(c => c.side === 'right'));
+		assert.ok(narrow.cards.every(c => c.side === 'left'));
+	});
+
+	it('draws a line from each online device to each location it uses', () => {
+		for (const map of [wide, narrow]) {
+			assert.deepEqual(map.cloudLines.map(l => [l.device, l.location, l.state]).sort(), [['a0', 'l1', 'active'], ['b', 'l2', 'error']]);
+			assert.ok([...map.cloudLines, ...map.cloudTrunks].every(l => !/NaN|undefined/.test(l.d)));
+			// Each ends on its location, straight or through its location's trunk.
+			for (const line of map.cloudLines) {
+				const cloud = map.clouds.find(c => c.id === line.location)!;
+				const end = line.end ? line : map.cloudTrunks.find(t => t.location === line.location)!;
+				assert.ok(end.ey >= cloud.y && end.ey <= cloud.y + CLOUD_HEIGHT);
+				if (!line.end) assert.deepEqual([line.ex, line.ey], (end as { d: string }).d.match(/^M(-?[\d.]+) (-?[\d.]+)/)!.slice(1).map(Number));
+			}
+		}
+	});
+
+	it('takes the lines from the left around the hub and its text, one arc per location', () => {
+		for (const map of [wide, narrow]) {
+			const left = map.cloudLines.filter(l => !l.end);
+			assert.ok(left.length > 0);
+			assert.equal(map.cloudTrunks.length, new Set(left.map(l => l.location)).size);
+			for (const trunk of map.cloudTrunks) {
+				// M joinX wy L leaveX wy C …: a level stretch above the hub, or below its text, then to the location.
+				const [jx, wy, lx, wy2] = trunk.d.match(/-?[\d.]+/g)!.map(Number);
+				assert.equal(wy, wy2);
+				assert.ok(jx! <= map.hub.x - HUB_SIZE / 2 && lx! >= map.hub.x + HUB_SIZE / 2);
+				assert.ok(wy! < map.hub.y - HUB_SIZE / 2 || wy! > map.hub.y + HUB_SIZE / 2 + 100, `${trunk.key} at ${wy}`);
+				assert.ok(wy! > 0 && wy! < map.height);
+			}
+			// The branches stay left of where the arcs start.
+			for (const line of left) assert.ok(line.ex <= map.hub.x - HUB_SIZE / 2);
+		}
+		// From the right: straight to the location's right edge.
+		for (const line of wide.cloudLines.filter(l => l.end)) {
+			const cloud = wide.clouds.find(c => c.id === line.location)!;
+			assert.equal(line.ex, cloud.x + CLOUD_WIDTH);
+		}
+	});
+
+	it('gives the arc of a location the worst state of its lines', () => {
+		const both = layoutMap(groups, 900, used, { locations: ['l1'], lines: [
+			{ device: 'a0', location: 'l1', state: 'active' },
+			{ device: 'b', location: 'l1', state: 'error' },
+		] });
+		assert.deepEqual(both.cloudTrunks.map(t => t.state), ['error']);
+	});
+
+	it('leaves the map as it was without locations', () => {
+		const plain = layoutMap(groups, 1100, used);
+		assert.deepEqual([plain.clouds, plain.cloudLines, plain.cloudTrunks], [[], [], []]);
+		assert.equal(plain.hub.x, 550);
+	});
+
+	it('counts them in the middle', () => {
+		assert.equal(hubText(2, 1, { copies: 3, drives: 1 }), '2 tunnels, 1 drive, 1 cloud drive, 3 copies');
+		assert.equal(hubText(0, null, { copies: 1, drives: 0 }), '1 copy');
+		assert.equal(hubText(4, 2, { copies: 0, drives: 0 }), '4 tunnels, 2 drives');
 	});
 });

@@ -63,6 +63,16 @@ export const egressBytesOf = (t: UsageTotals | null | undefined, newServer: bool
 	return transferOf(t);
 };
 
+/**
+ * Cloud storage traffic: devices to their organization's own buckets (up) and back (down). Information only: it goes
+ * directly between the device and Google, so it costs the platform nothing and no estimate counts it.
+ */
+export const cloudStorageBytes = (t: UsageTotals | null | undefined): { up: number; down: number; total: number } => {
+	const up = t?.storage_up_bytes ?? 0;
+	const down = t?.storage_down_bytes ?? 0;
+	return { up, down, total: up + down };
+};
+
 /** Recordings stored, in GiB-months. */
 export const storageGiBMonths = (t: UsageTotals | null | undefined): { terminal: number; desktop: number; total: number } => {
 	const terminal = (t?.recording_terminal_byte_months ?? 0) / GIB;
@@ -160,6 +170,8 @@ export const usageCostsCsv = (
 		'organization_id', 'organization', 'status', 'transfer_bytes', 'api_bytes_out', 'egress_bytes',
 		'recording_terminal_gib_months', 'recording_desktop_gib_months', 'desktop_hours', 'agent_calls',
 		'devices_billable', 'jobs_run', 'egress_usd', 'database_usd', 'object_usd', 'total_usd',
+		// Last, so that the columns before keep their places: information without a cost.
+		'storage_up_bytes', 'storage_down_bytes',
 	])];
 	for (const r of rows) {
 		const t = r.totals;
@@ -170,6 +182,7 @@ export const usageCostsCsv = (
 			round(storage.terminal, 6), round(storage.desktop, 6), round((t?.desktop_seconds ?? 0) / 3600, 3),
 			t?.agent_calls ?? 0, t?.devices_billable ?? 0, t?.jobs_run ?? 0,
 			round(c.egress, 4), round(c.database, 4), round(c.object, 4), round(c.total, 4),
+			cloudStorageBytes(t).up, cloudStorageBytes(t).down,
 		]));
 	}
 	lines.push('');

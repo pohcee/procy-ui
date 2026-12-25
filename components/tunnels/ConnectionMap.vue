@@ -45,6 +45,36 @@
 							fill="currentColor"
 						/>
 					</g>
+					<!-- Cloud storage goes from the device straight to the bucket, never through Procy: around the hub. -->
+					<g
+						v-for="line in [...map.cloudLines, ...map.cloudTrunks]"
+						:key="line.key"
+						:class="line.state === 'error' ? 'text-app-danger' : 'text-app-sky-line'"
+					>
+						<path
+							:d="line.d"
+							:class="{ 'map-flow': line.state === 'active', 'map-dashed': line.state === 'error' }"
+							fill="none"
+							stroke="currentColor"
+							:stroke-width="line.state === 'idle' ? 2 : 2.5"
+							:stroke-opacity="line.state === 'idle' ? 0.7 : 1"
+							stroke-linecap="round"
+						/>
+						<circle
+							v-if="'x' in line"
+							:cx="line.x"
+							:cy="line.y"
+							r="3.5"
+							fill="currentColor"
+						/>
+						<circle
+							v-if="!('end' in line) || line.end"
+							:cx="line.ex"
+							:cy="line.ey"
+							r="3.5"
+							fill="currentColor"
+						/>
+					</g>
 				</svg>
 
 				<!-- The hub comes first for screen readers and on narrow screens: it sums up the rest. -->
@@ -71,7 +101,7 @@
 					</div>
 					<p :class="['text-[13px] leading-normal text-app-text-3', wide ? 'mt-5 rounded-lg bg-app-surface-2 px-2 text-center' : '']">
 						<strong class="block font-semibold text-app-text">{{ tn('{n} device online', '{n} devices online', online) }}</strong>
-						{{ hubText(tunnels.length, drives?.length ?? null) }}
+						{{ hubText(tunnels.length, drives?.length ?? null, { copies: storage?.copies.length ?? 0, drives: storage?.drives.length ?? 0 }) }}
 					</p>
 				</div>
 
@@ -129,8 +159,17 @@
 								<span
 									v-for="link in links.get(device.id)"
 									:key="link.kind"
-									:class="['shrink-0 rounded-md px-[7px] py-[3px] text-[11px] font-semibold', KINDS[link.kind].badge]"
-								>{{ link.label }}{{ link.count > 1 ? ` ×${link.count}` : '' }}</span>
+									:title="CLOUD_KINDS.includes(link.kind) ? link.label : undefined"
+									:class="['inline-flex shrink-0 items-center gap-1 rounded-md px-[7px] py-[3px] text-[11px] font-semibold', KINDS[link.kind].badge]"
+								>
+									<component
+										:is="link.kind === 'copy' ? CloudUpload : Cloud"
+										v-if="CLOUD_KINDS.includes(link.kind)"
+										class="h-3 w-3"
+										aria-hidden="true"
+									/>
+									<span :class="CLOUD_KINDS.includes(link.kind) && crowded(device.id) ? 'sr-only' : ''">{{ link.label }}</span>{{ link.count > 1 ? ` ×${link.count}` : '' }}
+								</span>
 								<span
 									v-if="!isOnline(device)"
 									class="shrink-0 text-xs text-app-text-3"
@@ -148,6 +187,47 @@
 						{{ opened.has(card.group.openKey) ? t('Show fewer') : tn('{n} more', '{n} more', card.group.hidden) }}
 					</button>
 				</section>
+
+				<!-- Storage locations: Google Cloud Storage buckets the devices copy to or use as drives. -->
+				<section
+					v-if="map.clouds.length"
+					:aria-label="t('Cloud storage')"
+					:class="wide ? 'contents' : 'flex flex-col gap-2 sm:col-span-2'"
+				>
+					<h3
+						v-if="!wide"
+						class="px-1 text-xs font-semibold text-app-text-3"
+					>
+						{{ t('Cloud storage') }}
+					</h3>
+					<NuxtLink
+						v-for="cloud in map.clouds"
+						:key="cloud.id"
+						:to="LOCATIONS_PAGE"
+						:class="[
+							'flex items-center gap-2.5 rounded-[14px] border border-app-sky-line/50 bg-app-surface px-3 text-left hover:border-app-sky-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+							wide ? 'absolute z-10 map-cloud' : 'h-14',
+						]"
+						:style="wide ? { left: `${cloud.x}px`, top: `${cloud.y}px`, width: `${CLOUD_WIDTH}px`, height: `${CLOUD_HEIGHT}px` } : undefined"
+					>
+						<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-app-sky-bg text-app-sky">
+							<Cloud
+								class="h-[18px] w-[18px]"
+								aria-hidden="true"
+							/>
+						</span>
+						<span class="min-w-0 flex-1">
+							<span class="block truncate text-[13px] font-semibold text-app-text">{{ locationById(cloud.id)?.name ?? cloud.id }}</span>
+							<span class="block truncate font-mono text-[11px] text-app-text-3">{{ locationById(cloud.id) ? `gs://${locationById(cloud.id)!.bucket}` : t('Unknown location') }}</span>
+						</span>
+						<span
+							v-if="cloudErrors.has(cloud.id)"
+							class="h-2 w-2 shrink-0 rounded-full bg-app-danger"
+							:aria-label="t('Needs attention')"
+							role="img"
+						/>
+					</NuxtLink>
+				</section>
 			</div>
 		</div>
 		<ul
@@ -162,9 +242,19 @@
 			>
 				<span
 					aria-hidden="true"
-					:class="['h-[3px] w-5 rounded-sm bg-current', entry.line]"
+					:class="['h-[3px] w-5 rounded-sm', entry.line, 'dashed' in entry ? 'legend-dashed' : 'bg-current']"
 				/>
 				{{ entry.label }}
+			</li>
+			<li
+				v-if="storage"
+				class="inline-flex items-center gap-1.5 text-app-sky sm:ml-auto"
+			>
+				<CloudUpload
+					class="h-3.5 w-3.5 shrink-0"
+					aria-hidden="true"
+				/>
+				{{ t('Cloud storage goes directly from the device to the bucket.') }}
 			</li>
 		</ul>
 	</section>
@@ -172,11 +262,14 @@
 
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core';
-import { MapPin, Monitor } from 'lucide-vue-next';
+import { Cloud, CloudUpload, MapPin, Monitor } from 'lucide-vue-next';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
-import type { Client, Drive, Tunnel } from '~/types';
-import { CARD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, groupDevices, hubText, layoutMap, linksOf, type LinkKind } from '~/utils/connectionMap';
+import type { Client, Drive, StorageCopy, StorageDrive, StorageLocation, Tunnel } from '~/types';
+import {
+	CARD_WIDTH, CLOUD_HEIGHT, CLOUD_KINDS, CLOUD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, groupDevices, hubText, layoutMap, linksOf, type LinkKind,
+} from '~/utils/connectionMap';
+import { LOCATIONS_PAGE, cloudLinks } from '~/utils/storage';
 import { isOnline } from '~/utils/deviceList';
 import { t, tn } from '~/utils/i18n';
 
@@ -185,6 +278,8 @@ const props = defineProps<{
 	tunnels: Tunnel[];
 	/** Null or missing where drives aren't offered. */
 	drives?: Drive[] | null;
+	/** Copies and cloud drives; null or missing where cloud storage isn't offered. */
+	storage?: { locations: StorageLocation[]; copies: StorageCopy[]; drives: StorageDrive[] } | null;
 	/** What the hub is called: the server's host name. */
 	host: string;
 	loading?: boolean;
@@ -200,9 +295,11 @@ const KINDS: Record<LinkKind, { line: string; badge: string }> = {
 	vnc: { line: 'text-app-warn', badge: 'bg-app-warn-bg text-app-warn' },
 	other: { line: 'text-app-text-3', badge: 'bg-app-chip text-app-text-2' },
 	drive: { line: 'text-app-teal', badge: 'bg-app-teal-bg text-app-teal' },
+	cloud_drive: { line: 'text-app-sky-line', badge: 'bg-app-sky-bg text-app-sky' },
+	copy: { line: 'text-app-sky-line', badge: 'bg-app-sky-bg text-app-sky' },
 };
 const kindName = (kind: LinkKind): string =>
-	({ ssh: 'SSH', rdp: t('Remote desktop'), web: t('Web'), vnc: 'VNC', other: t('Other port'), drive: t('Drive') })[kind];
+	({ ssh: 'SSH', rdp: t('Remote desktop'), web: t('Web'), vnc: 'VNC', other: t('Other port'), drive: t('Drive'), cloud_drive: t('Cloud drive'), copy: t('Copy') })[kind];
 
 const area = ref<HTMLElement | null>(null);
 const { width } = useElementSize(area);
@@ -215,9 +312,20 @@ const toggle = (key: string) => {
 	opened.value = next;
 };
 
-const links = computed(() => linksOf(props.tunnels, props.drives ?? []));
+const links = computed(() => linksOf(props.tunnels, props.drives ?? [], props.storage ?? undefined));
 const groups = computed(() => groupDevices(props.devices, links.value, opened.value));
-const map = computed(() => layoutMap(groups.value, width.value, links.value));
+/** One line per device and location, for the devices on the map. */
+const storageLines = computed(() => {
+	const known = new Set(props.devices.map(d => d.id));
+	return cloudLinks(props.storage?.copies ?? [], props.storage?.drives ?? []).filter(l => known.has(l.device));
+});
+const storageMap = computed(() => ({ locations: [...new Set(storageLines.value.map(l => l.location))].sort(byLocationName), lines: storageLines.value }));
+const map = computed(() => layoutMap(groups.value, width.value, links.value, storageMap.value));
+const locationById = (id: string) => props.storage?.locations.find(l => l.id === id) ?? null;
+const byLocationName = (a: string, b: string) => (locationById(a)?.name ?? a).localeCompare(locationById(b)?.name ?? b, undefined, { numeric: true });
+const cloudErrors = computed(() => new Set(storageLines.value.filter(l => l.state === 'error').map(l => l.location)));
+/** A device with more than one badge shows the cloud ones as icons, so that its name keeps room. */
+const crowded = (id: string) => (links.value.get(id)?.length ?? 0) > 1;
 const online = computed(() => props.devices.filter(isOnline).length);
 
 // SSH, remote desktop, web and drives always, so that the colours can be learned; the others when there is one.
@@ -226,8 +334,11 @@ const legend = computed(() => {
 	const always: LinkKind[] = ['ssh', 'rdp', 'web', ...(props.drives ? ['drive' as const] : [])];
 	return [
 		...(Object.keys(KINDS) as LinkKind[])
-			.filter(kind => always.includes(kind) || used.has(kind))
+			.filter(kind => !CLOUD_KINDS.includes(kind) && (always.includes(kind) || used.has(kind)))
 			.map(kind => ({ label: kindName(kind), line: KINDS[kind].line })),
+		// Cloud storage: one colour for copies and cloud drives, and how a line looks when one needs someone.
+		...(props.storage ? [{ label: t('Cloud storage'), line: 'text-app-sky-line' }] : []),
+		...(cloudErrors.value.size ? [{ label: t('Cloud storage needs attention'), line: 'text-app-danger', dashed: true }] : []),
 		{ label: t('Connected, nothing open'), line: 'text-app-border-strong' },
 	];
 });
@@ -241,6 +352,9 @@ const legend = computed(() => {
 }
 .map-hub { box-shadow: 0 0 0 8px rgb(var(--app-surface)), 0 0 0 9px rgb(var(--app-border-strong)); }
 .map-flow { stroke-dasharray: 6 6; animation: map-flow 1.2s linear infinite; }
+.map-dashed { stroke-dasharray: 5 5; }
+.map-cloud { box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 4px rgb(var(--app-surface-2)); }
+.legend-dashed { background-image: linear-gradient(90deg, currentColor 50%, transparent 50%); background-size: 6px 3px; }
 @keyframes map-flow { to { stroke-dashoffset: -24; } }
 @media (prefers-reduced-motion: reduce) {
 	.map-flow { animation: none; }

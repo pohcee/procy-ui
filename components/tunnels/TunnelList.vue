@@ -33,7 +33,7 @@
 						:model-value="filter"
 						size="sm"
 						:label="t('Kind of tunnel')"
-						:options="tunnelFilters()"
+						:options="filters"
 						@update:model-value="$emit('update:filter', $event)"
 					/>
 					<slot name="actions" />
@@ -237,6 +237,8 @@ const props = defineProps<{
 	/** A tunnel to a device whose "how to connect" is shown. */
 	selected?: { id: string; client_id: string } | null;
 	device?: { id: string; name: string };
+	/** The Drives choice of the Tunnels page: mapped drives, cloud drives and copies. */
+	drivesOffered?: boolean;
 }>();
 defineEmits<{
 	(e: 'update:filter', value: TunnelFilter): void;
@@ -257,7 +259,8 @@ const columns = computed(() => [
 const tdClass = 'border-b border-app-border-subtle px-3 py-3.5 align-top text-[13px]';
 
 // Where one kind isn't there, there is nothing to choose.
-const filterShown = computed(() => partOffered(props.devicePart) && partOffered(props.betweenPart));
+const filters = computed(() => tunnelFilters({ device: partOffered(props.devicePart), between: partOffered(props.betweenPart), drives: props.drivesOffered === true }));
+const filterShown = computed(() => filters.value.length > 0);
 const current = computed(() => filterFor(props.filter, props.devicePart, props.betweenPart));
 const rows = computed(() => mergeTunnels(props.tunnels, props.betweenPart.items, current.value));
 

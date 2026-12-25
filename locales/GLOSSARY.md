@@ -41,3 +41,10 @@
 | usage / traffic | Nutzung / Datenverkehr | utilisation / trafic | uso / tráfico | uso / tráfego | 使用量 / 通信量 | utilizzo / traffico |
 | invitation | Einladung | invitation | invitación | convite | 招待 | invito |
 | plan / trial | Tarif / Testphase | forfait / essai | plan / prueba | plano / teste | プラン / トライアル | piano / prova |
+| cloud storage | Cloud-Speicher | stockage cloud | almacenamiento en la nube | armazenamento em nuvem | クラウドストレージ | archiviazione cloud |
+| storage location | Speicherort | emplacement de stockage | ubicación de almacenamiento | local de armazenamento | 保存先 | posizione di archiviazione |
+| copy (a folder kept in step with a bucket) | Kopie | copie | copia | cópia | コピー | copia |
+| cloud drive | Cloud-Laufwerk | lecteur cloud | unidad en la nube | unidade na nuvem | クラウドドライブ | unità cloud |
+| bucket (Google Cloud Storage) | Bucket | bucket | bucket | bucket | バケット | bucket |
+| shared drive (SMB) | freigegebenes Laufwerk | lecteur partagé | unidad compartida | unidade compartilhada | 共有ドライブ | unità condivisa |
+| service account key | Dienstkontoschlüssel | clé de compte de service | clave de cuenta de servicio | chave de conta de serviço | サービスアカウントキー | chiave dell’account di servizio |

@@ -219,6 +219,8 @@ export interface ServerCapabilities {
 	remote_desktop?: boolean;
 	/** Folders of a device and shared drives on its network, mapped with `procy mount`. Reported only when true. */
 	drives?: boolean;
+	/** Copies of device folders to Google Cloud Storage and cloud drives on devices (GET /storage…). Reported only when true. */
+	storage?: boolean;
 	/** Terminal sessions in the browser can be recorded (GET /recordings). Reported only when true. */
 	session_recording?: boolean;
 	/** Devices whose connections need an administrator's approval (GET /access-requests/policies). Reported only when true. */
@@ -965,4 +967,207 @@ export interface ApiErrorItem {
 
 export interface ApiErrorResponse {
 	errors: ApiErrorItem[];
+}
+
+// ---- Cloud storage ----------------------------------------------------------------------------------------------
+// Copies of a device's folders to a Google Cloud Storage bucket, and cloud drives on devices. The JSON of the server's
+// /api/v1/storage… endpoints (server/storageapi.md); the logic is in utils/storage.ts.
+
+export type StorageAccess = 'key' | 'device';
+
+/** A bucket and how devices reach it (GET /storage/locations). */
+export interface StorageLocation {
+	id: string;
+	name: string;
+	kind: 'gcs';
+	bucket: string;
+	/** '' or ends with '/'. */
+	prefix: string;
+	access: StorageAccess;
+	/** key access: the service account's e-mail address. The key itself is never sent back. */
+	key_email?: string;
+	/** GET /storage/locations (administrators): whether a key is stored, and what uses the location. */
+	has_key?: boolean;
+	used_by?: StorageUse[];
+	created_by?: string;
+	created_at?: string;
+	updated_at?: string;
+}
+
+/** POST /storage/locations, PUT /storage/locations/{id}. `key` (the JSON key file) only when given; empty keeps the one stored. */
+export interface StorageLocationInput {
+	name: string;
+	bucket: string;
+	prefix: string;
+	access: StorageAccess;
+	key?: string;
+}
+
+/** POST /storage/locations/{id}/check (and /storage/locations/check for a location not saved yet). */
+export interface StorageCheck {
+	read: boolean;
+	write: boolean;
+	delete: boolean;
+	/** Days deleted objects can be restored (the bucket's soft-delete policy); 0 = off, null = unknown. */
+	soft_delete_days: number | null;
+	/** Why something failed, as Google said it. */
+	error?: string;
+}
+
+/** What uses a location: `used_by` of a location, and of the 409 location_in_use of DELETE /storage/locations/{id}. */
+export interface StorageUse { kind: 'copy' | 'drive'; id: string; client_id: string; client_name?: string }
+
+/** Path errors a device reported, at most 20. */
+export interface StoragePathError { path: string; message: string }
+
+export type StorageCopyState = 'waiting' | 'scanning' | 'copying' | 'up_to_date' | 'held' | 'paused' | 'error' | 'refused';
+
+/** A copy as the device last reported it (share/storage CopyStatus). */
+export interface StorageCopyStatus {
+	state: StorageCopyState;
+	held_reason?: 'source_missing' | 'source_empty' | 'too_many_deletes' | string;
+	held_deletes?: number;
+	last_run_started?: string;
+	last_run_finished?: string;
+	next_run?: string;
+	files: number;
+	bytes: number;
+	pending_files?: number;
+	pending_bytes?: number;
+	bytes_per_sec?: number;
+	conflicts?: number;
+	errors?: StoragePathError[];
+	message?: string;
+}
+
+/**
+ * The status of a copy or cloud drive (the server's ItemStatus): `pending` until the device answered, `refused` when
+ * it or the server refused the item, else the device's last reported state with its report in `copy` or `drive`.
+ */
+export interface StorageItemStatus {
+	state: 'pending' | 'refused' | StorageCopyState | StorageDriveState;
+	/** The device isn't connected: this is what it said last. */
+	stale?: boolean;
+	seen_at?: string | null;
+	/** "config", "disabled", "unsupported", "invalid", or "server" (the server couldn't send it; `message` says why). */
+	refused?: string;
+	message?: string;
+	copy?: StorageCopyStatus | null;
+	drive?: StorageDriveStatus | null;
+}
+
+export type StorageDirection = 'upload' | 'download' | 'both';
+export type StorageDeletions = 'keep' | 'mirror';
+export type StorageConflicts = 'keep_both' | 'newer' | 'device' | 'bucket';
+
+/** The settings of a copy, as sent and as returned. */
+export interface StorageCopyInput {
+	location_id: string;
+	/** Inside the location's folder: '' or ends with '/'. */
+	prefix: string;
+	source_kind: 'folder' | 'share';
+	/** folder: absolute path on the device; share: the folder inside the shared drive ('' = all of it). */
+	source_path: string;
+	/** share: the saved shared drive (an smb credential of the device); 0 or absent for a folder. */
+	credential_id?: number;
+	direction: StorageDirection;
+	/** One-way copies only. */
+	deletions?: StorageDeletions;
+	/** Both ways only. */
+	conflicts?: StorageConflicts;
+	interval_s: number;
+	/** "HH:MM", device time; both empty = any time. */
+	window_from?: string;
+	window_to?: string;
+	/** 0 = no limit. */
+	rate_kbps?: number;
+	skip: string[];
+	max_delete_pct: number;
+}
+
+/** GET /clients/{id}/storage/copies, and in GET /storage. */
+export interface StorageCopy extends StorageCopyInput {
+	id: string;
+	client_id: string;
+	client_name?: string;
+	location_name?: string;
+	paused: boolean;
+	run_requested_at?: string;
+	continue_requested_at?: string;
+	created_by?: string;
+	created_at?: string;
+	updated_at?: string;
+	status?: StorageItemStatus | null;
+}
+
+export type StorageDriveState = 'mounted' | 'mounting' | 'not_mounted' | 'stopping';
+
+/** A cloud drive as the device last reported it (share/storage DriveStatus). */
+export interface StorageDriveStatus {
+	state: StorageDriveState;
+	message?: string;
+	cache_bytes: number;
+	unsaved_files: number;
+	unsaved_bytes: number;
+	conflicts?: number;
+	errors?: StoragePathError[];
+}
+
+export interface StorageDriveInput {
+	location_id: string;
+	prefix: string;
+	/** "Z:" or an absolute, empty folder. */
+	mount: string;
+	read_only: boolean;
+	all_users: boolean;
+	cache_max_mb: number;
+	cache_min_free_mb: number;
+	cache_age_h: number;
+	save_after_s: number;
+	fresh_s: number;
+}
+
+export interface StorageDrive extends StorageDriveInput {
+	id: string;
+	client_id: string;
+	client_name?: string;
+	location_name?: string;
+	created_by?: string;
+	created_at?: string;
+	updated_at?: string;
+	status?: StorageItemStatus | null;
+}
+
+/** What the server knows of a device's cloud storage (its DeviceView), so that the tab can say why it is greyed. */
+export interface StorageDeviceInfo {
+	client_id?: string;
+	name?: string;
+	connected?: boolean;
+	client_version?: string;
+	/** Its client said at its last connect that it takes cloud storage. */
+	supported: boolean;
+	/** Why not: "client_too_old" (older, or [storage] enabled = false), "never_connected". */
+	reason?: 'client_too_old' | 'never_connected' | string;
+	/** "copy", and "drive" with a usable procy program; empty until it said. */
+	features?: string[];
+	/** The version of the procy program beside its client; '' none found or not said yet. */
+	procy?: string;
+	seen_at?: string | null;
+	pushed_at?: string | null;
+	/** What the server couldn't send it last time. */
+	push_error?: string;
+}
+
+/** GET /clients/{id}/storage: the device and its copies and cloud drives. */
+export interface DeviceStorage {
+	device: StorageDeviceInfo;
+	copies: StorageCopy[];
+	drives: StorageDrive[];
+}
+
+/** GET /storage: every copy and cloud drive the user can see, for the Tunnels page. */
+export interface StorageOverview {
+	locations: StorageLocation[];
+	copies: StorageCopy[];
+	drives: StorageDrive[];
 }

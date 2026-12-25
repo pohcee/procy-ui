@@ -105,6 +105,8 @@ export default defineNuxtConfig({
 				'/access-requests',
 				// AI agents (administrators); its tabs are in the query.
 				'/agent-access',
+				// Storage locations (cloud storage).
+				'/cloud-storage',
 				// The operator console. Its organization pages (/operator/organizations/<id>) are not prerendered:
 				// rportd serves them through its index.html fallback (vueHistoryPaths).
 				'/operator', '/operator/organizations', '/operator/invitations', '/operator/signups', '/operator/deletions',
