@@ -202,7 +202,7 @@
 	"The device’s own access": "El acceso propio del dispositivo",
 	"The device’s version is kept on both sides.": "Se conserva en ambos lados la versión del dispositivo.",
 	"The folder in the bucket is empty, but files were copied before. Continuing would delete those files on the device.": "La carpeta del bucket está vacía, aunque antes se copiaron archivos. Continuar eliminaría esos archivos del dispositivo.",
-	"The record of what this copy copied is new or was rebuilt, and this run would delete {n} files or folders. Check that they should go.": "El registro de lo que copió esta copia es nuevo o se reconstruyó, y esta ejecución eliminaría {n} archivos o carpetas. Compruebe que deben eliminarse.",
+	"The record of what this copy copied is new or was rebuilt, and this run would delete {n} files or folders. Check that they should go.": "El registro de lo que copió esta copia es nuevo o se reconstruyó, y esta ejecución eliminaría {n} archivos o carpetas. Comprueba que deben eliminarse.",
 	"The folder is too long.": "La carpeta es demasiado larga.",
 	"The folder to copy from is empty, but files were copied before. Was a disk or shared drive disconnected?": "La carpeta de origen de la copia está vacía, pero antes se copiaron archivos. ¿Se desconectó un disco o una unidad compartida?",
 	"The folder to copy from is missing. Was a disk or shared drive disconnected?": "Falta la carpeta de origen de la copia. ¿Se desconectó un disco o una unidad compartida?",
