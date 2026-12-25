@@ -11,7 +11,7 @@ import type {
 import type { CloudLineState } from './connectionMap.ts';
 import { compareVersions } from './deviceList.ts';
 import { savedShares } from './drives.ts';
-import { intlLocale, language, t, tn } from './i18n.ts';
+import { intlLocale, language, t, tc, tn } from './i18n.ts';
 import { formatBytes } from './usage.ts';
 
 /** The first Procy client with cloud storage. */
@@ -611,7 +611,7 @@ export const copyState = (copy: StorageCopy): StateView => {
 			return view(t('Copying'), 'sky', left, true);
 		}
 		case 'up_to_date': return view(t('Up to date'), 'ok', tn('{n} file, {size}', '{n} files, {size}', status.files, { n: count(status.files), size: sizeOf(status.bytes) }));
-		case 'held': return view(t('Held'), 'warn', heldText(copy), false, true);
+		case 'held': return view(tc('copy', 'Held'), 'warn', heldText(copy), false, true);
 		case 'paused': return view(t('Paused'), 'muted', t('Doesn’t run until it is resumed.'));
 		case 'error': return view(t('Error'), 'danger', status.message || t('The last run failed.'));
 		case 'refused': return view(t('Refused'), 'danger', status.message || t('The device refused these settings'));
