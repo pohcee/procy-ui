@@ -393,9 +393,9 @@ const minDays = computed(() => minRetention(settings.value?.minRetentionDays ?? 
 /** Recording of remote desktops; null on servers that can't record them, which show nothing of it. */
 const desktop = computed(() => settings.value?.desktop ?? null);
 const desktopsOffText = computed(() => desktopsNotRecordedWarning(settings.value));
-/** A mode for desktops that can't be chosen now. */
+/** A mode for desktops that can't be chosen now: with desktop recordings off, only the current mode or Off. */
 const desktopLocked = (m: RecordingSettingsMode) => !!desktopModeError(desktop.value, m)
-	|| (m !== 'off' && desktop.value?.mode === 'off' && !isOn('desktop_recordings'));
+	|| (m !== 'off' && m !== desktop.value?.mode && !isOn('desktop_recordings'));
 /** Desktops are to be recorded, and this server can't now. */
 const desktopServerText = computed(() => {
 	const d = desktop.value;

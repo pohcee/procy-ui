@@ -238,14 +238,14 @@
 							{{ t('The limit is soft: files go straight to Google, so writing stops within minutes after the organization is over it.') }}
 						</p>
 					</div>
-					<p
-						v-if="settings.procy?.delete_after && usageDeletion"
-						role="status"
-						class="rounded-[10px] bg-app-warn-row px-3 py-2.5 text-[13px] text-app-text-2"
-					>
-						{{ usageDeletion }}
-					</p>
 				</template>
+				<p
+					v-if="settings.procy?.delete_after && usageDeletion"
+					role="status"
+					class="rounded-[10px] bg-app-warn-row px-3 py-2.5 text-[13px] text-app-text-2"
+				>
+					{{ usageDeletion }}
+				</p>
 
 				<p
 					v-if="error"
