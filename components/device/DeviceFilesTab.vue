@@ -161,7 +161,7 @@
 						aria-hidden="true"
 					/>
 					<p>
-						{{ t('Specify the user and group the file should belong to. If not set, the file is owned by the user and group that runs the rport client.') }}
+						{{ t('Specify the user and group the file should belong to. If not set, the file is owned by the user and group that runs the Procy client.') }}
 					</p>
 				</div>
 

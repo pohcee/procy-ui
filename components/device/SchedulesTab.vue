@@ -31,7 +31,7 @@
 			</div>
 			<div
 				v-else
-				class="overflow-x-auto"
+				class="relative overflow-x-auto"
 			>
 				<table class="w-full min-w-[560px] border-collapse text-sm">
 					<thead>

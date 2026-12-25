@@ -325,7 +325,7 @@
 							:description="devices && !devices.devices.length ? 'No device has a live session on this server.' : undefined"
 						/>
 						<template v-else>
-							<div class="hidden overflow-x-auto md:block">
+							<div class="relative hidden overflow-x-auto md:block">
 								<table :class="['w-full min-w-[760px] border-collapse text-left', devicesLoading ? 'opacity-60' : '']">
 									<caption class="sr-only">
 										Devices with a live session on server {{ id }}

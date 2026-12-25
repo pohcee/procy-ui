@@ -36,7 +36,7 @@
 				</p>
 			</div>
 			<template v-else>
-				<div class="hidden overflow-x-auto md:block">
+				<div class="relative hidden overflow-x-auto md:block">
 					<table class="st-table">
 						<thead>
 							<tr>

@@ -235,7 +235,7 @@
 						<dt>{{ t('Timezone') }}</dt>
 						<dd>{{ device.timezone }}</dd>
 					</template>
-					<dt>{{ t('rport client') }}</dt>
+					<dt>{{ t('Procy client') }}</dt>
 					<dd class="font-mono">
 						{{ device?.version || '—' }}
 					</dd>

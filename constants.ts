@@ -39,7 +39,7 @@ export const INSTALLER_OPTIONS: InstallerOption[] = [
 	{
 		id: 'tacoscript',
 		get label() {
-			return t('Install Tacoscript along with the RPort client');
+			return t('Install Tacoscript along with the Procy client');
 		},
 		flag: 'i',
 		platformSupport: 'all',

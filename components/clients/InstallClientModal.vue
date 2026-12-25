@@ -142,7 +142,7 @@
 							class="h-[18px] w-[18px] flex-none cursor-pointer rounded border-app-border-strong accent-app-accent"
 						>
 						<span v-if="option.id !== 'tacoscript'">{{ optionLabel(option) }}</span>
-						<span v-else>{{ t('Install Tacoscript along with the RPort client') }}</span>
+						<span v-else>{{ t('Install Tacoscript along with the Procy client') }}</span>
 					</label>
 					<p class="mt-1 text-xs text-app-text-3">
 						{{ t('The install link is only valid for a limited time.') }}
@@ -234,7 +234,7 @@ const optionLabel = (option: InstallerOption): string => ({
 	sudoright: t('Give remote scripts and command sudo rights'),
 	filetransfer: t('Enable file transfer'),
 	sudotransfer: t('Enable file transfer sudo rights'),
-	tacoscript: t('Install Tacoscript along with the RPort client'),
+	tacoscript: t('Install Tacoscript along with the Procy client'),
 } as Partial<Record<INstallerOptionId, string>>)[option.id] ?? option.label;
 
 const selectedOptions = ref<Partial<Record<INstallerOptionId, boolean>>>({});

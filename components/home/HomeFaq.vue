@@ -112,7 +112,7 @@ const questions = computed<Question[]>(() => [
 	},
 	{
 		q: t('Can I run Procy myself?'),
-		a: t('Yes. Procy is open source under the AGPL-3.0, a fork of the open-source rport. A self-hosted server has the same features, with SQLite for a single server or Postgres for a cluster.'),
+		a: t('Yes. Procy is open source under the AGPL-3.0. A self-hosted server has the same features, with SQLite for a single server or Postgres for a cluster.'),
 		link: { label: t('Self-hosting guide'), href: '/docs/self-hosting/' },
 	},
 ]);

@@ -119,7 +119,7 @@
 						description="A node shows here once it sends its first heartbeat."
 					/>
 					<template v-else>
-						<div class="hidden overflow-x-auto md:block">
+						<div class="relative hidden overflow-x-auto md:block">
 							<table class="w-full min-w-[1080px] border-collapse">
 								<caption class="sr-only">
 									Servers, live first; traffic is to devices, then from devices.

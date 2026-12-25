@@ -1,7 +1,7 @@
 <template>
 	<!-- Tunnels with no IP allow-list on connected devices (GET /operator/tunnel-activity/open-tunnels). -->
 	<div>
-		<div class="hidden overflow-x-auto md:block">
+		<div class="relative hidden overflow-x-auto md:block">
 			<table class="w-full min-w-[720px] border-collapse text-left">
 				<caption class="sr-only">
 					Tunnels open to any address
