@@ -155,7 +155,7 @@ const features = computed(() => [
 		icon: Braces,
 		title: t('API and CLI'),
 		about: t('about api and cli'),
-		text: t('One procy program for Linux, macOS, FreeBSD and Windows: SSH, file copies, forwarding and drives from your terminal. Automate the rest with the REST API.'),
+		text: t('One procy program for Linux, macOS, FreeBSD and Windows: SSH, file copies, forwarding and drives from your terminal. SSH sessions, copies and forwards carry on after a short break, such as a server update. Automate the rest with the REST API.'),
 		doc: '/docs/api-and-cli/',
 	},
 ]);
