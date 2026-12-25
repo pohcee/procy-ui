@@ -567,9 +567,15 @@ export class DesktopReplayer<I extends DecodedImage> {
 	private run(): void {
 		if (this.decodeWait) return;
 		const gen = this.runGen;
+		// Nothing on the screen yet and the first whole picture comes a little after the position (a recording's
+		// first picture is usually taken after it starts): show it now, with what goes with it, rather than a blank
+		// screen until play reaches it. The position stays where it is.
+		let upTo = this.at;
+		const first = this.peek();
+		if (this.shown < 0 && first?.k === 'screen' && first.t > upTo) upTo = first.t;
 		for (;;) {
 			const e = this.peek();
-			if (!e || e.t > this.at) break;
+			if (!e || e.t > upTo) break;
 			const d = this.decoding(e);
 			if (d?.state === 'pending') {
 				this.decodeWait = true;
