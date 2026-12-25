@@ -84,6 +84,26 @@ export const pageViewEvent = (path: string, origin: string, title: string): Page
 	return { event: 'procy_page_view', page_path: p, page_location: `${origin.replace(/\/+$/, '')}${p}`, page_title: title };
 };
 
+/** How somebody signed up: the provider's type, or the email form. Never a name, an address or a provider's own label. */
+export type SignupMethod = 'google' | 'microsoft' | 'generic' | 'email';
+
+/**
+ * The key events (the GTM container sends them on as the GA4 events sign_up and generate_lead): a signup that went
+ * through, also one that waits for approval, and a click on the address for larger fleets under the plans.
+ */
+export type KeyEvent = { event: 'procy_sign_up'; method: SignupMethod } | { event: 'procy_generate_lead'; lead_type: 'sales' };
+
+/** The dataLayer entry of a key event: the event and the page's path, as a page view has them. */
+export const keyEvent = (e: KeyEvent, path: string, origin: string, title: string) => ({ ...pageViewEvent(path, origin, title), ...e });
+
+/**
+ * Whether a key event may be sent from the address the browser shows now. Only after an Accept: the page a signup
+ * ends on was opened with an email address or a token in its URL, so it starts without Tag Manager. It is loaded there
+ * once the page has taken them out of the address bar, for a visitor who had already agreed.
+ */
+export const keyEventAllowed = (loc: RouteLocation, signedIn: boolean, consent: ConsentChoice | null): boolean =>
+	consent === 'granted' && analyticsAllowed(loc, signedIn);
+
 // ---- Consent ----
 
 /** localStorage key, shared with the docs site on the same origin (server docs/layouts/partials/analytics/). */

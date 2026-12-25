@@ -102,7 +102,8 @@
 			<h3>On our public pages</h3>
 			<p>
 				If you accept analytics cookies, Google Analytics counts visits to the public pages, such as the home, sign-in and signup pages:
-				which pages are viewed, roughly where from, on which kind of device. We don’t load it inside the signed-in
+				which pages are viewed, roughly where from, on which kind of device. It also counts completed signups (with
+				Google, Microsoft or email, never who signed up) and clicks on our contact address under the plans. We don’t load it inside the signed-in
 				app, and we don’t load it at all if you decline.
 			</p>
 		</section>

@@ -157,6 +157,7 @@ useHead({ title: () => t('Sign up'), meta: [{ name: 'referrer', content: 'no-ref
 
 const runtimeConfig = useRuntimeConfig();
 const signInProviders = useSignInProviders();
+const { $trackKeyEvent } = useNuxtApp();
 
 /** pending: before the fragment is read (the page is prerendered, the fragment exists only in the browser). */
 const outcome = ref<GoogleSignupFragment | { kind: 'pending' }>({ kind: 'pending' });
@@ -176,9 +177,17 @@ onMounted(() => {
 	// Keep the email address out of the address bar and the history.
 	history.replaceState(history.state, '', `${location.pathname}${location.search}`);
 	// The organization name typed on /signup is kept until the signup is through (also across an admin's approval).
-	if (f.kind === 'completed' || f.kind === 'awaiting_approval') clearSavedOrganization(storage());
+	if (f.kind === 'completed' || f.kind === 'awaiting_approval') {
+		clearSavedOrganization(storage());
+		void trackSignup(f.provider);
+	}
 	else if ((f.kind === 'error' || f.kind === 'confirm' || f.kind === 'admin_consent') && f.organizationName) saveOrganization(storage(), f.organizationName);
 });
+
+const trackSignup = async (id: string) => {
+	await signInProviders.load();
+	void $trackKeyEvent({ event: 'procy_sign_up', method: signInProviders.byId(id)?.type ?? 'generic' });
+};
 
 /** The signup form, with the organization name filled again when the fragment has it. */
 const signupPath = computed(() => {
