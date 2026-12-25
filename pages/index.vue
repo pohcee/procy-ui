@@ -114,7 +114,7 @@ import HomePlans from '~/components/home/HomePlans.vue';
 import HomeSection from '~/components/home/HomeSection.vue';
 import HomeSecurity from '~/components/home/HomeSecurity.vue';
 import PreviewNotice from '~/components/PreviewNotice.vue';
-import { homeLanguage, homePath } from '~/utils/homePath';
+import { homeAddress, homeLanguage, OG_LOCALES } from '~/utils/homePath';
 import { language, LANGUAGES, t } from '~/utils/i18n';
 import { homePlans, type PublicPlan } from '~/utils/plans';
 
@@ -122,14 +122,28 @@ import { homePlans, type PublicPlan } from '~/utils/plans';
 definePageMeta({ layout: 'public', alias: ['/de', '/fr', '/es', '/pt-br', '/ja', '/it'] });
 const route = useRoute();
 const origin = import.meta.client ? window.location.origin : '';
+const here = () => `${origin}${homeAddress(homeLanguage(route.path) ?? language())}`;
+const title = () => t('Remote access and management for your devices');
+const description = () => t('Procy: remote access and management for your servers, routers and workstations. Run commands, connect to devices through your sign-in and monitor them behind NAT, from your browser or terminal. Hosted or self-hosted, open source (AGPL).');
+// scripts/public-pages.ts writes this into the static page of each language, for search engines and link previews.
 useHead({
-	title: () => t('Remote access and management for your devices'),
-	meta: [{ name: 'description', content: () => t('Procy: remote access and management for your servers, routers and workstations. Run commands, connect to devices through your sign-in and monitor them behind NAT, from your browser or terminal. Hosted or self-hosted, open source (AGPL).') }],
-	// The same page in each language, for search engines; this address is the canonical one of its language.
+	title,
+	meta: [
+		{ name: 'description', content: description },
+		{ property: 'og:type', content: 'website' },
+		{ property: 'og:site_name', content: 'Procy' },
+		{ property: 'og:title', content: title },
+		{ property: 'og:description', content: description },
+		{ property: 'og:url', content: here },
+		{ property: 'og:image', content: `${origin}/icon-512.png` },
+		{ property: 'og:locale', content: () => OG_LOCALES[language()] },
+		{ name: 'twitter:card', content: 'summary' },
+	],
+	// The same page in each language; this address is the canonical one of its language.
 	link: [
-		{ rel: 'canonical', href: () => `${origin}${homePath(homeLanguage(route.path) ?? language())}` },
-		...LANGUAGES.map(l => ({ rel: 'alternate' as const, hreflang: l.code, href: `${origin}${homePath(l.code)}` })),
-		{ rel: 'alternate', hreflang: 'x-default', href: `${origin}${homePath('en')}` },
+		{ rel: 'canonical', href: here },
+		...LANGUAGES.map(l => ({ rel: 'alternate' as const, hreflang: l.code, href: `${origin}${homeAddress(l.code)}` })),
+		{ rel: 'alternate', hreflang: 'x-default', href: `${origin}${homeAddress('en')}` },
 	],
 });
 
