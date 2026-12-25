@@ -91,6 +91,11 @@ const questions = computed<Question[]>(() => [
 		link: { label: t('Tunnel activity'), href: '/docs/remote-access/tunnel-activity/' },
 	},
 	{
+		q: t('What happens when a connection is interrupted?'),
+		a: t('Connections you make with procy to a device with a recent client, such as SSH, file copies, remote desktop and port forwards, continue after a short break: a server update, the device reconnecting or your network changing. You keep the same shell, and a copy goes on where it was. The device keeps the connection open for 90 seconds. With older devices or servers, procy tries again by itself where that is safe, and it won’t run a command twice. Public port tunnels opened on the website also come back after a server restart.'),
+		link: { label: t('Connecting with procy'), href: '/docs/remote-access/connecting-with-procy/' },
+	},
+	{
 		q: t('Are my sessions recorded?'),
 		a: t('Only if your organization wants it. An administrator can turn on recording for terminals and for remote desktops opened on the website, each on its own, or allow only recorded terminals or recorded remote desktops on certain devices, and the person sees that the session is recorded. A remote desktop is recorded as pictures of the screen, about once a second, and the pointer, never keys as typed, the clipboard or sound. Not recorded: procy rdp and other connections through the procy program, tunnels, and VNC. Recordings are encrypted with your organization’s own key and deleted after the time you set. Commands you run on devices keep their output in the command history either way.'),
 		link: { label: t('Recording sessions'), href: '/docs/remote-access/session-recording/' },
