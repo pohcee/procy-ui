@@ -10,13 +10,24 @@ import type { Door } from './doors.ts';
 import { t } from './i18n.ts';
 
 export type TunnelStart = 'device' | 'between';
-export type TunnelFilter = 'all' | TunnelStart;
+/** `drives`: mapped drives, cloud drives and copies, in a list of their own. */
+export type TunnelFilter = 'all' | TunnelStart | 'drives';
 
-export const tunnelFilters = (): { value: TunnelFilter; label: string }[] => [
-	{ value: 'all', label: t('All') },
-	{ value: 'device', label: t('To a device') },
-	{ value: 'between', label: t('Between devices') },
-];
+/**
+ * The choices above the list. Without drives, both kinds of tunnels or no choice at all (the list says which kind it
+ * has). With drives, the tunnels that are there and the drives.
+ */
+export const tunnelFilters = (offer: { device: boolean; between: boolean; drives: boolean } = { device: true, between: true, drives: false }): { value: TunnelFilter; label: string }[] => {
+	const both = offer.device && offer.between;
+	if (!offer.drives) {
+		return both ? [{ value: 'all', label: t('All') }, { value: 'device', label: t('To a device') }, { value: 'between', label: t('Between devices') }] : [];
+	}
+	return [
+		{ value: 'all', label: both ? t('All tunnels') : t('Tunnels') },
+		...(both ? [{ value: 'device' as const, label: t('To a device') }, { value: 'between' as const, label: t('Between devices') }] : []),
+		{ value: 'drives', label: t('Drives') },
+	];
+};
 
 // ---- Loading ----
 
@@ -54,6 +65,7 @@ export const partOffered = (part: Pick<TunnelPart<unknown>, 'state'>): boolean =
 
 /** The filter that applies: a kind that isn't there can't be picked, so a link to it shows the other kind. */
 export const filterFor = (filter: TunnelFilter, device: Pick<TunnelPart<unknown>, 'state'>, between: Pick<TunnelPart<unknown>, 'state'>): TunnelFilter => {
+	if (filter === 'drives') return filter;
 	const there = (part: Pick<TunnelPart<unknown>, 'state'>) => part.state !== 'absent' && part.state !== 'forbidden';
 	if (!there(between)) return there(device) ? 'device' : 'all';
 	return there(device) ? filter : 'between';
@@ -73,6 +85,7 @@ const compare = (a: string, b: string) => a.localeCompare(b, undefined, { numeri
 /** Both kinds together, by the device they lead to, then by port and name. */
 export const mergeTunnels = <T extends DeviceTunnel>(tunnels: readonly T[], doors: readonly Door[], filter: TunnelFilter = 'all'): TunnelListRow<T>[] => {
 	const rows: { to: string; then: string; row: TunnelListRow<T> }[] = [];
+	if (filter === 'drives') return [];
 	if (filter !== 'between') {
 		// The server numbers the tunnels of each device.
 		for (const tunnel of tunnels) rows.push({ to: tunnel.client_name, then: String(tunnel.lport), row: { kind: 'device', key: `device/${tunnel.client_id}/${tunnel.id}`, tunnel } });
@@ -90,7 +103,7 @@ export const firstQuery = (v: unknown): string => String((Array.isArray(v) ? v[0
 /** The filter of the URL (?kind=), `all` for anything else. */
 export const filterOfQuery = (query: Record<string, unknown>): TunnelFilter => {
 	const kind = firstQuery(query.kind);
-	return kind === 'device' || kind === 'between' ? kind : 'all';
+	return kind === 'device' || kind === 'between' || kind === 'drives' ? kind : 'all';
 };
 
 /** Which view the URL asks for: a filter is about the list. null: the one that was used last. */
@@ -102,6 +115,7 @@ export const viewOfQuery = (query: Record<string, unknown>): 'map' | 'list' | nu
 
 export const TUNNELS_LIST = '/tunnels?view=list';
 export const BETWEEN_LIST = '/tunnels?kind=between';
+export const DRIVES_LIST = '/tunnels?kind=drives';
 
 /** The page of one tunnel between devices. */
 export const betweenLink = (id: string): string => `/tunnels/${encodeURIComponent(id)}`;

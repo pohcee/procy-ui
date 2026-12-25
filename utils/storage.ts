@@ -8,6 +8,7 @@ import type {
 	Drive, StorageAccept, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
 	StorageDriveInput, StorageLocation, StorageLocationInput,
 } from '../types';
+import type { CloudLineState } from './connectionMap.ts';
 import { compareVersions } from './deviceList.ts';
 import { intlLocale, t, tn } from './i18n.ts';
 import { formatBytes } from './usage.ts';
@@ -627,8 +628,8 @@ export const driveSummary = (drive: StorageDriveInput): string => [
 
 // ---- Tunnels page ----
 
-/** Where an item's line on the map leads, and how it looks: moving while at work, dashed red when it needs someone. */
-export type CloudLineState = 'active' | 'idle' | 'error';
+/** How an item's line on the map looks: moving while at work, dashed red when it needs someone. */
+export type { CloudLineState };
 
 const lineOf = (view: StateView): CloudLineState => (view.tone === 'danger' || view.held ? 'error' : view.active ? 'active' : 'idle');
 

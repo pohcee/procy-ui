@@ -44,6 +44,7 @@
 					:devices="devices"
 					:tunnels="devicePart.items"
 					:drives="canMapDrives ? drives : null"
+					:storage="storage ? cloud : null"
 					:host="serverHostName"
 					:loading="!devicesLoaded"
 					:error="devicesError"
@@ -67,6 +68,9 @@
 					:device="mapDevice"
 					:tunnels="mapTunnels"
 					:drives="drives.filter(d => d.client_id === mapDevice?.id)"
+					:cloud-drives="cloud.drives.filter(d => d.client_id === mapDevice?.id)"
+					:copies="cloud.copies.filter(c => c.client_id === mapDevice?.id)"
+					:locations="cloud.locations"
 					@tunnel="openNew(mapDevice.id)"
 					@connect="select"
 					@close="triggerDeleteTunnel"
@@ -79,6 +83,16 @@
 				/>
 			</template>
 
+			<template v-else-if="filter === 'drives' && drivesOffered">
+				<DriveList
+					:rows="driveRows"
+					:filters="listFilters"
+					:loading="drivesLoading"
+					:error="drivesError"
+					@update:filter="setFilter"
+				/>
+			</template>
+
 			<template v-else>
 				<TunnelList
 					:device-part="devicePart"
@@ -87,6 +101,7 @@
 					:filter="filter"
 					:can-create="canCreate"
 					:selected="selected"
+					:drives-offered="drivesOffered"
 					@update:filter="setFilter"
 					@connect="select"
 					@close="triggerDeleteTunnel"
@@ -127,6 +142,7 @@ import { List, Network, Plus, RefreshCw } from 'lucide-vue-next';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import CloseTunnelDialog from '~/components/tunnels/CloseTunnelDialog.vue';
 import ConnectionMap from '~/components/tunnels/ConnectionMap.vue';
+import DriveList from '~/components/tunnels/DriveList.vue';
 import LoadFailures from '~/components/tunnels/LoadFailures.vue';
 import MapDevice from '~/components/tunnels/MapDevice.vue';
 import NewTunnelDialog from '~/components/tunnels/NewTunnelDialog.vue';
@@ -135,10 +151,14 @@ import TunnelHowTo from '~/components/tunnels/TunnelHowTo.vue';
 import TunnelList from '~/components/tunnels/TunnelList.vue';
 import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
-import type { Drive } from '~/types';
+import type { Drive, StorageOverview } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { t, tc, tn } from '~/utils/i18n';
-import { BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, viewOfQuery, type TunnelFilter, type TunnelStart } from '~/utils/tunnelList';
+import { apiErrorMessage } from '~/utils/apiError';
+import { storageRows } from '~/utils/storage';
+import {
+	BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, partOffered, tunnelFilters, viewOfQuery, type TunnelFilter, type TunnelStart,
+} from '~/utils/tunnelList';
 
 useHead({ title: () => t('Tunnels') });
 
@@ -150,6 +170,7 @@ const statusStore = useStatusStore();
 const profileStore = useProfile();
 const { kinds, canCreate } = useNewTunnel();
 const { canMapDrives } = useConnect();
+const { storage } = useCapabilities();
 const { ip: profileIp } = storeToRefs(profileStore);
 
 const { device: devicePart, between, deviceRows: rows, loading, load } = useTunnelList();
@@ -157,18 +178,33 @@ const { device: devicePart, between, deviceRows: rows, loading, load } = useTunn
 const { devices, loading: devicesLoading, loaded: devicesLoaded, error: devicesError, load: loadDevices } = useAllDevices();
 
 const drives = ref<Drive[]>([]);
-/** For the map. Without an answer it shows what it knows, and the tunnels in any case. */
+/** Copies and cloud drives, with the locations they use. */
+const cloud = ref<StorageOverview>({ locations: [], copies: [], drives: [] });
+const drivesLoading = ref(true);
+const drivesError = ref('');
+/** For the map and the Drives list. Without an answer they show what they know, and the tunnels in any case. */
 const loadDrives = async () => {
-	if (!canMapDrives.value) return;
-	try {
-		drives.value = await $api.drives.all({ retry: false });
-	}
-	catch {
-		// What was loaded before stays.
-	}
+	const failures: string[] = [];
+	await Promise.all([
+		canMapDrives.value && $api.drives.all({ retry: false }).then((list) => {
+			drives.value = list;
+		}, (e: unknown) => failures.push(t('Couldn’t load the mapped drives: {reason}', { reason: apiErrorMessage(e) }))),
+		storage.value && $api.storage.overview({ retry: false }).then((overview) => {
+			cloud.value = overview;
+		}, (e: unknown) => failures.push(t('Couldn’t load cloud storage: {reason}', { reason: apiErrorMessage(e) }))),
+	]);
+	drivesError.value = failures.join(' ');
+	drivesLoading.value = false;
 };
-watch(canMapDrives, loadDrives, { immediate: true });
+watch([canMapDrives, storage], loadDrives, { immediate: true });
 const reload = () => Promise.all([load(), loadDevices(), loadDrives()]);
+
+// --- the Drives list: mapped drives, cloud drives and copies ---
+
+const drivesOffered = computed(() => canMapDrives.value || storage.value);
+const listFilters = computed(() => tunnelFilters({ device: partOffered(devicePart.value), between: partOffered(between.value), drives: drivesOffered.value }));
+const deviceNames = computed(() => Object.fromEntries(devices.value.map(d => [d.id, d.name || d.id])));
+const driveRows = computed(() => storageRows(drives.value, cloud.value.copies, cloud.value.drives, cloud.value.locations, deviceNames.value));
 
 onMounted(() => {
 	void loadDevices();
@@ -198,15 +234,16 @@ const setFilter = (value: TunnelFilter) => {
 // The map is there to be watched, so it follows what happens. The tunnels refresh themselves.
 const visibility = useDocumentVisibility();
 useIntervalFn(() => {
-	if (view.value !== 'map' || visibility.value !== 'visible') return;
-	void loadDevices();
-	void loadDrives();
+	if (visibility.value !== 'visible') return;
+	if (view.value === 'map') void loadDevices();
+	if (view.value === 'map' || filter.value === 'drives') void loadDrives();
 }, 20_000);
 
 const mapDeviceId = ref<string | null>(null);
 /** The picked device; else one that is in use. */
 const mapDevice = computed(() => devices.value.find(c => c.id === mapDeviceId.value)
-	?? devices.value.find(c => rows.value.some(r => r.client_id === c.id) || drives.value.some(d => d.client_id === c.id)) ?? null);
+	?? devices.value.find(c => rows.value.some(r => r.client_id === c.id) || drives.value.some(d => d.client_id === c.id)
+		|| cloud.value.copies.some(x => x.client_id === c.id) || cloud.value.drives.some(x => x.client_id === c.id)) ?? null);
 const mapDeviceCard = ref<InstanceType<typeof MapDevice> | null>(null);
 const pickDevice = async (id: string | null) => {
 	mapDeviceId.value = id;

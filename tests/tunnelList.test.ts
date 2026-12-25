@@ -5,7 +5,7 @@ import type { $Fetch } from 'ofetch';
 import { parseDoor, type Door } from '../utils/doors.ts';
 import {
 	betweenLink, deviceTabOf, emptyPart, filterFor, filterOfQuery, loadPart, localDoorsTarget, mergeTunnels, newTunnelKinds, partOffered,
-	viewOfQuery, type TunnelListRow, type TunnelPart,
+	tunnelFilters, viewOfQuery, type TunnelListRow, type TunnelPart,
 } from '../utils/tunnelList.ts';
 
 const { default: DoorsModule } = await import('../repository/modules/doors.ts');
@@ -76,6 +76,19 @@ describe('the filter', () => {
 		assert.equal(filterOfQuery({ kind: 'between' }), 'between');
 		assert.equal(filterOfQuery({ kind: ['device', 'between'] }), 'device');
 		assert.equal(filterOfQuery({ kind: 'doors' }), 'all');
+		assert.equal(filterOfQuery({ kind: 'drives' }), 'drives');
+		assert.equal(viewOfQuery({ kind: 'drives' }), 'list');
+	});
+	it('offers drives where the server has them', () => {
+		const values = (offer: Parameters<typeof tunnelFilters>[0]) => tunnelFilters(offer).map(f => `${f.value}:${f.label}`);
+		assert.deepEqual(values(undefined), ['all:All', 'device:To a device', 'between:Between devices']);
+		assert.deepEqual(values({ device: true, between: false, drives: false }), []);
+		assert.deepEqual(values({ device: true, between: true, drives: true }), ['all:All tunnels', 'device:To a device', 'between:Between devices', 'drives:Drives']);
+		assert.deepEqual(values({ device: true, between: false, drives: true }), ['all:Tunnels', 'drives:Drives']);
+	});
+	it('keeps drives, which aren’t tunnels', () => {
+		assert.equal(filterFor('drives', at('ready'), at('absent')), 'drives');
+		assert.deepEqual(mergeTunnels([{ id: '1', client_id: 'a', client_name: 'a', lport: 1 }], [], 'drives'), []);
 	});
 	it('is offered once both kinds are there, also when one failed', () => {
 		assert.deepEqual((['ready', 'failed', 'loading', 'absent', 'forbidden'] as const).map(s => partOffered(at(s))), [true, true, false, false, false]);

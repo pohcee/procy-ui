@@ -46,10 +46,21 @@
 					/>
 					{{ t('Map drive') }}
 				</AppButton>
+				<AppButton
+					v-if="storage"
+					variant="sky"
+					:to="storageTab(device.id)"
+				>
+					<Cloud
+						class="h-4 w-4"
+						aria-hidden="true"
+					/>
+					{{ t('Cloud storage') }}
+				</AppButton>
 			</div>
 		</div>
 		<ul
-			v-if="tunnels.length || drives.length"
+			v-if="tunnels.length || drives.length || cloudDrives.length || copies.length"
 			class="mt-3.5"
 		>
 			<li
@@ -79,6 +90,31 @@
 				<span class="min-w-0 break-all font-mono text-app-text">{{ driveTitle(drive) }}</span>
 				<span class="min-w-0 text-app-text-3 [overflow-wrap:anywhere]">{{ mappedBy(drive) }}</span>
 			</li>
+			<li
+				v-for="row in cloudRows"
+				:key="row.key"
+				class="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-app-border py-2.5 text-[13px] last:pb-0"
+			>
+				<span class="inline-flex min-w-[52px] items-center justify-center gap-1 rounded-md bg-app-sky-bg px-2 py-[3px] text-xs font-semibold text-app-sky">
+					<component
+						:is="row.kind === 'copy' ? CloudUpload : Cloud"
+						class="h-3 w-3"
+						aria-hidden="true"
+					/>
+					{{ row.kind === 'copy' ? t('Copy') : t('Cloud drive') }}
+				</span>
+				<span class="min-w-0 break-all font-mono text-app-text">{{ row.from }}</span>
+				<component
+					:is="row.arrow"
+					class="h-3.5 w-3.5 shrink-0 text-app-sky"
+					:aria-label="row.arrowLabel"
+				/>
+				<span class="min-w-0 font-mono text-app-text-2 [overflow-wrap:anywhere]">{{ row.to }}</span>
+				<StateChip
+					:state="row.state"
+					class="ml-auto"
+				/>
+			</li>
 		</ul>
 		<p
 			v-else
@@ -90,22 +126,43 @@
 </template>
 
 <script setup lang="ts">
-import { Cable, HardDrive } from 'lucide-vue-next';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Cable, Cloud, CloudUpload, HardDrive } from 'lucide-vue-next';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import { isClientOnline, osLabel, relativeTime } from '~/components/device/deviceHelpers';
+import StateChip from '~/components/storage/StateChip.vue';
 import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
-import type { Client, Drive } from '~/types';
+import type { Client, Drive, StorageCopy, StorageDrive, StorageLocation } from '~/types';
 import { driveTitle, mappedBy } from '~/utils/drives';
 import { t } from '~/utils/i18n';
+import { copySourceText, copyState, directionLabel, driveState, locationText, storageTab } from '~/utils/storage';
 
-const props = defineProps<{ device: Client; tunnels: TunnelRow[]; drives: Drive[] }>();
+const props = withDefaults(defineProps<{
+	device: Client;
+	tunnels: TunnelRow[];
+	drives: Drive[];
+	/** The device's cloud drives and copies, and the locations they use. */
+	cloudDrives?: StorageDrive[];
+	copies?: StorageCopy[];
+	locations?: StorageLocation[];
+}>(), { cloudDrives: () => [], copies: () => [], locations: () => [] });
 defineEmits<{
 	(e: 'tunnel'): void;
 	(e: 'connect' | 'close', tunnel: TunnelRow): void;
 }>();
 
-const { canCreateTunnels } = useCapabilities();
+const { canCreateTunnels, storage } = useCapabilities();
+const locationOf = (id: string) => props.locations.find(l => l.id === id) ?? null;
+const cloudRows = computed(() => [
+	...props.cloudDrives.map(drive => ({
+		key: `drive/${drive.id}`, kind: 'drive' as const, from: locationText(locationOf(drive.location_id), drive.prefix), to: drive.mount,
+		arrow: ArrowRight, arrowLabel: t('appears as'), state: driveState(drive),
+	})),
+	...props.copies.map(copy => ({
+		key: `copy/${copy.id}`, kind: 'copy' as const, from: copySourceText(copy), to: locationText(locationOf(copy.location_id), copy.prefix),
+		arrow: { both: ArrowLeftRight, download: ArrowLeft, upload: ArrowRight }[copy.direction], arrowLabel: directionLabel(copy.direction), state: copyState(copy),
+	})),
+]);
 const { canMapDrives } = useConnect();
 const name = computed(() => props.device.name || props.device.id);
 const online = computed(() => isClientOnline(props.device));
