@@ -1025,7 +1025,7 @@ export type StorageCopyState = 'waiting' | 'scanning' | 'copying' | 'up_to_date'
 /** A copy as the device last reported it (share/storage CopyStatus). */
 export interface StorageCopyStatus {
 	state: StorageCopyState;
-	held_reason?: 'source_missing' | 'source_empty' | 'too_many_deletes' | string;
+	held_reason?: 'source_missing' | 'source_empty' | 'too_many_deletes' | 'bucket_empty' | 'new_index' | 'storage_full' | string;
 	held_deletes?: number;
 	last_run_started?: string;
 	last_run_finished?: string;

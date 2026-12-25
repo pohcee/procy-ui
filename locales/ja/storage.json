@@ -392,5 +392,6 @@
 		"other": "約{n}日"
 	},
 	"~{n} h": "約{n}時間",
-	"~{n} min": "約{n}分"
+	"~{n} min": "約{n}分",
+	"Procy storage is full, so this copy waits. It starts again by itself once there is room.": "Procyストレージがいっぱいのため、このコピーは待機しています。空きができると自動で再開します。"
 }

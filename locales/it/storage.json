@@ -407,5 +407,6 @@
 		"other": "~{n} giorni"
 	},
 	"~{n} h": "~{n} h",
-	"~{n} min": "~{n} min"
+	"~{n} min": "~{n} min",
+	"Procy storage is full, so this copy waits. It starts again by itself once there is room.": "Lo spazio di Procy è pieno, quindi questa copia aspetta. Riparte da sola appena c’è spazio."
 }
