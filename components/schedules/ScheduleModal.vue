@@ -20,7 +20,7 @@
 			<OpField
 				:label="t('Cron expression')"
 				for-id="scheduleCron"
-				:help="t('minute hour day month weekday, e.g. {example}', { example: '*/15 * * * *' })"
+				:help="cronHelp"
 			>
 				<OpInput
 					id="scheduleCron"
@@ -61,6 +61,7 @@ import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import type { JobClientTags, SchedulePayload } from '~/types';
 import { t, tn } from '~/utils/i18n';
+import { describeCron } from '~/utils/cronText';
 
 const props = defineProps({
 	clientIds: {
@@ -86,6 +87,8 @@ const isSaving = ref(false);
 const type = ref<'command' | 'script'>('command');
 const name = ref('');
 const cron = ref('');
+/** The schedule in words while it is valid, else the format. */
+const cronHelp = computed(() => describeCron(cron.value) ?? t('minute hour day month weekday, e.g. {example}', { example: '*/15 * * * *' }));
 let pendingDetails: Partial<SchedulePayload> = {};
 
 const reset = () => {

@@ -332,5 +332,6 @@
 	"{refused} because of its command allow-list. Scripts aren’t subject to that list.": "{refused} en raison de sa liste d’autorisation de commandes. Les scripts ne sont pas soumis à cette liste.",
 	"{refused} because of their command allow-list. Scripts aren’t subject to that list.": "{refused} en raison de leur liste d’autorisation de commandes. Les scripts ne sont pas soumis à cette liste.",
 	"“{name}” will be deleted and stop running.": "« {name} » sera supprimée et ne s’exécutera plus.",
-	"“{name}” will be removed from the library.": "« {name} » sera retiré de la bibliothèque."
+	"“{name}” will be removed from the library.": "« {name} » sera retiré de la bibliothèque.",
+	"Every {interval}": "Toutes les {interval}"
 }
