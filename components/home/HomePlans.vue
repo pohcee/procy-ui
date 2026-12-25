@@ -120,7 +120,7 @@
 				</ul>
 				<div class="mt-8 md:mt-auto md:pt-8">
 					<a
-						href="/docs/self-hosting/quick-start/"
+						:href="docsPath('/docs/self-hosting/quick-start/')"
 						class="inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-medium text-app-text transition-colors hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent sm:w-auto"
 					>{{ t('Self-hosting quick start') }}</a>
 				</div>
@@ -142,6 +142,7 @@
 
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
+import { docsPath } from '~/utils/docs';
 import AppRich from '~/components/app/AppRich.vue';
 import { language, t } from '~/utils/i18n';
 import { LEGAL } from '~/utils/legal';

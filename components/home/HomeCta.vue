@@ -26,7 +26,7 @@
 								{{ t('Start free trial') }}
 							</AppButton>
 							<a
-								href="/docs/hosted/getting-started/"
+								:href="docsPath('/docs/hosted/getting-started/')"
 								class="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/25 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93B8FF]"
 							>{{ t('Read the getting-started guide') }}</a>
 						</div>
@@ -45,5 +45,6 @@
 </template>
 
 <script setup lang="ts">
+import { docsPath } from '~/utils/docs';
 import { t } from '~/utils/i18n';
 </script>

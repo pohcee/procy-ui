@@ -25,6 +25,7 @@ jobs:
         run: yarn generate
         env:
           NUXT_API_URL: "/"
+          REQUIRE_PUBLIC_PAGES: "1"
 
       - name: Generate release info
         id: release_info

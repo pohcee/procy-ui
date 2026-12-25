@@ -32,7 +32,7 @@
 				{{ t('Pricing') }}
 			</NuxtLink>
 			<a
-				href="/docs/"
+				:href="docsPath('/docs/')"
 				:class="[linkClass, 'hidden sm:inline-flex']"
 			>{{ t('Docs') }}</a>
 			<a
@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { docsPath } from '~/utils/docs';
 import LanguageSelect from '~/components/app/LanguageSelect.vue';
 import { homePath } from '~/utils/homePath';
 import { language, t } from '~/utils/i18n';
