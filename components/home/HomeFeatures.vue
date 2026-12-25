@@ -11,10 +11,10 @@
 			<li
 				v-for="f in features"
 				:key="f.doc"
-				class="flex flex-col bg-app-surface p-6 sm:p-7"
+				:class="['flex flex-col bg-app-surface p-6 sm:p-7', f.wide ? 'sm:col-span-2 lg:col-span-3' : '']"
 			>
 				<span
-					class="flex h-9 w-9 items-center justify-center rounded-[10px] bg-app-blue-bg text-app-blue"
+					:class="['flex h-9 w-9 items-center justify-center rounded-[10px]', f.wide ? 'bg-app-sky-bg text-app-sky' : 'bg-app-blue-bg text-app-blue']"
 					aria-hidden="true"
 				>
 					<component
@@ -25,7 +25,7 @@
 				<h3 class="mt-4 text-[17px] font-semibold leading-snug text-app-text">
 					{{ f.title }}
 				</h3>
-				<p class="mt-2 flex-1 text-[15px] leading-relaxed text-app-text-3">
+				<p :class="['mt-2 flex-1 text-[15px] leading-relaxed text-app-text-3', f.wide ? 'max-w-3xl' : '']">
 					{{ f.text }}
 				</p>
 				<a
@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { Activity, Bot, Building2, Cable, CalendarClock, KeyRound, PackageCheck, SquareTerminal, Upload, UserCheck, Video, Github, Braces } from 'lucide-vue-next';
+import { Activity, Bot, Building2, Cable, CalendarClock, Cloud, KeyRound, PackageCheck, SquareTerminal, Upload, UserCheck, Video, Github, Braces } from 'lucide-vue-next';
 import HomeSection from '~/components/home/HomeSection.vue';
 import { t } from '~/utils/i18n';
 
@@ -157,6 +157,15 @@ const features = computed(() => [
 		about: t('about api and cli'),
 		text: t('One procy program for Linux, macOS, FreeBSD and Windows: SSH, file copies, forwarding and drives from your terminal. SSH sessions, copies and forwards carry on after a short break, such as a server update. Automate the rest with the REST API.'),
 		doc: '/docs/api-and-cli/',
+	},
+	// New, and the last of 13: it takes the whole last row.
+	{
+		icon: Cloud,
+		title: t('Cloud storage'),
+		about: t('about cloud storage'),
+		text: t('Copy a folder or shared drive of a device to your own Google Cloud Storage bucket, one way or both ways, and make a bucket a drive on a device that programs use like a local disk. Files go directly between the device and Google, never through Procy.'),
+		doc: '/docs/remote-access/cloud-storage/',
+		wide: true,
 	},
 ]);
 

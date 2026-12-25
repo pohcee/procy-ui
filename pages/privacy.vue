@@ -88,6 +88,12 @@
 					how it ended. We connect no AI service ourselves: your organization chooses the agent, and what it gets back
 					goes to whoever runs that agent.
 				</li>
+				<li>
+					If your organization uses cloud storage: file contents go directly between your device and your Google Cloud
+					Storage bucket; Procy servers never receive them. Procy stores the bucket name, settings, status, file paths in
+					error messages, and — if you choose — the service account key, encrypted. When a copy reads a saved shared
+					drive, its password is sent to that device, sealed so that only the device can open it.
+				</li>
 			</ul>
 
 			<h3>When you contact us</h3>
@@ -231,6 +237,10 @@
 					</tbody>
 				</table>
 			</div>
+			<p>
+				Your own Google Cloud Storage buckets, used for cloud storage, aren’t ours: Google processes those files for you,
+				under your agreement with Google, not as our provider.
+			</p>
 			<p>
 				We share data with others only when you ask us to, to protect the Service or other people from harm, or when the
 				law requires it. If {{ LEGAL.operator }} is merged or sold, the new owner takes on this policy.

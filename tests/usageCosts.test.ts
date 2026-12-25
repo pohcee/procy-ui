@@ -93,13 +93,15 @@ describe('CSV', () => {
 	});
 	it('has one line per organization, then the rates and the fixed costs apart', () => {
 		const csv = usageCostsCsv([
-			{ id: 'a', name: '=cmd|"/c calc"!A0', status: 'active', totals: { transfer_bytes: GiB, api_bytes_out: 2, egress_bytes: GiB, recording_terminal_byte_months: GiB, desktop_seconds: 5400, agent_calls: 3 } },
+			{ id: 'a', name: '=cmd|"/c calc"!A0', status: 'active', totals: { transfer_bytes: GiB, api_bytes_out: 2, egress_bytes: GiB, recording_terminal_byte_months: GiB, desktop_seconds: 5400, agent_calls: 3, storage_up_bytes: 5 * GiB, storage_down_bytes: 7 } },
 			{ id: 'b', name: 'B', totals: null },
 		], { egress: 0.1, database: null, object: null }, [{ name: 'servers', monthly_usd: 26 }], '2026-11', true);
 		const lines = csv.split('\r\n');
 		assert.ok(lines[0]!.startsWith('organization_id,organization,status,transfer_bytes,api_bytes_out,egress_bytes,'));
-		assert.equal(lines[1], `a,"'=cmd|""/c calc""!A0",active,${GiB},2,${GiB},1,0,1.5,3,0,0,0.1,,0,`);
-		assert.equal(lines[2], 'b,B,,0,0,0,0,0,0,0,0,0,0,0,0,0');
+		assert.ok(lines[0]!.endsWith(',total_usd,storage_up_bytes,storage_down_bytes'));
+		// Cloud storage costs the platform nothing: no estimate counts it.
+		assert.equal(lines[1], `a,"'=cmd|""/c calc""!A0",active,${GiB},2,${GiB},1,0,1.5,3,0,0,0.1,,0,,${5 * GiB},7`);
+		assert.equal(lines[2], 'b,B,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0');
 		assert.ok(lines.includes('egress_per_gib,0.1'));
 		assert.ok(lines.includes('database_per_gib_month,'));
 		assert.ok(lines.includes('servers,26'));

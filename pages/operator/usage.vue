@@ -171,7 +171,7 @@
 					/>
 					<template v-else-if="rows.length">
 						<div class="hidden overflow-x-auto md:block">
-							<table class="w-full min-w-[1040px] border-collapse">
+							<table class="w-full min-w-[1140px] border-collapse">
 								<thead>
 									<tr class="bg-app-surface-2">
 										<th
@@ -226,6 +226,12 @@
 										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] text-app-text-2">
 											{{ newServer ? formatGiBMonths(row.storage.total) : '–' }}
 										</td>
+										<td
+											class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] text-app-text-2"
+											:title="`${formatBytes(row.cloud.up)} up, ${formatBytes(row.cloud.down)} down`"
+										>
+											{{ row.cloud.total ? formatBytes(row.cloud.total) : '–' }}
+										</td>
 										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] text-app-text-2">
 											{{ formatCount(row.totals?.devices_billable) }}
 										</td>
@@ -265,6 +271,9 @@
 										</td>
 										<td class="px-3 py-3 text-right">
 											{{ newServer ? formatGiBMonths(totals.storage) : '–' }}
+										</td>
+										<td class="px-3 py-3 text-right">
+											{{ totals.cloud ? formatBytes(totals.cloud) : '–' }}
 										</td>
 										<td class="px-3 py-3 text-right">
 											{{ formatCount(totals.devices) }}
@@ -315,7 +324,7 @@
 										/>
 									</span>
 									<p class="text-xs text-app-text-3">
-										<span class="font-mono">{{ row.id }}</span> · {{ formatBytes(row.transfer) }} transfer · {{ formatBytes(row.api) }} website and API{{ newServer ? ` · ${formatGiBMonths(row.storage.total)} GiB-months stored` : '' }}
+										<span class="font-mono">{{ row.id }}</span> · {{ formatBytes(row.transfer) }} transfer · {{ formatBytes(row.api) }} website and API{{ newServer ? ` · ${formatGiBMonths(row.storage.total)} GiB-months stored` : '' }}{{ row.cloud.total ? ` · ${formatBytes(row.cloud.total)} cloud storage (no cost)` : '' }}
 									</p>
 								</NuxtLink>
 							</li>
@@ -331,6 +340,7 @@
 							? 'Egress counts each byte the servers send once: what came from a device and went on to the website is not counted twice. Storage is in GiB-months: the GiB kept each day, divided by the days of the month.'
 							: 'This server is older: the estimate covers tunnel and upload bytes only.' }}
 						Free tiers and protocol overhead (about 5 to 10 % more) are left out. “No rate” means a part has usage but no rate.
+						Cloud storage goes directly between devices and the organizations’ own buckets: it is shown for information and costs the platform nothing.
 					</p>
 				</section>
 
@@ -396,6 +406,7 @@ import {
 import {
 	NO_TRIES,
 	apiBytesOf,
+	cloudStorageBytes,
 	effectiveRates,
 	egressBytesOf,
 	estimateCosts,
@@ -498,6 +509,7 @@ const rows = computed(() => {
 			api: apiBytesOf(o.totals),
 			egress: egressBytesOf(o.totals, newServer.value),
 			storage: storageGiBMonths(o.totals),
+			cloud: cloudStorageBytes(o.totals),
 			cost: estimateCosts(o.totals, rates.value, newServer.value),
 			share: transfer ? Math.max(2, Math.round((transfer / max) * 100)) : 0,
 		};
@@ -513,9 +525,10 @@ const totals = computed(() => rows.value.reduce((t, r) => ({
 	terminal: t.terminal + r.storage.terminal,
 	desktop: t.desktop + r.storage.desktop,
 	storage: t.storage + r.storage.total,
+	cloud: t.cloud + r.cloud.total,
 	devices: t.devices + (r.totals?.devices_billable ?? 0),
 	jobs: t.jobs + (r.totals?.jobs_run ?? 0),
-}), { transfer: 0, toUser: 0, toDevice: 0, uploads: 0, api: 0, egress: 0, terminal: 0, desktop: 0, storage: 0, devices: 0, jobs: 0 }));
+}), { transfer: 0, toUser: 0, toDevice: 0, uploads: 0, api: 0, egress: 0, terminal: 0, desktop: 0, storage: 0, cloud: 0, devices: 0, jobs: 0 }));
 const sum = computed(() => sumCosts(rows.value.map(r => r.cost)));
 const fixed = computed(() => data.value?.fixed_costs ?? []);
 const fixedSum = computed(() => fixedTotal(fixed.value));
@@ -543,6 +556,7 @@ const columns = [
 	{ label: 'Transfer', right: true, title: 'Tunnel bytes both ways and uploads read by devices' },
 	{ label: 'Website and API', right: true, title: 'What the server sent for the organization’s web and API requests' },
 	{ label: 'Stored', right: true, title: 'Recordings stored, in GiB-months' },
+	{ label: 'Cloud storage', right: true, title: 'Devices to and from their own Google Cloud Storage buckets. Not through Procy: no cost' },
 	{ label: 'Billable devices', right: true },
 	{ label: 'Jobs', right: true },
 	{ label: 'Egress', right: true, title: 'Estimated cost of what the servers sent out' },

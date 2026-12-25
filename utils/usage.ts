@@ -35,6 +35,9 @@ export interface UsageTotals {
 	/** Recordings stored in byte-months: 2^30 is one GiB kept for a whole month. */
 	recording_terminal_byte_months?: number;
 	recording_desktop_byte_months?: number;
+	/** Cloud storage: bytes devices sent to and read from their organization's own buckets. Never through Procy, no cost. */
+	storage_up_bytes?: number;
+	storage_down_bytes?: number;
 }
 
 export interface UsagePeriod extends UsageTotals {

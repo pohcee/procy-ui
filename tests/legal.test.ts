@@ -54,7 +54,7 @@ describe('legal facts', () => {
 	});
 	it('carry a valid last-updated date', () => {
 		assert.match(LEGAL.lastUpdated, /^\d{4}-\d{2}-\d{2}$/);
-		assert.equal(formatLegalDate(LEGAL.lastUpdated), '24 December 2026');
+		assert.equal(formatLegalDate(LEGAL.lastUpdated), '25 December 2026');
 	});
 });
 
