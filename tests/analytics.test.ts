@@ -155,9 +155,10 @@ describe('pageViewOnAccept', () => {
 
 describe('key events', () => {
 	it('carry the event and the path only', () => {
-		assert.deepEqual(keyEvent({ event: 'procy_sign_up', method: 'google' }, '/auth/signup/google/?a=b#email=x', 'https://procy.sh', 'Sign up · Procy'), {
+		assert.deepEqual(keyEvent({ event: 'procy_sign_up', method: 'google' }, '/auth/signup/google/?a=b#email=x', 'https://procy.sh', 'Sign up · Procy', 'pt-BR'), {
 			event: 'procy_sign_up',
 			method: 'google',
+			page_language: 'pt-BR',
 			page_path: '/auth/signup/google',
 			page_location: 'https://procy.sh/auth/signup/google',
 			page_title: 'Sign up · Procy',

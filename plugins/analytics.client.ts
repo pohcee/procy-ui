@@ -114,7 +114,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 			if (!id || !mayTrack()) return;
 			load(id);
 		}
-		window.dataLayer?.push(keyEvent(e, window.location.pathname, window.location.origin, document.title));
+		window.dataLayer?.push(keyEvent(e, window.location.pathname, window.location.origin, document.title, document.documentElement.lang || 'en'));
 	};
 
 	// Leaving a document that loaded Tag Manager for a page that may not have it: a full page load, so the container

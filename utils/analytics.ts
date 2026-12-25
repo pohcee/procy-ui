@@ -93,8 +93,12 @@ export type SignupMethod = 'google' | 'microsoft' | 'generic' | 'email';
  */
 export type KeyEvent = { event: 'procy_sign_up'; method: SignupMethod } | { event: 'procy_generate_lead'; lead_type: 'sales' };
 
-/** The dataLayer entry of a key event: the event and the page's path, as a page view has them. */
-export const keyEvent = (e: KeyEvent, path: string, origin: string, title: string) => ({ ...pageViewEvent(path, origin, title), ...e });
+/**
+ * The dataLayer entry of a key event: the event, the page's path as a page view has it, and the language the page was
+ * shown in (the signup pages have one address in every language, so the path doesn't say).
+ */
+export const keyEvent = (e: KeyEvent, path: string, origin: string, title: string, language: string) =>
+	({ ...pageViewEvent(path, origin, title), page_language: language, ...e });
 
 /**
  * Whether a key event may be sent from the address the browser shows now. Only after an Accept: the page a signup
