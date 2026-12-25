@@ -62,7 +62,7 @@
 					:description="t('Try a different search or type filter.')"
 				/>
 				<template v-else>
-					<div class="hidden overflow-x-auto md:block">
+					<div class="relative hidden overflow-x-auto md:block">
 						<table class="w-full min-w-[760px] border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">

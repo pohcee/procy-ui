@@ -48,7 +48,7 @@
 						{{ t('Open source, and yours to run') }}
 					</h3>
 					<p class="mt-2 text-[15px] leading-relaxed text-app-text-3">
-						{{ t('Procy is AGPL-3.0, a fork of the open-source rport. Run the same server on a machine of your own and your devices and data never leave your network.') }}
+						{{ t('Procy is open source under the AGPL-3.0. Run the same server on a machine of your own and your devices and data never leave your network.') }}
 					</p>
 				</div>
 			</div>

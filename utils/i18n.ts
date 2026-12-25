@@ -10,15 +10,14 @@ import { shallowRef } from 'vue';
 
 export type LanguageCode = 'en' | 'de' | 'fr' | 'es' | 'pt-BR' | 'ja' | 'it';
 
-/** Beta until a native speaker has checked the sign-in, access approval, deletion and billing texts. */
-export const LANGUAGES: readonly { code: LanguageCode; name: string; beta: boolean }[] = [
-	{ code: 'en', name: 'English', beta: false },
-	{ code: 'de', name: 'Deutsch', beta: true },
-	{ code: 'fr', name: 'Français', beta: true },
-	{ code: 'es', name: 'Español', beta: true },
-	{ code: 'pt-BR', name: 'Português (Brasil)', beta: true },
-	{ code: 'ja', name: '日本語', beta: true },
-	{ code: 'it', name: 'Italiano', beta: true },
+export const LANGUAGES: readonly { code: LanguageCode; name: string }[] = [
+	{ code: 'en', name: 'English' },
+	{ code: 'de', name: 'Deutsch' },
+	{ code: 'fr', name: 'Français' },
+	{ code: 'es', name: 'Español' },
+	{ code: 'pt-BR', name: 'Português (Brasil)' },
+	{ code: 'ja', name: '日本語' },
+	{ code: 'it', name: 'Italiano' },
 ];
 
 export type Params = Record<string, string | number>;

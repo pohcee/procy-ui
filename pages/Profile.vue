@@ -95,7 +95,7 @@
 								:value="l.code"
 								:lang="l.code"
 							>
-								{{ l.name }}{{ l.beta ? ` (${t('beta')})` : '' }}
+								{{ l.name }}
 							</option>
 						</select>
 						<span

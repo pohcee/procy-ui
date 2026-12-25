@@ -9,7 +9,7 @@
 			:description="error || (invitations?.length === 0 ? emptyDescription : undefined)"
 		/>
 		<template v-else>
-			<div class="hidden overflow-x-auto md:block">
+			<div class="relative hidden overflow-x-auto md:block">
 				<table class="w-full min-w-[720px] border-collapse text-left">
 					<thead>
 						<tr class="bg-app-surface-2">

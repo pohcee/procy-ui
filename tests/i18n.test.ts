@@ -92,8 +92,7 @@ describe('the language', () => {
 		assert.equal(intlLocale('en-US'), 'ja');
 		assert.equal(language(), 'ja');
 	});
-	it('lists English first and marks the others as beta', () => {
+	it('lists English first', () => {
 		assert.deepEqual(LANGUAGES.map(l => l.code), ['en', 'de', 'fr', 'es', 'pt-BR', 'ja', 'it']);
-		assert.deepEqual(LANGUAGES.filter(l => !l.beta).map(l => l.code), ['en']);
 	});
 });

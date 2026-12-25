@@ -6,7 +6,7 @@
 		links servers and organizations to the operator console.
 	-->
 	<div>
-		<div class="hidden overflow-x-auto md:block">
+		<div class="relative hidden overflow-x-auto md:block">
 			<table class="w-full min-w-[1040px] border-collapse text-left">
 				<caption
 					v-if="caption"

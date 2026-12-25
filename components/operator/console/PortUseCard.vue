@@ -23,7 +23,7 @@
 		/>
 		<div
 			v-else
-			class="overflow-x-auto"
+			class="relative overflow-x-auto"
 		>
 			<table class="w-full min-w-[620px] border-collapse text-left">
 				<caption class="sr-only">
