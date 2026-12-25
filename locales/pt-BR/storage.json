@@ -201,6 +201,7 @@
 	"The device uploads every file that waits, then removes the drive. Nothing is deleted in the bucket.": "O dispositivo envia todos os arquivos pendentes e depois remove a unidade. Nada é excluído no bucket.",
 	"The device’s own access": "O acesso do próprio dispositivo",
 	"The device’s version is kept on both sides.": "A versão do dispositivo é mantida nos dois lados.",
+	"The folder in the bucket is empty, but files were copied before. Continuing would delete those files on the device.": "A pasta do bucket está vazia, embora arquivos tenham sido copiados antes. Continuar excluiria esses arquivos do dispositivo.",
 	"The folder is too long.": "A pasta é longa demais.",
 	"The folder to copy from is empty, but files were copied before. Was a disk or shared drive disconnected?": "A pasta de origem da cópia está vazia, mas arquivos já foram copiados antes. Um disco ou uma unidade compartilhada foi desconectado?",
 	"The folder to copy from is missing. Was a disk or shared drive disconnected?": "A pasta de origem da cópia não existe. Um disco ou uma unidade compartilhada foi desconectado?",

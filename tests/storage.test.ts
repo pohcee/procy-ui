@@ -222,6 +222,7 @@ describe('copy states', () => {
 		assert.equal(held.tone, 'warn');
 		assert.equal(held.detail, 'This run would delete 600 of 1,000 files (60%), more than the 25% allowed.');
 		assert.match(copyState(at({ state: 'held', held_reason: 'source_empty' })).detail, /empty/);
+		assert.match(copyState(at({ state: 'held', held_reason: 'bucket_empty' })).detail, /bucket is empty/);
 		assert.match(copyState(at({ state: 'held', held_reason: 'source_missing' })).detail, /missing/);
 	});
 	it('says when the report is from before the device went offline, and doesn’t move then', () => {

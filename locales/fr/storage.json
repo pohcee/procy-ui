@@ -201,6 +201,7 @@
 	"The device uploads every file that waits, then removes the drive. Nothing is deleted in the bucket.": "L’appareil envoie tous les fichiers en attente, puis retire le lecteur. Rien n’est supprimé dans le bucket.",
 	"The device’s own access": "Accès propre de l’appareil",
 	"The device’s version is kept on both sides.": "La version de l’appareil est conservée des deux côtés.",
+	"The folder in the bucket is empty, but files were copied before. Continuing would delete those files on the device.": "Le dossier du bucket est vide, alors que des fichiers ont déjà été copiés. Continuer supprimerait ces fichiers sur l’appareil.",
 	"The folder is too long.": "Le chemin du dossier est trop long.",
 	"The folder to copy from is empty, but files were copied before. Was a disk or shared drive disconnected?": "Le dossier source est vide alors que des fichiers ont déjà été copiés. Un disque ou un lecteur partagé a-t-il été déconnecté ?",
 	"The folder to copy from is missing. Was a disk or shared drive disconnected?": "Le dossier source est introuvable. Un disque ou un lecteur partagé a-t-il été déconnecté ?",

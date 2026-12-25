@@ -573,6 +573,7 @@ export const heldText = (copy: StorageCopy): string => {
 	const status = copy.status?.copy;
 	if (status?.held_reason === 'source_missing') return t('The folder to copy from is missing. Was a disk or shared drive disconnected?');
 	if (status?.held_reason === 'source_empty') return t('The folder to copy from is empty, but files were copied before. Was a disk or shared drive disconnected?');
+	if (status?.held_reason === 'bucket_empty') return t('The folder in the bucket is empty, but files were copied before. Continuing would delete those files on the device.');
 	const deletes = status?.held_deletes ?? 0;
 	const files = (status?.files ?? 0);
 	if (deletes && files) {
