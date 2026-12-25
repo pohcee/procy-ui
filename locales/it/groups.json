@@ -413,5 +413,7 @@
 		"one": "{total} dispositivo",
 		"other": "{total} dispositivi"
 	},
-	"{wildcard} matches any text; case doesn’t matter.": "{wildcard} corrisponde a qualsiasi testo; maiuscole e minuscole non contano."
+	"{wildcard} matches any text; case doesn’t matter.": "{wildcard} corrisponde a qualsiasi testo; maiuscole e minuscole non contano.",
+	"The tag rule’s “{operator}” is in capitals, so the group matches no device. Write it in lower case.": "Il «{operator}» della regola sui tag è in maiuscolo, quindi il gruppo non corrisponde a nessun dispositivo. Scrivilo in minuscolo.",
+	"a tag rule with “{operator}” in capitals": "una regola sui tag con «{operator}» in maiuscolo"
 }

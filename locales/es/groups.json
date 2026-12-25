@@ -413,5 +413,7 @@
 		"one": "{total} dispositivo",
 		"other": "{total} dispositivos"
 	},
-	"{wildcard} matches any text; case doesn’t matter.": "{wildcard} coincide con cualquier texto; no importan las mayúsculas."
+	"{wildcard} matches any text; case doesn’t matter.": "{wildcard} coincide con cualquier texto; no importan las mayúsculas.",
+	"The tag rule’s “{operator}” is in capitals, so the group matches no device. Write it in lower case.": "El «{operator}» de la regla de etiqueta está en mayúsculas, así que el grupo no coincide con ningún dispositivo. Escríbalo en minúsculas.",
+	"a tag rule with “{operator}” in capitals": "una regla de etiqueta con «{operator}» en mayúsculas"
 }

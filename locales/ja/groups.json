@@ -397,5 +397,7 @@
 	"{total} device||{total} devices": {
 		"other": "{total}台のデバイス"
 	},
-	"{wildcard} matches any text; case doesn’t matter.": "{wildcard}は任意の文字列に一致します。大文字と小文字は区別されません。"
+	"{wildcard} matches any text; case doesn’t matter.": "{wildcard}は任意の文字列に一致します。大文字と小文字は区別されません。",
+	"The tag rule’s “{operator}” is in capitals, so the group matches no device. Write it in lower case.": "タグのルールの「{operator}」が大文字のため、このグループはどのデバイスにも一致しません。小文字で書いてください。",
+	"a tag rule with “{operator}” in capitals": "「{operator}」が大文字のタグのルール"
 }

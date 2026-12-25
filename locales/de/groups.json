@@ -413,5 +413,7 @@
 		"one": "{total} Gerät",
 		"other": "{total} Geräte"
 	},
-	"{wildcard} matches any text; case doesn’t matter.": "{wildcard} passt auf beliebigen Text; Groß- und Kleinschreibung spielt keine Rolle."
+	"{wildcard} matches any text; case doesn’t matter.": "{wildcard} passt auf beliebigen Text; Groß- und Kleinschreibung spielt keine Rolle.",
+	"The tag rule’s “{operator}” is in capitals, so the group matches no device. Write it in lower case.": "Das „{operator}“ der Tag-Regel steht in Großbuchstaben, daher passt die Gruppe auf kein Gerät. Schreiben Sie es klein.",
+	"a tag rule with “{operator}” in capitals": "eine Tag-Regel mit „{operator}“ in Großbuchstaben"
 }

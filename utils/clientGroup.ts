@@ -109,6 +109,18 @@ export const parseTagRule = (v: unknown): { operator: TagOperator; values: strin
 	return { operator: op, values: v[keys[0]!] as string[] };
 };
 
+/**
+ * The operator of a tag rule written in capitals ("AND", "Or"), else ''. The server matches the operator as written, so
+ * such a rule matches no device; newer servers refuse it on save (pohcee/procy#112).
+ */
+export const tagOperatorInCapitals = (v: unknown): string => {
+	if (!isObject(v)) return '';
+	const keys = Object.keys(v).filter(k => v[k] !== null && v[k] !== undefined);
+	if (keys.length !== 1) return '';
+	const op = keys[0]!;
+	return op !== op.toLowerCase() && (op.toLowerCase() === 'and' || op.toLowerCase() === 'or') ? op : '';
+};
+
 /** A label rule as key → patterns, or null when it isn't one the form can show. */
 const parseLabelRule = (v: unknown): [string, string[]][] | null => {
 	if (!isObject(v)) return null;
@@ -122,6 +134,8 @@ export const unsupportedReason = (params: RawParams | null | undefined): string 
 	for (const [k, v] of presentRules(params)) {
 		if (!(RULE_FIELDS as readonly string[]).includes(k)) return t('The rule “{rule}” isn’t one this page knows.', { rule: k });
 		if (k === 'tag') {
+			const capitals = tagOperatorInCapitals(v);
+			if (capitals) return t('The tag rule’s “{operator}” is in capitals, so the group matches no device. Write it in lower case.', { operator: capitals });
 			if (!parseTagRule(v)) return t('The tag rule combines “and” and “or”.');
 		}
 		else if (k === 'label') {
@@ -332,6 +346,8 @@ export interface RulesSummary {
 /** One rule in words, e.g. "OS family linux*", "Tagged ci or web". */
 const ruleInWords = (k: string, v: unknown): { text: string; empty: boolean } => {
 	if (k === 'tag') {
+		const capitals = tagOperatorInCapitals(v);
+		if (capitals) return { text: t('a tag rule with “{operator}” in capitals', { operator: capitals }), empty: true };
 		const tags = parseTagRule(v);
 		if (!tags) return { text: t('a tag rule (see JSON)'), empty: false };
 		if (!tags.values.length) return { text: t('Tagged (no tags)'), empty: tags.operator === 'or' };
