@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import { t } from '~/utils/i18n';
 
-const { signup, operator } = useCapabilities();
+const { signup, operator, storage } = useCapabilities();
 const { isAdmin } = useIsAdmin();
 const statusStore = useStatusStore();
 const oidcEnabled = computed(() => statusStore.status?.oidc_enabled === true);
@@ -57,6 +57,8 @@ const orgItems = computed(() => [
 	{ to: '/device-groups', label: t('Device groups') },
 	{ to: '/device-credentials', label: t('Device credentials') },
 	{ to: '/vault', label: t('Vault') },
+	// Storage locations: everyone sees them; administrators with the vault permission change them.
+	...(storage.value ? [{ to: '/cloud-storage', label: t('Cloud storage') }] : []),
 	{ to: '/api-tokens', label: t('API tokens') },
 	{ to: '/info', label: t('Server info') },
 	...(agentAccess.available.value ? [{ to: '/agent-access', label: t('AI agents') }] : []),

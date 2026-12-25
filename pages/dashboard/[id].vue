@@ -59,7 +59,7 @@
 					:class="[
 						'-mb-px h-11 flex-none whitespace-nowrap border-b-2 px-3.5 text-sm transition-colors',
 						selectedTab === tab.id
-							? [tab.id === 'drives' ? 'border-app-teal' : 'border-app-accent', 'font-semibold text-app-text']
+							? [tab.id === 'drives' ? 'border-app-teal' : tab.id === 'storage' ? 'border-app-sky' : 'border-app-accent', 'font-semibold text-app-text']
 							: 'border-transparent font-medium text-app-text-3 hover:text-app-text',
 					]"
 					@click="selectTab(tab.id)"
@@ -127,6 +127,10 @@
 					:device="device"
 					:disks="disks"
 				/>
+				<StorageTab
+					v-else-if="selectedTab === 'storage' && device?.id"
+					:device="device"
+				/>
 				<DeviceTunnelsTab
 					v-else-if="selectedTab === 'tunnels' && device?.id"
 					:id="device.id"
@@ -190,6 +194,7 @@
 <script lang="ts" setup>
 import { useClipboard } from '@vueuse/core';
 import DrivesTab from '~/components/drives/DrivesTab.vue';
+import StorageTab from '~/components/storage/StorageTab.vue';
 import DeviceAccessPanel from '~/components/accessRequests/DeviceAccessPanel.vue';
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceHeader from '~/components/device/DeviceHeader.vue';
@@ -220,17 +225,19 @@ const allTabs = computed<DeviceTab[]>(() => [
 	{ id: 'run', label: t('Run') },
 	{ id: 'files', label: t('Files'), capability: 'file_upload' },
 	{ id: 'drives', label: t('Drives') },
+	{ id: 'storage', label: t('Cloud storage') },
 	{ id: 'tunnels', label: t('Tunnels') },
 	{ id: 'inventory', label: t('Inventory') },
 	{ id: 'schedules', label: t('Schedules'), capability: 'scheduled_jobs' },
 	{ id: 'audit', label: t('Audit') },
 	{ id: 'meta-data', label: t('Meta-data') },
 ]);
-const { has } = useCapabilities();
+const { has, storage } = useCapabilities();
 const { canMapDrives } = useConnect();
 // Tabs for features the server doesn't offer are hidden.
 const offered = (tab: DeviceTab) => {
 	if (tab.id === 'drives') return canMapDrives.value;
+	if (tab.id === 'storage') return storage.value;
 	return !tab.capability || has(tab.capability);
 };
 const tabs = computed(() => allTabs.value.filter(offered));
@@ -246,7 +253,7 @@ const { toggleFavorite } = useFavoriteDevices();
 
 // A device that needs an approved access request, and none runs: the tabs that use it (or read what the server
 // refuses then: metrics, its audit log) point to the request form, and so do the buttons that use it.
-const USES_DEVICE = ['monitoring', 'run', 'files', 'drives', 'tunnels', 'audit'];
+const USES_DEVICE = ['monitoring', 'run', 'files', 'drives', 'storage', 'tunnels', 'audit'];
 const NEEDS_FORM = ['tunnel', 'drives', 'command', 'tags'];
 const accessRequests = useAccessRequests();
 const accessBlocked = computed(() => accessRequests.blocked(device.value?.id));
