@@ -236,6 +236,21 @@ describe('cloud storage on the map', () => {
 		}
 	});
 
+	it('routes lines from the left around the hub and its text, never through them', () => {
+		for (const line of narrow.cloudLines) {
+			// M x y C … hub.x wy C …: the middle point is at the hub's x, above it or below its text.
+			const numbers = line.d.match(/-?[\d.]+/g)!.map(Number);
+			assert.equal(numbers[6], narrow.hub.x);
+			const wy = numbers[7]!;
+			assert.ok(wy < narrow.hub.y - HUB_SIZE / 2 || wy > narrow.hub.y + HUB_SIZE / 2 + 120, `${line.key} at ${wy}`);
+		}
+		// From the right: straight to the location's right edge.
+		for (const line of wide.cloudLines.filter(l => wide.cards.some(c => c.side === 'right' && c.group.devices.some(d => d.id === l.device)))) {
+			const cloud = wide.clouds.find(c => c.id === line.location)!;
+			assert.equal(line.ex, cloud.x + CLOUD_WIDTH);
+		}
+	});
+
 	it('leaves the map as it was without locations', () => {
 		const plain = layoutMap(groups, 1100, used);
 		assert.deepEqual([plain.clouds, plain.cloudLines], [[], []]);

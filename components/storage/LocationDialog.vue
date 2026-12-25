@@ -255,7 +255,11 @@ const reset = () => {
 	error.value = '';
 	checked.value = null;
 };
-watch(() => props.modelValue, open => open && reset(), { immediate: true });
+// Each opening starts clean, and a closing (however it happens) forgets a pasted key.
+watch(() => props.modelValue, (open) => {
+	if (open) reset();
+	else form.key = '';
+}, { immediate: true });
 
 const close = () => {
 	emit('update:modelValue', false);
@@ -283,7 +287,7 @@ const readKeyFile = async (event: Event) => {
 	const file = input.files?.[0];
 	input.value = '';
 	if (!file) return;
-	form.key = file.size > 64 * 1024 ? '' : await file.text();
+	form.key = file.size > 16 * 1024 ? '' : await file.text();
 	if (!form.key) error.value = t('This file is too large for a key.');
 };
 

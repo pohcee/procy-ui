@@ -13,16 +13,31 @@ export const useDeviceStorage = (clientId: string) => {
 	const state = ref<'loading' | 'error' | 'ready'>('loading');
 	const errorText = ref('');
 
+	const { isAdmin, profileReady } = useIsAdmin();
+
+	// The locations, for names and the dialogs' choices. They rarely change, so they are asked for once and after a
+	// save, not every 10 s. Administrators get them all; everyone else (GET /storage/locations is administrators')
+	// gets the ones their devices use. Without them the tab still shows the copies and drives.
+	const loadLocations = async () => {
+		if (!profileReady.value) return;
+		try {
+			locations.value = isAdmin.value ? await $api.storage.locations() : (await $api.storage.overview()).locations;
+		}
+		catch {
+			// What was loaded before stays.
+		}
+	};
+	watch(profileReady, ready => ready && loadLocations(), { immediate: true });
+
 	// Only the latest answer counts.
 	let asked = 0;
 	const load = async (first = false) => {
 		const current = ++asked;
 		const options = first ? undefined : { retry: false as const };
 		try {
-			const [storage, list] = await Promise.all([$api.storage.ofDevice(clientId, options), $api.storage.locations(options)]);
+			const storage = await $api.storage.ofDevice(clientId, options);
 			if (current !== asked) return;
 			data.value = storage;
-			locations.value = list;
 			state.value = 'ready';
 		}
 		catch (e) {
@@ -40,7 +55,8 @@ export const useDeviceStorage = (clientId: string) => {
 
 	const retry = () => {
 		state.value = 'loading';
+		void loadLocations();
 		return load(true);
 	};
-	return { data, locations, state, errorText, load, retry };
+	return { data, locations, state, errorText, load, loadLocations, retry };
 };

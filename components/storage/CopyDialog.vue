@@ -495,7 +495,8 @@ const save = async () => {
 	saving.value = true;
 	try {
 		const input = copyInput(form, props.windows);
-		if (props.existing) await $api.storage.updateCopy(props.deviceId, props.existing.id, input);
+		// A save keeps the copy paused or running as it is (the server takes `paused` from the body).
+		if (props.existing) await $api.storage.updateCopy(props.deviceId, props.existing.id, { ...input, paused: props.existing.paused });
 		else await $api.storage.createCopy(props.deviceId, input);
 		emit('saved');
 		emit('update:modelValue', false);

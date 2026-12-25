@@ -14,8 +14,9 @@
 				<component
 					:is="arrow"
 					class="mt-px h-3.5 w-3.5 shrink-0 text-app-sky"
-					:aria-label="row.kind === 'copy' ? directionLabel(row.copy.direction) : t('appears as')"
+					aria-hidden="true"
 				/>
+				<span class="sr-only">{{ row.kind === 'copy' ? directionLabel(row.copy.direction) : t('appears as') }}</span>
 				<span class="[overflow-wrap:anywhere]">{{ locationText(row.location, row.kind === 'copy' ? row.copy.prefix : row.drive.prefix) }}</span>
 			</span>
 		</template>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	DEFAULT_SKIP, bucketPath, bucketProblem, checkLines, cloudLinks, copyDefaults, copyFormOf, copyInput, copyProblems, copyState, copySourceText,
 	copySummary, defaultCopyPrefix, deviceSupport, driveDefaults, driveFormOf, driveInput, driveProblems, driveState, emptyLocationForm,
-	etaText, firstFreeLetter, locationInput, locationProblems, locationText, normalizePrefix, normalizeShareFolder, parseDeviceFolder, parseKey,
+	etaText, firstFreeLetter, locationInput, locationUses, locationProblems, locationText, normalizePrefix, normalizeShareFolder, parseDeviceFolder, parseKey,
 	prefixProblem, refusalText, storageRows, storageTab, type CopyForm,
 } from '../utils/storage.ts';
 import type { Drive, StorageCopy, StorageDrive, StorageLocation } from '../types.ts';
@@ -131,6 +131,10 @@ describe('copies', () => {
 		assert.ok('problem' in parseDeviceFolder('srv', false));
 		assert.ok('problem' in parseDeviceFolder('/srv', true));
 		assert.match((parseDeviceFolder('\\\\nas\\share', true) as { problem: string }).problem, /saved shared drive/);
+		// The server refuses folders that lead out of themselves.
+		assert.ok('problem' in parseDeviceFolder('D:\\Exports\\..\\Windows', true));
+		assert.ok('problem' in parseDeviceFolder('/srv/../etc', false));
+		assert.deepEqual(parseDeviceFolder('/srv/..exports', false), { path: '/srv/..exports' });
 		assert.equal(normalizeShareFolder('\\Projects\\2026\\'), 'Projects/2026');
 	});
 	it('suggests where a copy goes', () => {
@@ -148,6 +152,9 @@ describe('copies', () => {
 		assert.ok(copyProblems(form({ window: true, windowFrom: '25:00' }), true).window);
 		assert.ok(copyProblems(form({ window: true, windowFrom: '06:00', windowTo: '06:00' }), true).window);
 		assert.ok(copyProblems(form({ speed: '0' }), true).speed);
+		// The server's limit is 10 Gbit/s.
+		assert.equal(copyProblems(form({ speed: '10000' }), true).speed, undefined);
+		assert.ok(copyProblems(form({ speed: '10001' }), true).speed);
 		assert.deepEqual(copyProblems(form({ speed: '2,5' }), true), {});
 		assert.ok(copyProblems(form({ safetyPct: '0' }), true).safety);
 		assert.deepEqual(copyProblems(form({ safety: false, safetyPct: '0' }), true), {});
@@ -305,5 +312,33 @@ describe('Tunnels page', () => {
 	});
 	it('links to the tab', () => {
 		assert.equal(storageTab('a b'), '/dashboard/a%20b?tab=storage');
+	});
+});
+
+describe('the server\'s shapes', () => {
+	it('reads a copy as the server sends it, with empty strings for what doesn\'t apply', () => {
+		const both = copyFormOf(copy({ direction: 'both', deletions: '' as never, conflicts: '' as never, credential_id: 0, window_from: '', window_to: '' }));
+		assert.equal(both.deletions, 'keep');
+		assert.equal(both.conflicts, 'keep_both');
+		assert.equal(both.credentialId, null);
+		const one = copyFormOf(copy({ direction: 'upload', deletions: 'mirror', conflicts: '' as never }));
+		assert.equal(one.deletions, 'mirror');
+		assert.equal(one.conflicts, 'keep_both');
+		assert.match(copySummary(copy({ direction: 'both', conflicts: '' as never })), /when both changed: keep both/);
+	});
+
+	it('counts what uses a location: the server\'s list for administrators, else the visible copies and drives', () => {
+		const used = [{ kind: 'drive' as const, id: 'v9', client_id: 'd9', client_name: 'files-02' }];
+		const uses = locationUses(
+			[location({ used_by: used }), location({ id: 'l2' }), location({ id: 'l3' })],
+			[copy({ location_id: 'l2', client_name: 'web-01' }), copy({ id: 'c2', location_id: 'l1' })],
+			[drive({ location_id: 'l2' })],
+		);
+		assert.deepEqual(uses.get('l1'), used);
+		assert.deepEqual(uses.get('l2'), [
+			{ kind: 'copy', id: 'c1', client_id: 'd1', client_name: 'web-01' },
+			{ kind: 'drive', id: 'v1', client_id: 'd1', client_name: undefined },
+		]);
+		assert.deepEqual(uses.get('l3'), []);
 	});
 });

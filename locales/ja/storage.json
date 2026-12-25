@@ -99,7 +99,7 @@
 	"Enter a folder such as /srv/exports.": "/srv/exportsのようなフォルダーを入力してください。",
 	"Enter a folder such as D:\\Exports.": "D:\\Exportsのようなフォルダーを入力してください。",
 	"Enter a percentage from 1 to 99.": "1～99の割合を入力してください。",
-	"Enter a speed from 0.1 to 100000 Mbit/s, or leave it empty.": "0.1～100000Mbit/sの速度を入力するか、空欄のままにしてください。",
+	"Enter a speed from 0.1 to 10000 Mbit/s, or leave it empty.": "0.1～10000Mbit/sの速度を入力するか、空欄のままにしてください。",
 	"Enter only the name, without gs://.": "gs://を付けずに名前だけを入力してください。",
 	"Enter the bucket’s name.": "バケット名を入力してください。",
 	"Enter times such as 20:00 and 06:00.": "20:00や06:00のような時刻を入力してください。",

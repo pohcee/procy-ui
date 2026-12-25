@@ -83,7 +83,7 @@
 				/>
 			</template>
 
-			<template v-else-if="filter === 'drives' && drivesOffered">
+			<template v-else-if="filter === 'drives'">
 				<DriveList
 					:rows="driveRows"
 					:filters="listFilters"
@@ -224,7 +224,11 @@ const view = computed({
 		void router.replace({ path: '/tunnels', query: { ...route.query, view: undefined, kind: value === 'map' ? undefined : route.query.kind } });
 	},
 });
-const filter = computed(() => filterOfQuery(route.query));
+// ?kind=drives on a server without drives or cloud storage is the whole list.
+const filter = computed(() => {
+	const wanted = filterOfQuery(route.query);
+	return wanted === 'drives' && !drivesOffered.value ? 'all' : wanted;
+});
 const setFilter = (value: TunnelFilter) => {
 	// "All" leaves the list without a filter in the URL, so the list has to be the view used last.
 	storedView.value = 'list';

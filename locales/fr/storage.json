@@ -100,7 +100,7 @@
 	"Enter a folder such as /srv/exports.": "Saisissez un dossier, par exemple /srv/exports.",
 	"Enter a folder such as D:\\Exports.": "Saisissez un dossier, par exemple D:\\Exports.",
 	"Enter a percentage from 1 to 99.": "Saisissez un pourcentage de 1 à 99.",
-	"Enter a speed from 0.1 to 100000 Mbit/s, or leave it empty.": "Saisissez un débit de 0,1 à 100000 Mbit/s, ou laissez vide.",
+	"Enter a speed from 0.1 to 10000 Mbit/s, or leave it empty.": "Saisissez un débit de 0,1 à 10000 Mbit/s, ou laissez vide.",
 	"Enter only the name, without gs://.": "Saisissez uniquement le nom, sans gs://.",
 	"Enter the bucket’s name.": "Saisissez le nom du bucket.",
 	"Enter times such as 20:00 and 06:00.": "Saisissez des heures comme 20:00 et 06:00.",

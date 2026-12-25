@@ -107,8 +107,9 @@
 				<component
 					:is="row.arrow"
 					class="h-3.5 w-3.5 shrink-0 text-app-sky"
-					:aria-label="row.arrowLabel"
+					aria-hidden="true"
 				/>
+				<span class="sr-only">{{ row.arrowLabel }}</span>
 				<span class="min-w-0 font-mono text-app-text-2 [overflow-wrap:anywhere]">{{ row.to }}</span>
 				<StateChip
 					:state="row.state"

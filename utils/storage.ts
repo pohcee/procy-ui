@@ -6,11 +6,11 @@
  */
 import type {
 	Drive, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
-	StorageDriveInput, StorageLocation, StorageLocationInput,
+	StorageDriveInput, StorageLocation, StorageLocationInput, StorageUse,
 } from '../types';
 import type { CloudLineState } from './connectionMap.ts';
 import { compareVersions } from './deviceList.ts';
-import { intlLocale, t, tn } from './i18n.ts';
+import { intlLocale, language, t, tn } from './i18n.ts';
 import { formatBytes } from './usage.ts';
 
 /** The first Procy client with cloud storage. */
@@ -120,6 +120,19 @@ export const locationInput = (form: LocationForm): StorageLocationInput => ({
 export const bucketPath = (location: Pick<StorageLocation, 'bucket' | 'prefix'>, folder = ''): string =>
 	`gs://${location.bucket}/${location.prefix}${normalizePrefix(folder)}`;
 
+/**
+ * What uses each location. Administrators get `used_by` with the locations (every device); everyone else only sees
+ * the copies and drives of the devices they can see, so those are counted.
+ */
+export const locationUses = (
+	locations: Pick<StorageLocation, 'id' | 'used_by'>[],
+	copies: Pick<StorageCopy, 'id' | 'client_id' | 'client_name' | 'location_id'>[],
+	drives: Pick<StorageDrive, 'id' | 'client_id' | 'client_name' | 'location_id'>[],
+): Map<string, StorageUse[]> => new Map(locations.map(l => [l.id, l.used_by ?? [
+	...copies.filter(c => c.location_id === l.id).map(c => ({ kind: 'copy' as const, id: c.id, client_id: c.client_id, client_name: c.client_name })),
+	...drives.filter(d => d.location_id === l.id).map(d => ({ kind: 'drive' as const, id: d.id, client_id: d.client_id, client_name: d.client_name })),
+]]));
+
 /** The result of Check access, line by line. `ok` false: something the copies need doesn't work. */
 export const checkLines = (check: { read: boolean; write: boolean; delete: boolean; soft_delete_days: number | null }): { ok: boolean; lines: { ok: boolean | null; text: string }[] } => {
 	const lines = [
@@ -223,6 +236,9 @@ export const conflictsLabel = (conflicts: StorageConflicts): string => ({
 	bucket: t('Bucket wins'),
 })[conflicts];
 
+/** Between the phrases of a summary: Japanese uses its own comma. */
+const separator = (): string => (language() === 'ja' ? '、' : ', ');
+
 // Whole phrases, not the label lowercased into a sentence: German keeps its nouns capitalised.
 const conflictsSummary = (conflicts: StorageConflicts): string => ({
 	keep_both: t('when both changed: keep both'),
@@ -290,8 +306,8 @@ export const copyFormOf = (copy: StorageCopy): CopyForm => ({
 	locationId: copy.location_id,
 	prefix: copy.prefix,
 	direction: copy.direction,
-	deletions: copy.deletions ?? 'keep',
-	conflicts: copy.conflicts ?? 'keep_both',
+	deletions: copy.deletions || 'keep',
+	conflicts: copy.conflicts || 'keep_both',
 	intervalS: copy.interval_s,
 	window: !!(copy.window_from && copy.window_to),
 	windowFrom: copy.window_from || '20:00',
@@ -309,6 +325,8 @@ export const parseDeviceFolder = (typed: string, windows: boolean): { path: stri
 	// eslint-disable-next-line no-control-regex
 	if (!text || /[\u0000-\u001f]/.test(text)) return example;
 	if (/^(\/\/|\\\\|smb:)/i.test(text)) return { problem: t('For a shared drive, choose a saved shared drive instead.') };
+	// The server refuses '..' (a folder must not lead out of itself).
+	if (text.split(/[\\/]+/).includes('..')) return example;
 	if (windows) {
 		const match = /^([a-z]):(?:[\\/](.*))?$/i.exec(text);
 		if (!match || /[<>:"|?*]/.test(match[2] ?? '')) return example;
@@ -357,7 +375,7 @@ export const copyProblems = (form: CopyForm, windows: boolean): CopyProblems => 
 	}
 	if (form.speed.trim()) {
 		const speed = Number(form.speed.trim().replace(',', '.'));
-		if (!Number.isFinite(speed) || speed < 0.1 || speed > 100_000) problems.speed = t('Enter a speed from 0.1 to 100000 Mbit/s, or leave it empty.');
+		if (!Number.isFinite(speed) || speed < 0.1 || speed > 10_000) problems.speed = t('Enter a speed from 0.1 to 10000 Mbit/s, or leave it empty.');
 	}
 	const skip = skipPatterns(form.skip);
 	if (skip.length > 100) problems.skip = t('At most 100 patterns.');
@@ -586,7 +604,7 @@ export const copyState = (copy: StorageCopy): StateView => {
 				bytes ? t('{size} left', { size: sizeOf(bytes) }) : '',
 				etaText(bytes, status.bytes_per_sec),
 				status.bytes_per_sec ? speedText(status.bytes_per_sec) : '',
-			].filter(Boolean).join(', ');
+			].filter(Boolean).join(separator());
 			return view(t('Copying'), 'sky', left, true);
 		}
 		case 'up_to_date': return view(t('Up to date'), 'ok', tn('{n} file, {size}', '{n} files, {size}', status.files, { n: count(status.files), size: sizeOf(status.bytes) }));
@@ -634,19 +652,19 @@ export const lastRunText = (copy: StorageCopy, now: Date = new Date()): string =
 /** What a copy does, in a few words: "Upload, mirror deletions, every 5 min". */
 export const copySummary = (copy: StorageCopyInput): string => {
 	const parts = [directionLabel(copy.direction)];
-	if (copy.direction === 'both') parts.push(conflictsSummary(copy.conflicts ?? 'keep_both'));
+	if (copy.direction === 'both') parts.push(conflictsSummary(copy.conflicts || 'keep_both'));
 	else parts.push(copy.deletions === 'mirror' ? t('deletions mirrored') : t('deletions kept'));
 	parts.push(t('every {interval}', { interval: intervalLabel(copy.interval_s) }));
 	if (copy.window_from && copy.window_to) parts.push(t('only {from}–{to}', { from: copy.window_from, to: copy.window_to }));
 	if (copy.rate_kbps) parts.push(t('at most {speed} Mbit/s', { speed: trimNumber(copy.rate_kbps / 1000) }));
-	return parts.join(', ');
+	return parts.join(separator());
 };
 
 export const driveSummary = (drive: StorageDriveInput): string => [
 	drive.read_only ? t('Read only') : t('Read and write'),
 	t('cache {size}', { size: sizeOf(drive.cache_max_mb * 1024 * 1024) }),
 	drive.all_users ? t('for all users') : t('for the Procy client’s account'),
-].join(', ');
+].join(separator());
 
 // ---- Tunnels page ----
 

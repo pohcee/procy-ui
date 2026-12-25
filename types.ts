@@ -986,6 +986,9 @@ export interface StorageLocation {
 	access: StorageAccess;
 	/** key access: the service account's e-mail address. The key itself is never sent back. */
 	key_email?: string;
+	/** GET /storage/locations (administrators): whether a key is stored, and what uses the location. */
+	has_key?: boolean;
+	used_by?: StorageUse[];
 	created_by?: string;
 	created_at?: string;
 	updated_at?: string;
@@ -1011,7 +1014,7 @@ export interface StorageCheck {
 	error?: string;
 }
 
-/** What uses a location: the 409 of DELETE /storage/locations/{id}, in `meta`. */
+/** What uses a location: `used_by` of a location, and of the 409 location_in_use of DELETE /storage/locations/{id}. */
 export interface StorageUse { kind: 'copy' | 'drive'; id: string; client_id: string; client_name?: string }
 
 /** Path errors a device reported, at most 20. */
@@ -1087,6 +1090,7 @@ export interface StorageCopy extends StorageCopyInput {
 	id: string;
 	client_id: string;
 	client_name?: string;
+	location_name?: string;
 	paused: boolean;
 	run_requested_at?: string;
 	continue_requested_at?: string;
@@ -1127,6 +1131,7 @@ export interface StorageDrive extends StorageDriveInput {
 	id: string;
 	client_id: string;
 	client_name?: string;
+	location_name?: string;
 	created_by?: string;
 	created_at?: string;
 	updated_at?: string;

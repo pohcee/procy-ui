@@ -53,7 +53,7 @@ class StorageModule extends HttpFactory {
 		return (await this.call<{ data: StorageCopy }>(HttpMethod.POST, `${this.device(clientId)}/copies`, input)).data;
 	}
 
-	async updateCopy(clientId: string, id: string, input: StorageCopyInput): Promise<StorageCopy> {
+	async updateCopy(clientId: string, id: string, input: StorageCopyInput & { paused?: boolean }): Promise<StorageCopy> {
 		return (await this.call<{ data: StorageCopy }>(HttpMethod.PUT, this.copy(clientId, id), input)).data;
 	}
 

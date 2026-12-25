@@ -8,8 +8,9 @@
 					<component
 						:is="DIRECTION_ICONS[copy.direction]"
 						class="h-4 w-4 shrink-0 text-app-sky"
-						:aria-label="directionLabel(copy.direction)"
+						aria-hidden="true"
 					/>
+					<span class="sr-only">{{ directionLabel(copy.direction) }}</span>
 					<span class="inline-flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]">
 						<Cloud
 							class="h-3.5 w-3.5 shrink-0 text-app-sky"
@@ -38,7 +39,7 @@
 				:aria-valuenow="progress"
 			>
 				<div
-					class="h-full rounded-full bg-app-sky transition-[width] duration-700"
+					class="h-full rounded-full bg-app-sky transition-[width] duration-700 motion-reduce:transition-none"
 					:style="{ width: `${progress}%` }"
 				/>
 			</div>

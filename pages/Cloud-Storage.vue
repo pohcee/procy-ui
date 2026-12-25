@@ -266,35 +266,40 @@ const drives = ref<StorageDrive[]>([]);
 const state = ref<'loading' | 'ready' | 'error'>('loading');
 const loadError = ref('');
 
+// Administrators list the locations with what uses each (GET /storage/locations is theirs); everyone else sees the
+// locations their devices' copies and drives use (GET /storage).
 const load = async () => {
-	if (!storage.value) return;
+	if (!storage.value || !profileReady.value) return;
 	try {
-		locations.value = (await $api.storage.locations()).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+		if (isAdmin.value) {
+			locations.value = sortByName(await $api.storage.locations());
+			copies.value = [];
+			drives.value = [];
+		}
+		else {
+			const overview = await $api.storage.overview();
+			locations.value = sortByName(overview.locations);
+			copies.value = overview.copies;
+			drives.value = overview.drives;
+		}
 		state.value = 'ready';
 	}
 	catch (e) {
 		loadError.value = apiErrorMessage(e);
 		if (state.value !== 'ready') state.value = 'error';
 	}
-	// What uses each location; without it the page still works.
-	try {
-		const overview = await $api.storage.overview({ retry: false });
-		copies.value = overview.copies;
-		drives.value = overview.drives;
-	}
-	catch {
-		// What was loaded before stays.
-	}
 };
-watch(storage, load, { immediate: true });
+const sortByName = (list: StorageLocation[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+watch([storage, profileReady], load, { immediate: true });
 
-const usesOf = (id: string) => [
-	...copies.value.filter(c => c.location_id === id).map(c => ({ key: `copy/${c.id}`, kind: t('Copy'), device: c.client_id, deviceName: c.client_name || c.client_id })),
-	...drives.value.filter(d => d.location_id === id).map(d => ({ key: `drive/${d.id}`, kind: t('Cloud drive'), device: d.client_id, deviceName: d.client_name || d.client_id })),
-];
+const uses = computed(() => locationUses(locations.value, copies.value, drives.value));
+const usesOf = (id: string) => (uses.value.get(id) ?? []).map(u => ({
+	key: `${u.kind}/${u.id}`, kind: u.kind === 'copy' ? t('Copy') : t('Cloud drive'), device: u.client_id, deviceName: u.client_name || u.client_id,
+}));
 const usedText = (id: string) => {
-	const c = copies.value.filter(x => x.location_id === id).length;
-	const d = drives.value.filter(x => x.location_id === id).length;
+	const list = uses.value.get(id) ?? [];
+	const c = list.filter(u => u.kind === 'copy').length;
+	const d = list.length - c;
 	if (!c && !d) return t('Not used yet');
 	if (c && d) return t('{copies} and {drives}', { copies: tn('{n} copy', '{n} copies', c), drives: tn('{n} cloud drive', '{n} cloud drives', d) });
 	return c ? tn('{n} copy', '{n} copies', c) : tn('{n} cloud drive', '{n} cloud drives', d);
