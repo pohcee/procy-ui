@@ -233,7 +233,7 @@ import { SerializeAddon } from '@xterm/addon-serialize';
 import { useIntervalFn, useMediaQuery } from '@vueuse/core';
 import { ArrowLeft, CircleAlert, CirclePlay, Download, LoaderCircle, Lock, Pause, Play } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
-import { apiErrorMessage } from '~/utils/apiError';
+import { apiErrorMessage, apiErrorTitle } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { fitSize, IDLE_CAP_MS, MAX_COLS, MAX_ROWS, RecordingPlayer, SPEEDS, type IndexEntry } from '~/utils/recordingPlayer';
 import DesktopRecordingPlayer from '~/components/recordings/DesktopRecordingPlayer.vue';
@@ -339,7 +339,7 @@ async function startDownload() {
 	};
 	let dispose = () => {};
 	try {
-		await $api.recordings.download(r.id, downloadFormat(r));
+		await $api.recordings.download(r.id, downloadFormat(r), ctrl.signal);
 		let blob: Blob;
 		let missed = false;
 		if (isDesktopRecording(r)) {
@@ -361,7 +361,11 @@ async function startDownload() {
 			: { type: 'success', text: t('Recording downloaded') });
 	}
 	catch (e) {
-		if (!ctrl.signal.aborted) snackbar.add({ type: 'error', text: downloadError(httpStatusOf(e) ?? 0, apiErrorMessage(e)) });
+		if (!ctrl.signal.aborted) {
+			// From the server: what it said, if anything (a locked vault says nothing); else the error's own text.
+			const status = httpStatusOf(e) ?? 0;
+			snackbar.add({ type: 'error', text: downloadError(status, !status || apiErrorTitle(e) ? apiErrorMessage(e) : '') });
+		}
 	}
 	finally {
 		dispose();

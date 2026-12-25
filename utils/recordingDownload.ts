@@ -29,8 +29,8 @@ export const canMakeVideo = (): boolean => typeof (globalThis as { VideoEncoder?
 export const downloadError = (status: number, reason: string): string => {
 	if (status === 403) return t('Only administrators can download recordings.');
 	if (status === 404) return t('Couldn’t download: this server doesn’t offer downloads yet, or the recording was deleted.');
-	if (status === 409) return t('Couldn’t download: the vault is locked. An administrator can unlock it.');
-	return t('Couldn’t download: {reason}', { reason });
+	if (status === 409 && !reason) return t('Couldn’t download: the vault is locked. An administrator can unlock it.');
+	return t('Couldn’t download: {reason}', { reason: reason || t('unknown error') });
 };
 
 /** Not while it is still being made: the file would end where the recording is now. */
@@ -154,6 +154,8 @@ export async function desktopVideo<I extends DecodedImage>(
 	let latest = 0;
 	let badPictures = 0;
 	const gapParts = new Set<number>();
+	/** Images being decoded for the page drawn now: closed if it stops before drawing them. */
+	let decodes = new Map<number, Promise<I | null>>();
 	try {
 		let q: PictureQuery = { from: 0 };
 		for (;;) {
@@ -163,7 +165,7 @@ export async function desktopVideo<I extends DecodedImage>(
 			badPictures += page.dropped;
 			for (const g of page.gaps) gapParts.add(g.fromPart);
 			// Decoding a few ahead while drawing in order.
-			const decodes = new Map<number, Promise<I | null>>();
+			decodes = new Map<number, Promise<I | null>>();
 			const decodeAt = (i: number) => {
 				const e = page.events[i];
 				const image = e && imageOf(e);
@@ -182,6 +184,7 @@ export async function desktopVideo<I extends DecodedImage>(
 				decodes.delete(i);
 				const img = pending ? await pending : null;
 				if (pending && !img) badPictures++;
+				if (o.signal?.aborted) img?.close();
 				aborted(o.signal);
 				if (e.t > latest) latest = e.t;
 				switch (e.k) {
@@ -221,6 +224,8 @@ export async function desktopVideo<I extends DecodedImage>(
 		return { video, gaps: gapParts.size, badPictures };
 	}
 	catch (e) {
+		for (const d of decodes.values()) void d.then(img => img?.close());
+		decodes.clear();
 		await encoder.cancel().catch(() => {});
 		throw e;
 	}

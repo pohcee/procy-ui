@@ -28,6 +28,7 @@ describe('downloadError and canMakeVideo', () => {
 		assert.match(downloadError(403, ''), /administrators/);
 		assert.match(downloadError(404, 'not found'), /doesn’t offer downloads yet/);
 		assert.match(downloadError(409, ''), /vault is locked/);
+		assert.equal(downloadError(409, 'the recording can be downloaded once the session ends'), 'Couldn’t download: the recording can be downloaded once the session ends');
 		assert.equal(downloadError(0, 'out of memory'), 'Couldn’t download: out of memory');
 		assert.equal(canMakeVideo(), typeof (globalThis as { VideoEncoder?: unknown }).VideoEncoder === 'function');
 	});
@@ -191,6 +192,27 @@ describe('desktopVideo', () => {
 		assert.equal(res.badPictures, 2);
 		// the tiles at 1000 couldn't be decoded: the screen stays as it was
 		assert.deepEqual(encoder.frames, ['0+1000 after draw i0 0,0', `1000+${MIN_FRAME_MS} after draw i0 0,0`]);
+	});
+
+	it('closes the images it decoded when cancelled midway', async () => {
+		const made: Img[] = [];
+		const decoder: PictureDecoder<Img> = { decode: async (b) => {
+			const img = new Img(`i${b[b.length - 1]}`);
+			made.push(img);
+			return img;
+		} };
+		const ctrl = new AbortController();
+		const surface = new Surface();
+		const encoder = new Encoder(surface);
+		encoder.frame = async () => {
+			ctrl.abort();
+		};
+		const src = source([page([screen(0), tiles(1000), tiles(1100), tiles(1200), tiles(1300)], null)]);
+		await assert.rejects(desktopVideo({ durationMs: 2000 }, src.pictures, surface, decoder, encoder, { signal: ctrl.signal }), { name: 'AbortError' });
+		await new Promise(done => setImmediate(done));
+		assert.ok(made.length > 1);
+		assert.ok(made.every(i => i.closed), 'every decoded image is closed');
+		assert.equal(encoder.cancelled, true);
 	});
 
 	it('throws away what it made when there is no picture, the format is unknown, or it is cancelled', async () => {

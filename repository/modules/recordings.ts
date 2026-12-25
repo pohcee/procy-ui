@@ -91,8 +91,8 @@ class RecordingsModule extends HttpFactory {
 	 * POST /recordings/{id}/download: administrators; the server writes the download to the audit log. The page then
 	 * makes the file itself (utils/recordingDownload.ts). 404 also from a server that doesn't have it yet.
 	 */
-	async download(id: string, format: DownloadFormat): Promise<void> {
-		await this.call<unknown>('POST', `${this.RESOURCE}/${encodeURIComponent(id)}/download`, { format });
+	async download(id: string, format: DownloadFormat, signal?: AbortSignal): Promise<void> {
+		await this.call<unknown>('POST', `${this.RESOURCE}/${encodeURIComponent(id)}/download`, { format }, { signal });
 	}
 
 	/**
