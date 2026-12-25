@@ -52,7 +52,7 @@
 					:description="hasFilters ? t('Try different filters, or clear them.') : t('Actions taken through the API and UI are recorded here.')"
 				/>
 				<template v-else>
-					<div class="hidden overflow-x-auto md:block">
+					<div class="relative hidden overflow-x-auto xl:block">
 						<table class="w-full min-w-[820px] border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
@@ -115,7 +115,7 @@
 						</table>
 					</div>
 
-					<ul class="divide-y divide-app-border-subtle md:hidden">
+					<ul class="divide-y divide-app-border-subtle xl:hidden">
 						<li
 							v-for="(entry, index) in entries"
 							:key="index"

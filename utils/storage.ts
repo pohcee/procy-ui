@@ -15,7 +15,7 @@ import { intlLocale, language, t, tn } from './i18n.ts';
 import { formatBytes } from './usage.ts';
 
 /** The first Procy client with cloud storage. */
-export const FIRST_STORAGE_CLIENT = '0.43.0';
+export const FIRST_STORAGE_CLIENT = '0.44.0';
 export const STORAGE_DOCS_URL = 'https://procy.sh/docs/remote-access/cloud-storage/';
 /** The organization's storage locations. */
 export const LOCATIONS_PAGE = '/cloud-storage';

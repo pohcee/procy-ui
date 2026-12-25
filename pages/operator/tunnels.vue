@@ -141,7 +141,7 @@
 					</div>
 				</div>
 				<template v-else>
-					<div class="hidden overflow-x-auto md:block">
+					<div class="relative hidden overflow-x-auto md:block">
 						<table class="w-full min-w-[860px] border-collapse text-left">
 							<caption class="sr-only">
 								Cross-organization tunnel sources
@@ -290,7 +290,7 @@
 					/>
 					<div
 						v-else
-						class="overflow-x-auto"
+						class="relative overflow-x-auto"
 					>
 						<table class="w-full min-w-[620px] border-collapse text-left">
 							<caption class="sr-only">

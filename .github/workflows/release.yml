@@ -29,6 +29,8 @@ jobs:
 
       - name: Build Ui
         run: yarn generate
+        env:
+          REQUIRE_PUBLIC_PAGES: "1"
 
       - name: Create dist folder
         run: |

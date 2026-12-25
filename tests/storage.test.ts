@@ -74,7 +74,7 @@ describe('storage locations', () => {
 });
 
 describe('deviceSupport', () => {
-	const web = { name: 'web-01', version: '0.43.0' };
+	const web = { name: 'web-01', version: '0.44.0' };
 	it('lets a new client do both', () => {
 		assert.deepEqual(deviceSupport({ supported: true, features: ['copy', 'drive'] }, web), { copies: true, drives: true, problem: '', drivesProblem: '' });
 		// No report yet: drives aren't known to be missing.
@@ -89,11 +89,11 @@ describe('deviceSupport', () => {
 	it('asks for an update of an old client', () => {
 		const old = deviceSupport({ supported: false, reason: 'client_too_old', client_version: '0.42.1' }, web);
 		assert.equal(old.copies, false);
-		assert.equal(old.problem, 'Update the Procy client on web-01 to 0.43.0 or newer to use cloud storage.');
+		assert.equal(old.problem, 'Update the Procy client on web-01 to 0.44.0 or newer to use cloud storage.');
 		assert.equal(deviceSupport(null, { name: 'web-01', version: '' }).copies, false);
 	});
 	it('says when a new client has it turned off', () => {
-		const off = deviceSupport({ supported: false, reason: 'client_too_old', client_version: '0.43.2' }, web);
+		const off = deviceSupport({ supported: false, reason: 'client_too_old', client_version: '0.44.2' }, web);
 		assert.equal(off.copies, false);
 		assert.match(off.problem, /enabled = false/);
 	});

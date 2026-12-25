@@ -21,7 +21,7 @@
 				:lang="l.code"
 				class="bg-app-surface text-app-text"
 			>
-				{{ l.name }}{{ l.beta ? ` (${t('beta')})` : '' }}
+				{{ l.name }}
 			</option>
 		</select>
 	</label>

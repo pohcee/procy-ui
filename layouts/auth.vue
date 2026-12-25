@@ -27,7 +27,7 @@
 			<footer class="text-xs text-app-text-3">
 				© Procy · {{ t('Remote management for your fleet') }} ·
 				<a
-					href="https://procy.sh/docs/"
+					:href="docsPath('https://procy.sh/docs/')"
 					target="_blank"
 					rel="noopener"
 					class="underline underline-offset-2 hover:text-app-text"
@@ -77,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import { docsPath } from '~/utils/docs';
 import LanguageSelect from '~/components/app/LanguageSelect.vue';
 import { homePath } from '~/utils/homePath';
 import { language, t } from '~/utils/i18n';

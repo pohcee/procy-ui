@@ -1,6 +1,6 @@
 {
   "name": "procy-ui",
-  "version": "0.40.1",
+  "version": "0.41.1",
   "private": true,
   "description": "Procy web UI: the front-end for the Procy remote access and maintenance server",
   "repository": {
@@ -25,7 +25,7 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
-    "generate": "nuxt generate",
+    "generate": "nuxt generate && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/public-pages.ts",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
@@ -76,6 +76,7 @@
     "cronstrue": "^3.71.0",
     "guacamole-common-js": "1.6.0",
     "lucide-vue-next": "^1.0.0",
+    "mediabunny": "1.66.8",
     "pinia": "^4.1.0",
     "reka-ui": "^2.11.0",
     "tailwind-merge": "^3.7.1",

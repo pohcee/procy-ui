@@ -391,7 +391,7 @@
 					<!-- Table (tablet/desktop) -->
 					<div
 						v-if="rows.length"
-						class="hidden overflow-x-auto md:block"
+						class="relative hidden overflow-x-auto md:block"
 					>
 						<table class="w-full border-collapse text-sm">
 							<thead>

@@ -59,7 +59,28 @@
 					</nav>
 				</div>
 			</div>
-			<p class="mt-14 border-t border-app-border-subtle pt-6 text-[13px] text-app-text-4">
+			<!-- Plain links: search engines follow them to the page in each language. -->
+			<nav
+				:aria-label="t('Language')"
+				class="mt-14 border-t border-app-border-subtle pt-6"
+			>
+				<ul class="flex flex-wrap gap-x-5 gap-y-2.5 text-[13px] text-app-text-3">
+					<li
+						v-for="l in LANGUAGES"
+						:key="l.code"
+					>
+						<a
+							:href="homeAddress(l.code)"
+							:hreflang="l.code"
+							:lang="l.code"
+							:aria-current="l.code === language() ? 'true' : undefined"
+							:class="link"
+							@click="choice = l.code"
+						>{{ l.name }}</a>
+					</li>
+				</ul>
+			</nav>
+			<p class="mt-6 text-[13px] text-app-text-4">
 				© {{ year }} {{ LEGAL.operator }}. {{ t('Procy is operated by {operator} and is open source under the AGPL-3.0.', { operator: LEGAL.operator }) }}
 			</p>
 		</div>
@@ -67,8 +88,9 @@
 </template>
 
 <script setup lang="ts">
-import { homePath } from '~/utils/homePath';
-import { language, t } from '~/utils/i18n';
+import { docsPath } from '~/utils/docs';
+import { homeAddress, homePath } from '~/utils/homePath';
+import { language, LANGUAGES, t } from '~/utils/i18n';
 import { LEGAL } from '~/utils/legal';
 
 interface FooterLink {
@@ -79,6 +101,7 @@ interface FooterLink {
 	href?: string;
 }
 
+const { choice } = useLanguage();
 const year = new Date().getFullYear();
 
 const columns = computed<{ id: string; title: string; links: FooterLink[] }[]>(() => [
@@ -96,10 +119,10 @@ const columns = computed<{ id: string; title: string; links: FooterLink[] }[]>((
 		id: 'resources',
 		title: t('Resources'),
 		links: [
-			{ label: t('Docs'), href: '/docs/' },
-			{ label: t('What’s new'), href: '/docs/whats-new/' },
-			{ label: t('Getting started'), href: '/docs/hosted/getting-started/' },
-			{ label: t('Self-hosting'), href: '/docs/self-hosting/' },
+			{ label: t('Docs'), href: docsPath('/docs/') },
+			{ label: t('What’s new'), href: docsPath('/docs/whats-new/') },
+			{ label: t('Getting started'), href: docsPath('/docs/hosted/getting-started/') },
+			{ label: t('Self-hosting'), href: docsPath('/docs/self-hosting/') },
 			{ label: t('Source on GitHub'), href: 'https://github.com/pohcee/procy-server' },
 		],
 	},
@@ -109,7 +132,7 @@ const columns = computed<{ id: string; title: string; links: FooterLink[] }[]>((
 		links: [
 			{ label: LEGAL.supportContact, href: `mailto:${LEGAL.supportContact}` },
 			{ label: t('Report a vulnerability'), to: '/security' },
-			{ label: t('Network requirements'), href: '/docs/hosted/network-requirements/' },
+			{ label: t('Network requirements'), href: docsPath('/docs/hosted/network-requirements/') },
 		],
 	},
 	{

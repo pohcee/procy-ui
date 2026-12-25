@@ -103,7 +103,7 @@
 	"Hide “{title}” for this session": "このセッションでは「{title}」を非表示にする",
 	"How this Procy server is configured, and which versions are running.": "このProcyサーバーの構成と、実行中のバージョンです。",
 	"Includes {size} extra transfer this month.": "今月は{size}の追加転送量を含みます。",
-	"Install Tacoscript along with the RPort client": "RPortクライアントと一緒にTacoscriptをインストールする",
+	"Install Tacoscript along with the Procy client": "Procyクライアントと一緒にTacoscriptをインストールする",
 	"Invitation": "招待",
 	"Invitations": "招待",
 	"Invoice": "請求書",

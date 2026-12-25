@@ -87,7 +87,7 @@
 	"How does the client connect?": "クライアントの接続方法",
 	"ID already exist.": "このIDは既に存在します。",
 	"IP address": "IPアドレス",
-	"Install Tacoscript along with the RPort client": "RPortクライアントと一緒にTacoscriptをインストールする",
+	"Install Tacoscript along with the Procy client": "Procyクライアントと一緒にTacoscriptをインストールする",
 	"Install client": "クライアントをインストール",
 	"Installation command": "インストールコマンド",
 	"Installer options": "インストーラーのオプション",

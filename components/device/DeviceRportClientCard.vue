@@ -1,5 +1,5 @@
 <template>
-	<AppCard :title="t('RPort client')">
+	<AppCard :title="t('Procy client')">
 		<DeviceKv :items="items" />
 	</AppCard>
 </template>

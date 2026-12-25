@@ -6,7 +6,7 @@
 			<span class="pt-px">
 				{{ t('Files go directly between {device} and your Google Cloud Storage bucket; Procy never receives them.', { device: name }) }}
 				<a
-					:href="STORAGE_DOCS_URL"
+					:href="docsPath(STORAGE_DOCS_URL)"
 					target="_blank"
 					rel="noopener"
 					class="rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
@@ -274,6 +274,7 @@ import { platformOf } from '~/utils/deviceList';
 import { savedShares } from '~/utils/drives';
 import { t } from '~/utils/i18n';
 import { LOCATIONS_PAGE, STORAGE_DOCS_URL, deviceSupport } from '~/utils/storage';
+import { docsPath } from '~/utils/docs';
 
 const props = defineProps<{ device: Client }>();
 

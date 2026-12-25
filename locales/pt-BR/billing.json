@@ -104,7 +104,7 @@
 	"Hide “{title}” for this session": "Ocultar “{title}” nesta sessão",
 	"How this Procy server is configured, and which versions are running.": "Como este servidor Procy está configurado e quais versões estão em execução.",
 	"Includes {size} extra transfer this month.": "Inclui {size} de transferência adicional neste mês.",
-	"Install Tacoscript along with the RPort client": "Instalar o Tacoscript junto com o cliente RPort",
+	"Install Tacoscript along with the Procy client": "Instalar o Tacoscript junto com o cliente Procy",
 	"Invitation": "Convite",
 	"Invitations": "Convites",
 	"Invoice": "Fatura",

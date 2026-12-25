@@ -38,7 +38,7 @@
 				<span>
 					{{ t('File contents go directly between your devices and your bucket; Procy never receives them. You pay Google for the bucket.') }}
 					<a
-						:href="STORAGE_DOCS_URL"
+						:href="docsPath(STORAGE_DOCS_URL)"
 						target="_blank"
 						rel="noopener"
 						class="rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
@@ -251,6 +251,7 @@ import type { StorageCheck, StorageCopy, StorageDrive, StorageLocation } from '~
 import { apiErrorMessage } from '~/utils/apiError';
 import { t, tn } from '~/utils/i18n';
 import { STORAGE_DOCS_URL, bucketPath, storageTab } from '~/utils/storage';
+import { docsPath } from '~/utils/docs';
 
 useHead({ title: () => t('Cloud storage') });
 
