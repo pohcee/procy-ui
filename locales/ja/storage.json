@@ -201,6 +201,7 @@
 	"The device’s own access": "デバイス自身のアクセス",
 	"The device’s version is kept on both sides.": "デバイス側のバージョンが両方に残ります。",
 	"The folder in the bucket is empty, but files were copied before. Continuing would delete those files on the device.": "バケットのフォルダーは空ですが、以前にファイルがコピーされています。続行すると、デバイス上のそれらのファイルが削除されます。",
+	"The record of what this copy copied is new or was rebuilt, and this run would delete {n} files or folders. Check that they should go.": "このコピーのコピー済み記録は新しいか再作成されたもので、この実行では {n} 件のファイルまたはフォルダーが削除されます。削除してよいか確認してください。",
 	"The folder is too long.": "フォルダーのパスが長すぎます。",
 	"The folder to copy from is empty, but files were copied before. Was a disk or shared drive disconnected?": "コピー元のフォルダーが空ですが、以前はファイルがコピーされていました。ディスクや共有ドライブが切断されていませんか？",
 	"The folder to copy from is missing. Was a disk or shared drive disconnected?": "コピー元のフォルダーが見つかりません。ディスクや共有ドライブが切断されていませんか？",
