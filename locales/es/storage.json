@@ -390,9 +390,9 @@
 		"one": "{n} archivo",
 		"other": "{n} archivos"
 	},
-	"{n} open drive on a person’s computer uses the new place within 15 minutes.||{n} open drives on people’s computers use the new place within 15 minutes.": {
-		"one": "{n} unidad abierta en el ordenador de una persona usa el nuevo lugar en 15 minutos como máximo.",
-		"other": "{n} unidades abiertas en ordenadores de personas usan el nuevo lugar en 15 minutos como máximo."
+	"{n} open drive on a person’s computer stops within 15 minutes and has to be mounted again.||{n} open drives on people’s computers stop within 15 minutes and have to be mounted again.": {
+		"one": "{n} unidad abierta en el ordenador de una persona se detiene en 15 minutos como máximo y hay que volver a montarla.",
+		"other": "{n} unidades abiertas en ordenadores de personas se detienen en 15 minutos como máximo y hay que volver a montarlas."
 	},
 	"{n} recent error||{n} recent errors": {
 		"one": "{n} error reciente",

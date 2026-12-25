@@ -69,7 +69,7 @@ describe('changing where shared storage lives', () => {
 		assert.ok(lines.includes('No files are moved: the new place starts empty unless it already holds files.'));
 		assert.ok(lines.includes('3 copies start again in the new place. Mirror and both-ways copies stop and ask before deleting anything.'));
 		assert.ok(lines.includes('1 cloud drive on a device uses the new place from its next access.'));
-		assert.ok(lines.includes('2 open drives on people’s computers use the new place within 15 minutes.'));
+		assert.ok(lines.includes('2 open drives on people’s computers stop within 15 minutes and have to be mounted again.'));
 		assert.ok(lines.some(l => l.startsWith('Files in Procy storage are deleted after 30 days')));
 		const quiet = placeChangeLines({ copies: 0, drives: 0, sessions: 0, schedules_procy_deletion: false });
 		assert.equal(quiet.length, 1);

@@ -390,9 +390,9 @@
 		"one": "{n} Datei",
 		"other": "{n} Dateien"
 	},
-	"{n} open drive on a person’s computer uses the new place within 15 minutes.||{n} open drives on people’s computers use the new place within 15 minutes.": {
-		"one": "{n} geöffnetes Laufwerk auf dem Computer einer Person nutzt innerhalb von 15 Minuten den neuen Ort.",
-		"other": "{n} geöffnete Laufwerke auf Computern von Personen nutzen innerhalb von 15 Minuten den neuen Ort."
+	"{n} open drive on a person’s computer stops within 15 minutes and has to be mounted again.||{n} open drives on people’s computers stop within 15 minutes and have to be mounted again.": {
+		"one": "{n} geöffnetes Laufwerk auf dem Computer einer Person stoppt innerhalb von 15 Minuten und muss neu eingebunden werden.",
+		"other": "{n} geöffnete Laufwerke auf Computern von Personen stoppen innerhalb von 15 Minuten und müssen neu eingebunden werden."
 	},
 	"{n} recent error||{n} recent errors": {
 		"one": "{n} aktueller Fehler",

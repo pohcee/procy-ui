@@ -112,7 +112,7 @@ export const placeChangeLines = (impact: PlaceChangeImpact): string[] => {
 		lines.push(`${tn('{n} copy starts again in the new place.', '{n} copies start again in the new place.', impact.copies)} ${t('Mirror and both-ways copies stop and ask before deleting anything.')}`);
 	}
 	if (impact.drives) lines.push(tn('{n} cloud drive on a device uses the new place from its next access.', '{n} cloud drives on devices use the new place from their next access.', impact.drives));
-	if (impact.sessions) lines.push(tn('{n} open drive on a person’s computer uses the new place within 15 minutes.', '{n} open drives on people’s computers use the new place within 15 minutes.', impact.sessions));
+	if (impact.sessions) lines.push(tn('{n} open drive on a person’s computer stops within 15 minutes and has to be mounted again.', '{n} open drives on people’s computers stop within 15 minutes and have to be mounted again.', impact.sessions));
 	if (impact.schedules_procy_deletion) lines.push(t('Files in Procy storage are deleted after 30 days, unless you choose Procy storage again before then.'));
 	return lines;
 };

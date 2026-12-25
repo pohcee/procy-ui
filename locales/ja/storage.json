@@ -378,8 +378,8 @@
 	"{n} file||{n} files": {
 		"other": "{n}個のファイル"
 	},
-	"{n} open drive on a person’s computer uses the new place within 15 minutes.||{n} open drives on people’s computers use the new place within 15 minutes.": {
-		"other": "ユーザーのコンピューターで開いている{n}個のドライブが、15分以内に新しい保存場所を使います。"
+	"{n} open drive on a person’s computer stops within 15 minutes and has to be mounted again.||{n} open drives on people’s computers stop within 15 minutes and have to be mounted again.": {
+		"other": "ユーザーのコンピューターで開いている{n}個のドライブは15分以内に停止し、もう一度マウントする必要があります。"
 	},
 	"{n} recent error||{n} recent errors": {
 		"other": "最近のエラー{n}件"
