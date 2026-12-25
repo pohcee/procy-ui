@@ -103,8 +103,16 @@
 											{{ typeLabel(schedule) }}
 										</span>
 									</td>
-									<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3.5 align-middle font-mono text-[13px] text-app-text">
-										{{ schedule.schedule }}
+									<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px]">
+										<div class="font-mono text-app-text">
+											{{ schedule.schedule }}
+										</div>
+										<div
+											v-if="describeCron(schedule.schedule)"
+											class="mt-0.5 text-xs text-app-text-3"
+										>
+											{{ describeCron(schedule.schedule) }}
+										</div>
 									</td>
 									<td class="border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px] text-app-text-2">
 										<span class="block max-w-[240px] truncate">{{ targetSummary(schedule) }}</span>
@@ -285,6 +293,7 @@ import { codeExcerpt, scheduleKind, type ScheduleKind } from '~/utils/runHistory
 import { useRunLibrary } from '~/composables/useRunLibrary';
 import type { Schedule } from '~/types';
 import { intlLocale, language, t, tn } from '~/utils/i18n';
+import { describeCron } from '~/utils/cronText';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();

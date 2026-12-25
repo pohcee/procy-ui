@@ -332,5 +332,6 @@
 	"{refused} because of its command allow-list. Scripts aren’t subject to that list.": "{refused} a causa della sua lista di comandi consentiti. Gli script non sono soggetti a quella lista.",
 	"{refused} because of their command allow-list. Scripts aren’t subject to that list.": "{refused} a causa della loro lista di comandi consentiti. Gli script non sono soggetti a quella lista.",
 	"“{name}” will be deleted and stop running.": "«{name}» verrà eliminata e non verrà più eseguita.",
-	"“{name}” will be removed from the library.": "«{name}» verrà rimosso dalla libreria."
+	"“{name}” will be removed from the library.": "«{name}» verrà rimosso dalla libreria.",
+	"Every {interval}": "Ogni {interval}"
 }

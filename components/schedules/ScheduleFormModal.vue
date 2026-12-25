@@ -22,7 +22,7 @@
 				<OpField
 					:label="t('Cron expression')"
 					for-id="scheduleFormCron"
-					:help="t('minute hour day month weekday, e.g. {example}', { example: '*/15 * * * *' })"
+					:help="cronHelp"
 				>
 					<OpInput
 						id="scheduleFormCron"
@@ -212,6 +212,7 @@ import { LIBRARY_OS_LABELS, implementationFor, useRunLibrary, type LibraryEntry 
 import { detectRunKind, type LibraryPickItem, type RunKind } from '~/utils/runKind';
 import type { JobClientTags, LibraryOS, Schedule, SchedulePayload } from '~/types';
 import { t, tc } from '~/utils/i18n';
+import { describeCron } from '~/utils/cronText';
 
 const emit = defineEmits(['saved']);
 
@@ -225,6 +226,8 @@ const editingId = ref<string | null>(null);
 
 const name = ref('');
 const cron = ref('');
+/** The schedule in words while it is valid, else the format. */
+const cronHelp = computed(() => describeCron(cron.value) ?? t('minute hour day month weekday, e.g. {example}', { example: '*/15 * * * *' }));
 const kindChoice = ref<'auto' | RunKind>('auto');
 const clientIds = ref<string[]>([]);
 const groupIds = ref<string[]>([]);
