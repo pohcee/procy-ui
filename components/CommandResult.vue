@@ -131,6 +131,8 @@ const props = defineProps({
 	title: { type: String, default: '' },
 	/** Still waiting for (some) devices. */
 	running: { type: Boolean, default: false },
+	/** The run was started on one device: its output opens by itself. With more, the user opens what they want. */
+	singleDevice: { type: Boolean, default: false },
 	/** Name of the library entry when this is a library run (shown on each result). */
 	entryName: { type: String, default: '' },
 	startedAt: { type: Date as PropType<Date | null>, default: null },
@@ -236,13 +238,12 @@ const toggle = (key: string) => {
 	expanded.value = next;
 };
 
-// Open failures automatically, and the output (live or final) of a single-device run.
+// Open the output (live or final) of a single-device run. With several devices nothing opens by
+// itself: `rows` fills up as devices report, so its length doesn't say how many the run has.
 watch(rows, (value) => {
-	const next = new Set(expanded.value);
-	value.forEach((row) => {
-		if (manuallyToggled.has(row.key) || !row.expandable) return;
-		if (row.failed || value.length === 1) next.add(row.key);
-	});
-	expanded.value = next;
+	const [row] = value;
+	if (!props.singleDevice || value.length !== 1 || !row?.expandable) return;
+	if (manuallyToggled.has(row.key) || isExpanded(row.key)) return;
+	expanded.value = new Set(expanded.value).add(row.key);
 }, { immediate: true });
 </script>

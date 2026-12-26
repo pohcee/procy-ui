@@ -7,6 +7,7 @@ import {
 	findStartedRun,
 	findStartedRuns,
 	jobsMatchRun,
+	isSingleDeviceRun,
 	formatDuration,
 	jobDurationMs,
 	lastRunState,
@@ -250,5 +251,25 @@ describe('jobsMatchRun', () => {
 	it('accepts when there is nothing to compare', () => {
 		assert.equal(jobsMatchRun([], { libraryEntryId: 'x' }), true);
 		assert.equal(jobsMatchRun(entryJobs, null), true);
+	});
+});
+
+describe('isSingleDeviceRun', () => {
+	const tags = { tags: ['production'], operator: 'OR' };
+
+	it('goes by the devices targeted', () => {
+		assert.equal(isSingleDeviceRun({ clientIds: ['a'], groupIds: [], tags: null }, 0), true);
+		assert.equal(isSingleDeviceRun({ clientIds: ['a', 'a'], groupIds: [], tags: null }, 0), true);
+		assert.equal(isSingleDeviceRun({ clientIds: ['a', 'b'], groupIds: [], tags: null }, 1), false);
+	});
+
+	it('goes by the group size when groups are targeted', () => {
+		assert.equal(isSingleDeviceRun({ clientIds: [], groupIds: ['g'], tags: null }, 1), true);
+		assert.equal(isSingleDeviceRun({ clientIds: [], groupIds: ['g'], tags: null }, 14), false);
+		assert.equal(isSingleDeviceRun({ clientIds: ['a'], groupIds: ['g'], tags: null }, 1), false);
+	});
+
+	it('never takes a run by tags for a single device: the matches known here can be incomplete', () => {
+		assert.equal(isSingleDeviceRun({ clientIds: [], groupIds: [], tags }, 1), false);
 	});
 });

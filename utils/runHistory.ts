@@ -344,3 +344,16 @@ export const jobsMatchRun = (jobs: JobLike[], expect?: RunExpectation | null): b
 		return !devices || !job.client_id || devices.has(job.client_id);
 	});
 };
+
+/**
+ * Whether a run was started on just one device. `groupDevices` is how many devices the targeted
+ * groups have. A run by tags never counts: the browser may know only some of the matching devices.
+ */
+export const isSingleDeviceRun = (
+	target: { clientIds: string[]; groupIds: string[]; tags: unknown },
+	groupDevices: number,
+): boolean => {
+	if (target.tags) return false;
+	if (target.groupIds.length) return !target.clientIds.length && groupDevices === 1;
+	return new Set(target.clientIds).size === 1;
+};
