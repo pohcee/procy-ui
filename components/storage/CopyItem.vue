@@ -67,10 +67,12 @@
 				aria-hidden="true"
 			/>
 			<p class="min-w-0 flex-1 basis-60 text-[13px] text-app-text-2">
-				{{ state.detail }} {{ t('Nothing was deleted.') }}
+				{{ state.detail }}<template v-if="!waitsForRoom">
+					{{ t('Nothing was deleted.') }}
+				</template>
 			</p>
 			<div
-				v-if="canManage"
+				v-if="canManage && !waitsForRoom"
 				class="flex flex-wrap gap-2"
 			>
 				<AppButton
@@ -207,6 +209,8 @@ const DIRECTION_ICONS: Record<StorageDirection, typeof ArrowUp> = { upload: Arro
 const state = computed(() => copyState(props.copy));
 /** The device's last report. */
 const report = computed(() => props.copy.status?.copy ?? null);
+/** Held because Procy storage is full: it clears by itself, so there is nothing to continue or cancel. */
+const waitsForRoom = computed(() => report.value?.held_reason === 'storage_full');
 const source = computed(() => copySourceText(props.copy, props.shareTitle));
 /** Of this run: what is in sync against what is left. */
 const progress = computed(() => {

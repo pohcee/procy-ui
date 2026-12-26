@@ -1025,7 +1025,7 @@ export type StorageCopyState = 'waiting' | 'scanning' | 'copying' | 'up_to_date'
 /** A copy as the device last reported it (share/storage CopyStatus). */
 export interface StorageCopyStatus {
 	state: StorageCopyState;
-	held_reason?: 'source_missing' | 'source_empty' | 'too_many_deletes' | string;
+	held_reason?: 'source_missing' | 'source_empty' | 'too_many_deletes' | 'bucket_empty' | 'new_index' | 'storage_full' | string;
 	held_deletes?: number;
 	last_run_started?: string;
 	last_run_finished?: string;
@@ -1170,4 +1170,124 @@ export interface StorageOverview {
 	locations: StorageLocation[];
 	copies: StorageCopy[];
 	drives: StorageDrive[];
+}
+
+// ---- Operator-enabled features --------------------------------------------------------------------------------------
+// Features that cost the server's operator per organization (Procy storage, desktop recordings): on multi-tenant
+// servers only the operators turn them on, and an organization's administrators can ask for them. GET /features;
+// the logic is in utils/features.ts.
+
+export type FeatureKey = 'procy_storage' | 'desktop_recordings';
+
+/** An organization's request to have a feature turned on. One open request per feature. */
+export interface FeatureRequest {
+	id: string;
+	status: 'open' | 'declined';
+	message?: string;
+	/** The operator's answer when declined. */
+	answer?: string;
+	created_at: string;
+	created_by: string;
+}
+
+/** GET /features (and /operator/organizations/{id}/features). */
+export interface FeatureState {
+	key: FeatureKey | string;
+	enabled: boolean;
+	/** Only the operators turn it on (multi-tenant servers). False on standalone servers, where every feature is on. */
+	operator_controlled: boolean;
+	settings?: { limit_bytes?: number | null } | null;
+	request?: FeatureRequest | null;
+}
+
+/** GET /operator/feature-requests: a request with its organization. */
+export interface OperatorFeatureRequest extends FeatureRequest {
+	key: FeatureKey | string;
+	organization_id: string;
+	organization_name?: string;
+}
+
+// ---- Shared storage -------------------------------------------------------------------------------------------------
+// One storage place per organization (its own key-based location or Procy storage) that devices copy into and people
+// open as a drive with `procy mount shared`. GET /shared-storage…; the logic is in utils/sharedStorage.ts.
+
+export type SharedAccess = 'read' | 'write';
+
+/** Procy storage of the organization: what it holds, its limit, and when it is deleted. */
+export interface ProcyStorageUsage {
+	bytes: number;
+	limit_bytes: number;
+	measured_at?: string | null;
+	full: boolean;
+	/** Set when the folder is to be deleted (turned off, moved away, organization deleted). */
+	delete_after?: string | null;
+}
+
+/** GET /shared-storage. */
+export interface SharedStorageSettings {
+	enabled: boolean;
+	name: string;
+	place: 'procy' | 'location';
+	/** place = location: a key-based storage location. */
+	location_id?: string;
+	/** In the location: '' or ends with '/'. */
+	folder?: string;
+	my_access: SharedAccess | 'none';
+	procy?: ProcyStorageUsage | null;
+	/** The server offers Procy storage (it has a bucket for it). */
+	procy_offered?: boolean;
+	/** Why shared storage, turned on, can't be used now. */
+	problem?: string;
+}
+
+/** PUT /shared-storage. */
+export interface SharedStorageInput {
+	enabled: boolean;
+	name: string;
+	place: 'procy' | 'location';
+	location_id?: string;
+	folder?: string;
+	confirm?: boolean;
+}
+
+/** The 409 confirm_place_change of PUT /shared-storage: what the change affects. */
+export interface PlaceChangeImpact {
+	copies: number;
+	drives: number;
+	sessions: number;
+	schedules_procy_deletion: boolean;
+}
+
+/** GET/PUT /shared-storage/rules. */
+export interface SharedStorageRule {
+	id?: string;
+	/** A user group. */
+	group: string;
+	/** '' = everything, else ends with '/'. */
+	folder: string;
+	access: SharedAccess;
+}
+
+/** GET /shared-storage/sessions: a person's open drive. */
+export interface SharedStorageSession {
+	id: string;
+	username: string;
+	computer: string;
+	mount: string;
+	read_only: boolean;
+	opened_at?: string;
+	seen_at?: string | null;
+	/** Not heard from for 30 minutes (listed until it ends, for up to 7 days). */
+	stale?: boolean;
+	bytes_written?: number;
+	bytes_read?: number;
+}
+
+/** GET /shared-storage/deleted: a deleted or overwritten file that can be restored. */
+export interface SharedDeletedObject {
+	name: string;
+	size: number;
+	generation: number | string;
+	deleted_at: string;
+	hard_delete_at: string;
 }

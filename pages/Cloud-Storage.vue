@@ -187,6 +187,12 @@
 			>
 				{{ t('Only administrators with the vault permission can change storage locations.') }}
 			</p>
+
+			<SharedStorageSection
+				v-if="profileReady && state === 'ready'"
+				:is-admin="isAdmin"
+				:locations="locations"
+			/>
 		</template>
 
 		<LocationDialog
@@ -247,6 +253,7 @@ import RowActions from '~/components/settings/RowActions.vue';
 import SettingsLayout from '~/components/settings/SettingsLayout.vue';
 import CheckResult from '~/components/storage/CheckResult.vue';
 import LocationDialog from '~/components/storage/LocationDialog.vue';
+import SharedStorageSection from '~/components/storage/SharedStorageSection.vue';
 import type { StorageCheck, StorageCopy, StorageDrive, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import { t, tn } from '~/utils/i18n';

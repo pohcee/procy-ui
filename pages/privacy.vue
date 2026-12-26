@@ -94,6 +94,19 @@
 					error messages, and — if you choose — the service account key, encrypted. When a copy reads a saved shared
 					drive, its password is sent to that device, sealed so that only the device can open it.
 				</li>
+				<li>
+					If your organization uses shared storage: its settings, the folder rules of its user groups, and which people
+					have it open as a drive, on which computer and when. File contents go directly between devices or people’s
+					computers and Google Cloud Storage; Procy servers never receive them. In your own bucket they stay yours, as
+					above.
+				</li>
+				<li>
+					If your organization uses Procy storage (shared storage in our bucket): the files your devices and people put
+					there. They are kept in Google Cloud Storage in the United States, not encrypted by Procy (Google encrypts them
+					at rest), can be read by Procy’s operators, are never used for anything else, can be restored for 7 days after
+					deletion, and are deleted 30 days after your organization is deleted or turns Procy storage off. We count how
+					much is stored and read, per organization, from the bucket’s own access logs.
+				</li>
 			</ul>
 
 			<h3>When you contact us</h3>
@@ -254,7 +267,8 @@
 				The Service runs on Google Cloud in the United States. Its servers are in the us-central1 (Iowa) and us-east1
 				(South Carolina) regions. The database (Cloud SQL for PostgreSQL) is in us-central1, and its daily backups
 				are kept in Google’s data centers in the United States. Recordings of remote desktops are kept in Cloud Storage
-				in the United States, encrypted before they leave our servers. If you are outside the United States, your data
+				in the United States, encrypted before they leave our servers. Files in Procy storage are kept in Cloud Storage
+				in us-central1, not encrypted by Procy. If you are outside the United States, your data
 				is transferred there.
 			</p>
 		</section>
@@ -270,6 +284,12 @@
 				<li>
 					<strong>AI agent calls:</strong> 90 days. What an agent got back is kept for a day. The audit log keeps its own
 					record of each call.
+				</li>
+				<li>
+					<strong>Files in Procy storage:</strong> as long as your organization keeps them. A deleted or overwritten file
+					can be restored for 7 days. All of them are deleted 30 days after your organization is deleted, turns Procy
+					storage off, or moves shared storage elsewhere, unless it turns it on again before then. Files in your own
+					bucket are never deleted by Procy.
 				</li>
 				<li><strong>Usage records:</strong> hourly detail for 90 days, daily totals for 25 months.</li>
 				<li>

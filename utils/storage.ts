@@ -6,7 +6,7 @@
  */
 import type {
 	Credential, Drive, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
-	StorageDriveInput, StorageLocation, StorageLocationInput, StorageUse,
+	StorageDriveInput, StorageLocation, StorageLocationInput, StorageUse, SharedStorageSession,
 } from '../types';
 import type { CloudLineState } from './connectionMap.ts';
 import { compareVersions } from './deviceList.ts';
@@ -120,6 +120,13 @@ export const locationInput = (form: LocationForm): StorageLocationInput => ({
 /** gs://bucket/folder/, the way Google writes it. */
 export const bucketPath = (location: Pick<StorageLocation, 'bucket' | 'prefix'>, folder = ''): string =>
 	`gs://${location.bucket}/${location.prefix}${normalizePrefix(folder)}`;
+
+/**
+ * Where a copy or drive goes, for the forms: gs://bucket/folder/, or the location's name and folder when its bucket
+ * isn't shown (shared storage in Procy storage).
+ */
+export const placePath = (location: StorageLocation, folder = ''): string =>
+	(location.bucket ? bucketPath(location, folder) : locationText(location, normalizePrefix(folder)));
 
 /**
  * What uses each location. Administrators get `used_by` with the locations (every device); everyone else only sees
@@ -342,13 +349,14 @@ export const parseDeviceFolder = (typed: string, windows: boolean): { path: stri
 export const normalizeShareFolder = (typed: string): string =>
 	typed.trim().replaceAll('\\', '/').split('/').map(f => f.trim()).filter(Boolean).join('/');
 
-const slug = (text: string): string => text.replace(/[^\p{L}\p{M}\p{N}._-]+/gu, '-').replace(/^[.-]+|[.-]+$/g, '');
+/** A name as a folder name: other characters become dashes. */
+export const folderSlug = (text: string): string => text.replace(/[^\p{L}\p{M}\p{N}._-]+/gu, '-').replace(/^[.-]+|[.-]+$/g, '');
 
 /** Where a copy goes in the location by default: <device name>/<last part of the path>/. */
 export const defaultCopyPrefix = (deviceName: string, path: string): string => {
-	const device = slug(deviceName) || 'device';
+	const device = folderSlug(deviceName) || 'device';
 	const disk = /^([a-z]):\\?$/i.exec(path.trim());
-	const last = disk ? disk[1]!.toLowerCase() : slug(path.split(/[\\/]+/).filter(Boolean).pop() ?? '');
+	const last = disk ? disk[1]!.toLowerCase() : folderSlug(path.split(/[\\/]+/).filter(Boolean).pop() ?? '');
 	return `${device}/${last ? `${last}/` : ''}`;
 };
 
@@ -574,6 +582,7 @@ export const heldText = (copy: StorageCopy): string => {
 	if (status?.held_reason === 'source_missing') return t('The folder to copy from is missing. Was a disk or shared drive disconnected?');
 	if (status?.held_reason === 'source_empty') return t('The folder to copy from is empty, but files were copied before. Was a disk or shared drive disconnected?');
 	if (status?.held_reason === 'bucket_empty') return t('The folder in the bucket is empty, but files were copied before. Continuing would delete those files on the device.');
+	if (status?.held_reason === 'storage_full') return t('Procy storage is full, so this copy waits. It starts again by itself once there is room.');
 	if (status?.held_reason === 'new_index') return t('The record of what this copy copied is new or was rebuilt, and this run would delete {n} files or folders. Check that they should go.', { n: count(status.held_deletes ?? 0) });
 	const deletes = status?.held_deletes ?? 0;
 	const files = (status?.files ?? 0);
@@ -695,11 +704,16 @@ export const cloudLinks = (copies: StorageCopy[], drives: StorageDrive[]): { dev
 export type StorageListRow
 	= | { kind: 'mapped'; key: string; device: string; deviceName: string; drive: Drive }
 		| { kind: 'copy'; key: string; device: string; deviceName: string; copy: StorageCopy; source: string; location: StorageLocation | null; state: StateView }
-		| { kind: 'cloud_drive'; key: string; device: string; deviceName: string; drive: StorageDrive; location: StorageLocation | null; state: StateView };
+		| { kind: 'cloud_drive'; key: string; device: string; deviceName: string; drive: StorageDrive; location: StorageLocation | null; state: StateView }
+		// A person's open shared storage drive: on their own computer (deviceName), not on a device ('').
+		| { kind: 'shared'; key: string; device: ''; deviceName: string; name: string; session: SharedStorageSession };
 
 const compare = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
-/** Mapped drives, cloud drives and copies, by device, then mapped drives first. `names`: device names by ID. */
+/**
+ * Mapped drives, cloud drives, copies and open shared storage drives, by device (or computer), then mapped drives
+ * first. `names`: device names by ID; `sharedName`: the name of shared storage.
+ */
 export const storageRows = (
 	mapped: Drive[],
 	copies: StorageCopy[],
@@ -707,10 +721,12 @@ export const storageRows = (
 	locations: StorageLocation[],
 	names: Record<string, string> = {},
 	shareTitles: Record<string, string> = {},
+	sessions: SharedStorageSession[] = [],
+	sharedName = '',
 ): StorageListRow[] => {
 	const nameOf = (id: string, given?: string) => names[id] || given || id;
 	const locationOf = (id: string) => locations.find(l => l.id === id) ?? null;
-	const order = { mapped: 0, cloud_drive: 1, copy: 2 };
+	const order = { mapped: 0, cloud_drive: 1, copy: 2, shared: 3 };
 	const rows: StorageListRow[] = [
 		...mapped.map((drive): StorageListRow => ({ kind: 'mapped', key: `mapped/${drive.client_id}/${drive.id}`, device: drive.client_id, deviceName: nameOf(drive.client_id), drive })),
 		...drives.map((drive): StorageListRow => ({
@@ -718,6 +734,9 @@ export const storageRows = (
 		})),
 		...copies.map((copy): StorageListRow => ({
 			kind: 'copy', key: `copy/${copy.client_id}/${copy.id}`, device: copy.client_id, deviceName: nameOf(copy.client_id, copy.client_name), copy, source: copySourceText(copy, shareTitleOf(shareTitles, copy)), location: locationOf(copy.location_id), state: copyState(copy),
+		})),
+		...sessions.map((session): StorageListRow => ({
+			kind: 'shared', key: `shared/${session.id}`, device: '', deviceName: session.computer || session.username, name: sharedName || t('Shared storage'), session,
 		})),
 	];
 	return rows.sort((a, b) => compare(a.deviceName, b.deviceName) || order[a.kind] - order[b.kind] || compare(a.key, b.key));

@@ -106,6 +106,12 @@
 					:id="`${uid}-desktop-label`"
 					class="text-sm font-semibold text-app-text"
 				>{{ t('Remote desktops') }}</span>
+				<FeatureGate
+					v-if="desktop.mode === 'off'"
+					feature="desktop_recordings"
+					:is-admin="isAdmin"
+					:what="t('Recordings of remote desktops are kept in Procy’s storage, so Procy’s operators turn them on for each organization.')"
+				/>
 				<p
 					v-if="desktopServerText"
 					role="alert"
@@ -340,6 +346,8 @@ import {
 	type RecordingSettings, type RecordingSettingsMode, type Unrecorded,
 } from '~/utils/recordings';
 import { formatBytes } from '~/utils/usage';
+import FeatureGate from '~/components/features/FeatureGate.vue';
+import { featureErrorKey } from '~/utils/features';
 import { t, tn } from '~/utils/i18n';
 
 const props = defineProps<{ isAdmin: boolean }>();
@@ -347,6 +355,8 @@ const props = defineProps<{ isAdmin: boolean }>();
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const { sessionRecording, recordedDesktopAccess } = useCapabilities();
+// Desktop recordings are an operator-enabled feature on servers with platform operators.
+const { isOn, load: loadFeatures } = useFeatures();
 const uid = useId();
 
 const settings = ref<RecordingSettings | null>(null);
@@ -383,8 +393,9 @@ const minDays = computed(() => minRetention(settings.value?.minRetentionDays ?? 
 /** Recording of remote desktops; null on servers that can't record them, which show nothing of it. */
 const desktop = computed(() => settings.value?.desktop ?? null);
 const desktopsOffText = computed(() => desktopsNotRecordedWarning(settings.value));
-/** A mode for desktops that can't be chosen now. */
-const desktopLocked = (m: RecordingSettingsMode) => !!desktopModeError(desktop.value, m);
+/** A mode for desktops that can't be chosen now: with desktop recordings off, only the current mode or Off. */
+const desktopLocked = (m: RecordingSettingsMode) => !!desktopModeError(desktop.value, m)
+	|| (m !== 'off' && m !== desktop.value?.mode && !isOn('desktop_recordings'));
 /** Desktops are to be recorded, and this server can't now. */
 const desktopServerText = computed(() => {
 	const d = desktop.value;
@@ -508,6 +519,11 @@ async function send(confirm: boolean) {
 	catch (e) {
 		// The server wants the confirmation this page didn't think was needed: ask with its words.
 		if (!confirm && apiErrorCode(e) === CONFIRMATION_REQUIRED) confirmLines.value = [apiErrorMessage(e)];
+		else if (featureErrorKey(e) !== null) {
+			error.value = t('Nothing was changed. Procy’s operators haven’t turned on recordings of remote desktops for your organization.');
+			desktopMode.value = settings.value?.desktop?.mode ?? 'off';
+			void loadFeatures(true);
+		}
 		else if (apiErrorCode(e) === DESKTOP_RECORDING_UNAVAILABLE) {
 			error.value = t('Nothing was changed. Remote desktops can’t be recorded now: {error}', { error: apiErrorMessage(e) });
 			void refreshDesktop();

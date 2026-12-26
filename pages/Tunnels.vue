@@ -90,7 +90,9 @@
 					:filters="listFilters"
 					:loading="drivesLoading"
 					:error="drivesError"
+					:can-disconnect="isAdmin"
 					@update:filter="setFilter"
+					@disconnect="disconnectShared"
 				/>
 			</template>
 
@@ -152,10 +154,11 @@ import TunnelHowTo from '~/components/tunnels/TunnelHowTo.vue';
 import TunnelList from '~/components/tunnels/TunnelList.vue';
 import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
-import type { Credential, Drive, StorageOverview } from '~/types';
+import type { Credential, Drive, SharedStorageSession, StorageOverview } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
 import { t, tc, tn } from '~/utils/i18n';
 import { apiErrorMessage } from '~/utils/apiError';
+import { withSharedLocation } from '~/utils/sharedStorage';
 import { shareTitles, storageRows } from '~/utils/storage';
 import {
 	BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, partOffered, tunnelFilters, viewOfQuery, type TunnelFilter, type TunnelStart,
@@ -182,6 +185,27 @@ const drives = ref<Drive[]>([]);
 /** Copies and cloud drives, with the locations they use. */
 const cloud = ref<StorageOverview>({ locations: [], copies: [], drives: [] });
 const drivesLoading = ref(true);
+const shared = useSharedStorage();
+const sharedSessions = ref<SharedStorageSession[]>([]);
+const { isAdmin } = useIsAdmin();
+const snackbar = useSnackbar();
+const disconnecting = new Set<string>();
+const disconnectShared = async (id: string) => {
+	if (disconnecting.has(id)) return;
+	disconnecting.add(id);
+	try {
+		await $api.sharedStorage.disconnect(id);
+		snackbar.add({ type: 'success', text: t('Disconnected. The drive closes within 15 minutes; unsaved files stay on that computer.') });
+	}
+	catch (e) {
+		// Ended meanwhile: nothing to say.
+		if (httpStatusOf(e) !== 404) snackbar.add({ type: 'error', text: t('Couldn’t disconnect it: {reason}', { reason: apiErrorMessage(e) }) });
+	}
+	finally {
+		disconnecting.delete(id);
+	}
+	await loadDrives();
+};
 const drivesError = ref('');
 /** For the map and the Drives list. Without an answer they show what they know, and the tunnels in any case. */
 const loadDrives = async () => {
@@ -190,10 +214,20 @@ const loadDrives = async () => {
 		canMapDrives.value && $api.drives.all({ retry: false }).then((list) => {
 			drives.value = list;
 		}, (e: unknown) => failures.push(t('Couldn’t load the mapped drives: {reason}', { reason: apiErrorMessage(e) }))),
-		storage.value && $api.storage.overview({ retry: false }).then((overview) => {
-			cloud.value = overview;
+		storage.value && Promise.all([$api.storage.overview({ retry: false }), shared.load(true)]).then(([overview]) => {
+			// Shared storage is a location of copies and device drives too (id `shared`).
+			cloud.value = { ...overview, locations: withSharedLocation(overview.locations, shared.settings.value) };
 		}, (e: unknown) => failures.push(t('Couldn’t load cloud storage: {reason}', { reason: apiErrorMessage(e) }))),
 	]);
+	// Open shared storage drives on people's computers: everyone's for administrators, else their own.
+	if (storage.value && shared.settings.value?.enabled) {
+		await $api.sharedStorage.sessions({ retry: false }).then((list) => {
+			sharedSessions.value = list;
+		}, () => {
+			// The list shows the rest.
+		});
+	}
+	else sharedSessions.value = [];
 	drivesError.value = failures.join(' ');
 	drivesLoading.value = false;
 };
@@ -223,7 +257,9 @@ const reload = () => Promise.all([load(), loadDevices(), loadDrives()]);
 const drivesOffered = computed(() => canMapDrives.value || storage.value);
 const listFilters = computed(() => tunnelFilters({ device: partOffered(devicePart.value), between: partOffered(between.value), drives: drivesOffered.value }));
 const deviceNames = computed(() => Object.fromEntries(devices.value.map(d => [d.id, d.name || d.id])));
-const driveRows = computed(() => storageRows(drives.value, cloud.value.copies, cloud.value.drives, cloud.value.locations, deviceNames.value, titles.value));
+const driveRows = computed(() => storageRows(
+	drives.value, cloud.value.copies, cloud.value.drives, cloud.value.locations, deviceNames.value, titles.value, sharedSessions.value, shared.settings.value?.name,
+));
 
 onMounted(() => {
 	void loadDevices();

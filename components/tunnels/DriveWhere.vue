@@ -8,6 +8,17 @@
 				class="text-xs text-app-text-3 [overflow-wrap:anywhere]"
 			>{{ t('as {folder}', { folder: row.drive.mounted_as }) }}</span>
 		</template>
+		<template v-else-if="row.kind === 'shared'">
+			<span class="font-mono text-app-text [overflow-wrap:anywhere]">{{ row.session.mount }}</span>
+			<span class="flex min-w-0 items-start gap-1 text-xs text-app-text-2">
+				<ArrowLeft
+					class="mt-px h-3.5 w-3.5 shrink-0 text-app-sky"
+					aria-hidden="true"
+				/>
+				<span class="sr-only">{{ t('appears as') }}</span>
+				<span class="[overflow-wrap:anywhere]">{{ row.name }}</span>
+			</span>
+		</template>
 		<template v-else>
 			<span class="font-mono text-app-text [overflow-wrap:anywhere]">{{ row.kind === 'copy' ? row.source : row.drive.mount }}</span>
 			<span class="flex min-w-0 items-start gap-1 font-mono text-xs text-app-text-2">
