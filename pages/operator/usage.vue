@@ -489,7 +489,7 @@ type RateKey = keyof RateTries;
 const rateFields: { key: RateKey; label: string; unit: string }[] = [
 	{ key: 'egress', label: 'Egress', unit: '/ GiB' },
 	{ key: 'database', label: 'Database (terminal recordings)', unit: '/ GiB-month' },
-	{ key: 'object', label: 'Object storage (desktop recordings)', unit: '/ GiB-month' },
+	{ key: 'object', label: 'Object storage (desktop recordings, Procy storage)', unit: '/ GiB-month' },
 ];
 const serverRate = (key: RateKey): number | null | undefined => {
 	const r = data.value?.rates;

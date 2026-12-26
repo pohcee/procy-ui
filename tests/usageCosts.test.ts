@@ -55,6 +55,13 @@ describe('estimateCosts', () => {
 		assert.ok(Math.abs(c.object! - 0.08) < 1e-9);
 		assert.ok(Math.abs(c.total! - 1.48) < 1e-9);
 	});
+	it('prices Procy storage as object storage, with the desktop recordings (as the server)', () => {
+		const c = estimateCosts({ ...t, shared_storage_byte_months: 6 * GiB }, { egress: 0.1, database: 0.2, object: 0.02 }, true);
+		assert.ok(Math.abs(c.object! - 0.2) < 1e-9);
+		assert.ok(Math.abs(c.total! - 1.6) < 1e-9);
+		// Procy storage alone needs the object rate too.
+		assert.equal(estimateCosts({ shared_storage_byte_months: GiB }, { egress: 0.1, database: 0.2, object: null }, true).object, null);
+	});
 	it('shows no cost without a rate, never a wrong 0, and no total that leaves a part out', () => {
 		const c = estimateCosts(t, { egress: 0.1, database: null, object: 0.02 }, true);
 		assert.equal(c.database, null);
@@ -99,8 +106,8 @@ describe('CSV', () => {
 		const lines = csv.split('\r\n');
 		assert.ok(lines[0]!.startsWith('organization_id,organization,status,transfer_bytes,api_bytes_out,egress_bytes,'));
 		assert.ok(lines[0]!.endsWith(',total_usd,storage_up_bytes,storage_down_bytes,shared_storage_byte_months,shared_storage_download_bytes,shared_storage_requests'));
-		// Cloud storage costs the platform nothing: no estimate counts it.
-		assert.equal(lines[1], `a,"'=cmd|""/c calc""!A0",active,${GiB},2,${GiB},1,0,1.5,3,0,0,0.1,,0,,${5 * GiB},7,9,4,30`);
+		// Cloud storage costs the platform nothing: no estimate counts it. Procy storage is object storage: no rate, no object_usd.
+		assert.equal(lines[1], `a,"'=cmd|""/c calc""!A0",active,${GiB},2,${GiB},1,0,1.5,3,0,0,0.1,,,,${5 * GiB},7,9,4,30`);
 		assert.equal(lines[2], 'b,B,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0');
 		assert.ok(lines.includes('egress_per_gib,0.1'));
 		assert.ok(lines.includes('database_per_gib_month,'));
