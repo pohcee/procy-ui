@@ -234,9 +234,9 @@
 										</td>
 										<td
 											class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] text-app-text-2"
-											:title="`${formatBytes(row.procy.downloads)} downloaded, ${formatCount(row.procy.requests)} requests`"
+											:title="`${formatStorageBytes(row.procy.downloads)} downloaded, ${formatCount(row.procy.requests)} requests`"
 										>
-											{{ row.procy.any ? formatBytes(row.procy.bytes) : '–' }}
+											{{ row.procy.any ? formatStorageMonths(row.procy.byteMonths) : '–' }}
 										</td>
 										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] text-app-text-2">
 											{{ formatCount(row.totals?.devices_billable) }}
@@ -282,7 +282,7 @@
 											{{ totals.cloud ? formatBytes(totals.cloud) : '–' }}
 										</td>
 										<td class="px-3 py-3 text-right">
-											{{ totals.procy ? formatBytes(totals.procy) : '–' }}
+											{{ totals.procy ? formatStorageMonths(totals.procy) : '–' }}
 										</td>
 										<td class="px-3 py-3 text-right">
 											{{ formatCount(totals.devices) }}
@@ -333,7 +333,7 @@
 										/>
 									</span>
 									<p class="text-xs text-app-text-3">
-										<span class="font-mono">{{ row.id }}</span> · {{ formatBytes(row.transfer) }} transfer · {{ formatBytes(row.api) }} website and API{{ newServer ? ` · ${formatGiBMonths(row.storage.total)} GiB-months stored` : '' }}{{ row.cloud.total ? ` · ${formatBytes(row.cloud.total)} cloud storage (no cost)` : '' }}{{ row.procy.any ? ` · ${formatBytes(row.procy.bytes)} in Procy storage` : '' }}
+										<span class="font-mono">{{ row.id }}</span> · {{ formatBytes(row.transfer) }} transfer · {{ formatBytes(row.api) }} website and API{{ newServer ? ` · ${formatGiBMonths(row.storage.total)} GiB-months stored` : '' }}{{ row.cloud.total ? ` · ${formatBytes(row.cloud.total)} cloud storage (no cost)` : '' }}{{ row.procy.any ? ` · ${formatStorageMonths(row.procy.byteMonths)} in Procy storage` : '' }}
 									</p>
 								</NuxtLink>
 							</li>
@@ -406,6 +406,8 @@ import {
 	currentMonth,
 	formatBytes,
 	formatCount,
+	formatStorageBytes,
+	formatStorageMonths,
 	formatUsd,
 	isMonth,
 	orgLink,
@@ -487,7 +489,7 @@ type RateKey = keyof RateTries;
 const rateFields: { key: RateKey; label: string; unit: string }[] = [
 	{ key: 'egress', label: 'Egress', unit: '/ GiB' },
 	{ key: 'database', label: 'Database (terminal recordings)', unit: '/ GiB-month' },
-	{ key: 'object', label: 'Object storage (desktop recordings)', unit: '/ GiB-month' },
+	{ key: 'object', label: 'Object storage (desktop recordings, Procy storage)', unit: '/ GiB-month' },
 ];
 const serverRate = (key: RateKey): number | null | undefined => {
 	const r = data.value?.rates;
@@ -537,7 +539,7 @@ const totals = computed(() => rows.value.reduce((t, r) => ({
 	desktop: t.desktop + r.storage.desktop,
 	storage: t.storage + r.storage.total,
 	cloud: t.cloud + r.cloud.total,
-	procy: t.procy + r.procy.bytes,
+	procy: t.procy + r.procy.byteMonths,
 	devices: t.devices + (r.totals?.devices_billable ?? 0),
 	jobs: t.jobs + (r.totals?.jobs_run ?? 0),
 }), { transfer: 0, toUser: 0, toDevice: 0, uploads: 0, api: 0, egress: 0, terminal: 0, desktop: 0, storage: 0, cloud: 0, procy: 0, devices: 0, jobs: 0 }));
@@ -569,7 +571,7 @@ const columns = [
 	{ label: 'Website and API', right: true, title: 'What the server sent for the organization’s web and API requests' },
 	{ label: 'Stored', right: true, title: 'Recordings stored, in GiB-months' },
 	{ label: 'Cloud storage', right: true, title: 'Devices to and from their own Google Cloud Storage buckets. Not through Procy: no cost' },
-	{ label: 'Procy storage', right: true, title: 'Shared storage in the operator’s bucket: the most stored on a day this month (downloads and requests in the tooltip)' },
+	{ label: 'Procy storage', right: true, title: 'Shared storage in the operator’s bucket: what was kept this month, in GB-months (downloads and requests in the tooltip)' },
 	{ label: 'Billable devices', right: true },
 	{ label: 'Jobs', right: true },
 	{ label: 'Egress', right: true, title: 'Estimated cost of what the servers sent out' },

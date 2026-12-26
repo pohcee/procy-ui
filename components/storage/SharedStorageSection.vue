@@ -40,12 +40,10 @@
 							:id="`${uid}-on-label`"
 							class="text-sm font-medium text-app-text"
 						>
-							{{ form.enabled ? t('Shared storage is on') : t('Shared storage is off') }}
+							{{ settings.enabled ? t('Shared storage is on') : t('Shared storage is off') }}
 						</p>
 						<p class="mt-0.5 text-[13px] text-app-text-3">
-							{{ settings.enabled
-								? t('Your access: {access}.', { access: accessText(settings.my_access) })
-								: t('Nobody can use it until an administrator turns it on.') }}
+							{{ onOffNote }}
 						</p>
 					</div>
 					<button
@@ -235,7 +233,7 @@
 							{{ usage.full }}
 						</p>
 						<p class="text-[13px] text-app-text-3">
-							{{ t('The limit is soft: files go straight to Google, so writing stops within minutes after the organization is over it.') }}
+							{{ t('The limit is soft: files go straight to Google, so new writes stop within minutes after the organization is over it. Deleting files always works and frees space.') }}
 						</p>
 					</div>
 				</template>
@@ -377,6 +375,14 @@ const loadError = ref('');
 const procyOffered = computed(() => settings.value?.procy_offered === true || settings.value?.place === 'procy');
 const procyAllowed = computed(() => gateView(stateOf('procy_storage')).kind === 'on');
 const ownLocations = computed(() => keyLocations(props.locations));
+// The heading says what is saved; until the switch is saved, the note says what saving does.
+const onOffNote = computed(() => {
+	const s = settings.value;
+	if (!s) return '';
+	if (form.enabled && !s.enabled) return t('Save to turn it on.');
+	if (!form.enabled && s.enabled) return t('Save to turn it off.');
+	return s.enabled ? t('Your access: {access}.', { access: accessText(s.my_access) }) : t('Nobody can use it until an administrator turns it on.');
+});
 const usage = computed(() => (settings.value?.procy ? procyUsageView(settings.value.procy) : null));
 const usageDeletion = computed(() => usage.value?.deletion ?? null);
 

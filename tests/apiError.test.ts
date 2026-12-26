@@ -46,6 +46,13 @@ describe('apiErrorMessage', () => {
 		assert.equal(apiErrorMessage(null), 'unbekannter Fehler');
 	});
 
+	it('shows the 409 file_exists of restoring a deleted file, translated', () => {
+		const exists = refusal('A file with this name exists now: rename or delete it first.', 'file_exists');
+		assert.equal(apiErrorMessage(exists), 'A file with this name exists now: rename or delete it first.');
+		setLanguage('de', { 'A file with this name exists now: rename or delete it first.': 'Es gibt jetzt eine Datei mit diesem Namen.' });
+		assert.equal(apiErrorMessage(exists), 'Es gibt jetzt eine Datei mit diesem Namen.');
+	});
+
 	it('keeps the English of a known text that has no translation yet', () => {
 		setLanguage('fr', {});
 		assert.equal(apiErrorMessage(refusal('client is not connected')), 'The device isn’t connected.');

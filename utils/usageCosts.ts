@@ -108,7 +108,8 @@ export const estimateCosts = (t: UsageTotals | null | undefined, rates: Rates, n
 	const storage = storageGiBMonths(t);
 	const egress = part(egressBytesOf(t, newServer) / GIB, rates.egress);
 	const database = part(storage.terminal, rates.database);
-	const object = part(storage.desktop, rates.object);
+	// Object storage holds desktop recordings and Procy storage (server/metering EstimateCost).
+	const object = part(storage.desktop + (t?.shared_storage_byte_months ?? 0) / GIB, rates.object);
 	const total = egress === null || database === null || object === null ? null : egress + database + object;
 	return { egress, database, object, total };
 };
@@ -172,8 +173,8 @@ export const usageCostsCsv = (
 		'devices_billable', 'jobs_run', 'egress_usd', 'database_usd', 'object_usd', 'total_usd',
 		// Last, so that the columns before keep their places: information without a cost.
 		'storage_up_bytes', 'storage_down_bytes',
-		// Procy storage (shared storage in the operator's bucket): metered, not estimated yet.
-		'shared_storage_bytes', 'shared_storage_download_bytes', 'shared_storage_requests',
+		// Procy storage (shared storage in the operator's bucket), its byte-months in object_usd.
+		'shared_storage_byte_months', 'shared_storage_download_bytes', 'shared_storage_requests',
 	])];
 	for (const r of rows) {
 		const t = r.totals;
@@ -185,7 +186,7 @@ export const usageCostsCsv = (
 			t?.agent_calls ?? 0, t?.devices_billable ?? 0, t?.jobs_run ?? 0,
 			round(c.egress, 4), round(c.database, 4), round(c.object, 4), round(c.total, 4),
 			cloudStorageBytes(t).up, cloudStorageBytes(t).down,
-			t?.shared_storage_bytes ?? 0, t?.shared_storage_download_bytes ?? 0, t?.shared_storage_requests ?? 0,
+			t?.shared_storage_byte_months ?? 0, t?.shared_storage_download_bytes ?? 0, t?.shared_storage_requests ?? 0,
 		]));
 	}
 	lines.push('');

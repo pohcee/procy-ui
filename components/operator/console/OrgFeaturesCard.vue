@@ -88,7 +88,7 @@
 							Save limit
 						</AppButton>
 						<span class="text-xs text-app-text-3">
-							Now {{ limitText(f.settings?.limit_bytes) }}. Soft: write access stops once the organization is known to be over it. Empty = the server’s default.
+							Now {{ limitText(f.settings?.limit_bytes) }}. Soft: new writes stop once the organization is known to be over it; deleting files still works. Empty = the server’s default.
 						</span>
 					</div>
 					<p
@@ -101,7 +101,7 @@
 						v-if="usage"
 						class="text-[13px] text-app-text-3"
 					>
-						This month: {{ formatBytes(usage.bytes) }} stored (highest), {{ formatBytes(usage.downloads) }} downloaded, {{ formatCount(usage.requests) }} requests.
+						This month: {{ formatStorageMonths(usage.byteMonths) }} stored, {{ formatStorageBytes(usage.downloads) }} downloaded, {{ formatCount(usage.requests) }} requests.
 					</p>
 				</template>
 
@@ -110,9 +110,7 @@
 					class="flex flex-col gap-2 rounded-[10px] border border-app-border bg-app-surface-2 p-3 text-[13px] text-app-text-2"
 				>
 					<p>
-						<span class="font-medium text-app-text">Requested</span> {{ shortDate(f.request.created_at) }} by {{ f.request.created_by }}<template v-if="f.request.message">
-							: “{{ f.request.message }}”
-						</template>
+						<span class="font-medium text-app-text">Requested</span> {{ shortDate(f.request.created_at) }} by {{ f.request.created_by }}{{ f.request.message ? `: “${f.request.message}”` : '' }}
 					</p>
 					<div
 						v-if="declining === f.key"
@@ -209,7 +207,7 @@ import type { FeatureState } from '~/types';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { featureName, limitText, operatorFeatureInput, parseLimit } from '~/utils/features';
 import { shortDate } from '~/utils/operatorConsole';
-import { currentMonth, formatBytes, formatCount, monthQuery, procyStorageOf } from '~/utils/usage';
+import { currentMonth, formatCount, formatStorageBytes, formatStorageMonths, monthQuery, procyStorageOf } from '~/utils/usage';
 
 const props = defineProps<{ org: Organization }>();
 

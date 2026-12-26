@@ -72,15 +72,28 @@ describe('features from the server', () => {
 });
 
 describe('operator limits', () => {
-	it('reads a size limit', () => {
-		assert.equal(parseLimit('50GB'), 50 * 1024 ** 3);
-		assert.equal(parseLimit(' 1.5 TB '), 1.5 * 1024 ** 4);
-		assert.equal(parseLimit('500 mb'), 500 * 1024 ** 2);
+	it('reads a size limit in decimal units, as the server', () => {
+		assert.equal(parseLimit('50GB'), 50_000_000_000);
+		assert.equal(parseLimit(' 1.5 TB '), 1_500_000_000_000);
+		assert.equal(parseLimit('500 mb'), 500_000_000);
+		assert.equal(parseLimit('50'), 50_000_000_000);
+		assert.equal(parseLimit('50GiB'), 50 * 1024 ** 3);
+		assert.equal(parseLimit('2 kib'), 2048);
 		assert.equal(parseLimit(''), null);
 		assert.equal(parseLimit('lots'), undefined);
 		assert.equal(parseLimit('0GB'), undefined);
-		assert.equal(limitText(50 * 1024 ** 3), '50 GB');
+	});
+	it('writes a limit in decimal units that reads back unchanged', () => {
+		assert.equal(limitText(50_000_000), '50 MB');
+		assert.equal(limitText(50_000_000_000), '50 GB');
+		assert.equal(limitText(1_500_000_000_000), '1.5 TB');
+		assert.equal(limitText(50 * 1024 ** 3), '50 GiB');
+		assert.equal(limitText(123_456_789), '123.46 MB');
+		assert.equal(limitText(500), '500 B');
 		assert.equal(limitText(null), 'server default');
+		for (const bytes of [50_000_000, 50_000_000_000, 1_500_000_000_000, 50 * 1024 ** 3, 2048]) {
+			assert.equal(parseLimit(limitText(bytes)), bytes);
+		}
 	});
 	it('sends the limit only for Procy storage', () => {
 		assert.deepEqual(operatorFeatureInput('procy_storage', true, 1024), { enabled: true, limit_bytes: 1024 });

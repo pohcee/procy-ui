@@ -211,7 +211,7 @@ const columns = computed(() => [
 	{ label: t('Where'), width: 'w-[30%]' },
 	{ label: t('Who'), width: 'w-[15%]' },
 	{ label: t('Status'), width: '' },
-	{ label: t('Actions'), width: 'w-[96px]', hidden: true },
+	{ label: t('Actions'), width: 'w-[9.5rem]', hidden: true },
 ]);
 const tdClass = 'border-b border-app-border-subtle px-3 py-3.5 align-top text-[13px]';
 

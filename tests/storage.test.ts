@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	DEFAULT_SKIP, bucketPath, bucketProblem, checkLines, cloudLinks, copyDefaults, copyFormOf, copyInput, copyProblems, copyState, copySourceText,
+	DEFAULT_SKIP, bucketPath, cacheMaxText, bucketProblem, checkLines, cloudLinks, copyDefaults, copyFormOf, copyInput, copyProblems, copyState, copySourceText,
 	copySummary, defaultCopyPrefix, deviceSupport, driveDefaults, driveFormOf, driveInput, driveProblems, driveState, emptyLocationForm,
 	etaText, firstFreeLetter, locationInput, locationUses, locationProblems, locationText, normalizePrefix, normalizeShareFolder, parseDeviceFolder, parseKey,
 	placePath, prefixProblem, refusalText, shareTitleOf, shareTitles, storageRows, storageTab, type CopyForm,
@@ -206,10 +206,10 @@ describe('copy states', () => {
 		assert.equal(state.label, 'Copying');
 		assert.equal(state.tone, 'sky');
 		assert.equal(state.active, true);
-		assert.equal(state.detail, '1,204 files, 35.4 GB left, ~2 h, 4.77 MB/s');
+		assert.equal(state.detail, '1,204 files, 38 GB left, ~2 h, 5 MB/s');
 	});
 	it('names every state', () => {
-		assert.equal(copyState(at({ state: 'up_to_date', files: 3, bytes: 2048 })).detail, '3 files, 2 KB');
+		assert.equal(copyState(at({ state: 'up_to_date', files: 3, bytes: 2000 })).detail, '3 files, 2 KB');
 		assert.equal(copyState(at({ state: 'scanning' })).active, true);
 		assert.equal(copyState(at({ state: 'error', message: 'disk full' })).detail, 'disk full');
 		assert.equal(copyState(at({ state: 'error' })).tone, 'danger');
@@ -286,7 +286,7 @@ describe('cloud drives', () => {
 			return driveState(drive({ status: { state: report.state, drive: report } }));
 		};
 		assert.deepEqual([s({}).label, s({}).tone, s({}).detail], ['Mounted', 'ok', 'All saved']);
-		const busy = s({ unsaved_files: 2, unsaved_bytes: 2048 });
+		const busy = s({ unsaved_files: 2, unsaved_bytes: 2000 });
 		assert.equal(busy.active, true);
 		assert.equal(busy.detail, '2 files waiting to upload (2 KB)');
 		assert.equal(s({ state: 'not_mounted', message: 'WinFsp is missing' }).detail, 'WinFsp is missing');
@@ -365,5 +365,12 @@ describe('the server\'s shapes', () => {
 			{ kind: 'drive', id: 'v1', client_id: 'd1', client_name: undefined },
 		]);
 		assert.deepEqual(uses.get('l3'), []);
+	});
+});
+
+describe('cache size', () => {
+	it('is written as the drive form shows it', () => {
+		assert.equal(cacheMaxText(5 * 1024), '5 GB');
+		assert.equal(cacheMaxText(1536), '1.5 GB');
 	});
 });

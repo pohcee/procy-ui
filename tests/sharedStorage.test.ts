@@ -117,7 +117,7 @@ describe('rules', () => {
 
 describe('Procy storage usage', () => {
 	it('shows use, limit and the deletion', () => {
-		const view = procyUsageView({ bytes: 9 * GiB, limit_bytes: 10 * GiB, full: false, measured_at: '2026-12-25T10:00:00Z', delete_after: '2027-01-24T10:00:00Z' });
+		const view = procyUsageView({ bytes: 9e9, limit_bytes: 10e9, full: false, measured_at: '2026-12-25T10:00:00Z', delete_after: '2027-01-24T10:00:00Z' });
 		assert.equal(view.text, '9 GB of 10 GB');
 		assert.equal(view.share, 90);
 		assert.equal(view.tone, 'warn');
@@ -125,8 +125,13 @@ describe('Procy storage usage', () => {
 		const full = procyUsageView({ bytes: 11 * GiB, limit_bytes: 10 * GiB, full: true });
 		assert.equal(full.tone, 'danger');
 		assert.equal(full.share, 100);
-		assert.equal(full.full, 'Full: drives and copies can only read until files are deleted or the limit is raised.');
+		assert.equal(full.full, 'Full: drives and copies can read and delete files, but not write new ones, until files are deleted or the limit is raised.');
 		assert.equal(procyUsageView({ bytes: 0, limit_bytes: 10 * GiB, full: false }).deletion, null);
+	});
+	it('writes sizes in decimal units, as the server’s limits', () => {
+		// The rehearsal showed a 50 MB limit as "47.7 MB".
+		assert.equal(procyUsageView({ bytes: 52_500_000, limit_bytes: 50_000_000, full: true }).text, '52.5 MB of 50 MB');
+		assert.equal(procyUsageView({ bytes: 1_500_000_000, limit_bytes: 0, full: false }).text, '1.5 GB');
 	});
 });
 
@@ -162,6 +167,7 @@ describe('sessions and deleted files', () => {
 			{ id: 's1', username: 'ana@example.com', computer: 'desk-1', mount: '/mnt/shared', read_only: false, bytes_written: GiB },
 		]);
 		assert.deepEqual(rows.map(r => r.id), ['s1', 's2']);
+		// read_only as the server sends it, for each session (a read-only person's drive reads "Read only").
 		assert.equal(rows[1]!.access, 'Read only');
 		assert.equal(rows[0]!.access, 'Read and write');
 		assert.equal(rows[0]!.where, 'desk-1 · /mnt/shared');
@@ -174,7 +180,7 @@ describe('sessions and deleted files', () => {
 			{ name: 'reports/b.pdf', size: 10, generation: '2', deleted_at: '2026-12-25T10:00:00Z', hard_delete_at: '2027-01-01T10:00:00Z' },
 		], now);
 		assert.deepEqual(rows.map(r => r.name), ['reports/b.pdf', 'reports/a.pdf']);
-		assert.equal(rows[1]!.size, '2 KB');
+		assert.equal(rows[1]!.size, '2.05 KB');
 		assert.equal(rows[1]!.until, 'Can be restored for 6 more days');
 		assert.equal(deletedRows([{ name: 'x', size: 0, generation: 1, deleted_at: '2026-12-18T13:00:00Z', hard_delete_at: '2026-12-25T13:00:00Z' }], now)[0]!.until, 'Can be restored until today');
 	});

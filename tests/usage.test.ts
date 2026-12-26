@@ -10,6 +10,8 @@ import {
 	deviceLimitUse,
 	estimateEgressCost,
 	formatBytes,
+	formatStorageBytes,
+	formatStorageMonths,
 	formatUsd,
 	isMonth,
 	monthLabel,
@@ -46,6 +48,31 @@ describe('formatBytes', () => {
 		assert.equal(formatBytes(null), '0 B');
 		assert.equal(formatBytes(-5), '0 B');
 		assert.equal(formatBytes(Number.NaN), '0 B');
+	});
+});
+
+describe('formatStorageBytes', () => {
+	it('writes storage sizes in decimal units, as the server’s storage limits', () => {
+		assert.equal(formatStorageBytes(0), '0 B');
+		assert.equal(formatStorageBytes(999), '999 B');
+		assert.equal(formatStorageBytes(1000), '1 KB');
+		assert.equal(formatStorageBytes(2048), '2.05 KB');
+		assert.equal(formatStorageBytes(50_000_000), '50 MB');
+		assert.equal(formatStorageBytes(52_500_000), '52.5 MB');
+		assert.equal(formatStorageBytes(1.5e9), '1.5 GB');
+		assert.equal(formatStorageBytes(2e12), '2 TB');
+		assert.equal(formatStorageBytes(50 * 1024 ** 2), '52.4 MB');
+	});
+	it('moves up a unit instead of printing 1000', () => {
+		assert.equal(formatStorageBytes(999_999), '1 MB');
+	});
+	it('treats missing, negative and non-finite input as 0', () => {
+		assert.equal(formatStorageBytes(undefined), '0 B');
+		assert.equal(formatStorageBytes(-5), '0 B');
+		assert.equal(formatStorageBytes(Number.NaN), '0 B');
+	});
+	it('writes byte-months', () => {
+		assert.equal(formatStorageMonths(1.5e9), '1.5 GB-months');
 	});
 });
 
@@ -222,8 +249,8 @@ describe('operator forms', () => {
 
 describe('procyStorageOf', () => {
 	it('reads the Procy storage metrics, and nothing from an older server', () => {
-		assert.deepEqual(procyStorageOf({ shared_storage_bytes: 5 * GiB, shared_storage_download_bytes: 2, shared_storage_requests: 30 }), { bytes: 5 * GiB, downloads: 2, requests: 30, any: true });
-		assert.deepEqual(procyStorageOf({ transfer_bytes: 1 }), { bytes: 0, downloads: 0, requests: 0, any: false });
+		assert.deepEqual(procyStorageOf({ shared_storage_byte_months: 5 * GiB, shared_storage_download_bytes: 2, shared_storage_requests: 30 }), { byteMonths: 5 * GiB, downloads: 2, requests: 30, any: true });
+		assert.deepEqual(procyStorageOf({ transfer_bytes: 1 }), { byteMonths: 0, downloads: 0, requests: 0, any: false });
 		assert.equal(procyStorageOf(null).any, false);
 	});
 });

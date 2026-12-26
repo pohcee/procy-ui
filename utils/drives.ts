@@ -7,7 +7,7 @@ import { accountName } from './credentials.ts';
 import { t, tn } from './i18n.ts';
 import { HIDDEN_CHARACTERS, isDeviceHost, parseShareAddress, shareSource, shareTitle, type ShareAddress } from './shareAddress.ts';
 import { cmdWord, posixWord, powershellWord } from './shellQuote.ts';
-import { formatBytes } from './usage.ts';
+import { formatStorageBytes } from './usage.ts';
 
 /** Installs or updates `procy` for Linux, with what it needs. */
 export const INSTALL_LINUX = 'curl -fsSL https://procy.sh/install-cli | bash';
@@ -156,8 +156,8 @@ export const mountCommands = ({ device, source, system, account, readOnly, used 
 
 // ---- Mapped drives ----
 
-/** Sizes as the rest of the device page writes them. */
-export const fileSize = (bytes: number | null | undefined): string => formatBytes(bytes).replace('iB', 'B');
+/** Sizes of drives and their files in decimal units, as storage elsewhere (see formatStorageBytes). */
+export const fileSize = (bytes: number | null | undefined): string => formatStorageBytes(bytes);
 
 export const driveTitle = (drive: Pick<Drive, 'kind' | 'host' | 'port' | 'share' | 'path'>): string => {
 	if (drive.kind === 'sftp') {
