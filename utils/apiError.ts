@@ -14,6 +14,7 @@ const BY_CODE: Record<string, Translate> = {
 	ERR_CODE_REMOTE_PORT_NOT_OPEN: s => (portIn(s) ? t('Nothing listens on port {port} of the device.', { port: portIn(s) }) : t('Nothing listens on this port of the device.')),
 	ERR_CODE_ALREADY_EXIST: () => t('It exists already.'),
 	location_in_use: () => t('The storage location is in use. Delete or move the copies and cloud drives that use it first.'),
+	file_exists: () => t('A file with this name exists now: rename or delete it first.'),
 	prefix_overlap: () => t('Another copy or cloud drive already uses this folder of the location, or a folder inside or around it. Choose another folder.'),
 };
 

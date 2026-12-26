@@ -46,7 +46,7 @@
 			v-if="report"
 			class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-app-text-3"
 		>
-			<span>{{ t('Cache: {size} of {max}', { size: fileSize(report.cache_bytes), max: fileSize(drive.cache_max_mb * 1024 * 1024) }) }}</span>
+			<span>{{ t('Cache: {size} of {max}', { size: fileSize(report.cache_bytes), max: cacheMaxText(drive.cache_max_mb) }) }}</span>
 			<span
 				v-if="report.conflicts"
 				class="font-medium text-app-warn"
@@ -111,7 +111,7 @@ import StateChip from '~/components/storage/StateChip.vue';
 import type { StorageDrive, StorageLocation } from '~/types';
 import { fileSize } from '~/utils/drives';
 import { t, tn } from '~/utils/i18n';
-import { driveState, driveSummary, locationText } from '~/utils/storage';
+import { cacheMaxText, driveState, driveSummary, locationText } from '~/utils/storage';
 
 const props = defineProps<{ drive: StorageDrive; location: StorageLocation | null; canManage: boolean }>();
 defineEmits<{ (e: 'edit' | 'delete'): void }>();

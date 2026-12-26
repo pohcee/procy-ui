@@ -41,6 +41,7 @@
 								<p class="text-sm font-medium text-app-text">
 									{{ featureName(r.key) }}
 									<span class="font-normal text-app-text-3">for</span>
+									{{ ' ' }}
 									<NuxtLink
 										:to="orgConsoleLink(r.organization_id, 'settings')"
 										class="hover:text-app-link hover:underline"

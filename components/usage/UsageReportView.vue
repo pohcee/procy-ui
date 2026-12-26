@@ -196,16 +196,16 @@
 					</dd>
 					<template v-if="procy.any">
 						<dt class="text-app-text-3">
-							{{ t('Procy storage, most stored') }}
+							{{ t('Procy storage, stored') }}
 						</dt>
 						<dd class="text-right font-medium text-app-text">
-							{{ loading ? '–' : formatBytes(procy.bytes) }}
+							{{ loading ? '–' : formatStorageMonths(procy.byteMonths) }}
 						</dd>
 						<dt class="text-app-text-3">
 							{{ t('Procy storage, downloaded') }}
 						</dt>
 						<dd class="text-right font-medium text-app-text">
-							{{ loading ? '–' : formatBytes(procy.downloads) }}
+							{{ loading ? '–' : formatStorageBytes(procy.downloads) }}
 						</dd>
 						<dt class="text-app-text-3">
 							{{ t('Procy storage, requests') }}
@@ -239,6 +239,8 @@ import {
 	dailyTransferSeries,
 	formatBytes,
 	formatCount,
+	formatStorageBytes,
+	formatStorageMonths,
 	monthLabel,
 	procyStorageOf,
 	transferOf,

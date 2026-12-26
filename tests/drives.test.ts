@@ -186,7 +186,7 @@ describe('what is mapped', () => {
 	});
 	it('says who has it, where and since when', () => {
 		const now = new Date('2026-12-16T12:00:00');
-		assert.equal(driveWhere(drive(), now, 'en-GB'), 'jason on jason-laptop, since 09:14, 4 MB');
+		assert.equal(driveWhere(drive(), now, 'en-GB'), 'jason on jason-laptop, since 09:14, 4.19 MB');
 		assert.equal(driveWhere(drive({ computer: '', bytes_read: 0, bytes_written: 0 }), now, 'en-GB'), 'jason, since 09:14, nothing transferred yet');
 		assert.equal(sinceText('2026-12-14T09:14:00', now, 'en-GB'), '14 Dec, 09:14');
 		assert.equal(sinceText('', now), '');
@@ -197,11 +197,13 @@ describe('what is mapped', () => {
 		assert.deepEqual(savedState(drive()), { saved: true, text: 'All saved' });
 		assert.deepEqual(savedState(drive({ unsaved_files: 1 })), { saved: false, text: '1 file not saved yet' });
 		assert.deepEqual(savedState(drive({ unsaved_files: 2 })), { saved: false, text: '2 files not saved yet' });
-		assert.match(unsavedNote(drive({ unsaved_files: 2, unsaved_bytes: 1024 ** 2 })), /^2 files \(1 MB\) aren’t saved yet\. They stay on jason-laptop and are sent when/);
+		assert.match(unsavedNote(drive({ unsaved_files: 2, unsaved_bytes: 1_000_000 })), /^2 files \(1 MB\) aren’t saved yet\. They stay on jason-laptop and are sent when/);
 		assert.match(unsavedNote(drive({ computer: '' })), /^Everything is saved\. .* stays on that computer/);
 	});
 	it('writes sizes', () => {
 		assert.equal(fileSize(0), '0 B');
-		assert.equal(fileSize(1.5 * 1024 ** 3), '1.5 GB');
+		// Decimal, as storage limits: 1.5 GB is 1,500,000,000 bytes.
+		assert.equal(fileSize(1.5e9), '1.5 GB');
+		assert.equal(fileSize(1.5 * 1024 ** 3), '1.61 GB');
 	});
 });

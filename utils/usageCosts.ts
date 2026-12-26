@@ -173,7 +173,7 @@ export const usageCostsCsv = (
 		// Last, so that the columns before keep their places: information without a cost.
 		'storage_up_bytes', 'storage_down_bytes',
 		// Procy storage (shared storage in the operator's bucket): metered, not estimated yet.
-		'shared_storage_bytes', 'shared_storage_download_bytes', 'shared_storage_requests',
+		'shared_storage_byte_months', 'shared_storage_download_bytes', 'shared_storage_requests',
 	])];
 	for (const r of rows) {
 		const t = r.totals;
@@ -185,7 +185,7 @@ export const usageCostsCsv = (
 			t?.agent_calls ?? 0, t?.devices_billable ?? 0, t?.jobs_run ?? 0,
 			round(c.egress, 4), round(c.database, 4), round(c.object, 4), round(c.total, 4),
 			cloudStorageBytes(t).up, cloudStorageBytes(t).down,
-			t?.shared_storage_bytes ?? 0, t?.shared_storage_download_bytes ?? 0, t?.shared_storage_requests ?? 0,
+			t?.shared_storage_byte_months ?? 0, t?.shared_storage_download_bytes ?? 0, t?.shared_storage_requests ?? 0,
 		]));
 	}
 	lines.push('');

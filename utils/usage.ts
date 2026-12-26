@@ -39,10 +39,10 @@ export interface UsageTotals {
 	storage_up_bytes?: number;
 	storage_down_bytes?: number;
 	/**
-	 * Procy storage (shared storage in the operator's bucket): the highest stored bytes of the period (daily highest,
-	 * the last day's for a longer period), bytes read from it, and requests to it. Absent on older servers.
+	 * Procy storage (shared storage in the operator's bucket): what was kept in it in byte-months (10^9 is one GB kept
+	 * for a whole month), bytes read from it, and requests to it. Absent on older servers.
 	 */
-	shared_storage_bytes?: number;
+	shared_storage_byte_months?: number;
 	shared_storage_download_bytes?: number;
 	shared_storage_requests?: number;
 }
@@ -103,6 +103,31 @@ export const formatBytes = (bytes: number | null | undefined): string => {
 		unit++;
 	}
 	return `${Number(value.toFixed(digits(value)))} ${UNITS[unit]}`;
+};
+
+const SI_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']; // i18n-ignore
+
+/**
+ * Bytes in decimal units ("50 MB" for 50,000,000 bytes, "1.5 GB"), as storage limits are set and storage is sold.
+ * Three significant digits from KB up, whole bytes below. Negative, missing or non-finite input counts as 0.
+ * Data transfer keeps binary units ({@link formatBytes}): tunnel traffic is billed per GiB.
+ */
+export const formatStorageBytes = (bytes: number | null | undefined): string => {
+	const n = typeof bytes === 'number' && Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+	if (n < 1000) return `${Math.round(n)} B`;
+	let unit = 0;
+	let value = n;
+	while (value >= 1000 && unit < SI_UNITS.length - 1) {
+		value /= 1000;
+		unit++;
+	}
+	const digits = (v: number) => (v >= 100 ? 0 : v >= 10 ? 1 : 2);
+	// 999.7 KB would print as "1000 KB": move up a unit instead.
+	if (Number(value.toFixed(digits(value))) >= 1000 && unit < SI_UNITS.length - 1) {
+		value /= 1000;
+		unit++;
+	}
+	return `${Number(value.toFixed(digits(value)))} ${SI_UNITS[unit]}`;
 };
 
 /** Bytes as GiB (for cost estimates). */
@@ -294,10 +319,14 @@ export const deviceLimitUse = (count: number | null | undefined, limit: number |
 /** The operator console page of one organization. */
 export const orgLink = (id: string): string => `/operator/organizations/${encodeURIComponent(id)}`;
 
-/** Procy storage usage of a period, and whether there is any. */
-export const procyStorageOf = (t: UsageTotals | null | undefined): { bytes: number; downloads: number; requests: number; any: boolean } => {
-	const bytes = t?.shared_storage_bytes ?? 0;
+/** Procy storage usage of a period (what was kept in byte-months, downloads, requests), and whether there is any. */
+export const procyStorageOf = (t: UsageTotals | null | undefined): { byteMonths: number; downloads: number; requests: number; any: boolean } => {
+	const byteMonths = t?.shared_storage_byte_months ?? 0;
 	const downloads = t?.shared_storage_download_bytes ?? 0;
 	const requests = t?.shared_storage_requests ?? 0;
-	return { bytes, downloads, requests, any: bytes > 0 || downloads > 0 || requests > 0 };
+	return { byteMonths, downloads, requests, any: byteMonths > 0 || downloads > 0 || requests > 0 };
 };
+
+/** Byte-months in decimal units: "1.5 GB-months" (1.5 GB kept for a month, or 3 GB for half of one). */
+export const formatStorageMonths = (byteMonths: number | null | undefined): string =>
+	t('{size}-months', { size: formatStorageBytes(byteMonths) });

@@ -12,7 +12,7 @@ import type { CloudLineState } from './connectionMap.ts';
 import { compareVersions } from './deviceList.ts';
 import { savedShares } from './drives.ts';
 import { intlLocale, language, t, tc, tn } from './i18n.ts';
-import { formatBytes } from './usage.ts';
+import { formatStorageBytes } from './usage.ts';
 
 /** The first Procy client with cloud storage. */
 export const FIRST_STORAGE_CLIENT = '0.44.0';
@@ -23,7 +23,8 @@ export const LOCATIONS_PAGE = '/cloud-storage';
 /** The Cloud storage tab of a device. */
 export const storageTab = (deviceId: string): string => `/dashboard/${encodeURIComponent(deviceId)}?tab=storage`;
 
-const sizeOf = (bytes: number | null | undefined): string => formatBytes(bytes).replace('iB', 'B');
+/** Storage sizes in decimal units, as Procy storage limits (see formatStorageBytes). */
+const sizeOf = (bytes: number | null | undefined): string => formatStorageBytes(bytes);
 
 // ---- Storage locations ----
 
@@ -672,9 +673,15 @@ export const copySummary = (copy: StorageCopyInput): string => {
 	return parts.join(separator());
 };
 
+/**
+ * A drive's cache size as its form shows it ("5 GB"): the form's GB are 1024 of the client's MB, so the bytes in
+ * decimal would read "5.37 GB" beside a typed 5.
+ */
+export const cacheMaxText = (cacheMaxMb: number): string => `${trimNumber(cacheMaxMb / 1024)} GB`; // i18n-ignore
+
 export const driveSummary = (drive: StorageDriveInput): string => [
 	drive.read_only ? t('Read only') : t('Read and write'),
-	t('cache {size}', { size: sizeOf(drive.cache_max_mb * 1024 * 1024) }),
+	t('cache {size}', { size: cacheMaxText(drive.cache_max_mb) }),
 	drive.all_users ? t('for all users') : t('for the Procy client’s account'),
 ].join(separator());
 

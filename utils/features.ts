@@ -124,25 +124,41 @@ export const FEATURE_NAMES: Record<FeatureKey, string> = {
 
 export const featureName = (key: string): string => FEATURE_NAMES[key as FeatureKey] ?? key;
 
-const UNITS: Record<string, number> = { b: 1, kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3, tb: 1024 ** 4 };
+// Decimal as the server's storage limits (50 MB = 50,000,000 bytes); the binary units only when typed as such.
+const UNITS: Record<string, number> = {
+	b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4,
+};
 
-/** "50GB" as bytes (binary units, as the server's config); '' = the server's default (null); undefined when unreadable. */
+/** "50GB" as bytes (decimal units, as the server's config; "50GiB" binary); '' = the server's default (null); undefined when unreadable. */
 export const parseLimit = (typed: string): number | null | undefined => {
 	const s = typed.trim().toLowerCase().replace(',', '.');
 	if (!s) return null;
 	const m = /^(\d+(?:\.\d+)?)\s*(b|kb|mb|gb|tb|kib|mib|gib|tib)?$/.exec(s);
 	if (!m) return undefined;
-	const n = Number(m[1]) * UNITS[(m[2] ?? 'gb').replace('ib', 'b')]!;
+	const n = Number(m[1]) * UNITS[m[2] ?? 'gb']!;
 	return n >= 1 ? Math.round(n) : undefined;
 };
 
-/** A limit as the operator typed it: "50 GB". */
+const DECIMAL = [['TB', 1e12], ['GB', 1e9], ['MB', 1e6], ['KB', 1e3]] as const;
+const BINARY = [['TiB', 1024 ** 4], ['GiB', 1024 ** 3], ['MiB', 1024 ** 2], ['KiB', 1024]] as const;
+
+/**
+ * A limit as the operator typed it, in decimal units: "50 GB" (50,000,000,000 bytes). A limit that was typed in
+ * binary units and has no short decimal form stays binary ("50 GiB"), so that it reads back unchanged.
+ */
 export const limitText = (bytes: number | null | undefined): string => {
 	if (bytes === null || bytes === undefined) return 'server default'; // i18n-ignore
-	for (const [unit, size] of [['TB', 1024 ** 4], ['GB', 1024 ** 3], ['MB', 1024 ** 2], ['KB', 1024]] as const) {
-		if (bytes >= size) return `${Number((bytes / size).toFixed(2))} ${unit}`;
-	}
-	return `${bytes} B`;
+	// In the largest unit it reaches: decimal, else binary when that is exact, else decimal rounded.
+	const exact = (units: typeof DECIMAL | typeof BINARY) => {
+		const at = units.find(([, size]) => bytes >= size);
+		if (!at) return null;
+		const n = Number((bytes / at[1]).toFixed(2));
+		return { text: `${n} ${at[0]}`, exact: Math.round(n * at[1]) === bytes };
+	};
+	const decimal = exact(DECIMAL);
+	const binary = exact(BINARY);
+	if (!decimal) return `${bytes} B`;
+	return decimal.exact || !binary?.exact ? decimal.text : binary.text;
 };
 
 /** PUT /operator/organizations/{id}/features/{key}: the limit only for Procy storage (null = the server's default). */

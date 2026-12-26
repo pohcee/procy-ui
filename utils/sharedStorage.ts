@@ -11,7 +11,7 @@ import type {
 } from '../types';
 import { intlLocale, t, tn } from './i18n.ts';
 import { defaultCopyPrefix, normalizePrefix, prefixProblem } from './storage.ts';
-import { formatBytes } from './usage.ts';
+import { formatStorageBytes } from './usage.ts';
 
 /** The location id copies and device cloud drives use for shared storage: they follow it wherever it lives. */
 export const SHARED_LOCATION_ID = 'shared';
@@ -19,7 +19,8 @@ export const SHARED_LOCATION_ID = 'shared';
 export const MAX_RULES = 10;
 export const SHARED_DOCS_URL = 'https://procy.sh/docs/remote-access/shared-storage/';
 
-const sizeOf = (bytes: number | null | undefined): string => formatBytes(bytes).replace('iB', 'B');
+/** Storage sizes in decimal units, as Procy storage limits (see formatStorageBytes). */
+const sizeOf = (bytes: number | null | undefined): string => formatStorageBytes(bytes);
 const dateText = (iso: string): string => {
 	const at = new Date(iso);
 	return Number.isNaN(at.getTime()) ? iso : new Intl.DateTimeFormat(intlLocale('en-US'), { dateStyle: 'medium' }).format(at);
@@ -175,7 +176,7 @@ export const procyUsageView = (p: ProcyStorageUsage): ProcyUsageView => {
 		text: p.limit_bytes > 0 ? t('{used} of {max}', { used: sizeOf(p.bytes), max: sizeOf(p.limit_bytes) }) : sizeOf(p.bytes),
 		share,
 		tone: p.full || share >= 100 ? 'danger' : share >= 80 ? 'warn' : 'ok',
-		full: p.full ? t('Full: drives and copies can only read until files are deleted or the limit is raised.') : null,
+		full: p.full ? t('Full: drives and copies can read and delete files, but not write new ones, until files are deleted or the limit is raised.') : null,
 		deletion: p.delete_after
 			? t('Its files are deleted on {date}, unless shared storage is turned on in Procy storage again before then.', { date: dateText(p.delete_after) })
 			: null,

@@ -42,11 +42,12 @@
 					v-if="row.stale"
 					class="text-app-text-3"
 				>{{ t('Not heard from for a while') }}</span>
-				<span class="text-app-text-2">{{ row.access }}</span>
+				<span class="shrink-0 text-app-text-2">{{ row.access }}</span>
 				<AppButton
 					v-if="isAdmin"
 					size="sm"
 					variant="secondary"
+					class="shrink-0"
 					:disabled="busy === row.id"
 					@click="disconnect(row.id)"
 				>
