@@ -291,6 +291,7 @@
 				v-if="hasRun"
 				:results="results"
 				:running="isRunning"
+				:single-device="ranOnSingleDevice"
 				:entry-name="ranEntryName"
 				:started-at="startedAt"
 				:now="tracker.now.value"
@@ -393,6 +394,7 @@ import { useRemoteRun } from '~/composables/useRemoteRun';
 import { useRunTracker } from '~/composables/useRunTracker';
 import { LIBRARY_OS_LABELS, LIBRARY_OS_ORDER, implementationFor, isConflict, toLibraryOs, useRunLibrary, type LibraryEntry } from '~/composables/useRunLibrary';
 import { detectRunKind, isCommandNotAllowed, type LibraryPickItem, type RunKind } from '~/utils/runKind';
+import { isSingleDeviceRun } from '~/utils/runHistory';
 import type { Client, JobClientTags, LibraryOS } from '~/types';
 import { t, tc, tn } from '~/utils/i18n';
 
@@ -591,6 +593,8 @@ const singleDeviceBlocked = computed(() => {
 // --- running -------------------------------------------------------------
 const hasRun = ref(false);
 const startedAt = ref<Date | null>(null);
+/** Whether the last run was started on one device (the targets can change since). */
+const ranOnSingleDevice = ref(false);
 /** One row per device: socket results merged with what the server lists for the run. */
 const results = computed(() => tracker.jobs.value);
 const isLoading = computed(() => remote.isLoading.value);
@@ -657,6 +661,7 @@ const execute = (spec: LastRun, clientIds: string[], groupIds: string[], tags: J
 	hasRun.value = true;
 	startedAt.value = new Date();
 	lastRun.value = spec;
+	ranOnSingleDevice.value = isSingleDeviceRun({ clientIds, groupIds, tags }, deviceCount.value);
 	// What the server's record of this run must look like, so a run started just before
 	// (e.g. another entry on the same devices) isn't shown as this one.
 	const byDevicesOnly = !groupIds.length && !tags;
