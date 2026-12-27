@@ -1,0 +1,339 @@
+<template>
+	<SettingsLayout
+		:heading="profileId ? t('Device profile {name}', { name: savedName }) : t('New device profile')"
+		:description="t('Which devices the profile is for, and what it sets on them.')"
+	>
+		<template #actions>
+			<AppButton
+				variant="ghost"
+				to="/device-profiles"
+			>
+				<ArrowLeft
+					class="h-4 w-4"
+					aria-hidden="true"
+				/>
+				{{ t('All device profiles') }}
+			</AppButton>
+		</template>
+
+		<AppCard v-if="!isAdmin">
+			<p class="text-sm text-app-text-3">
+				{{ t('Only administrators can see and change device profiles.') }}
+			</p>
+		</AppCard>
+		<AppCard v-else-if="loadError">
+			<p
+				role="alert"
+				class="text-sm text-app-danger"
+			>
+				{{ loadError }}
+			</p>
+		</AppCard>
+		<AppCard v-else-if="loading">
+			<p class="text-sm text-app-text-3">
+				{{ t('Loading the profile…') }}
+			</p>
+		</AppCard>
+
+		<form
+			v-else
+			:class="['grid grid-cols-1 gap-4', profileId ? 'xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start' : '']"
+			novalidate
+			@submit.prevent="save"
+		>
+			<div class="flex min-w-0 flex-col gap-4">
+				<AppCard :title="t('Profile')">
+					<div class="st-grid2">
+						<div class="st-field">
+							<label
+								class="st-label"
+								:for="`${uid}-name`"
+							>{{ t('Name') }}</label>
+							<input
+								:id="`${uid}-name`"
+								v-model="name"
+								class="st-ctl"
+								type="text"
+								maxlength="100"
+								autocomplete="off"
+								required
+								:disabled="saving"
+								:placeholder="t('e.g. {example}', { example: t('Branch offices') })"
+							>
+						</div>
+						<div class="st-field">
+							<label
+								class="st-label"
+								:for="`${uid}-description`"
+							>{{ t('Description') }}</label>
+							<input
+								:id="`${uid}-description`"
+								v-model="description"
+								class="st-ctl"
+								type="text"
+								maxlength="1000"
+								autocomplete="off"
+								:disabled="saving"
+								:placeholder="t('Optional')"
+							>
+						</div>
+					</div>
+				</AppCard>
+
+				<AppCard
+					:title="t('Which devices?')"
+					:description="t('The profile is for every device in these groups, also those that join later, and for the single devices you choose.')"
+				>
+					<div class="flex flex-col gap-5">
+						<div class="flex flex-col gap-2">
+							<h3 class="st-label">
+								{{ t('Device groups') }}
+							</h3>
+							<p
+								v-if="groupsError"
+								role="alert"
+								class="text-[13px] text-app-danger"
+							>
+								{{ groupsError }}
+							</p>
+							<CheckList
+								v-else
+								v-model="groupIds"
+								:items="groupItems"
+								:aria-label="t('Device groups')"
+								:search-label="t('Search device groups')"
+								:empty="groupsLoading ? t('Loading device groups…') : t('No device groups yet')"
+								mono
+								:disabled="saving"
+							/>
+						</div>
+						<div class="flex flex-col gap-2">
+							<h3 class="st-label">
+								{{ t('Single devices') }}
+							</h3>
+							<DevicePicker
+								v-model="clientIds"
+								:devices="devices"
+								:loading="devicesLoading"
+								:loaded="!devicesLoading && !devicesError"
+								:error="devicesError"
+							/>
+						</div>
+					</div>
+				</AppCard>
+
+				<AppCard
+					:title="t('Settings')"
+					:description="t('Tick what this profile sets. The rest is left to the next profile and each device’s rport.conf.')"
+				>
+					<SettingsFields
+						v-model="settings"
+						:disabled="saving"
+					/>
+				</AppCard>
+
+				<p
+					v-if="error"
+					role="alert"
+					class="rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
+				>
+					{{ error }}
+				</p>
+				<div class="flex flex-wrap items-center gap-2.5">
+					<AppButton
+						type="submit"
+						:disabled="!name.trim() || saving || hasProblems"
+					>
+						{{ saving ? t('Saving…') : profileId ? t('Save changes') : t('Create profile') }}
+					</AppButton>
+					<AppButton
+						variant="secondary"
+						to="/device-profiles"
+					>
+						{{ t('Cancel') }}
+					</AppButton>
+				</div>
+			</div>
+
+			<AppCard
+				v-if="profileId"
+				:title="t('Devices with this profile')"
+				:description="tn('{n} device', '{n} devices', saved.length)"
+				class="xl:sticky xl:top-4"
+			>
+				<template #actions>
+					<AppButton
+						variant="ghost"
+						size="sm"
+						:aria-label="t('Reload')"
+						:disabled="reloading"
+						@click="reloadDevices"
+					>
+						<RefreshCw
+							:class="['h-4 w-4', reloading ? 'animate-spin' : '']"
+							aria-hidden="true"
+						/>
+					</AppButton>
+				</template>
+				<ul
+					v-if="saved.length"
+					class="flex max-h-[28rem] flex-col divide-y divide-app-border-subtle overflow-y-auto"
+				>
+					<li
+						v-for="d in saved"
+						:key="d.clientId"
+						class="flex items-center justify-between gap-3 py-2"
+					>
+						<NuxtLink
+							:to="{ path: `/dashboard/${encodeURIComponent(d.clientId)}`, query: { tab: 'settings' } }"
+							class="min-w-0 truncate text-[13px] text-app-text hover:text-app-link hover:underline"
+							:title="d.name"
+						>{{ d.name }}</NuxtLink>
+						<SettingsStateChip :state="d.state" />
+					</li>
+				</ul>
+				<p
+					v-else
+					class="text-[13px] text-app-text-3"
+				>
+					{{ t('No device has this profile yet.') }}
+				</p>
+			</AppCard>
+		</form>
+	</SettingsLayout>
+</template>
+
+<script setup lang="ts">
+import { ArrowLeft, RefreshCw } from 'lucide-vue-next';
+import CheckList, { type CheckItem } from '~/components/deviceGroups/CheckList.vue';
+import DevicePicker from '~/components/deviceGroups/DevicePicker.vue';
+import SettingsFields from '~/components/deviceProfiles/SettingsFields.vue';
+import SettingsStateChip from '~/components/deviceProfiles/SettingsStateChip.vue';
+import type { Client } from '~/types';
+import {
+	formFromSettings, formProblems, profileErrorMessage, settingsFromForm, type DeviceProfile, type DeviceSettings, type ProfileDevice,
+} from '~/utils/deviceProfiles';
+import { t, tn } from '~/utils/i18n';
+
+const { $api } = useNuxtApp();
+const route = useRoute();
+const snackbar = useSnackbar();
+const { isAdmin } = useIsAdmin();
+const uid = useId();
+
+const firstQuery = (v: unknown) => (Array.isArray(v) ? v[0] : v) as string | undefined;
+const profileId = firstQuery(route.query.id) ?? '';
+
+const name = ref('');
+const savedName = ref('');
+const description = ref('');
+const groupIds = ref<string[]>([]);
+const clientIds = ref<string[]>([]);
+const original = ref<DeviceSettings>({});
+const settings = ref(formFromSettings({}));
+/** The devices the profile is for, as saved. */
+const saved = ref<ProfileDevice[]>([]);
+const loading = ref(!!profileId);
+const loadError = ref('');
+const saving = ref(false);
+const error = ref('');
+const hasProblems = computed(() => Object.keys(formProblems(settings.value)).length > 0);
+
+const fill = (p: DeviceProfile) => {
+	name.value = savedName.value = p.name;
+	description.value = p.description;
+	groupIds.value = p.groupIds;
+	clientIds.value = p.clientIds;
+	original.value = p.settings;
+	settings.value = formFromSettings(p.settings);
+	saved.value = p.devices;
+};
+const loadProfile = async () => {
+	try {
+		fill(await $api.deviceProfiles.get(profileId));
+	}
+	catch (e) {
+		loadError.value = t('Couldn’t load the device profile: {error}', { error: profileErrorMessage(e) });
+	}
+	finally {
+		loading.value = false;
+	}
+};
+
+const reloading = ref(false);
+const reloadDevices = async () => {
+	reloading.value = true;
+	try {
+		saved.value = (await $api.deviceProfiles.get(profileId)).devices;
+	}
+	catch (e) {
+		snackbar.add({ type: 'error', text: t('Couldn’t load the device profile: {error}', { error: profileErrorMessage(e) }) });
+	}
+	finally {
+		reloading.value = false;
+	}
+};
+
+const devices = ref<Client[]>([]);
+const devicesLoading = ref(true);
+const devicesError = ref('');
+const loadDevices = async () => {
+	try {
+		devices.value = await $api.groupAccess.devicesForRules();
+	}
+	catch (e) {
+		devicesError.value = t('Couldn’t load the devices: {error}', { error: apiErrorMessage(e) });
+	}
+	finally {
+		devicesLoading.value = false;
+	}
+};
+
+const groupItems = ref<CheckItem[]>([]);
+const groupsLoading = ref(true);
+const groupsError = ref('');
+const loadGroups = async () => {
+	try {
+		groupItems.value = (await $api.groupAccess.allClientGroups()).map(g => ({
+			value: g.id, label: g.id, sublabel: [g.description, tn('{n} device', '{n} devices', g.num_clients ?? 0)].filter(Boolean).join(' · '),
+		}));
+	}
+	catch (e) {
+		groupsError.value = t('Couldn’t load the device groups: {error}', { error: apiErrorMessage(e) });
+	}
+	finally {
+		groupsLoading.value = false;
+	}
+};
+
+let started = false;
+watch(isAdmin, (admin) => {
+	if (!admin || started) return;
+	started = true;
+	void loadDevices();
+	void loadGroups();
+	if (profileId) void loadProfile();
+}, { immediate: true });
+
+const save = async () => {
+	if (!name.value.trim() || hasProblems.value || saving.value) return;
+	saving.value = true;
+	error.value = '';
+	const input = {
+		name: name.value.trim(), description: description.value.trim(), client_group_ids: groupIds.value, client_ids: clientIds.value,
+		settings: settingsFromForm(settings.value, original.value),
+	};
+	try {
+		if (profileId) await $api.deviceProfiles.update(profileId, input);
+		else await $api.deviceProfiles.create(input);
+	}
+	catch (e) {
+		error.value = t('Couldn’t save the device profile: {error}', { error: profileErrorMessage(e) });
+		saving.value = false;
+		return;
+	}
+	saving.value = false;
+	snackbar.add({ type: 'success', text: profileId ? t('Device profile updated') : t('Device profile created') });
+	await navigateTo('/device-profiles');
+};
+</script>

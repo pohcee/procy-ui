@@ -249,6 +249,8 @@ export interface ServerCapabilities {
 	device_access?: boolean;
 	/** Tags and labels are kept by the server and can be edited while the device is offline. Reported only when true. */
 	server_attributes?: boolean;
+	/** Device profiles, and settings of devices kept on the server (GET /device-profiles, /clients/{id}/settings). Reported only when true. */
+	device_profiles?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

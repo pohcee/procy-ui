@@ -73,10 +73,13 @@ export const useCapabilities = () => {
 	/** Copies of device folders to Google Cloud Storage and cloud drives on devices (opt-in: only an explicit `storage: true` counts). */
 	const storage = computed(() => statusStore.isEnabled('storage'));
 
+	/** Settings of devices kept on the server: device profiles and a device's own (opt-in: only an explicit `device_profiles: true` counts). */
+	const deviceProfiles = computed(() => statusStore.isEnabled('device_profiles'));
+
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
 		recordedDesktopAccess, agentAccess, doorMembers, doorsFromServer, operatorMembers, operatorChangeEmails,
-		deviceAccess, serverAttributes, storage,
+		deviceAccess, serverAttributes, storage, deviceProfiles,
 	};
 };

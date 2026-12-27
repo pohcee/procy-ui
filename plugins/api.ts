@@ -37,6 +37,7 @@ import AccessRequestsModule from '~/repository/modules/accessRequests';
 import AgentAccessModule from '~/repository/modules/agentAccess';
 import GroupAccessModule from '~/repository/modules/groupAccess';
 import DeviceAccessModule from '~/repository/modules/deviceAccess';
+import DeviceProfilesModule from '~/repository/modules/deviceProfiles';
 import StorageModule from '~/repository/modules/storage';
 import FeaturesModule from '~/repository/modules/features';
 import SharedStorageModule from '~/repository/modules/sharedStorage';
@@ -79,6 +80,7 @@ interface IApiInstance {
 	agentAccess: AgentAccessModule;
 	groupAccess: GroupAccessModule;
 	deviceAccess: DeviceAccessModule;
+	deviceProfiles: DeviceProfilesModule;
 	storage: StorageModule;
 	features: FeaturesModule;
 	sharedStorage: SharedStorageModule;
@@ -169,6 +171,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 		agentAccess: new AgentAccessModule(apiFetcher),
 		groupAccess: new GroupAccessModule(apiFetcher),
 		deviceAccess: new DeviceAccessModule(apiFetcher),
+		deviceProfiles: new DeviceProfilesModule(apiFetcher),
 		storage: new StorageModule(apiFetcher),
 		features: new FeaturesModule(apiFetcher),
 		sharedStorage: new SharedStorageModule(apiFetcher),
