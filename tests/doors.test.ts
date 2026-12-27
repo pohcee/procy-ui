@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	checkDoorForm, configPath, DELETION_UNSEEN_NOTE, deviceDeletionEffects, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
-	devicesInForm, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
-	keyCommand, linesReady, listNames, missingKeysFor, moveDevice, needsConfigChange, needsDoorsEnabled, networkOf, osKind, parseDoor, parseDoors, parseIp,
+	devicesInForm, devicesNeedingLines, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
+	keyCommand, linesReady, listNames, missingKeysFor, moveDevice, needsConfigChange, needsDoorsEnabled, needsLines, networkOf, osKind, parseDoor, parseDoors, parseIp,
 	removeDevice, restartCommand, setDevicesInForm, sourceProblem, splitAddress, splitSources, suggestedAddresses, withOthers, type Door, type DoorForm,
 } from '../utils/doors.ts';
 
@@ -526,5 +526,38 @@ describe('deleting devices', () => {
 	it('leaves alone the tunnels of other devices', () => {
 		assert.deepEqual(deviceDeletionEffects([tunnel('t1', ['a'], ['b'])], ['x']), { deleted: [], reduced: [] });
 		assert.deepEqual(deviceDeletionEffects([], ['a']), { deleted: [], reduced: [] });
+	});
+});
+
+describe('tunnels that Procy sets up on the devices', () => {
+	const devices = (entry: string, exit: string) => [
+		{ client_id: 'c1', role: 'entry', name: 'warehouse-gateway', status: 'listening', config: '', from_server: entry },
+		{ client_id: 'c2', role: 'exit', name: 'erp-gateway', status: 'ready', config: '', from_server: exit },
+	];
+	it('needs lines only on devices where Procy doesn’t set it up, and on all with an older server', () => {
+		assert.deepEqual(door({ devices: devices('on', 'needs_update') }).devices.map(needsLines), [false, true]);
+		assert.deepEqual(door({ devices: devices('off', 'on') }).devices.map(needsLines), [true, false]);
+		assert.deepEqual(door().devices.map(needsLines), [true, true]);
+		assert.equal(door({ devices: devices('something', 'on') }).devices[0]!.fromServer, '');
+	});
+	it('says what a device needs that has no lines', () => {
+		const missing = { status: 'exit_not_configured', status_detail: 'the tunnel isn\'t in the rport.conf of the exit device erp-gateway: add the [[doors.exit]] lines' };
+		assert.match(doorStatus(door({ ...missing, devices: devices('on', 'needs_update') })).todo, /^Update the Procy client on erp-gateway to 0\.46\.0 or newer/);
+		assert.match(doorStatus(door({ ...missing, devices: devices('on', 'off') })).todo, /from_server = true under \[doors\]/);
+		assert.match(doorStatus(door(missing)).todo, /^Add the lines shown here/);
+	});
+	it('says when the exit device doesn’t allow the target', () => {
+		const s = doorStatus(door({ status: 'exit_not_configured', status_detail: 'tunnel_allowed in the rport.conf of the exit device erp-gateway doesn\'t allow 127.0.0.1:11112', devices: devices('on', 'on') }));
+		assert.equal(s.label, 'erp-gateway doesn’t allow the target');
+		assert.match(s.todo, /^Add the target to tunnel_allowed/);
+	});
+	it('mentions the config for a port in use only where the entry device has lines', () => {
+		assert.doesNotMatch(doorStatus(door({ status: 'address_in_use', devices: devices('on', 'on') })).todo, /config/);
+		assert.match(doorStatus(door({ status: 'address_in_use', devices: devices('off', 'on') })).todo, /config/);
+	});
+	it('names the chosen devices that need lines, before the tunnel exists', () => {
+		const list = [{ id: 'c1', name: 'old', version: '0.45.0' }, { id: 'c2', name: 'new', version: '0.46.0-rc1' }, { id: 'c3', name: 'offline' }];
+		assert.deepEqual(devicesNeedingLines(['c1', 'c2', 'c3', ''], list, null), ['old']);
+		assert.deepEqual(devicesNeedingLines(['c1', 'c2'], list, door({ devices: devices('on', 'off') })), ['erp-gateway']);
 	});
 });

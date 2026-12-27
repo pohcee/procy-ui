@@ -244,7 +244,15 @@
 				{{ doorsFailoverNote() }}
 			</p>
 			<p class="text-[13px] text-app-text-3">
-				<template v-if="door">
+				<template v-if="doorsFromServer && !linesFor.length">
+					{{ door ? t('Saving ends the connections that the tunnel no longer allows. Procy changes the tunnel on its devices.') : t('Procy sets the tunnel up on its devices. There is nothing to add to their config.') }}
+				</template>
+				<template v-else-if="doorsFromServer">
+					{{ door
+						? t('Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of {devices}: change them there too.', { devices: listNames(linesFor) })
+						: t('After this, you add a few lines to the config of {devices}, or update the Procy client there. The next page shows how.', { devices: listNames(linesFor) }) }}
+				</template>
+				<template v-else-if="door">
 					{{ group
 						? t('Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of every device: change them there too.')
 						: t('Saving ends the connections that the tunnel no longer allows. The address, sources, target and devices are also in the config of both devices: change them there too.') }}
@@ -306,8 +314,8 @@ import OpSegmented from '~/components/operate/OpSegmented.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import type { Client } from '~/types';
 import {
-	checkDoorForm, devicesInForm, doorErrorOf, DOORS_FAILOVER_DOCS_URL, doorsFailoverNote, doorsSharedAddressNote, emptyDoorForm, formOfDoor,
-	inputOfForm, isGroup, isLoopback, networkOf, osKind, setDevicesInForm, splitAddress, suggestedAddresses, type Door, type DoorForm, type DoorFormErrors,
+	checkDoorForm, devicesInForm, devicesNeedingLines, doorErrorOf, DOORS_FAILOVER_DOCS_URL, doorsFailoverNote, doorsSharedAddressNote, emptyDoorForm, formOfDoor,
+	inputOfForm, isGroup, isLoopback, listNames, networkOf, osKind, setDevicesInForm, splitAddress, suggestedAddresses, type Door, type DoorForm, type DoorFormErrors,
 } from '~/utils/doors';
 import { t } from '~/utils/i18n';
 
@@ -339,7 +347,7 @@ const networkNote = computed(() => {
 
 // Problems show after the first try to save, and go away as they are fixed. The server's go away with any change.
 // a server without several devices per tunnel (door_members) gets one of each, and is offered no more
-const { doorMembers } = useCapabilities();
+const { doorMembers, doorsFromServer } = useCapabilities();
 const errors = computed<DoorFormErrors>(() => (tried.value ? { ...refused.value, ...checkDoorForm(form, doorMembers.value) } : {}));
 const described = (field: keyof DoorForm, help = false) => {
 	if (errors.value[field]) return { 'aria-describedby': `${uid}-${field}-error` };
@@ -372,6 +380,9 @@ watch(form, () => {
 const entryIds = computed(() => devicesInForm(form, 'entry'));
 const exitIds = computed(() => devicesInForm(form, 'exit'));
 const group = computed(() => isGroup({ entryIds: entryIds.value, exitIds: exitIds.value }));
+
+/** The chosen devices that need the tunnel in their own config too. */
+const linesFor = computed(() => devicesNeedingLines([...entryIds.value, ...exitIds.value], props.devices, props.door));
 
 // Access requests: an exit device, the first or a further one, needs approval, and the tunnel wouldn't ask for it.
 const access = useAccessRequests();

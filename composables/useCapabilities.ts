@@ -58,6 +58,8 @@ export const useCapabilities = () => {
 	const agentAccess = computed(() => statusStore.isEnabled('agent_access'));
 	/** Several entry and exit devices per tunnel (opt-in: only an explicit `door_members: true` counts; an older server refuses the lists). */
 	const doorMembers = computed(() => statusStore.isEnabled('door_members'));
+	/** Procy sets tunnels between devices up on the devices; an older server needs lines in every device's config. */
+	const doorsFromServer = computed(() => statusStore.isEnabled('doors_from_server'));
 	/** The operators manage themselves through the operator API: invitations and removal (opt-in: only an explicit `operator_members: true` counts). */
 	const operatorMembers = computed(() => statusStore.isEnabled('operator_members'));
 	/** The other operators are emailed when an operator is added, invited or removed (opt-in: only an explicit `operator_change_emails: true` counts; older servers don't). */
@@ -74,7 +76,7 @@ export const useCapabilities = () => {
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
-		recordedDesktopAccess, agentAccess, doorMembers, operatorMembers, operatorChangeEmails,
+		recordedDesktopAccess, agentAccess, doorMembers, doorsFromServer, operatorMembers, operatorChangeEmails,
 		deviceAccess, serverAttributes, storage,
 	};
 };

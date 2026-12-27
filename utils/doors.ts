@@ -62,6 +62,11 @@ export interface DoorDevice {
 	config: string;
 	/** The open connections it is the entry of; 0 for an exit. */
 	open: number;
+	/**
+	 * Whether Procy sets the tunnel up on it: `off` when its own config doesn't allow that, `needs_update` when its client
+	 * is too old; both need the lines. '' from an older server, which can't: every device needs them.
+	 */
+	fromServer: 'on' | 'off' | 'needs_update' | '';
 }
 
 export interface Door {
@@ -127,6 +132,7 @@ const parseDevice = (raw: unknown): DoorDevice | null => {
 		statusDetail: str(o.detail),
 		config: str(o.config),
 		open: num(o.open),
+		fromServer: o.from_server === 'on' || o.from_server === 'off' || o.from_server === 'needs_update' ? o.from_server : '',
 	};
 };
 
@@ -172,11 +178,11 @@ export const parseDoor = (raw: unknown): Door | null => {
 		: [
 				...entryIds.map((clientId, i): DoorDevice => ({
 					clientId, role: 'entry', name: i ? clientId : door.entryName, fingerprint: i ? '' : door.entryFingerprint,
-					status: '', statusDetail: '', config: i ? '' : door.entryConfig, open: i ? 0 : door.openConnections,
+					status: '', statusDetail: '', config: i ? '' : door.entryConfig, open: i ? 0 : door.openConnections, fromServer: '',
 				})),
 				...exitIds.map((clientId, i): DoorDevice => ({
 					clientId, role: 'exit', name: i ? clientId : door.exitName, fingerprint: i ? '' : door.exitFingerprint,
-					status: '', statusDetail: '', config: i ? '' : door.exitConfig, open: 0,
+					status: '', statusDetail: '', config: i ? '' : door.exitConfig, open: 0, fromServer: '',
 				})),
 			];
 	return door;
@@ -184,6 +190,9 @@ export const parseDoor = (raw: unknown): Door | null => {
 
 /** Whether the tunnel has more than one entry device or more than one exit device. */
 export const isGroup = (d: Pick<Door, 'entryIds' | 'exitIds'>): boolean => d.entryIds.length > 1 || d.exitIds.length > 1;
+
+/** Whether a device needs the tunnel in its own config: Procy doesn't set it up there. */
+export const needsLines = (device: Pick<DoorDevice, 'fromServer'>): boolean => device.fromServer !== 'on';
 
 export const devicesOf = (d: Door, role: DoorRole): DoorDevice[] => d.devices.filter(x => x.role === role);
 
@@ -221,12 +230,27 @@ const sentence = (s: string): string => {
 	return /[.!?]$/.test(start) ? start : `${start}.`;
 };
 
-const configStatus = (device: string, other: string, detail: string): DoorStatusText => {
+const configStatus = (device: string, other: string, detail: string, fromServer: DoorDevice['fromServer']): DoorStatusText => {
+	if (/^tunnel_allowed\b/.test(detail)) {
+		return {
+			label: t('{device} doesn’t allow the target', { device }), tone: 'warn', detail: sentence(detail),
+			todo: t('Add the target to tunnel_allowed in the config of {device}, then restart the Procy client on it.', { device }),
+		};
+	}
 	// a 0.34.0+ client with its lines and [doors] enabled = false: the lines are there, they are turned off
 	const off = /\benabled = false\b/.test(detail);
 	const missing = !off && /isn't (in|enabled)\b/.test(detail);
 	const different = /\bhas\b.*\bthe (?:door|tunnel) has\b|\bbut the key\b|\blacks? the key\b|\bdiffers from\b/.test(detail);
 	const key = /^exit_keys?\b|^entry_keys\b/.test(detail);
+	const lines = (): string => {
+		if (fromServer === 'needs_update') {
+			return t('Update the Procy client on {device} to {version} or newer, and Procy sets the tunnel up there. If you can’t update it, add the lines shown here to its config and restart the client.', { device, version: FROM_SERVER_CLIENT });
+		}
+		if (fromServer === 'off' && missing) {
+			return t('{device} takes no tunnels between devices from Procy. Add the lines shown here to its config, or set from_server = true under [doors] in it. Then restart the Procy client on it.', { device });
+		}
+		return t('Add the lines shown here to the config of {device}, then restart the Procy client on it.', { device });
+	};
 	return {
 		label: off
 			? t('Turned off in {device}’s config', { device })
@@ -239,26 +263,30 @@ const configStatus = (device: string, other: string, detail: string): DoorStatus
 			? t('Remove enabled = false from [doors] in {device}’s config, or set it to true, then restart the Procy client on it.', { device })
 			: key
 				? t('Print the key on {other} itself and compare it. If it is the key shown here, put it in {device}’s config and restart the Procy client on {device}.', { device, other })
-				: t('Add the lines shown here to the config of {device}, then restart the Procy client on it.', { device }),
+				: lines(),
 	};
 };
 
 /** The names a status is about: of the entry and the exit device, and the address the entry listens on. */
-interface StatusNames { entry: string; exit: string; listen: string; /** one device of several, which the others stand in for */ member?: boolean }
+interface StatusNames { entry: DoorDevice; exit: DoorDevice; listen: string; /** one device of several, which the others stand in for */ member?: boolean }
 
 /**
  * The device of a role that `detail` names (the longest name that is in it, so that gw-10 wins over gw-1); else the
  * first of that role.
  */
-const namedIn = (d: Door, role: DoorRole, detail: string): string => {
-	const named = devicesOf(d, role).filter(x => x.name && detail.includes(x.name)).sort((a, b) => b.name.length - a.name.length)[0];
-	return named?.name ?? (role === 'entry' ? d.entryName : d.exitName);
+const namedIn = (d: Door, role: DoorRole, detail: string): DoorDevice => {
+	const all = devicesOf(d, role);
+	const named = all.filter(x => x.name && detail.includes(x.name)).sort((a, b) => b.name.length - a.name.length)[0];
+	return named ?? all[0] ?? {
+		clientId: '', role, name: role === 'entry' ? d.entryName : d.exitName, fingerprint: '', status: '', statusDetail: '', config: '', open: 0, fromServer: '',
+	};
 };
 
 const UPDATE_FOR_FAILOVER = /uses only the first exit device/;
 
 const statusText = (status: DoorDeviceStatusCode | DoorStatusCode | '', detail: string, n: StatusNames): DoorStatusText => {
-	const { entry, exit } = n;
+	const entry = n.entry.name;
+	const exit = n.exit.name;
 	const offline = (name: string, todo: string): DoorStatusText => ({
 		label: t('{name} is offline', { name }), tone: 'warn', detail: sentence(detail), todo,
 	});
@@ -299,11 +327,13 @@ const statusText = (status: DoorDeviceStatusCode | DoorStatusCode | '', detail: 
 		case 'exit_needs_update': return update(exit);
 		case 'entry_no_key': return noKey(entry);
 		case 'exit_no_key': return noKey(exit);
-		case 'entry_not_configured': return configStatus(entry, exit, detail);
-		case 'exit_not_configured': return configStatus(exit, entry, detail);
+		case 'entry_not_configured': return configStatus(entry, exit, detail, n.entry.fromServer);
+		case 'exit_not_configured': return configStatus(exit, entry, detail, n.exit.fromServer);
 		case 'address_in_use': return {
 			label: t('Address in use'), tone: 'danger', detail: sentence(detail),
-			todo: t('Stop the other program on {entry}, or give the tunnel another port here and in {entry}’s config.', { entry }),
+			todo: needsLines(n.entry)
+				? t('Stop the other program on {entry}, or give the tunnel another port here and in {entry}’s config.', { entry })
+				: t('Stop the other program on {entry}, or give the tunnel another port.', { entry }),
 		};
 		case 'error':
 			if (/hasn't answered/.test(detail)) {
@@ -327,7 +357,7 @@ export const doorStatus = (d: Door): DoorStatusText => statusText(d.status, d.st
 /** The status of one device of the tunnel. */
 export const deviceStatus = (d: Door, device: DoorDevice): DoorStatusText => {
 	const other: DoorRole = device.role === 'entry' ? 'exit' : 'entry';
-	const names = { entry: device.name, exit: device.name, listen: d.listen, member: devicesOf(d, device.role).length > 1 };
+	const names = { entry: device, exit: device, listen: d.listen, member: devicesOf(d, device.role).length > 1 };
 	names[other] = namedIn(d, other, device.statusDetail);
 	return statusText(device.status, device.statusDetail, names);
 };
@@ -632,15 +662,33 @@ export const DOORS_ON_SERVER = '0.34.0';
 export const FIRST_DOORS_CLIENT = '0.33.0';
 /** From here on the lines alone are enough: without `enabled`, a client with a [[doors.…]] in its file uses it. */
 export const ENABLED_BY_LINES_CLIENT = '0.34.0';
+/** From here on a client takes its tunnels from Procy, unless its own config says otherwise. */
+export const FROM_SERVER_CLIENT = '0.46.0';
+
+/** The release a version is of (release candidates and other builds count as it); '' when there is none. */
+const releaseOf = (version: string | null | undefined): string => /^\s*v?(\d+\.\d+(?:\.\d+)?)/i.exec(version ?? '')?.[1] ?? '';
 
 /**
  * Whether a device's file needs `enabled = true` under [doors]: for clients before 0.34, and when the version isn't
  * known. Release candidates and other builds of 0.34.0 count as 0.34.
  */
 export const needsDoorsEnabled = (version: string | null | undefined): boolean => {
-	const numbers = /^\s*v?(\d+\.\d+(?:\.\d+)?)/i.exec(version ?? '')?.[1];
-	return !numbers || compareVersions(numbers, ENABLED_BY_LINES_CLIENT) < 0;
+	const release = releaseOf(version);
+	return !release || compareVersions(release, ENABLED_BY_LINES_CLIENT) < 0;
 };
+
+/**
+ * The names of the chosen devices that need lines in their config, for the form: as the tunnel being changed says, else
+ * by the version of the device's client.
+ */
+export const devicesNeedingLines = (chosen: readonly string[], devices: readonly { id: string; name?: string; version?: string }[], door: Door | null): string[] =>
+	[...new Set(chosen.filter(Boolean))].flatMap((id) => {
+		const known = door?.devices.find(x => x.clientId === id && x.fromServer);
+		const device = devices.find(x => x.id === id);
+		const release = releaseOf(device?.version);
+		const needed = known ? needsLines(known) : !!release && compareVersions(release, FROM_SERVER_CLIENT) < 0;
+		return needed ? [known?.name || device?.name || id] : [];
+	});
 
 /** The names of the devices of the other role whose keys the lines of `device` still lack. */
 export const missingKeysFor = (d: Door, device: DoorDevice): string[] =>

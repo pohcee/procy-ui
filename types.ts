@@ -239,6 +239,8 @@ export interface ServerCapabilities {
 	agent_access?: boolean;
 	/** A tunnel between devices takes several entry and exit devices (entry_client_ids, exit_client_ids). Reported only when true. */
 	door_members?: boolean;
+	/** The server sets tunnels between devices up on devices with a new enough client, without lines in their config. */
+	doors_from_server?: boolean;
 	/** The operator API manages the platform operators too: their members, invitations and removal (opt-in). */
 	operator_members?: boolean;
 	/** The other operators (and one removed) are emailed when an operator is added, invited or removed (opt-in). */

@@ -183,7 +183,7 @@
 					class="flex w-full items-center justify-between gap-3 rounded text-left text-[15px] font-semibold text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent"
 					@click="setupOpen = !setupOpen"
 				>
-					{{ group ? t('Set up all {n} devices', { n: door.devices.length }) : t('Set up both devices') }}
+					{{ !manual.length ? t('On the devices') : group ? t('Set up all {n} devices', { n: door.devices.length }) : t('Set up both devices') }}
 					<ChevronDown
 						:class="['h-4 w-4 shrink-0 text-app-text-3 transition-transform', setupOpen ? 'rotate-180' : '']"
 						aria-hidden="true"
@@ -196,16 +196,29 @@
 				class="mt-3 flex flex-col gap-4"
 			>
 				<p
-					v-if="edited"
+					v-if="edited && manual.length"
 					role="status"
 					class="rounded-[10px] bg-app-warn-bg p-3 text-[13px] text-app-warn"
 				>
-					{{ group
-						? t('You changed this tunnel. Replace its old lines in the config of every device with the lines below, and restart their Procy clients.')
-						: t('You changed this tunnel. Replace its old lines in the config of both devices with the lines below, and restart both Procy clients.') }}
+					{{ mixed
+						? t('You changed this tunnel. Replace its old lines in the config of {devices} with the lines below, and restart the Procy client there.', { devices: listNames(manual) })
+						: group
+							? t('You changed this tunnel. Replace its old lines in the config of every device with the lines below, and restart their Procy clients.')
+							: t('You changed this tunnel. Replace its old lines in the config of both devices with the lines below, and restart both Procy clients.') }}
 				</p>
-				<p class="text-[13px] text-app-text-2">
-					{{ t('Procy can’t change these files.') }} {{ group
+				<p
+					v-if="!manual.length"
+					class="text-[13px] text-app-text-2"
+				>
+					{{ firewall
+						? t('Procy sets this tunnel up on its devices. Only the Windows firewall needs a step, once.')
+						: t('Procy sets this tunnel up on its devices. There is nothing to do on them.') }}
+				</p>
+				<p
+					v-else
+					class="text-[13px] text-app-text-2"
+				>
+					{{ mixed ? t('Procy sets this tunnel up on the other devices, but not on {devices}.', { devices: listNames(manual) }) : t('Procy can’t change these files.') }} {{ mixed ? '' : group
 						? t('A device takes part only when it has the tunnel in its own config, with the keys of the devices at the other end.')
 						: t('The tunnel works only when both devices have it in their own config, each with the key of the other device.') }}
 					{{ t('If the file can’t be read after your change, the Procy client doesn’t start, so make sure you can reach the device without Procy.') }}
@@ -234,7 +247,7 @@ import DoorDeviceSetup from '~/components/doors/DoorDeviceSetup.vue';
 import DoorPath from '~/components/doors/DoorPath.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import {
-	deviceStatus, doorsClaim, DOORS_DOCS_URL, DOORS_FAILOVER_DOCS_URL, doorsFailoverNote, doorsSharedAddressNote, doorStatus, isGroup, osKind,
+	deviceStatus, doorsClaim, DOORS_DOCS_URL, DOORS_FAILOVER_DOCS_URL, doorsFailoverNote, doorsSharedAddressNote, doorStatus, firewallCommand, isGroup, listNames, needsLines, osKind,
 	sourceText, type Door, type DoorDevice,
 } from '~/utils/doors';
 import { doorIntoGated, leadsIntoGated } from '~/utils/accessRequests';
@@ -275,9 +288,19 @@ const todayText = computed(() => {
 const access = useAccessRequests();
 const exitGated = computed(() => access.enabled.value && leadsIntoGated(props.door.exitIds, access.devices.value));
 
+/** The devices that need the tunnel in their own config. */
+const manual = computed(() => props.door.devices.filter(needsLines).map(x => x.name));
+const mixed = computed(() => manual.value.length > 0 && manual.value.length < props.door.devices.length);
+/** Whether an entry device runs Windows, whose firewall has to let the machines in. */
+const firewall = computed(() => !!firewallCommand(props.door) && props.door.devices.some(x => x.role === 'entry' && osKind(clientOf(x.clientId)) === 'windows'));
+
 // Open while there is something to set up. It stays open when the tunnel starts to work, so that nothing jumps.
-const setupOpen = ref(props.door.status === 'listening' ? !!props.door.statusDetail || props.door.devices.some(x => !!x.statusDetail) : props.door.status !== 'disabled');
+const setupOpen = ref(!manual.value.length ? false : props.door.status === 'listening' ? !!props.door.statusDetail || props.door.devices.some(x => !!x.statusDetail) : props.door.status !== 'disabled');
 watch(() => props.edited, (edited) => {
-	if (edited) setupOpen.value = true;
+	if (edited && (manual.value.length || firewall.value)) setupOpen.value = true;
+}, { immediate: true });
+// The devices, and with them their systems, may load after the tunnel.
+watch(firewall, (needed) => {
+	if (needed && !manual.value.length && props.door.enabled && !props.door.today.connections) setupOpen.value = true;
 }, { immediate: true });
 </script>

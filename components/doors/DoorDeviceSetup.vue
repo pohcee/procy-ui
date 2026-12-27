@@ -1,5 +1,8 @@
 <template>
-	<!-- What one device of a tunnel needs: the lines for its config file, a restart, and its key to compare. -->
+	<!--
+		What one device of a tunnel needs. Usually nothing: Procy sets the tunnel up on it. Else the lines for its config
+		file, a restart, and its key to compare.
+	-->
 	<section
 		:aria-labelledby="`${uid}-title`"
 		class="flex min-w-0 flex-col gap-4 rounded-xl border border-app-border p-4"
@@ -26,7 +29,7 @@
 				</div>
 			</div>
 			<OpSegmented
-				v-if="!os"
+				v-if="!os && (lines || keyShown || role === 'entry')"
 				v-model="picked"
 				size="sm"
 				:label="t('System of {name}', { name })"
@@ -35,7 +38,23 @@
 		</div>
 
 		<div
-			v-if="!ready"
+			v-if="!lines"
+			class="flex min-w-0 flex-col gap-4 text-[13px] text-app-text-2"
+		>
+			<p>{{ t('Procy sets the tunnel up here. There is nothing to add to the config.') }}</p>
+			<div
+				v-if="firewall"
+				class="flex min-w-0 flex-col gap-2"
+			>
+				<p>{{ t('Let the allowed sources through the Windows firewall. Run this in PowerShell as administrator:') }}</p>
+				<CommandLine
+					:command="firewall"
+					:label="t('the firewall command for {name}', { name })"
+				/>
+			</div>
+		</div>
+		<div
+			v-else-if="!ready"
 			class="flex min-w-0 flex-col gap-3 text-[13px]"
 		>
 			<p
@@ -166,7 +185,10 @@
 			</li>
 		</ol>
 
-		<div class="flex min-w-0 flex-col gap-2 border-t border-app-border-subtle pt-4 text-[13px] text-app-text-2">
+		<div
+			v-if="keyShown"
+			class="flex min-w-0 flex-col gap-2 border-t border-app-border-subtle pt-4 text-[13px] text-app-text-2"
+		>
 			<h4 class="font-semibold text-app-text">
 				{{ t('Key of {name}', { name }) }}
 			</h4>
@@ -198,7 +220,7 @@ import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import {
 	configPath, deviceLinesReady, devicesOf, DOORS_SECTION, ENABLED_BY_LINES_CLIENT, FIRST_DOORS_CLIENT, firewallCommand, isGroup, keyCommand, listNames,
-	missingKeysFor, needsDoorsEnabled, restartCommand, type Door, type DoorDevice, type OsKind,
+	missingKeysFor, needsDoorsEnabled, needsLines, restartCommand, type Door, type DoorDevice, type OsKind,
 } from '~/utils/doors';
 import { t } from '~/utils/i18n';
 
@@ -222,6 +244,9 @@ const title = computed(() => {
 	if (role.value === 'entry') return same.length > 1 ? t('Entry device {n}', { n }) : t('Entry device');
 	return same.length > 1 ? t('Exit device {n}', { n }) : t('Exit device');
 });
+const lines = computed(() => needsLines(props.device));
+/** The key is only compared by hand where a config has it. */
+const keyShown = computed(() => props.door.devices.some(needsLines));
 const missing = computed(() => missingKeysFor(props.door, props.device));
 const config = computed(() => props.device.config.trimEnd());
 const sectionNeeded = computed(() => needsDoorsEnabled(props.version));
