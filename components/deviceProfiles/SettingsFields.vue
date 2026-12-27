@@ -126,6 +126,8 @@
 									autocomplete="off"
 									:list="cards.length ? `${uid}-cards` : undefined"
 									:placeholder="t('Not measured')"
+									:aria-invalid="!!shown(row.setting)"
+									:aria-describedby="shown(row.setting) ? `${uid}-${row.key}` : undefined"
 									:disabled="disabled"
 								>
 							</div>
@@ -142,6 +144,8 @@
 									class="st-ctl"
 									autocomplete="off"
 									:placeholder="t('Automatic')"
+									:aria-invalid="!!shown(row.setting)"
+									:aria-describedby="shown(row.setting) ? `${uid}-${row.key}` : undefined"
 									:disabled="disabled"
 								>
 							</div>
@@ -213,7 +217,7 @@ const rows = computed<{ key: keyof SettingsForm; setting: SettingName; label: st
 	{ key: 'interval', setting: 'monitoring.interval_s', label: settingName('monitoring.interval_s'), help: t('From {min} to {max} seconds.', { min: MIN_INTERVAL_S, max: MAX_INTERVAL_S }) },
 	{ key: 'fsTypes', setting: 'monitoring.fs_type_include', label: settingName('monitoring.fs_type_include'), help: t('Only drives and mount points with these file systems are measured.') },
 	{ key: 'fsPaths', setting: 'monitoring.fs_path_exclude', label: settingName('monitoring.fs_path_exclude'), help: t('Not measured, even with one of the file systems above. * stands for any characters.') },
-	{ key: 'network', setting: 'monitoring.network', label: settingName('monitoring.network'), help: t('Whose traffic is measured: at most one card as LAN and one as WAN.') },
+	{ key: 'network', setting: 'monitoring.network', label: settingName('monitoring.network'), help: t('The cards whose traffic is measured: at most one as LAN and one as WAN.') },
 ]);
 const onOff = computed(() => [{ value: true, label: t('On') }, { value: false, label: t('Off') }]);
 const networkModes = computed<{ value: NetworkMode; label: string }[]>(() => [

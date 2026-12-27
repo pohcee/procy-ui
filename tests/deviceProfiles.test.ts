@@ -119,7 +119,7 @@ describe('a device’s settings', () => {
 		const v = view({ state: 'needs_update', running: null, network_cards: null, problems: null });
 		assert.equal(v.running, null);
 		assert.deepEqual(v.networkCards, []);
-		assert.equal(settingRows(v)[0]!.value, '');
+		assert.ok(settingRows(v).every(r => r.value === '' && r.source === 'file' && !r.profile));
 	});
 	it('refuses an answer that is none', () => {
 		assert.equal(parseDeviceSettings('<html>'), null);

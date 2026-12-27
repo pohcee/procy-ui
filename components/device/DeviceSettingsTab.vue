@@ -41,10 +41,10 @@
 				>
 					<SettingsStateChip :state="view.state" />
 					<p class="mt-1.5">
-						{{ stateText(view.state) }}
+						{{ undelivered ? t('The device didn’t take the settings. Procy tries again within 5 minutes.') : stateText(view.state) }}
 					</p>
 					<p
-						v-if="view.state === 'problem' && view.message && !view.problems.length"
+						v-if="undelivered && view.message"
 						class="mt-1 font-mono text-xs [overflow-wrap:anywhere]"
 					>
 						{{ view.message }}
@@ -68,7 +68,7 @@
 							<span
 								v-if="row.problem"
 								class="mt-0.5 block text-xs text-app-warn"
-							>{{ t('Not used: {reason}. The rport.conf applies.', { reason: row.problem }) }}</span>
+							>{{ t('Not used, so its rport.conf applies. The device says:') }} <span class="font-mono">{{ row.problem }}</span></span>
 						</dd>
 						<dd class="min-w-0 truncate text-xs text-app-text-3 sm:text-right">
 							<template v-if="row.source === 'device'">
@@ -172,6 +172,9 @@ const error = ref('');
 const rows = computed(() => (view.value ? settingRows(view.value) : []));
 /** A device that nothing is set for: that it is offline, too old or refuses says nothing the person needs. */
 const showState = computed(() => !!view.value && (view.value.effective.length > 0 || view.value.state === 'pending'));
+
+/** The device didn't answer, or answered an error: nothing says which setting. */
+const undelivered = computed(() => view.value?.state === 'problem' && !view.value.problems.length);
 
 // While the settings are being sent: ask again, a while.
 const TRIES = 20;

@@ -16,9 +16,14 @@
 			</AppButton>
 		</template>
 
-		<AppCard v-if="!isAdmin">
+		<AppCard v-if="!ready">
 			<p class="text-sm text-app-text-3">
-				{{ t('Only administrators can see and change device profiles.') }}
+				{{ t('Loading…') }}
+			</p>
+		</AppCard>
+		<AppCard v-else-if="!isAdmin || !deviceProfiles">
+			<p class="text-sm text-app-text-3">
+				{{ isAdmin ? t('This server doesn’t have device profiles.') : t('Only administrators can see and change device profiles.') }}
 			</p>
 		</AppCard>
 		<AppCard v-else-if="loadError">
@@ -215,10 +220,16 @@ import {
 } from '~/utils/deviceProfiles';
 import { t, tn } from '~/utils/i18n';
 
+// Another profile is another page: it is read once.
+definePageMeta({ key: route => route.fullPath });
+
 const { $api } = useNuxtApp();
 const route = useRoute();
 const snackbar = useSnackbar();
-const { isAdmin } = useIsAdmin();
+const { isAdmin, profileReady } = useIsAdmin();
+const { deviceProfiles } = useCapabilities();
+const statusStore = useStatusStore();
+const ready = computed(() => !!statusStore.status?.version && profileReady.value);
 const uid = useId();
 
 const firstQuery = (v: unknown) => (Array.isArray(v) ? v[0] : v) as string | undefined;
@@ -307,8 +318,8 @@ const loadGroups = async () => {
 };
 
 let started = false;
-watch(isAdmin, (admin) => {
-	if (!admin || started) return;
+watch(() => isAdmin.value && deviceProfiles.value, (can) => {
+	if (!can || started) return;
 	started = true;
 	void loadDevices();
 	void loadGroups();

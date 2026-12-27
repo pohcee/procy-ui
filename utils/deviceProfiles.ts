@@ -248,7 +248,8 @@ export interface SettingRow {
 
 /**
  * Each setting of a device: its value and where it comes from. While what the server sets isn't what the device runs
- * (offline, being sent), the value is the one that is set; the file's values are those the device answered last.
+ * (offline, being sent), the value is the one that is set; the file's values are those the device answered last. A device
+ * that takes no settings from the server has only its file.
  */
 export const settingRows = (v: DeviceSettingsView): SettingRow[] => {
 	const takes = v.state !== 'needs_update' && v.state !== 'refused';
@@ -256,12 +257,14 @@ export const settingRows = (v: DeviceSettingsView): SettingRow[] => {
 		const e = v.effective.find(x => x.setting === setting);
 		const running = v.running ? runningText(setting, v.running) : '';
 		const row: SettingRow = { setting, name: settingName(setting), value: running, detail: '', source: 'file', profile: null, problem: '' };
+		// it is sent nothing, and what its file says isn't known here
+		if (!takes) return { ...row, value: '' };
 		// with neither: what the server sets is no longer, or not yet, what runs
 		if (!e) return v.state === 'applied' || v.state === 'problem' ? row : { ...row, value: '' };
 		row.source = e.source;
 		if (e.source === 'profile') row.profile = { id: e.profileId, name: e.profileName };
 		row.value = valueText(setting, e.value);
-		if (takes) row.problem = v.problems.find(p => p.setting === setting)?.message ?? '';
+		row.problem = v.problems.find(p => p.setting === setting)?.message ?? '';
 		if (setting === 'monitoring.network' && v.state === 'applied' && obj(e.value)?.mode === 'auto') row.detail = running;
 		return row;
 	});

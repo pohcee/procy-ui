@@ -16,7 +16,12 @@
 			</AppButton>
 		</template>
 
-		<AppCard v-if="!isAdmin || !deviceProfiles">
+		<AppCard v-if="!ready">
+			<p class="text-sm text-app-text-3">
+				{{ t('Loading…') }}
+			</p>
+		</AppCard>
+		<AppCard v-else-if="!isAdmin || !deviceProfiles">
 			<p class="text-sm text-app-text-3">
 				{{ isAdmin ? t('This server doesn’t have device profiles.') : t('Only administrators can see and change device profiles.') }}
 			</p>
@@ -77,7 +82,8 @@
 							<button
 								type="button"
 								class="move"
-								:disabled="i === 0 || moving"
+								:disabled="i === 0"
+								:data-move="`${p.id}:-1`"
 								:aria-label="t('Move {name} up', { name: p.name })"
 								@click="move(i, -1)"
 							>
@@ -90,7 +96,8 @@
 							<button
 								type="button"
 								class="move"
-								:disabled="i === profiles.length - 1 || moving"
+								:disabled="i === profiles.length - 1"
+								:data-move="`${p.id}:1`"
 								:aria-label="t('Move {name} down', { name: p.name })"
 								@click="move(i, 1)"
 							>
@@ -158,6 +165,12 @@
 				</ol>
 			</AppCard>
 
+			<p
+				class="sr-only"
+				aria-live="polite"
+			>
+				{{ moved }}
+			</p>
 			<p class="flex items-start gap-2 px-1 text-[13px] text-app-text-3">
 				<Info
 					class="mt-0.5 h-4 w-4 shrink-0"
@@ -207,8 +220,10 @@ import { t, tn } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
-const { isAdmin } = useIsAdmin();
+const { isAdmin, profileReady } = useIsAdmin();
 const { deviceProfiles } = useCapabilities();
+const statusStore = useStatusStore();
+const ready = computed(() => !!statusStore.status?.version && profileReady.value);
 
 const profiles = ref<DeviceProfile[] | null>(null);
 const error = ref('');
@@ -227,20 +242,32 @@ watch(() => isAdmin.value && deviceProfiles.value, (can) => {
 
 const editLink = (id: string) => ({ path: '/device-profiles/edit', query: { id } });
 
-const moving = ref(false);
+let moving = false;
+/** Said by screen readers after a move. */
+const moved = ref('');
 const move = async (index: number, by: -1 | 1) => {
 	const ids = movedIds((profiles.value ?? []).map(p => p.id), index, by);
-	if (!ids || moving.value) return;
-	moving.value = true;
+	if (!ids || moving) return;
+	moving = true;
+	const { id, name } = profiles.value![index]!;
 	try {
 		profiles.value = await $api.deviceProfiles.setOrder(ids);
+		moved.value = t('{name} is now number {n}.', { name, n: index + by + 1 });
+		// the arrow that was used moved with the profile; at the end of the list only the other one can be used
+		await nextTick();
+		for (const direction of [by, -by]) {
+			const button = document.querySelector<HTMLButtonElement>(`[data-move="${CSS.escape(`${id}:${direction}`)}"]`);
+			if (!button || button.disabled) continue;
+			button.focus();
+			break;
+		}
 	}
 	catch (e) {
 		snackbar.add({ type: 'error', text: t('Couldn’t change the order: {error}', { error: profileErrorMessage(e) }) });
 		if (apiErrorCode(e) === 'order_changed') await load();
 	}
 	finally {
-		moving.value = false;
+		moving = false;
 	}
 };
 
