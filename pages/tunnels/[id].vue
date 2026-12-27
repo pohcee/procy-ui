@@ -161,8 +161,8 @@
 						</template>
 					</AppRich>
 				</p>
-				<p>
-					{{ t('The lines in the config of {devices} stay. They do nothing without the tunnel, but remove them there too.', { devices: door ? listNames(door.devices.map(x => x.name)) : '' }) }}
+				<p v-if="withLines.length">
+					{{ t('The lines in the config of {devices} stay. They do nothing without the tunnel, but remove them there too.', { devices: listNames(withLines) }) }}
 				</p>
 			</div>
 		</Modal>
@@ -179,7 +179,7 @@ import DoorView from '~/components/doors/DoorView.vue';
 import Modal from '~/components/Modal.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { httpStatusOf } from '~/utils/apiStatus';
-import { doorErrorOf, DOORS_ON_SERVER, inputOfDoor, listNames, needsConfigChange, type Door } from '~/utils/doors';
+import { doorErrorOf, DOORS_ON_SERVER, inputOfDoor, listNames, needsConfigChange, needsLines, type Door } from '~/utils/doors';
 import { t } from '~/utils/i18n';
 import { BETWEEN_LIST, TUNNELS_LIST } from '~/utils/tunnelList';
 
@@ -287,6 +287,8 @@ const saved = (d: Door) => {
 
 const turnOffOpen = ref(false);
 const deleteOpen = ref(false);
+/** The devices that have the tunnel in their own config. */
+const withLines = computed(() => (door.value?.devices ?? []).filter(needsLines).map(x => x.name));
 
 const failed = (e: unknown, what: string) => {
 	snackbar.add({ type: 'error', text: `${what} ${doorErrorOf(e).text}` });
