@@ -183,7 +183,7 @@
 					class="flex w-full items-center justify-between gap-3 rounded text-left text-[15px] font-semibold text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent"
 					@click="setupOpen = !setupOpen"
 				>
-					{{ !manual.length ? t('On the devices') : group ? t('Set up all {n} devices', { n: door.devices.length }) : t('Set up both devices') }}
+					{{ !manual.length || mixed ? t('On the devices') : group ? t('Set up all {n} devices', { n: door.devices.length }) : t('Set up both devices') }}
 					<ChevronDown
 						:class="['h-4 w-4 shrink-0 text-app-text-3 transition-transform', setupOpen ? 'rotate-180' : '']"
 						aria-hidden="true"
