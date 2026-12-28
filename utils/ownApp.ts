@@ -252,8 +252,8 @@ export const problemText = (err: unknown, { kind, deviceName }: { kind: SessionK
 	}
 	if (code === 'ERR_CODE_REMOTE_PORT_NOT_OPEN') {
 		return kind === 'rdp'
-			? { title: t('Remote desktop doesn’t answer'), text: t('Turn on Remote Desktop on {device}. If it uses another port, save that port with the remote desktop credential on the device’s Meta-data tab.', { device: deviceName }) }
-			: { title: t('SSH doesn’t answer'), text: t('{device} has no SSH server running on this port. If it uses another port, save that port with the SSH credential on the device’s Meta-data tab.', { device: deviceName }) };
+			? { title: t('Remote desktop doesn’t answer'), text: t('Turn on Remote Desktop on {device}. If it uses another port, save that port with the remote desktop credential on the device’s Settings tab.', { device: deviceName }) }
+			: { title: t('SSH doesn’t answer'), text: t('{device} has no SSH server running on this port. If it uses another port, save that port with the SSH credential on the device’s Settings tab.', { device: deviceName }) };
 	}
 	if (/no ports available/i.test(title)) {
 		return { title: t('The server has no free port'), text: t('All its tunnel ports are in use. Close tunnels nobody needs on the Tunnels page, or try again in a few minutes.') };

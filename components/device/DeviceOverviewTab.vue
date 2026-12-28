@@ -219,9 +219,21 @@
 					<dd class="font-mono">
 						{{ device?.os_kernel || '—' }}<span v-if="device?.os_arch"> · {{ device.os_arch }}</span>
 					</dd>
+					<template v-if="device?.os_family">
+						<dt>{{ t('OS family') }}</dt>
+						<dd>{{ device.os_family }}</dd>
+					</template>
 					<template v-if="device?.cpu_model_name || device?.num_cpus">
 						<dt>CPU</dt>
 						<dd>{{ device?.cpu_model_name }}<span v-if="device?.num_cpus"> · {{ device.num_cpus }} vCPU</span></dd>
+					</template>
+					<template v-if="device?.cpu_family">
+						<dt>{{ t('CPU family') }}</dt>
+						<dd>{{ device.cpu_family }}</dd>
+					</template>
+					<template v-if="device?.cpu_model">
+						<dt>{{ t('CPU model') }}</dt>
+						<dd>{{ device.cpu_model }}</dd>
 					</template>
 					<template v-if="device?.mem_total">
 						<dt>{{ t('Memory') }}</dt>
@@ -263,92 +275,67 @@
 						{{ device?.id }}
 					</dd>
 				</dl>
+				<!-- The tile above shows two disks; a device with more has them all here. -->
+				<template v-if="disks.length > 2">
+					<h3 class="mb-2.5 mt-[18px] text-[13px] font-semibold text-app-text-3">
+						{{ t('Disks') }}
+					</h3>
+					<DeviceDiskUsageList :disks="disks" />
+				</template>
 			</AppCard>
 
-			<AppCard :title="t('Network')">
-				<div class="flex flex-col">
-					<div
-						v-if="device?.connected_host"
-						class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
-					>
-						<span class="flex-none text-[13px] text-app-text-3">{{ t('Connected via') }}</span>
-						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.connected_host }}</span>
+			<div class="flex min-w-0 flex-col gap-4">
+				<AppCard :title="t('Network')">
+					<div class="flex flex-col">
+						<div
+							v-if="device?.connected_host"
+							class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
+						>
+							<span class="flex-none text-[13px] text-app-text-3">{{ t('Connected via') }}</span>
+							<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.connected_host }}</span>
+						</div>
+						<div
+							v-if="device?.address"
+							class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
+						>
+							<span class="flex-none text-[13px] text-app-text-3">{{ t('Connected from') }}</span>
+							<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.address }}</span>
+						</div>
+						<div
+							v-for="(ip, i) in visibleIps"
+							:key="ip.value"
+							:class="['flex justify-between gap-3 py-2.5', i < visibleIps.length - 1 || hiddenIpCount ? 'border-b border-app-border-subtle' : '']"
+						>
+							<span class="flex-none text-[13px] text-app-text-3">{{ ip.label }}</span>
+							<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ ip.value }}</span>
+						</div>
+						<button
+							v-if="hiddenIpCount || showAllIps"
+							type="button"
+							class="self-start py-2 text-[13px] font-medium text-app-link hover:underline"
+							:aria-expanded="showAllIps"
+							@click="showAllIps = !showAllIps"
+						>
+							{{ showAllIps ? t('Show fewer addresses') : tn('Show {n} more address', 'Show {n} more addresses', hiddenIpCount) }}
+						</button>
+						<p
+							v-if="!allIps.length && !device?.address"
+							class="text-[13px] text-app-text-3"
+						>
+							{{ t('No IP addresses reported.') }}
+						</p>
 					</div>
-					<div
-						v-if="device?.address"
-						class="flex justify-between gap-3 border-b border-app-border-subtle py-2.5"
-					>
-						<span class="flex-none text-[13px] text-app-text-3">{{ t('Connected from') }}</span>
-						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ device.address }}</span>
-					</div>
-					<div
-						v-for="(ip, i) in visibleIps"
-						:key="ip.value"
-						:class="['flex justify-between gap-3 py-2.5', i < visibleIps.length - 1 || hiddenIpCount ? 'border-b border-app-border-subtle' : '']"
-					>
-						<span class="flex-none text-[13px] text-app-text-3">{{ ip.label }}</span>
-						<span class="min-w-0 truncate text-right font-mono text-[13px] text-app-text">{{ ip.value }}</span>
-					</div>
-					<button
-						v-if="hiddenIpCount || showAllIps"
-						type="button"
-						class="self-start py-2 text-[13px] font-medium text-app-link hover:underline"
-						:aria-expanded="showAllIps"
-						@click="showAllIps = !showAllIps"
-					>
-						{{ showAllIps ? t('Show fewer addresses') : tn('Show {n} more address', 'Show {n} more addresses', hiddenIpCount) }}
-					</button>
-					<p
-						v-if="!allIps.length && !device?.address"
-						class="text-[13px] text-app-text-3"
-					>
-						{{ t('No IP addresses reported.') }}
-					</p>
-				</div>
 
-				<DeviceConnections
-					v-if="device"
-					:device="device"
+					<DeviceConnections
+						v-if="device"
+						:device="device"
+					/>
+				</AppCard>
+				<DeviceTagsLabelsCard
+					:client="device"
+					@edit="emit('edit-tags', [])"
 				/>
-
-				<h3 class="mb-2.5 mt-[18px] text-[13px] font-semibold text-app-text-3">
-					{{ t('Tags & labels') }}
-				</h3>
-				<div class="flex flex-wrap gap-1.5">
-					<span
-						v-for="tag in device?.tags ?? []"
-						:key="`t-${tag}`"
-						class="inline-flex max-w-full items-center gap-1 rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] text-xs font-medium text-app-text-2"
-						:title="tagUse[tag]?.length ? t('Puts this device in {groups}', { groups: tagUse[tag]!.join(', ') }) : undefined"
-					>
-						<Tag
-							class="h-3 w-3 flex-none text-app-text-3"
-							aria-hidden="true"
-						/><span class="min-w-0 truncate">{{ tag }}</span>
-					</span>
-					<span
-						v-for="[key, value] in labels"
-						:key="`l-${key}`"
-						class="max-w-full truncate rounded-md border border-app-border-strong bg-app-surface px-2 py-[3px] font-mono text-xs font-medium text-app-text-2"
-					>{{ key }}={{ value }}</span>
-					<button
-						v-if="!needsRequest"
-						type="button"
-						class="h-7 rounded-md border border-dashed border-app-border-strong px-2 text-xs text-app-text-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-50"
-						:disabled="!tagEdit.can"
-						:title="tagEdit.reason || undefined"
-						@click="emit('edit-tags', [])"
-					>
-						{{ t('+ Edit tags & labels') }}
-					</button>
-				</div>
-				<p
-					v-if="tagEdit.reason && !needsRequest"
-					class="mt-2 text-xs text-app-text-3"
-				>
-					{{ tagEdit.reason }}
-				</p>
-			</AppCard>
+			</div>
 		</div>
 
 		<!-- Who can reach the device, and its device groups -->
@@ -413,7 +400,17 @@
 							:key="i"
 							class="flex justify-between gap-3 border-t border-app-border-subtle py-2.5 text-[13px]"
 						>
-							<span class="min-w-0 truncate font-mono text-app-text">{{ update.title }}</span>
+							<div class="min-w-0">
+								<div class="truncate font-mono text-app-text">
+									{{ update.title }}
+								</div>
+								<div
+									v-if="update.description && update.description !== update.title"
+									class="mt-0.5 line-clamp-2 text-xs text-app-text-3"
+								>
+									{{ update.description }}
+								</div>
+							</div>
 							<span
 								v-if="update.is_security_update"
 								class="h-fit flex-none rounded px-1.5 py-0.5 text-[11px] font-bold text-app-warn bg-app-warn-bg"
@@ -495,12 +492,13 @@
 
 <script setup lang="ts">
 import { t, tn } from '~/utils/i18n';
-import { ChevronRight, RefreshCw, ShieldAlert, Tag } from 'lucide-vue-next';
+import { ChevronRight, RefreshCw, ShieldAlert } from 'lucide-vue-next';
 import UsageMeter from '~/components/device/UsageMeter.vue';
 import DeviceConnections from '~/components/device/DeviceConnections.vue';
 import DeviceAccessCard from '~/components/device/DeviceAccessCard.vue';
+import DeviceDiskUsageList from '~/components/device/DeviceDiskUsageList.vue';
+import DeviceTagsLabelsCard from '~/components/device/DeviceTagsLabelsCard.vue';
 import DeviceGroupsCard from '~/components/device/DeviceGroupsCard.vue';
-import { tagEditState, tagsUsedBy } from '~/utils/deviceAccess';
 import { isClientOnline, relativeTime, updatesInfo } from '~/components/device/deviceHelpers';
 import { bytesToSize, formatedDate } from '~/lib/utils';
 import type { AuditLog, Client, ClientMetric, DiskUsage } from '~/types';
@@ -587,8 +585,6 @@ const showAllIps = ref(false);
 const visibleIps = computed(() => (showAllIps.value ? allIps.value : allIps.value.slice(0, 4)));
 const hiddenIpCount = computed(() => (showAllIps.value ? 0 : Math.max(0, allIps.value.length - 4)));
 
-const labels = computed(() => Object.entries(props.device?.labels ?? {}));
-
 const updates = computed(() => updatesInfo(props.device));
 const { isRefreshing, refresh: refreshUpdates } = useUpdatesStatusRefresh(() => props.device);
 const summaries = computed(() => props.device?.updates_status?.update_summaries ?? []);
@@ -597,13 +593,9 @@ const visibleSummaries = computed(() => (showAllUpdates.value ? summaries.value 
 const updatesEl = ref<HTMLElement | null>(null);
 const scrollToUpdates = () => updatesEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-/** The device needs an approved access request, and none runs: its tags can't be changed. */
+/** The device needs an approved access request, and none runs: its audit log is refused. */
 const accessRequests = useAccessRequests();
 const needsRequest = computed(() => accessRequests.blocked(props.device?.id));
-const { serverAttributes } = useCapabilities();
-const tagEdit = computed(() => tagEditState({ serverAttributes: serverAttributes.value, online: isClientOnline(props.device), needsRequest: needsRequest.value }));
-const { access } = useDeviceAccess(() => props.device?.id);
-const tagUse = computed(() => tagsUsedBy(access.value?.groups ?? []));
 watch(needsRequest, (is, was) => {
 	if (was && !is) void loadActivity();
 });

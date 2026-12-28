@@ -42,7 +42,7 @@
 			v-else-if="!rows.length"
 			:icon="HardDrive"
 			:title="t('No drives')"
-			:description="t('Folders of devices mapped on computers, cloud drives on devices and copies to cloud storage show up here. Start one on a device’s Drives or Cloud storage tab.')"
+			:description="t('Folders of devices mapped on computers, cloud drives on devices and copies to cloud storage show up here. Start one on a device’s Files tab.')"
 		/>
 		<template v-else>
 			<!-- Table -->
