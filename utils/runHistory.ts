@@ -216,9 +216,9 @@ export const lastRunState = (run: ExecutionLike | null | undefined): RunSummaryS
 	return ok > 0 ? 'partial' : 'failed';
 };
 
-/** Schedules are made as code (a command or a script) or from the library. */
-export type ScheduleKind = 'code' | 'library';
-export const scheduleKind = (type?: string): ScheduleKind => (type === 'library' ? 'library' : 'code');
+/** Schedules are made as code (a command or a script), from the library, or run a backup. */
+export type ScheduleKind = 'code' | 'library' | 'backup';
+export const scheduleKind = (type?: string): ScheduleKind => (type === 'library' ? 'library' : type === 'backup' ? 'backup' : 'code');
 
 // --- the run that is happening now ---------------------------------------------
 

@@ -1,5 +1,5 @@
 <template>
-	<!-- The copies and cloud drives of a profile: a list to add to, change and remove from. Saved with the profile. -->
+	<!-- The copies, cloud drives and backups of a profile: a list to add to, change and remove from. Saved with the profile. -->
 	<div class="flex flex-col gap-3">
 		<p
 			v-if="problem"
@@ -38,7 +38,7 @@
 						<span class="[overflow-wrap:anywhere]">{{ row.place }}</span>
 					</p>
 					<p class="mt-0.5 text-[13px] text-app-text-2 [overflow-wrap:anywhere]">
-						{{ row.kind === 'copy' ? tc('storage', 'Copy') : t('Cloud drive') }} · {{ row.summary }}
+						{{ row.kind === 'copy' ? tc('storage', 'Copy') : row.kind === 'backup' ? t('Backup') : t('Cloud drive') }} · {{ row.summary }}
 					</p>
 				</div>
 				<div class="flex flex-none gap-1">
@@ -96,13 +96,39 @@
 				/>
 				{{ t('Add cloud drive') }}
 			</AppButton>
+			<AppButton
+				v-if="backups && (storage.backups?.length ?? 0) < MAX_PROFILE_BACKUPS"
+				variant="secondary"
+				size="sm"
+				:disabled="disabled || !backupLocations(locations).length"
+				@click="open('backup', -1)"
+			>
+				<Plus
+					class="h-4 w-4"
+					aria-hidden="true"
+				/>
+				{{ t('Add backup') }}
+			</AppButton>
 		</div>
+		<p
+			v-if="backups && !loading && locations.length && !backupLocations(locations).length"
+			class="text-[13px] text-app-text-3"
+		>
+			{{ t('Backups need a storage location where devices can only add files.') }}
+		</p>
 		<p
 			v-if="removed"
 			role="status"
 			class="rounded-[10px] bg-app-warn-bg p-3 text-[13px] text-app-warn"
 		>
 			{{ t('Saving removes these copies and cloud drives from every device of this profile. Files stay on the devices and in the bucket.') }}
+		</p>
+		<p
+			v-if="removedBackups"
+			role="status"
+			class="rounded-[10px] bg-app-warn-bg p-3 text-[13px] text-app-warn"
+		>
+			{{ t('Saving removes these backups from every device of this profile. The backups copied so far stay in the bucket.') }}
 		</p>
 		<CopyDialog
 			v-model="copyOpen"
@@ -119,17 +145,27 @@
 			:existing="storage.drives[editing] ?? null"
 			@done="takeDrive"
 		/>
+		<BackupDialog
+			v-if="backups"
+			v-model="backupOpen"
+			profile
+			:locations="locations"
+			:existing="profileBackupExisting"
+			@done="takeBackup"
+		/>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Cloud, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { Archive, ArrowLeft, ArrowLeftRight, ArrowRight, Cloud, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import BackupDialog from '~/components/backups/BackupDialog.vue';
 import CopyDialog from '~/components/storage/CopyDialog.vue';
 import DriveDialog from '~/components/storage/DriveDialog.vue';
-import type { StorageCopyInput, StorageDriveInput, StorageLocation } from '~/types';
+import type { BackupInput, StorageCopyInput, StorageDriveInput, StorageLocation } from '~/types';
+import { backupLocations, keepSummary, patternExample } from '~/utils/backups';
 import { apiErrorMessage } from '~/utils/apiError';
 import { t, tc } from '~/utils/i18n';
-import { MAX_PROFILE_COPIES, MAX_PROFILE_DRIVES, mountText, type ProfileCopy, type ProfileDrive, type ProfileStorage } from '~/utils/profileStorage';
+import { MAX_PROFILE_BACKUPS, MAX_PROFILE_COPIES, MAX_PROFILE_DRIVES, mountText, type ProfileBackup, type ProfileCopy, type ProfileDrive, type ProfileStorage } from '~/utils/profileStorage';
 import { withSharedLocation } from '~/utils/sharedStorage';
 import { LOCATIONS_PAGE, copySummary, driveSummary, locationText } from '~/utils/storage';
 
@@ -138,6 +174,7 @@ const props = defineProps<{ saved: ProfileStorage; disabled?: boolean }>();
 const storage = defineModel<ProfileStorage>({ required: true });
 
 const { $api } = useNuxtApp();
+const { backups } = useCapabilities();
 const shared = useSharedStorage();
 const locations = ref<StorageLocation[]>([]);
 const loading = ref(true);
@@ -165,17 +202,28 @@ const rows = computed(() => [
 	...storage.value.drives.map((d, index) => ({
 		kind: 'drive' as const, index, key: d.id ?? `drive-${index}`, name: mountText(d.mount), icon: Cloud, place: placeOf(d), summary: driveSummary(d),
 	})),
+	...(storage.value.backups ?? []).map((b, index) => ({
+		kind: 'backup' as const, index, key: b.id ?? `backup-${index}`, name: b.name, icon: Archive, place: placeOf({ location_id: b.location_id, prefix: b.prefix ?? '' }),
+		summary: `${patternExample(b.source_path, b.pattern, /^[a-z]:/i.test(b.source_path))} · ${keepSummary(b.keep_weekly, b.keep_latest)}`,
+	})),
 ]);
 const removed = computed(() => props.saved.copies.some(c => !storage.value.copies.some(x => x.id === c.id))
 	|| props.saved.drives.some(d => !storage.value.drives.some(x => x.id === d.id)));
+const removedBackups = computed(() => (props.saved.backups ?? []).some(b => !(storage.value.backups ?? []).some(x => x.id === b.id)));
 
 const editing = ref(-1);
 const copyOpen = ref(false);
 const driveOpen = ref(false);
-const open = (kind: 'copy' | 'drive', index: number) => {
+const backupOpen = ref(false);
+const open = (kind: 'copy' | 'drive' | 'backup', index: number) => {
 	editing.value = index;
-	(kind === 'copy' ? copyOpen : driveOpen).value = true;
+	(kind === 'copy' ? copyOpen : kind === 'drive' ? driveOpen : backupOpen).value = true;
 };
+/** The form edits a backup of the profile as one of a device, without the device. */
+const profileBackupExisting = computed(() => {
+	const b = storage.value.backups?.[editing.value];
+	return b ? { ...b, client_id: '' } : null;
+});
 
 /** The list with an entry changed (it keeps its id), or added. */
 const put = <T extends { id?: string }>(items: T[], x: T): T[] =>
@@ -186,10 +234,14 @@ const takeCopy = (copy: StorageCopyInput) => {
 const takeDrive = (drive: StorageDriveInput) => {
 	storage.value = { ...storage.value, drives: put<ProfileDrive>(storage.value.drives, drive) };
 };
-const remove = (kind: 'copy' | 'drive', index: number) => {
-	storage.value = kind === 'copy'
-		? { ...storage.value, copies: storage.value.copies.filter((_, i) => i !== index) }
-		: { ...storage.value, drives: storage.value.drives.filter((_, i) => i !== index) };
+const takeBackup = (backup: BackupInput) => {
+	const { client_id: _client, ...entry } = backup;
+	storage.value = { ...storage.value, backups: put<ProfileBackup>(storage.value.backups ?? [], entry) };
+};
+const remove = (kind: 'copy' | 'drive' | 'backup', index: number) => {
+	if (kind === 'backup') storage.value = { ...storage.value, backups: (storage.value.backups ?? []).filter((_, i) => i !== index) };
+	else if (kind === 'copy') storage.value = { ...storage.value, copies: storage.value.copies.filter((_, i) => i !== index) };
+	else storage.value = { ...storage.value, drives: storage.value.drives.filter((_, i) => i !== index) };
 };
 </script>
 

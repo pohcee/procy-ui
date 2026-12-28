@@ -83,3 +83,14 @@ describe('the forms of a profile', () => {
 		assert.equal(defaultProfilePrefix('l1', ''), '{device}/');
 	});
 });
+
+describe('device profiles: backups', () => {
+	const entry = { id: 'e1', name: 'Nightly', location_id: 'l1', prefix: '{device}/Nightly/', source_path: 'D:\\Backups', pattern: '*', settle_s: 600, rate_kbps: 0, skip: [], keep_weekly: 4, keep_latest: 0, alert_after_h: 192 };
+	it('reads and sends them only from a server that has them', () => {
+		const s = parseProfileStorage({ copies: [], drives: [], backups: [entry, { name: 'no id' }] });
+		assert.deepEqual(s.backups, [entry]);
+		assert.deepEqual(storageInput(s).backups, [entry]);
+		assert.equal('backups' in storageInput(parseProfileStorage({ copies: [], drives: [] })), false);
+		assert.deepEqual(storageLines(s), ['1 backup: Nightly']);
+	});
+});
