@@ -124,7 +124,7 @@ export const locationInput = (form: LocationForm): StorageLocationInput => ({
 
 /** gs://bucket/folder/, the way Google writes it. */
 export const bucketPath = (location: Pick<StorageLocation, 'bucket' | 'prefix'>, folder = ''): string =>
-	`gs://${location.bucket}/${location.prefix}${normalizePrefix(folder)}`;
+	`gs://${location.bucket}/${location.prefix ?? ''}${normalizePrefix(folder)}`;
 
 /**
  * Where a copy or drive goes, for the forms: gs://bucket/folder/, or the location's name and folder when its bucket

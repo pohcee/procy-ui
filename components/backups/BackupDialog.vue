@@ -543,8 +543,13 @@ const whenOptions = computed(() => [
 
 const choices = computed(() => backupLocations(props.locations));
 const location = computed(() => choices.value.find(l => l.id === form.locationId) ?? null);
-const deviceOptions = computed(() => props.devices
-	.map(d => ({ id: d.id!, name: d.name || d.id! }))
+// An edited backup's device is listed even when the page has no device list (the backup's own page).
+const deviceOptions = computed(() => [
+	...props.devices.map(d => ({ id: d.id!, name: d.name || d.id! })),
+	...(props.existing?.client_id && !props.devices.some(d => d.id === props.existing!.client_id)
+		? [{ id: props.existing.client_id, name: props.existing.client_name || props.existing.client_id }]
+		: []),
+]
 	.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })));
 const device = computed(() => props.devices.find(d => d.id === form.clientId) ?? null);
 const deviceName = computed(() => device.value?.name || props.existing?.client_name || form.clientId);

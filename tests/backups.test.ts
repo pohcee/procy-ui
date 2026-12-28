@@ -106,7 +106,7 @@ describe('backups: when', () => {
 		const p = backupSchedulePayload('Nightly', '0 3 * * 0', { backupId: 'b1' });
 		assert.equal(p.type, 'backup');
 		assert.equal(p.backup_id, 'b1');
-		assert.deepEqual(p.details, { backup_id: 'b1' });
+		assert.equal(p.details, undefined);
 		assert.equal(p.client_ids, undefined);
 		assert.equal(backupSchedulePayload('All', '0 3 * * 0', { profileBackupId: 'e1' }).profile_backup_id, 'e1');
 	});

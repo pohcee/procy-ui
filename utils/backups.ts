@@ -426,10 +426,8 @@ export const backupSchedulePayload = (name: string, cron: string, target: { back
 	name,
 	schedule: cron,
 	type: 'backup',
-	// The server reads them from details; older answers flatten the details into the schedule, so both are sent.
-	...('backupId' in target
-		? { backup_id: target.backupId, details: { backup_id: target.backupId } }
-		: { profile_backup_id: target.profileBackupId, details: { profile_backup_id: target.profileBackupId } }),
+	// Fields of the schedule itself, like library_entry_id.
+	...('backupId' in target ? { backup_id: target.backupId } : { profile_backup_id: target.profileBackupId }),
 	// Not used for backups; left out, as an empty list next to nothing else is refused by some servers.
 	client_ids: undefined as unknown as string[],
 	group_ids: undefined as unknown as string[],
