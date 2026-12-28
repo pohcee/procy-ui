@@ -153,6 +153,7 @@
 				<DeviceSchedulesTab
 					v-else-if="selectedTab === 'schedules' && device?.id"
 					:id="device.id"
+					:device="device"
 				/>
 				<DeviceAuditTab
 					v-else-if="selectedTab === 'audit' && device?.id"

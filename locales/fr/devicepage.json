@@ -244,7 +244,6 @@
 	"No monitoring data yet.": "Aucune donnée de supervision pour l’instant.",
 	"No pending updates.": "Aucune mise à jour en attente.",
 	"No recorded activity for this device yet.": "Aucune activité enregistrée pour cet appareil pour l’instant.",
-	"No schedules target this client.": "Aucune planification ne cible ce client.",
 	"No stored tunnels.": "Aucun tunnel enregistré.",
 	"No tags or labels yet.": "Aucun tag ni libellé pour l’instant.",
 	"No tags set": "Aucun tag défini",
@@ -330,7 +329,6 @@
 	"SSH doesn’t answer": "SSH ne répond pas",
 	"Save a sign-in, and people can connect without typing it.": "Enregistrez une connexion : chacun pourra se connecter sans la saisir.",
 	"Saved tunnel definitions for this device.": "Définitions de tunnel enregistrées pour cet appareil.",
-	"Scheduled commands and scripts that target this client.": "Commandes et scripts planifiés qui ciblent ce client.",
 	"Scheme": "Schéma",
 	"Security": "Sécurité",
 	"Security updates": "Mises à jour de sécurité",
@@ -637,5 +635,8 @@
 	"{used} of {total} used": "{used} utilisés sur {total}",
 	"{username} is now a credential": "{username} est désormais un identifiant enregistré",
 	"{user} on {computer}": "{user} sur {computer}",
-	"{version} (newest is {newest})": "{version} (la plus récente est {newest})"
+	"{version} (newest is {newest})": "{version} (la plus récente est {newest})",
+	"Scheduled commands, scripts and backups that run on this device, also through a group, tags or a device profile.": "Commandes, scripts et sauvegardes planifiés qui s’exécutent sur cet appareil, y compris via un groupe, des étiquettes ou un profil d’appareils.",
+	"No schedules run on this device.": "Aucune planification ne s’exécute sur cet appareil.",
+	"Not everything could be loaded, so schedules may be missing here.": "Tout n’a pas pu être chargé, des planifications peuvent donc manquer ici."
 }

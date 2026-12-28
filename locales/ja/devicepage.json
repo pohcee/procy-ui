@@ -242,7 +242,6 @@
 	"No monitoring data yet.": "モニタリングデータはまだありません。",
 	"No pending updates.": "保留中のアップデートはありません。",
 	"No recorded activity for this device yet.": "このデバイスで記録されたアクティビティはまだありません。",
-	"No schedules target this client.": "このクライアントを対象とするスケジュールはありません。",
 	"No stored tunnels.": "保存済みのトンネルはありません。",
 	"No tags or labels yet.": "タグやラベルはまだありません。",
 	"No tags set": "タグは設定されていません",
@@ -328,7 +327,6 @@
 	"SSH doesn’t answer": "SSHが応答しません",
 	"Save a sign-in, and people can connect without typing it.": "サインイン情報を保存すると、入力しなくても接続できるようになります。",
 	"Saved tunnel definitions for this device.": "このデバイス用に保存されたトンネル定義です。",
-	"Scheduled commands and scripts that target this client.": "このクライアントを対象とするスケジュール済みのコマンドとスクリプトです。",
 	"Scheme": "スキーム",
 	"Security": "セキュリティ",
 	"Security updates": "セキュリティアップデート",
@@ -609,5 +607,8 @@
 	"{used} of {total} used": "{total}中{used}使用",
 	"{username} is now a credential": "{username}は認証情報になりました",
 	"{user} on {computer}": "{computer}の{user}",
-	"{version} (newest is {newest})": "{version}（最新は{newest}）"
+	"{version} (newest is {newest})": "{version}（最新は{newest}）",
+	"Scheduled commands, scripts and backups that run on this device, also through a group, tags or a device profile.": "このデバイスで実行されるスケジュール済みのコマンド、スクリプト、バックアップです。グループ、タグ、デバイスプロファイルを通じたものも含みます。",
+	"No schedules run on this device.": "このデバイスで実行されるスケジュールはありません。",
+	"Not everything could be loaded, so schedules may be missing here.": "一部を読み込めなかったため、ここに表示されていないスケジュールがある可能性があります。"
 }
