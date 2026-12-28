@@ -413,8 +413,28 @@
 				>
 					{{ t('Schedules that run it must be deleted first, on the Schedules page.') }}
 				</p>
+				<div
+					v-if="blockingSchedules.length"
+					role="alert"
+					class="mt-2 text-sm"
+				>
+					<p class="st-error">
+						{{ tn('This schedule runs the backup. Delete it first, or change it to run another backup:', 'These schedules run the backup. Delete them first, or change them to run another backup:', blockingSchedules.length) }}
+					</p>
+					<ul class="mt-1 list-disc pl-5">
+						<li
+							v-for="s in blockingSchedules"
+							:key="s.id"
+						>
+							<NuxtLink
+								:to="{ path: '/schedules', query: { history: s.id } }"
+								class="text-app-accent hover:underline"
+							>{{ s.name }}</NuxtLink>
+						</li>
+					</ul>
+				</div>
 				<p
-					v-if="deleteError"
+					v-else-if="deleteError"
 					role="alert"
 					class="st-error mt-2"
 				>
@@ -440,7 +460,7 @@ import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import {
 	BACKUPS_PAGE, backupState, keepLines, lastBackupText, mostKept, patternExample, runDetail, runStateText, runTone, scheduleText, setStateText, setTone,
-	usualBytesOf, withScheduleTimes,
+	schedulesInError, usualBytesOf, withScheduleTimes,
 } from '~/utils/backups';
 import { intlLocale, t, tn } from '~/utils/i18n';
 import { TONE_CLASSES, bucketPath, storageTab } from '~/utils/storage';
@@ -561,8 +581,10 @@ const act = async (action: 'run' | 'pause' | 'resume' | 'accept') => {
 const editOpen = ref(false);
 const deleteOpen = ref(false);
 const deleteError = ref('');
+const blockingSchedules = ref<{ id: string; name: string }[]>([]);
 const askDelete = () => {
 	deleteError.value = '';
+	blockingSchedules.value = [];
 	deleteOpen.value = true;
 };
 const remove = async () => {
@@ -575,6 +597,7 @@ const remove = async () => {
 	}
 	catch (e) {
 		deleteError.value = apiErrorMessage(e);
+		blockingSchedules.value = schedulesInError(e);
 	}
 	finally {
 		busy.value = false;

@@ -9,7 +9,7 @@ import type {
 	Backup, BackupInput, BackupRun, BackupSchedule, BackupSet, BackupSetState, BackupState, SchedulePayload, StorageLocation,
 } from '../types';
 import { ago } from './ago.ts';
-import { describeCron } from './cronText.ts';
+import { browserZone, cronZone, describeCron, withZone } from './cronText.ts';
 import { intlLocale, t, tn } from './i18n.ts';
 import { SHARED_LOCATION_ID } from './sharedStorage.ts';
 import { DEFAULT_SKIP, type StateView, normalizePrefix, parseDeviceFolder, prefixProblem, skipPatterns } from './storage.ts';
@@ -328,11 +328,14 @@ export interface WhenForm {
 	time: string;
 	/** 0 (Sunday) – 6, sorted. */
 	weekdays: number[];
+	/** The expression for `cron`, without the time zone. */
 	cron: string;
+	/** The IANA time zone the time is in; null: the server's (a schedule saved without one). */
+	zone: string | null;
 }
 
-/** Weekly on Sunday night, as what is kept by default: one per week. */
-export const whenDefaults = (): WhenForm => ({ kind: 'days', time: '03:00', weekdays: [0], cron: '0 3 * * 0' });
+/** Weekly on Sunday night in the person's own time zone, as what is kept by default: one per week. */
+export const whenDefaults = (zone: string | null = browserZone()): WhenForm => ({ kind: 'days', time: '03:00', weekdays: [0], cron: '0 3 * * 0', zone });
 
 const dayList = (dow: string): number[] | null => {
 	const days = new Set<number>();
@@ -347,10 +350,14 @@ const dayList = (dow: string): number[] | null => {
 	return [...days].sort((a, b) => a - b);
 };
 
-/** The form for a cron expression: daily or on weekdays when it is one of those, else the expression. */
-export const whenFormOf = (cron: string): WhenForm => {
-	const fields = cron.trim().split(/\s+/);
-	const base = { ...whenDefaults(), cron: cron.trim() };
+/**
+ * The form for a schedule: daily or on weekdays when it is one of those, else the expression. Its time zone stays as
+ * it is: none means the server's.
+ */
+export const whenFormOf = (schedule: string): WhenForm => {
+	const { zone, expr } = cronZone(schedule);
+	const fields = expr.split(/\s+/);
+	const base = { ...whenDefaults(zone), cron: expr };
 	if (fields.length !== 5) return { ...base, kind: 'cron' };
 	const [m, h, dom, mon, dow] = fields as [string, string, string, string, string];
 	if (!/^\d{1,2}$/.test(m) || !/^\d{1,2}$/.test(h) || Number(m) > 59 || Number(h) > 23 || dom !== '*' || mon !== '*') return { ...base, kind: 'cron' };
@@ -363,8 +370,7 @@ export const whenFormOf = (cron: string): WhenForm => {
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-/** The cron expression of the form; '' for none. */
-export const cronOf = (w: WhenForm): string => {
+const cronBareOf = (w: WhenForm): string => {
 	if (w.kind === 'none') return '';
 	if (w.kind === 'cron') return w.cron.trim().replace(/\s+/g, ' ');
 	const match = TIME.exec(w.time);
@@ -376,9 +382,17 @@ export const cronOf = (w: WhenForm): string => {
 	return `${m} ${h} * * ${days.join(',')}`;
 };
 
+/** The schedule of the form, with its time zone in front ("CRON_TZ=America/Chicago 30 4 * * 2,4,6"); '' for none. */
+export const cronOf = (w: WhenForm): string => {
+	const bare = cronBareOf(w);
+	if (!bare) return '';
+	// A zone typed into the expression wins.
+	return cronZone(bare).zone ? bare : withZone(bare, w.zone);
+};
+
 export const whenProblem = (w: WhenForm): string | null => {
 	if (w.kind === 'none') return null;
-	if (w.kind === 'cron') return describeCron(w.cron) ? null : t('Enter a cron expression such as {example}.', { example: '0 3 * * 1,3,5' });
+	if (w.kind === 'cron') return describeCron(cronOf(w)) ? null : t('Enter a cron expression such as {example}.', { example: '0 3 * * 1,3,5' });
 	if (!TIME.test(w.time)) return t('Enter a time such as 03:00.');
 	if (w.kind === 'days' && !w.weekdays.length) return t('Choose at least one day.');
 	return null;
@@ -386,7 +400,8 @@ export const whenProblem = (w: WhenForm): string | null => {
 
 /** The longest gap between two runs of a cron expression in hours, for the usual forms; null when it can't be told. */
 export const longestGapH = (cron: string): number | null => {
-	const fields = cron.trim().split(/\s+/);
+	// The zone moves every run alike (daylight saving aside, an hour at most).
+	const fields = cronZone(cron).expr.split(/\s+/);
 	if (fields.length !== 5) return null;
 	const [m, h, dom, mon, dow] = fields as [string, string, string, string, string];
 	if (mon !== '*' || !/^\d{1,2}$/.test(m)) return null;
@@ -572,3 +587,14 @@ export const defaultBackupPrefix = (deviceName: string, name: string): string =>
 
 /** "At 03:00, only on Monday, Wednesday, and Friday" for a schedule. */
 export const scheduleText = (s: Pick<BackupSchedule, 'schedule'>): string => describeCron(s.schedule) ?? s.schedule;
+
+/** The schedules a 409 backup_scheduled names (`schedules: [{id, name}]` next to the errors); [] for other errors. */
+export const schedulesInError = (err: unknown): { id: string; name: string }[] => {
+	const list = (err as { data?: { schedules?: unknown } } | null)?.data?.schedules;
+	if (!Array.isArray(list)) return [];
+	return list.flatMap((x) => {
+		const o = x as { id?: unknown; name?: unknown } | null;
+		const id = typeof o?.id === 'string' ? o.id : '';
+		return id ? [{ id, name: typeof o?.name === 'string' && o.name ? o.name : id }] : [];
+	});
+};

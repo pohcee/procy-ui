@@ -132,6 +132,7 @@
 	"Schedules skip it and no alerts are sent until it is resumed.": "Os agendamentos o ignoram e nenhum alerta é enviado até ele ser retomado.",
 	"Schedules that run it must be deleted first, on the Schedules page.": "Os agendamentos que o executam precisam ser excluídos antes, na página Agendamentos.",
 	"Select a backup…": "Selecione um backup…",
+	"Server time": "Horário do servidor",
 	"Several schedules run this backup. Change them on the Schedules page.": "Vários agendamentos executam este backup. Altere-os na página Agendamentos.",
 	"Show {n} deleted||Show {n} deleted": {
 		"one": "Mostrar {n} excluído",
@@ -156,9 +157,14 @@
 	"The run starts when {device} is online.": "A execução começa quando {device} estiver online.",
 	"There is no smaller backup to accept.": "Não há backup menor para aceitar.",
 	"This backup was deleted or can’t be found. Pick another one.": "Este backup foi excluído ou não foi encontrado. Escolha outro.",
+	"This schedule runs the backup. Delete it first, or change it to run another backup:||These schedules run the backup. Delete them first, or change them to run another backup:": {
+		"one": "Este agendamento executa o backup. Exclua-o antes ou altere-o para executar outro backup:",
+		"other": "Estes agendamentos executam o backup. Exclua-os antes ou altere-os para executar outro backup:"
+	},
 	"This server doesn’t have backups.": "Este servidor não tem backups.",
 	"This server doesn’t offer Procy’s Google account for storage locations.": "Este servidor não oferece a conta Google do Procy para locais de armazenamento.",
 	"This storage location doesn’t fit: backups need an add-only location, and an add-only location takes only backups, upload copies that keep deleted files, download copies and read-only cloud drives.": "Este local de armazenamento não serve: backups precisam de um local só de adição, e esse local só aceita backups, cópias de envio que mantêm arquivos excluídos, cópias de download e unidades na nuvem somente leitura.",
+	"Time zone": "Fuso horário",
 	"Update the Procy client on {device} to {version} or newer.": "Atualize o cliente Procy em {device} para {version} ou mais recente.",
 	"Update the Procy client on {device} to {version} or newer. Until then the backup is saved but doesn’t run.": "Atualize o cliente Procy em {device} para {version} ou mais recente. Até lá, o backup fica salvo, mas não é executado.",
 	"Waiting to start": "Aguardando início",
@@ -207,5 +213,6 @@
 		"other": "{n} agendamentos"
 	},
 	"{size} in the bucket": "{size} no bucket",
-	"{speed} Mbit/s": "{speed} Mbit/s"
+	"{speed} Mbit/s": "{speed} Mbit/s",
+	"{zone} (your time zone)": "{zone} (seu fuso horário)"
 }

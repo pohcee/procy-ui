@@ -4,7 +4,9 @@ import {
 	backupDefaults, backupFormOf, backupInput, backupLocations, backupProblems, backupSchedulePayload, backupState, bucketLabelCommand, cronOf,
 	keepLines, keepSummary, longestGapH, mostKept, normalizePattern, parseBackup, parseBackupSets, patternExample, patternProblem,
 	procyAccessCommands, sortBackups, usualBytesOf, whenText, withScheduleTimes, suggestedAlertH, whenFormOf, whenProblem, type BackupForm,
+	schedulesInError,
 } from '../utils/backups.ts';
+import { browserZone, describeCron, withZone } from '../utils/cronText.ts';
 import type { Backup, StorageLocation } from '../types.ts';
 
 const raw = (over: Record<string, unknown> = {}) => ({
@@ -68,22 +70,60 @@ describe('backups: what is kept', () => {
 describe('backups: when', () => {
 	it('suggests a weekly schedule and an alert after 192 hours', () => {
 		const form = backupDefaults();
-		assert.equal(cronOf(form.when), '0 3 * * 0');
+		// in the person's own time zone
+		assert.equal(form.when.zone, browserZone());
+		assert.equal(cronOf(form.when), withZone('0 3 * * 0', browserZone()));
 		assert.equal(suggestedAlertH(cronOf(form.when)), 192);
 		assert.equal(form.alertAfterH, '192');
 	});
 	it('runs on Monday, Wednesday and Friday at one time, alert after 96 hours', () => {
-		const when = { ...backupDefaults().when, kind: 'days' as const, time: '02:30', weekdays: [5, 1, 3] };
+		const when = { ...backupDefaults().when, kind: 'days' as const, time: '02:30', weekdays: [5, 1, 3], zone: null };
 		const cron = cronOf(when);
 		assert.equal(cron, '30 2 * * 1,3,5');
 		assert.equal(longestGapH(cron), 72);
 		assert.equal(suggestedAlertH(cron), 96);
-		assert.deepEqual(whenFormOf(cron), { kind: 'days', time: '02:30', weekdays: [1, 3, 5], cron });
+		assert.deepEqual(whenFormOf(cron), { kind: 'days', time: '02:30', weekdays: [1, 3, 5], cron, zone: null });
 		// the case the first real backup uses, end to end
 		const form = filled({ when, keepWeekly: '0', keepLatest: '6', alertAfterH: '96' });
 		assert.deepEqual(backupProblems(form, true), {});
 		const input = backupInput(form, true);
 		assert.deepEqual([input.keep_weekly, input.keep_latest, input.alert_after_h], [0, 6, 96]);
+	});
+	it('runs on Tuesday, Thursday and Saturday at 4:30 in Chicago, keeps 6, alert after 96 hours', () => {
+		const when = { ...backupDefaults().when, kind: 'days' as const, time: '04:30', weekdays: [6, 2, 4], zone: 'America/Chicago' };
+		const cron = cronOf(when);
+		assert.equal(cron, 'CRON_TZ=America/Chicago 30 4 * * 2,4,6');
+		// the zone doesn't change the gaps: Saturday to Tuesday is the longest
+		assert.equal(longestGapH(cron), 72);
+		assert.equal(suggestedAlertH(cron), 96);
+		assert.deepEqual(whenFormOf(cron), { kind: 'days', time: '04:30', weekdays: [2, 4, 6], cron: '30 4 * * 2,4,6', zone: 'America/Chicago' });
+		assert.equal(describeCron(cron), 'At 04:30 AM, only on Tuesday, Thursday, and Saturday, America/Chicago time');
+		const form = filled({ when, keepWeekly: '0', keepLatest: '6', alertAfterH: '96' });
+		assert.deepEqual(backupProblems(form, true), {});
+		const input = backupInput(form, true);
+		assert.deepEqual([input.keep_weekly, input.keep_latest, input.alert_after_h], [0, 6, 96]);
+		assert.equal(keepSummary(0, 6), 'keeps the latest 6 backups');
+		assert.equal(backupSchedulePayload('Nightly', cron, { backupId: 'b1' }).schedule, cron);
+	});
+	it('keeps the time zone of a schedule it edits, and none means the server’s', () => {
+		const tz = whenFormOf('TZ=Europe/Berlin 0 2 * * *');
+		assert.deepEqual([tz.kind, tz.time, tz.zone], ['daily', '02:00', 'Europe/Berlin']);
+		assert.equal(cronOf(tz), 'CRON_TZ=Europe/Berlin 0 2 * * *');
+		const server = whenFormOf('0 3 * * 0');
+		assert.equal(server.zone, null);
+		assert.equal(cronOf({ ...server, time: '04:00' }), '0 4 * * 0');
+		const odd = whenFormOf('CRON_TZ=Asia/Tokyo */10 * * * *');
+		assert.deepEqual([odd.kind, odd.cron, odd.zone], ['cron', '*/10 * * * *', 'Asia/Tokyo']);
+		assert.equal(cronOf(odd), 'CRON_TZ=Asia/Tokyo */10 * * * *');
+		// a zone typed into the expression wins
+		assert.equal(cronOf({ ...odd, cron: 'CRON_TZ=UTC 0 1 * * *' }), 'CRON_TZ=UTC 0 1 * * *');
+		assert.equal(whenProblem({ ...odd, cron: 'CRON_TZ=Nowhere/Special 0 1 * * *' }) !== null, true);
+	});
+	it('names the schedules that keep a backup from being deleted', () => {
+		const err = { data: { errors: [{ code: 'backup_scheduled', title: 'a schedule runs this backup' }], schedules: [{ id: 's1', name: 'Nightly' }, { id: 's2' }, { name: 'no id' }] } };
+		assert.deepEqual(schedulesInError(err), [{ id: 's1', name: 'Nightly' }, { id: 's2', name: 's2' }]);
+		assert.deepEqual(schedulesInError(new Error('x')), []);
+		assert.deepEqual(schedulesInError(null), []);
 	});
 	it('reads other schedules', () => {
 		assert.equal(whenFormOf('0 3 * * *').kind, 'daily');

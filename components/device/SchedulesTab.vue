@@ -64,8 +64,12 @@
 							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3">
 								<span class="rounded-md bg-app-chip px-2 py-0.5 text-xs font-medium capitalize text-app-text-2">{{ schedule.type }}</span>
 							</td>
-							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 font-mono text-[13px] text-app-text-2">
-								{{ schedule.schedule }}
+							<td class="border-b border-app-border-subtle px-3 py-3">
+								<span class="block whitespace-nowrap font-mono text-[13px] text-app-text-2">{{ schedule.schedule }}</span>
+								<span
+									v-if="describeCron(schedule.schedule)"
+									class="mt-0.5 block text-xs text-app-text-3"
+								>{{ describeCron(schedule.schedule) }}</span>
 							</td>
 							<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-2 text-right">
 								<AppButton
@@ -94,6 +98,7 @@
 
 <script setup lang="ts">
 import { t } from '~/utils/i18n';
+import { describeCron } from '~/utils/cronText';
 import { Pencil, Plus } from 'lucide-vue-next';
 import ScheduleFormModal from '~/components/schedules/ScheduleFormModal.vue';
 

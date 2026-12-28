@@ -132,6 +132,7 @@
 	"Schedules skip it and no alerts are sent until it is resumed.": "Zeitpläne überspringen es und es werden keine Warnungen gesendet, bis es fortgesetzt wird.",
 	"Schedules that run it must be deleted first, on the Schedules page.": "Zeitpläne, die es ausführen, müssen zuerst auf der Seite Zeitpläne gelöscht werden.",
 	"Select a backup…": "Backup auswählen…",
+	"Server time": "Serverzeit",
 	"Several schedules run this backup. Change them on the Schedules page.": "Mehrere Zeitpläne führen dieses Backup aus. Ändern Sie sie auf der Seite Zeitpläne.",
 	"Show {n} deleted||Show {n} deleted": {
 		"one": "{n} gelöschtes anzeigen",
@@ -156,9 +157,14 @@
 	"The run starts when {device} is online.": "Der Lauf beginnt, sobald {device} online ist.",
 	"There is no smaller backup to accept.": "Es gibt kein kleineres Backup zum Annehmen.",
 	"This backup was deleted or can’t be found. Pick another one.": "Dieses Backup wurde gelöscht oder ist nicht auffindbar. Wählen Sie ein anderes.",
+	"This schedule runs the backup. Delete it first, or change it to run another backup:||These schedules run the backup. Delete them first, or change them to run another backup:": {
+		"one": "Dieser Zeitplan führt das Backup aus. Löschen Sie ihn zuerst oder ändern Sie ihn auf ein anderes Backup:",
+		"other": "Diese Zeitpläne führen das Backup aus. Löschen Sie sie zuerst oder ändern Sie sie auf ein anderes Backup:"
+	},
 	"This server doesn’t have backups.": "Dieser Server hat keine Backups.",
 	"This server doesn’t offer Procy’s Google account for storage locations.": "Dieser Server bietet das Google-Konto von Procy für Speicherorte nicht an.",
 	"This storage location doesn’t fit: backups need an add-only location, and an add-only location takes only backups, upload copies that keep deleted files, download copies and read-only cloud drives.": "Dieser Speicherort passt nicht: Backups brauchen einen Speicherort, an dem Geräte nur hinzufügen können, und ein solcher nimmt nur Backups, Upload-Kopien, die gelöschte Dateien behalten, Download-Kopien und schreibgeschützte Cloud-Laufwerke.",
+	"Time zone": "Zeitzone",
 	"Update the Procy client on {device} to {version} or newer.": "Aktualisieren Sie den Procy-Client auf {device} auf {version} oder neuer.",
 	"Update the Procy client on {device} to {version} or newer. Until then the backup is saved but doesn’t run.": "Aktualisieren Sie den Procy-Client auf {device} auf {version} oder neuer. Bis dahin ist das Backup gespeichert, läuft aber nicht.",
 	"Waiting to start": "Wartet auf den Start",
@@ -207,5 +213,6 @@
 		"other": "{n} Zeitpläne"
 	},
 	"{size} in the bucket": "{size} im Bucket",
-	"{speed} Mbit/s": "{speed} Mbit/s"
+	"{speed} Mbit/s": "{speed} Mbit/s",
+	"{zone} (your time zone)": "{zone} (Ihre Zeitzone)"
 }

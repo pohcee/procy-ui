@@ -184,6 +184,12 @@
 									<p class="mt-0.5 font-mono text-xs text-app-text-2">
 										{{ schedule.schedule }}
 									</p>
+									<p
+										v-if="describeCron(schedule.schedule)"
+										class="mt-0.5 text-xs text-app-text-3"
+									>
+										{{ describeCron(schedule.schedule) }}
+									</p>
 								</div>
 								<span :class="['shrink-0 rounded-md px-2 py-[3px] text-xs font-semibold', typeClass(schedule)]">
 									{{ typeLabel(schedule) }}

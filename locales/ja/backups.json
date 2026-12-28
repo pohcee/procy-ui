@@ -128,6 +128,7 @@
 	"Schedules skip it and no alerts are sent until it is resumed.": "再開するまで、スケジュールはこれを飛ばし、アラートも送信されません。",
 	"Schedules that run it must be deleted first, on the Schedules page.": "これを実行するスケジュールを、先にスケジュールのページで削除する必要があります。",
 	"Select a backup…": "バックアップを選択…",
+	"Server time": "サーバー時間",
 	"Several schedules run this backup. Change them on the Schedules page.": "複数のスケジュールがこのバックアップを実行します。スケジュールのページで変更してください。",
 	"Show {n} deleted||Show {n} deleted": {
 		"other": "削除済み{n}件を表示"
@@ -151,9 +152,13 @@
 	"The run starts when {device} is online.": "{device}がオンラインになると実行が始まります。",
 	"There is no smaller backup to accept.": "承諾する小さいバックアップはありません。",
 	"This backup was deleted or can’t be found. Pick another one.": "このバックアップは削除されたか見つかりません。別のものを選んでください。",
+	"This schedule runs the backup. Delete it first, or change it to run another backup:||These schedules run the backup. Delete them first, or change them to run another backup:": {
+		"other": "これらのスケジュールがこのバックアップを実行しています。先に削除するか、別のバックアップを実行するよう変更してください："
+	},
 	"This server doesn’t have backups.": "このサーバーにはバックアップ機能がありません。",
 	"This server doesn’t offer Procy’s Google account for storage locations.": "このサーバーでは、保存先にProcyのGoogleアカウントを使えません。",
 	"This storage location doesn’t fit: backups need an add-only location, and an add-only location takes only backups, upload copies that keep deleted files, download copies and read-only cloud drives.": "この保存先は使えません。バックアップには追加専用の保存先が必要で、追加専用の保存先で使えるのは、バックアップ、削除したファイルを残すアップロードのコピー、ダウンロードのコピー、読み取り専用のクラウドドライブだけです。",
+	"Time zone": "タイムゾーン",
 	"Update the Procy client on {device} to {version} or newer.": "{device}のProcyクライアントを{version}以降に更新してください。",
 	"Update the Procy client on {device} to {version} or newer. Until then the backup is saved but doesn’t run.": "{device}のProcyクライアントを{version}以降に更新してください。それまでバックアップは保存されますが、実行されません。",
 	"Waiting to start": "開始待ち",
@@ -196,5 +201,6 @@
 		"other": "{n}件のスケジュール"
 	},
 	"{size} in the bucket": "バケット内{size}",
-	"{speed} Mbit/s": "{speed} Mbit/s"
+	"{speed} Mbit/s": "{speed} Mbit/s",
+	"{zone} (your time zone)": "{zone}（あなたのタイムゾーン）"
 }

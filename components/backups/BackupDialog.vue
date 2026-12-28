@@ -352,6 +352,24 @@
 							type="time"
 							:class="['st-ctl !w-32', { 'st-invalid': shown.when }]"
 						>
+						<select
+							v-if="zoneOptions.length > 1"
+							v-model="zoneValue"
+							:aria-label="t('Time zone')"
+							class="st-ctl !h-10 !w-auto max-w-full"
+						>
+							<option
+								v-for="o in zoneOptions"
+								:key="o.value"
+								:value="o.value"
+							>
+								{{ o.label }}
+							</option>
+						</select>
+						<span
+							v-else
+							class="text-sm text-app-text-2"
+						>{{ zoneText(form.when.zone) }}</span>
 					</div>
 				</div>
 				<div
@@ -371,6 +389,26 @@
 						autocomplete="off"
 						spellcheck="false"
 					>
+					<div class="mt-2 flex flex-wrap items-center gap-2">
+						<select
+							v-if="zoneOptions.length > 1"
+							v-model="zoneValue"
+							:aria-label="t('Time zone')"
+							class="st-ctl !h-10 !w-auto max-w-full"
+						>
+							<option
+								v-for="o in zoneOptions"
+								:key="o.value"
+								:value="o.value"
+							>
+								{{ o.label }}
+							</option>
+						</select>
+						<span
+							v-else
+							class="text-sm text-app-text-2"
+						>{{ zoneText(form.when.zone) }}</span>
+					</div>
 				</div>
 				<p
 					v-if="shown.when"
@@ -494,7 +532,7 @@ import {
 	FIRST_BACKUP_CLIENT, backupDefaults, backupFormOf, backupInput, backupLocations, backupProblems, backupSchedulePayload, cronOf, defaultBackupPrefix,
 	keepLines, suggestedAlertH, weekdayNames, type BackupForm,
 } from '~/utils/backups';
-import { describeCron } from '~/utils/cronText';
+import { browserZone, describeCron, zoneText } from '~/utils/cronText';
 import { compareVersions, platformOf } from '~/utils/deviceList';
 import { t, tc } from '~/utils/i18n';
 import { DEVICE_FOLDER } from '~/utils/profileStorage';
@@ -573,6 +611,24 @@ const prefixPlaceholder = computed(() => (props.profile
 const schedules = computed(() => props.existing?.schedules ?? []);
 const oneSchedule = computed(() => (schedules.value.length === 1 ? schedules.value[0]! : null));
 const manySchedules = computed(() => schedules.value.length > 1);
+// The time is the person's own unless the schedule says otherwise; a schedule saved without a zone runs in the
+// server's, and keeps doing so until someone picks another zone.
+const myZone = browserZone();
+const SERVER_ZONE = '';
+const savedZone = ref<string | null>(null);
+const zoneOptions = computed(() => {
+	const list: { value: string; label: string }[] = [];
+	if (myZone) list.push({ value: myZone, label: t('{zone} (your time zone)', { zone: myZone }) });
+	if (savedZone.value && savedZone.value !== myZone) list.push({ value: savedZone.value, label: t('{zone} time', { zone: savedZone.value }) });
+	if ((savedZone.value === null && oneSchedule.value) || !myZone) list.push({ value: SERVER_ZONE, label: t('Server time') });
+	return list;
+});
+const zoneValue = computed({
+	get: () => form.when.zone ?? SERVER_ZONE,
+	set: (v: string) => {
+		form.when.zone = v || null;
+	},
+});
 const cronWords = computed(() => {
 	const cron = cronOf(form.when);
 	return cron ? describeCron(cron) : null;
@@ -606,6 +662,7 @@ watch(() => props.modelValue, (open) => {
 	// A saved schedule of the backup is shown as it is, its alert as saved.
 	if (props.existing && oneSchedule.value && !oneSchedule.value.schedule) form.when = { ...form.when, kind: 'none' };
 	alertTouched.value = !!props.existing;
+	savedZone.value = form.when.zone;
 	createdId.value = '';
 	submitted.value = false;
 	error.value = '';

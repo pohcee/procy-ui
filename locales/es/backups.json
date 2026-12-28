@@ -132,6 +132,7 @@
 	"Schedules skip it and no alerts are sent until it is resumed.": "Las programaciones la omiten y no se envían alertas hasta que se reanude.",
 	"Schedules that run it must be deleted first, on the Schedules page.": "Primero hay que eliminar las programaciones que la ejecutan, en la página Programaciones.",
 	"Select a backup…": "Elige una copia de seguridad…",
+	"Server time": "Hora del servidor",
 	"Several schedules run this backup. Change them on the Schedules page.": "Varias programaciones ejecutan esta copia. Cámbialas en la página Programaciones.",
 	"Show {n} deleted||Show {n} deleted": {
 		"one": "Mostrar {n} eliminada",
@@ -156,9 +157,14 @@
 	"The run starts when {device} is online.": "La ejecución empieza cuando {device} esté en línea.",
 	"There is no smaller backup to accept.": "No hay ninguna copia más pequeña que aceptar.",
 	"This backup was deleted or can’t be found. Pick another one.": "Esta copia se eliminó o no se encuentra. Elige otra.",
+	"This schedule runs the backup. Delete it first, or change it to run another backup:||These schedules run the backup. Delete them first, or change them to run another backup:": {
+		"one": "Esta programación ejecuta la copia de seguridad. Elimínala primero o cámbiala para que ejecute otra copia:",
+		"other": "Estas programaciones ejecutan la copia de seguridad. Elimínalas primero o cámbialas para que ejecuten otra copia:"
+	},
 	"This server doesn’t have backups.": "Este servidor no tiene copias de seguridad.",
 	"This server doesn’t offer Procy’s Google account for storage locations.": "Este servidor no ofrece la cuenta de Google de Procy para las ubicaciones de almacenamiento.",
 	"This storage location doesn’t fit: backups need an add-only location, and an add-only location takes only backups, upload copies that keep deleted files, download copies and read-only cloud drives.": "Esta ubicación no sirve: las copias de seguridad necesitan una ubicación de solo añadir, y esa ubicación solo admite copias de seguridad, copias de subida que conservan los archivos borrados, copias de descarga y unidades en la nube de solo lectura.",
+	"Time zone": "Zona horaria",
 	"Update the Procy client on {device} to {version} or newer.": "Actualiza el cliente de Procy en {device} a {version} o posterior.",
 	"Update the Procy client on {device} to {version} or newer. Until then the backup is saved but doesn’t run.": "Actualiza el cliente de Procy en {device} a {version} o posterior. Hasta entonces, la copia de seguridad se guarda pero no se ejecuta.",
 	"Waiting to start": "Esperando para empezar",
@@ -207,5 +213,6 @@
 		"other": "{n} programaciones"
 	},
 	"{size} in the bucket": "{size} en el bucket",
-	"{speed} Mbit/s": "{speed} Mbit/s"
+	"{speed} Mbit/s": "{speed} Mbit/s",
+	"{zone} (your time zone)": "{zone} (tu zona horaria)"
 }
