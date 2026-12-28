@@ -251,6 +251,8 @@ export interface ServerCapabilities {
 	server_attributes?: boolean;
 	/** Device profiles, and settings of devices kept on the server (GET /device-profiles, /clients/{id}/settings). Reported only when true. */
 	device_profiles?: boolean;
+	/** Tunnels between devices in device profiles. */
+	profile_tunnels?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

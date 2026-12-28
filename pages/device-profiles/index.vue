@@ -53,7 +53,7 @@
 						{{ t('No device profiles yet') }}
 					</p>
 					<p class="max-w-md text-[13px] text-app-text-3">
-						{{ t('A profile says how the devices of a group are monitored. Devices that join the group later get the same settings.') }}
+						{{ profileTunnels ? t('A profile says how the devices of a group are monitored and which tunnels they have. Devices that join the group later get the same.') : t('A profile says how the devices of a group are monitored. Devices that join the group later get the same settings.') }}
 					</p>
 					<AppButton
 						class="mt-2"
@@ -137,7 +137,7 @@
 										{{ t('Sets') }}
 									</p>
 									<ul
-										v-if="!setsNothing(p.settings)"
+										v-if="!setsNothing(p.settings) || p.tunnels.length"
 										class="flex flex-col gap-0.5 text-[13px] text-app-text-2"
 									>
 										<li
@@ -146,6 +146,12 @@
 											class="line-clamp-2 [overflow-wrap:anywhere]"
 										>
 											{{ line.name }}: <span class="text-app-text">{{ line.value }}</span>
+										</li>
+										<li
+											v-if="p.tunnels.length"
+											class="line-clamp-2 [overflow-wrap:anywhere]"
+										>
+											{{ tunnelsText(p.tunnels) }}
 										</li>
 									</ul>
 									<p
@@ -203,6 +209,9 @@
 					</template>
 				</AppRich>
 				{{ t('Its devices then use the next profile that sets the same, or their rport.conf.') }}
+				<template v-if="active?.tunnels.length">
+					{{ t('The tunnels it made on its devices are deleted, and their connections end.') }}
+				</template>
 			</p>
 		</Modal>
 	</SettingsLayout>
@@ -217,11 +226,12 @@ import {
 } from '~/utils/deviceProfiles';
 import { docsPath } from '~/utils/docs';
 import { t, tn } from '~/utils/i18n';
+import { tunnelsText } from '~/utils/profileTunnels';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const { isAdmin, profileReady } = useIsAdmin();
-const { deviceProfiles } = useCapabilities();
+const { deviceProfiles, profileTunnels } = useCapabilities();
 const statusStore = useStatusStore();
 const ready = computed(() => !!statusStore.status?.version && profileReady.value);
 

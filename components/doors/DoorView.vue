@@ -18,7 +18,7 @@
 						{{ door.name }}
 					</h2>
 					<div
-						v-if="canChange"
+						v-if="canChange && !door.profileId"
 						class="flex flex-wrap items-center gap-2"
 					>
 						<AppButton
@@ -47,6 +47,25 @@
 						</AppButton>
 					</div>
 				</div>
+
+				<p
+					v-if="door.profileId"
+					class="text-[13px] text-app-text-2"
+				>
+					<AppRich :text="canChange ? t('From the device profile {profile}. Change or remove it there.') : t('From the device profile {profile}.')">
+						<template #profile>
+							<NuxtLink
+								v-if="canChange"
+								:to="{ path: '/device-profiles/edit', query: { id: door.profileId } }"
+								class="font-medium text-app-link underline underline-offset-2 [overflow-wrap:anywhere]"
+							>{{ door.profileName }}</NuxtLink>
+							<span
+								v-else
+								class="[overflow-wrap:anywhere]"
+							>{{ door.profileName }}</span>
+						</template>
+					</AppRich>
+				</p>
 
 				<div
 					role="status"
@@ -243,6 +262,7 @@
 
 <script setup lang="ts">
 import { ChevronDown } from 'lucide-vue-next';
+import AppRich from '~/components/app/AppRich.vue';
 import DoorDeviceSetup from '~/components/doors/DoorDeviceSetup.vue';
 import DoorPath from '~/components/doors/DoorPath.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';

@@ -76,10 +76,13 @@ export const useCapabilities = () => {
 	/** Settings of devices kept on the server: device profiles and a device's own (opt-in: only an explicit `device_profiles: true` counts). */
 	const deviceProfiles = computed(() => statusStore.isEnabled('device_profiles'));
 
+	/** Tunnels between devices in device profiles (opt-in: only an explicit `profile_tunnels: true` counts). */
+	const profileTunnels = computed(() => statusStore.isEnabled('profile_tunnels'));
+
 	return {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
 		recordedDesktopAccess, agentAccess, doorMembers, doorsFromServer, operatorMembers, operatorChangeEmails,
-		deviceAccess, serverAttributes, storage, deviceProfiles,
+		deviceAccess, serverAttributes, storage, deviceProfiles, profileTunnels,
 	};
 };
