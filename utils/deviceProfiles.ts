@@ -7,6 +7,9 @@
 import { apiErrorMessage } from './apiError.ts';
 import { apiErrorCode } from './billing.ts';
 import { intlLocale, t, tc, tn } from './i18n.ts';
+import {
+	parseProfileStorage, parseStorageDevices, type ProfileStorage, type ProfileStorageDevice, type storageInput,
+} from './profileStorage.ts';
 import { parseProfileTunnels, parseTunnelDevices, type ProfileTunnel, type ProfileTunnelDevice } from './profileTunnels.ts';
 
 export const DEVICE_PROFILES_DOCS_URL = 'https://procy.sh/docs/devices/device-profiles/';
@@ -67,10 +70,16 @@ export interface DeviceProfile {
 	tunnels: ProfileTunnel[];
 	/** The answer said what its tunnels are; a server before profile_tunnels, also one of several nodes, doesn't. */
 	tunnelsKnown: boolean;
+	/** The copies and cloud drives that each of its devices gets one of. */
+	storage: ProfileStorage;
+	/** The answer said what they are; as tunnelsKnown. */
+	storageKnown: boolean;
 	/** Only in the answer for one profile. */
 	devices: ProfileDevice[];
 	/** What became of the tunnels on each device; only in the answer for one profile. */
 	tunnelDevices: ProfileTunnelDevice[];
+	/** What became of the copies and cloud drives on each device; as tunnelDevices. */
+	storageDevices: ProfileStorageDevice[];
 }
 
 export interface DeviceProfileInput {
@@ -81,6 +90,8 @@ export interface DeviceProfileInput {
 	settings: DeviceSettings;
 	/** Only to a server with the capability profile_tunnels: another refuses it. */
 	tunnels?: ProfileTunnel[];
+	/** Only to a server with the capability profile_storage. */
+	storage?: ReturnType<typeof storageInput>;
 }
 
 export interface NetworkCard { name: string; addresses: string[]; up: boolean; defaultRoute: boolean; speedMbps: number }
@@ -130,8 +141,11 @@ export const parseProfile = (raw: unknown): DeviceProfile | null => {
 		numDevices: num(o.num_devices),
 		tunnels: parseProfileTunnels(o.tunnels),
 		tunnelsKnown: Array.isArray(o.tunnels),
+		storage: parseProfileStorage(o.storage),
+		storageKnown: !!obj(o.storage),
 		devices,
 		tunnelDevices: parseTunnelDevices(o.tunnel_devices),
+		storageDevices: parseStorageDevices(o.storage_devices),
 	};
 };
 
@@ -421,6 +435,8 @@ export const profileErrorMessage = (e: unknown): string => {
 		case 'unknown_group': return t('One of the device groups no longer exists. Remove it and save again.');
 		case 'unknown_client': return t('One of the devices no longer exists. Remove it and save again.');
 		case 'tunnels_off': return t('Tunnels between devices are turned off on this server.');
+		case 'storage_off': return t('Cloud storage is turned off on this server.');
+		case 'unknown_location': return t('One of the storage locations no longer exists, or shared storage is turned off. Choose another one and save again.');
 		default: return apiErrorMessage(e);
 	}
 };

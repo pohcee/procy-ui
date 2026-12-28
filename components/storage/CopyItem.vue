@@ -125,6 +125,12 @@
 			</ul>
 		</details>
 
+		<FromProfile
+			v-if="copy.profile_id"
+			:id="copy.profile_id"
+			:name="copy.profile_name"
+			:link="canManage"
+		/>
 		<div
 			v-if="canManage"
 			class="flex flex-wrap gap-2 border-t border-app-border-subtle pt-3"
@@ -156,6 +162,7 @@
 				{{ copy.paused ? t('Resume') : t('Pause') }}
 			</AppButton>
 			<AppButton
+				v-if="!copy.profile_id"
 				size="sm"
 				variant="ghost"
 				@click="$emit('edit')"
@@ -167,6 +174,7 @@
 				{{ t('Edit') }}
 			</AppButton>
 			<AppButton
+				v-if="!copy.profile_id"
 				size="sm"
 				variant="danger"
 				class="ml-auto"
@@ -184,6 +192,7 @@
 
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Cloud, Pause, Pencil, Play, RotateCw, Trash2, TriangleAlert } from 'lucide-vue-next';
+import FromProfile from '~/components/deviceProfiles/FromProfile.vue';
 import StateChip from '~/components/storage/StateChip.vue';
 import type { StorageCopy, StorageDirection, StorageLocation } from '~/types';
 import { fileSize } from '~/utils/drives';

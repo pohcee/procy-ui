@@ -74,8 +74,14 @@
 				</li>
 			</ul>
 		</details>
+		<FromProfile
+			v-if="drive.profile_id"
+			:id="drive.profile_id"
+			:name="drive.profile_name"
+			:link="canManage"
+		/>
 		<div
-			v-if="canManage"
+			v-else-if="canManage"
 			class="flex flex-wrap gap-2 border-t border-app-border-subtle pt-3"
 		>
 			<AppButton
@@ -107,6 +113,7 @@
 
 <script setup lang="ts">
 import { ChevronRight, Cloud, FolderOpen, Pencil, Trash2 } from 'lucide-vue-next';
+import FromProfile from '~/components/deviceProfiles/FromProfile.vue';
 import StateChip from '~/components/storage/StateChip.vue';
 import type { StorageDrive, StorageLocation } from '~/types';
 import { fileSize } from '~/utils/drives';
