@@ -100,6 +100,9 @@ export interface Door {
 	today: { connections: number; denied: number; failed: number; bytes: number };
 	/** Each device: the entries, then the exits, in order. */
 	devices: DoorDevice[];
+	/** The device profile that made it and changes it; '' for a tunnel that people keep. */
+	profileId: string;
+	profileName: string;
 }
 
 /** What the API takes: a whole door, without an ID or a key. */
@@ -170,6 +173,8 @@ export const parseDoor = (raw: unknown): Door | null => {
 		openConnections: num(o.open_connections),
 		today: { connections: num(today.connections), denied: num(today.denied), failed: num(today.failed), bytes: num(today.bytes) },
 		devices: [],
+		profileId: str(o.profile_id),
+		profileName: str(o.profile_name) || str(o.profile_id),
 	};
 	const devices = (Array.isArray(o.devices) ? o.devices : []).map(parseDevice).filter((x): x is DoorDevice => !!x);
 	// Without the devices (an older server), the two ends as the door's own fields have them, without a status of their own.
@@ -624,6 +629,7 @@ export const doorErrorOf = (err: unknown): { field?: keyof DoorForm; text: strin
 	if (code === 'listen_taken' || (status === 409 && !code)) {
 		return { field: 'listenPort', text: t('The entry device already has a tunnel on this address. Choose another port, or change the other tunnel.') };
 	}
+	if (code === 'managed_by_profile') return { text: t('This tunnel comes from a device profile. Change it there.') };
 	if (code === 'too_many') {
 		return { text: t('The entry device already has the most tunnels between devices that this server allows. Delete one you don’t need, or ask whoever runs the server to raise the limit.') };
 	}

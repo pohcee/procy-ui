@@ -137,6 +137,20 @@
 					/>
 				</AppCard>
 
+				<AppCard
+					v-if="profileTunnels && loadedTunnels"
+					:title="t('Tunnels between devices')"
+					:description="t('Each device gets one of each of these tunnels. Tunnels of several profiles add up.')"
+				>
+					<ProfileTunnels
+						v-model="tunnels"
+						:devices="devices"
+						:devices-loading="devicesLoading"
+						:saved="savedTunnels.map(x => x.id ?? '')"
+						:disabled="saving"
+					/>
+				</AppCard>
+
 				<p
 					v-if="error"
 					role="alert"
@@ -187,14 +201,40 @@
 					<li
 						v-for="d in saved"
 						:key="d.clientId"
-						class="flex items-center justify-between gap-3 py-2"
+						class="flex flex-col gap-1.5 py-2"
 					>
-						<NuxtLink
-							:to="{ path: `/dashboard/${encodeURIComponent(d.clientId)}`, query: { tab: 'settings' } }"
-							class="min-w-0 truncate text-[13px] text-app-text hover:text-app-link hover:underline"
-							:title="d.name"
-						>{{ d.name }}</NuxtLink>
-						<SettingsStateChip :state="d.state" />
+						<div class="flex items-center justify-between gap-3">
+							<NuxtLink
+								:to="{ path: `/dashboard/${encodeURIComponent(d.clientId)}`, query: { tab: 'settings' } }"
+								class="min-w-0 truncate text-[13px] text-app-text hover:text-app-link hover:underline"
+								:title="d.name"
+							>{{ d.name }}</NuxtLink>
+							<SettingsStateChip :state="d.state" />
+						</div>
+						<div
+							v-for="x in tunnelsOf(d.clientId)"
+							:key="x.tunnelId"
+							class="flex flex-col items-start gap-1 border-l-2 border-app-border-subtle pl-2.5 text-xs text-app-text-3"
+						>
+							<NuxtLink
+								v-if="x.doorId"
+								:to="`/tunnels/${encodeURIComponent(x.doorId)}`"
+								class="max-w-full truncate hover:text-app-link hover:underline"
+								:title="`${x.name} · ${x.listen}`"
+							>{{ x.name }} · <span class="font-mono">{{ x.listen }}</span></NuxtLink>
+							<span
+								v-else
+								class="max-w-full truncate"
+							>{{ x.name }}</span>
+							<span
+								v-if="x.problem"
+								:class="x.problem === 'pending' ? '' : 'text-app-warn'"
+							>{{ tunnelProblemText(x.problem) }}</span>
+							<DoorStatusPill
+								v-else-if="doors[x.doorId]"
+								:door="doors[x.doorId]!"
+							/>
+						</div>
 					</li>
 				</ul>
 				<p
@@ -213,12 +253,16 @@ import { ArrowLeft, RefreshCw } from 'lucide-vue-next';
 import CheckList, { type CheckItem } from '~/components/deviceGroups/CheckList.vue';
 import DevicePicker from '~/components/deviceGroups/DevicePicker.vue';
 import SettingsFields from '~/components/deviceProfiles/SettingsFields.vue';
+import ProfileTunnels from '~/components/deviceProfiles/ProfileTunnels.vue';
 import SettingsStateChip from '~/components/deviceProfiles/SettingsStateChip.vue';
+import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import type { Client } from '~/types';
 import {
 	formFromSettings, formProblems, profileErrorMessage, settingsFromForm, type DeviceProfile, type DeviceSettings, type ProfileDevice,
 } from '~/utils/deviceProfiles';
+import type { Door } from '~/utils/doors';
 import { t, tn } from '~/utils/i18n';
+import { tunnelProblemText, type ProfileTunnel, type ProfileTunnelDevice } from '~/utils/profileTunnels';
 
 // Another profile is another page: it is read once.
 definePageMeta({ key: route => route.fullPath });
@@ -227,7 +271,7 @@ const { $api } = useNuxtApp();
 const route = useRoute();
 const snackbar = useSnackbar();
 const { isAdmin, profileReady } = useIsAdmin();
-const { deviceProfiles } = useCapabilities();
+const { deviceProfiles, profileTunnels } = useCapabilities();
 const statusStore = useStatusStore();
 const ready = computed(() => !!statusStore.status?.version && profileReady.value);
 const uid = useId();
@@ -244,6 +288,15 @@ const original = ref<DeviceSettings>({});
 const settings = ref(formFromSettings({}));
 /** The devices the profile is for, as saved. */
 const saved = ref<ProfileDevice[]>([]);
+const tunnels = ref<ProfileTunnel[]>([]);
+/** As the page got them; null when the answer didn't say: then they aren't shown or saved. */
+const loadedTunnels = ref<ProfileTunnel[] | null>([]);
+/** As saved, with what became of them on each device, and the tunnels that were made, by id. */
+const savedTunnels = ref<ProfileTunnel[]>([]);
+const tunnelDevices = ref<ProfileTunnelDevice[]>([]);
+const doors = ref<Record<string, Door>>({});
+const tunnelsOf = (clientId: string) => tunnelDevices.value.filter(x => x.clientId === clientId)
+	.map(x => ({ ...x, name: savedTunnels.value.find(s => s.id === x.tunnelId)?.name ?? '' }));
 const loading = ref(!!profileId);
 const loadError = ref('');
 const saving = ref(false);
@@ -257,7 +310,20 @@ const fill = (p: DeviceProfile) => {
 	clientIds.value = p.clientIds;
 	original.value = p.settings;
 	settings.value = formFromSettings(p.settings);
+	tunnels.value = [...p.tunnels];
+	loadedTunnels.value = p.tunnelsKnown ? p.tunnels : null;
+	fillState(p);
+};
+/** What became of the profile on its devices. */
+const fillState = (p: DeviceProfile) => {
 	saved.value = p.devices;
+	savedTunnels.value = p.tunnels;
+	tunnelDevices.value = p.tunnelDevices;
+	if (!p.tunnelDevices.some(x => x.doorId)) return;
+	// their status only adds to it: without it, the list says what the profile knows
+	$api.doors.list().then((all) => {
+		doors.value = Object.fromEntries(all.map(d => [d.id, d]));
+	}).catch(() => {});
 };
 const loadProfile = async () => {
 	try {
@@ -275,7 +341,7 @@ const reloading = ref(false);
 const reloadDevices = async () => {
 	reloading.value = true;
 	try {
-		saved.value = (await $api.deviceProfiles.get(profileId)).devices;
+		fillState(await $api.deviceProfiles.get(profileId));
 	}
 	catch (e) {
 		snackbar.add({ type: 'error', text: t('Couldn’t load the device profile: {error}', { error: profileErrorMessage(e) }) });
@@ -333,6 +399,10 @@ const save = async () => {
 	const input = {
 		name: name.value.trim(), description: description.value.trim(), client_group_ids: groupIds.value, client_ids: clientIds.value,
 		settings: settingsFromForm(settings.value, original.value),
+		// only when they changed: left out, the profile keeps those it has, also what someone else changed meanwhile
+		...(profileTunnels.value && loadedTunnels.value && JSON.stringify(tunnels.value) !== JSON.stringify(loadedTunnels.value)
+			? { tunnels: tunnels.value }
+			: {}),
 	};
 	try {
 		if (profileId) await $api.deviceProfiles.update(profileId, input);

@@ -13,11 +13,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Get version number from package.json
+      # A tag is v and package.json's version, or that with -rc.N: a pre-release, never the latest.
+      - name: Get the version from the tag
         id: get_version
         run: |
-          VERSION=$(jq -r '.version' package.json)
-          echo "::set-output name=version::$VERSION"
+          VERSION="${GITHUB_REF_NAME#v}"
+          PACKAGE=$(jq -r '.version' package.json)
+          if [ "${VERSION%%-*}" != "$PACKAGE" ]; then
+            echo "::error::the tag $GITHUB_REF_NAME doesn't fit package.json's version $PACKAGE"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -47,7 +53,8 @@ jobs:
       - name: Create Github Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v${{ steps.get_version.outputs.version }}"
+          tag_name: "${{ github.ref_name }}"
+          prerelease: ${{ contains(github.ref_name, '-') }}
           name: "v${{ steps.get_version.outputs.version }}"
           files: |
             ${{ env.artifact_name }}.zip
