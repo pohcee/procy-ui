@@ -61,7 +61,8 @@ export const sharedFormOf = (s: SharedStorageSettings, fallback: SharedForm['pla
 });
 
 /** The locations shared storage can live in: those with a key (a person's computer has no device access). */
-export const keyLocations = (locations: StorageLocation[]): StorageLocation[] => locations.filter(l => l.access === 'key' && l.id !== SHARED_LOCATION_ID);
+/** The locations shared storage may use: with a key, and not add-only (people replace and delete files there). */
+export const keyLocations = (locations: StorageLocation[]): StorageLocation[] => locations.filter(l => l.access === 'key' && !l.add_only && l.id !== SHARED_LOCATION_ID);
 
 export type SharedProblems = Partial<Record<'name' | 'location' | 'folder', string>>;
 

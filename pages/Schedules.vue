@@ -184,6 +184,12 @@
 									<p class="mt-0.5 font-mono text-xs text-app-text-2">
 										{{ schedule.schedule }}
 									</p>
+									<p
+										v-if="describeCron(schedule.schedule)"
+										class="mt-0.5 text-xs text-app-text-3"
+									>
+										{{ describeCron(schedule.schedule) }}
+									</p>
 								</div>
 								<span :class="['shrink-0 rounded-md px-2 py-[3px] text-xs font-semibold', typeClass(schedule)]">
 									{{ typeLabel(schedule) }}
@@ -309,10 +315,12 @@ const { data: response, pending, refresh } = useLazyAsyncData('schedules', () =>
 const schedules = computed(() => response.value?.data ?? []);
 
 // Matches the editor: a schedule runs code (a command or a script) or a library entry.
+const { backups } = useCapabilities();
 const typeOptions = computed(() => [
 	{ value: 'all' as const, label: t('All') },
 	{ value: 'code' as const, label: t('Code') },
 	{ value: 'library' as const, label: t('Library') },
+	...(backups.value || schedules.value.some(s => s.type === 'backup') ? [{ value: 'backup' as const, label: t('Backup') }] : []),
 ]);
 const columns = computed(() => [
 	{ key: 'name', label: t('Name') },
@@ -336,14 +344,35 @@ const onSaved = async () => {
 	await Promise.all([refresh(), refreshEntries()]);
 };
 
-const typeLabel = (schedule: Schedule) => (scheduleKind(schedule.type) === 'library' ? t('Library') : t('Code'));
-const typeClass = (schedule: Schedule) => (scheduleKind(schedule.type) === 'library'
-	? 'bg-app-accent/15 text-app-accent'
-	: 'bg-app-blue-bg text-app-blue');
+const typeLabel = (schedule: Schedule) => ({ library: t('Library'), backup: t('Backup'), code: t('Code') })[scheduleKind(schedule.type)];
+const typeClass = (schedule: Schedule) => ({
+	library: 'bg-app-accent/15 text-app-accent',
+	backup: 'bg-app-sky-bg text-app-sky',
+	code: 'bg-app-blue-bg text-app-blue',
+})[scheduleKind(schedule.type)];
 
-const preview = (schedule: Schedule) => schedule.type === 'library'
-	? t('Library: {name}', { name: entryNames.value.get(schedule.library_entry_id ?? '') ?? t('unknown entry') })
-	: codeExcerpt((schedule.type === 'script' ? decodeScript(schedule.script ?? '') : schedule.command) ?? '', 200);
+// The backups that schedules of type backup run, for their names.
+const { data: backupList } = useLazyAsyncData('schedules-backups', async () => {
+	if (!backups.value) return [];
+	try {
+		return await $api.backups.list();
+	}
+	catch {
+		return [];
+	}
+}, { watch: [backups] });
+const backupNames = computed(() => new Map((backupList.value ?? []).map(b => [b.id, t('{backup} on {device}', { backup: b.name, device: b.client_name || b.client_id })])));
+const backupPreview = (schedule: Schedule) => {
+	const id = schedule.backup_id || schedule.details?.backup_id;
+	if (id) return t('Backup: {name}', { name: backupNames.value.get(id) ?? t('unknown backup') });
+	return t('Backup on all devices of a device profile');
+};
+
+const preview = (schedule: Schedule) => schedule.type === 'backup'
+	? backupPreview(schedule)
+	: schedule.type === 'library'
+		? t('Library: {name}', { name: entryNames.value.get(schedule.library_entry_id ?? '') ?? t('unknown entry') })
+		: codeExcerpt((schedule.type === 'script' ? decodeScript(schedule.script ?? '') : schedule.command) ?? '', 200);
 
 const filtered = computed(() => {
 	const term = search.value.trim().toLowerCase();
@@ -355,6 +384,7 @@ const filtered = computed(() => {
 });
 
 const targetSummary = (schedule: Schedule) => {
+	if (schedule.type === 'backup') return schedule.profile_backup_id || schedule.details?.profile_backup_id ? t('The devices of the profile') : t('The backup’s device');
 	const parts = [];
 	if (schedule.client_ids?.length) parts.push(tn('{n} device', '{n} devices', schedule.client_ids.length));
 	if (schedule.group_ids?.length) parts.push(tn('{n} group', '{n} groups', schedule.group_ids.length));

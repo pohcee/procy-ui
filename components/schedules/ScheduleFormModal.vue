@@ -2,7 +2,7 @@
 	<OpDialog
 		v-model="isOpen"
 		:title="isEditing ? t('Edit schedule') : t('New schedule')"
-		:description="t('Run a command or script automatically on a cron schedule.')"
+		:description="source === 'backup' ? t('Run a backup on a cron schedule.') : t('Run a command or script automatically on a cron schedule.')"
 		size="xl"
 		as-form
 		@submit="save"
@@ -33,7 +33,37 @@
 					/>
 				</OpField>
 			</div>
-			<div class="flex flex-col gap-2 rounded-xl border border-app-border p-4">
+			<OpSegmented
+				v-if="SOURCE_OPTIONS.length > 2"
+				v-model="source"
+				:options="SOURCE_OPTIONS"
+				:label="t('What to run')"
+			/>
+			<section
+				v-if="source === 'backup'"
+				class="flex flex-col gap-3 rounded-xl border border-app-border p-4"
+			>
+				<CustomThemedSelect
+					id="scheduleFormBackup"
+					v-model="backupPick"
+					:label="t('Backup')"
+					:placeholder="t('Select a backup…')"
+					:options="backupChoices"
+				/>
+				<p
+					v-if="backupMissing"
+					class="text-[13px] text-app-danger"
+				>
+					{{ t('This backup was deleted or can’t be found. Pick another one.') }}
+				</p>
+				<p class="text-[13px] text-app-text-3">
+					{{ t('The backup says what is copied and from which device. A device profile’s backup runs on every device of the profile.') }}
+				</p>
+			</section>
+			<div
+				v-else
+				class="flex flex-col gap-2 rounded-xl border border-app-border p-4"
+			>
 				<h4 class="text-sm font-semibold text-app-text">
 					{{ t('Targets') }}
 				</h4>
@@ -43,6 +73,7 @@
 				/>
 			</div>
 			<OpSegmented
+				v-if="SOURCE_OPTIONS.length <= 2"
 				v-model="source"
 				:options="SOURCE_OPTIONS"
 				:label="t('What to run')"
@@ -70,7 +101,10 @@
 					/>
 				</OpField>
 			</div>
-			<div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
+			<div
+				v-if="source !== 'backup'"
+				class="grid grid-cols-1 items-end gap-4 sm:grid-cols-3"
+			>
 				<OpField
 					v-if="source === 'code'"
 					:label="t('Timeout (seconds, 0 = server default)')"
@@ -142,7 +176,7 @@
 				</p>
 			</section>
 			<RunEditor
-				v-else
+				v-else-if="source === 'code'"
 				v-model:code="content"
 				v-model:kind="kindChoice"
 				:detected-kind="detectedKind"
@@ -187,7 +221,7 @@
 			<span
 				v-if="!canSave"
 				class="ml-auto hidden text-xs text-app-text-3 sm:inline"
-			>{{ source === 'library' ? t('Name, cron, targets and a library entry are required.') : t('Name, cron, targets and a command or script are required.') }}</span>
+			>{{ source === 'backup' ? t('Name, cron and a backup are required.') : source === 'library' ? t('Name, cron, targets and a library entry are required.') : t('Name, cron, targets and a command or script are required.') }}</span>
 			<AppButton
 				type="submit"
 				:class="canSave ? 'ml-auto' : ''"
@@ -213,6 +247,7 @@ import { detectRunKind, type LibraryPickItem, type RunKind } from '~/utils/runKi
 import type { JobClientTags, LibraryOS, Schedule, SchedulePayload } from '~/types';
 import { t, tc } from '~/utils/i18n';
 import { describeCron } from '~/utils/cronText';
+import { backupSchedulePayload } from '~/utils/backups';
 
 const emit = defineEmits(['saved']);
 
@@ -240,12 +275,37 @@ const oneAtATime = ref(false);
 const timeoutSec = ref(300);
 const content = ref('');
 
-type Source = 'code' | 'library';
+type Source = 'code' | 'library' | 'backup';
+const { backups } = useCapabilities();
+const source = ref<Source>('code');
 const SOURCE_OPTIONS = computed<{ value: Source; label: string }[]>(() => [
 	{ value: 'code', label: t('Code') },
 	{ value: 'library', label: t('Library entry') },
+	...(backups.value || source.value === 'backup' ? [{ value: 'backup' as const, label: t('Backup') }] : []),
 ]);
-const source = ref<Source>('code');
+
+// ---- Backups: `b:<backup id>`, or `p:<id of a device profile's backup entry>` (run on all its devices) ----
+const backupPick = ref('');
+const backupChoices = ref<{ value: string; label: string }[]>([]);
+const backupsLoaded = ref(false);
+const backupMissing = computed(() => !!backupPick.value && backupsLoaded.value && !backupChoices.value.some(o => o.value === backupPick.value));
+const loadBackups = async () => {
+	try {
+		const [list, profiles] = await Promise.all([
+			$api.backups.list(),
+			$api.deviceProfiles.list().catch(() => []),
+		]);
+		backupChoices.value = [
+			// The backups a device profile made are run through its entry.
+			...list.filter(b => !b.profile_id).map(b => ({ value: `b:${b.id}`, label: t('{backup} on {device}', { backup: b.name, device: b.client_name || b.client_id }) })),
+			...profiles.flatMap(p => (p.storage.backups ?? []).filter(e => e.id).map(e => ({ value: `p:${e.id}`, label: t('{backup}, all devices of the profile {profile}', { backup: e.name, profile: p.name }) }))),
+		].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' }));
+		backupsLoaded.value = true;
+	}
+	catch {
+		snackbar.add({ type: 'error', text: t('Couldn’t load the backups') });
+	}
+};
 const entryId = ref('');
 const entries = ref<LibraryEntry[]>([]);
 const entriesLoaded = ref(false);
@@ -253,7 +313,9 @@ const entryOptions = computed(() => entries.value.map(e => ({ value: e.id, label
 const selectedEntry = computed(() => entries.value.find(e => e.id === entryId.value) ?? null);
 const entryMissing = computed(() => !!entryId.value && entriesLoaded.value && !selectedEntry.value);
 
-const canSave = computed(() => !!name.value && !!cron.value && (source.value === 'library' ? !!selectedEntry.value : !!content.value) && (clientIds.value.length > 0 || groupIds.value.length > 0 || !!tags.value));
+const canSave = computed(() => !!name.value && !!cron.value && (source.value === 'backup'
+	? !!backupPick.value && !backupMissing.value
+	: (source.value === 'library' ? !!selectedEntry.value : !!content.value) && (clientIds.value.length > 0 || groupIds.value.length > 0 || !!tags.value)));
 
 const onTargetChange = (value: { clientIds: string[]; groupIds: string[]; tags: JobClientTags | null }) => {
 	clientIds.value = value.clientIds;
@@ -277,11 +339,17 @@ const reset = () => {
 	content.value = '';
 	source.value = 'code';
 	entryId.value = '';
+	backupPick.value = '';
 	editingId.value = null;
 };
 
-const openForCreate = () => {
+/** `backupId`: a new schedule that runs this backup. */
+const openForCreate = (backupId?: string) => {
 	reset();
+	if (backupId) {
+		source.value = 'backup';
+		backupPick.value = `b:${backupId}`;
+	}
 	isEditing.value = false;
 	isOpen.value = true;
 };
@@ -302,6 +370,14 @@ const openForEdit = (schedule: Schedule) => {
 	oneAtATime.value = schedule.execute_concurrently === false;
 	// Library schedules store no timeout (0); keep the form's default for a switch to code.
 	timeoutSec.value = schedule.type === 'library' ? 300 : schedule.timeout_sec ?? 0;
+	if (schedule.type === 'backup') {
+		source.value = 'backup';
+		const backupId = schedule.backup_id || schedule.details?.backup_id;
+		const entry = schedule.profile_backup_id || schedule.details?.profile_backup_id;
+		backupPick.value = backupId ? `b:${backupId}` : entry ? `p:${entry}` : '';
+		isOpen.value = true;
+		return;
+	}
 	if (schedule.type === 'library') {
 		source.value = 'library';
 		entryId.value = schedule.library_entry_id ?? '';
@@ -310,7 +386,7 @@ const openForEdit = (schedule: Schedule) => {
 	}
 	content.value = (schedule.type === 'script' ? decodeScript(schedule.script ?? '') : schedule.command) ?? '';
 	// Keep the saved type; show it as "Auto" when that is what Auto would pick anyway.
-	kindChoice.value = schedule.type === detectRunKind(content.value, interpreterValue.value) ? 'auto' : schedule.type;
+	kindChoice.value = schedule.type === detectRunKind(content.value, interpreterValue.value) ? 'auto' : schedule.type as RunKind;
 	isOpen.value = true;
 };
 
@@ -334,6 +410,7 @@ const loadEntries = async () => {
 
 watch([source, isOpen], ([value, open]) => {
 	if (open && value === 'library') loadEntries();
+	if (open && value === 'backup') loadBackups();
 });
 
 // --- library -------------------------------------------------------------------
@@ -394,28 +471,31 @@ const save = async () => {
 	if (!canSave.value) return;
 	isSaving.value = true;
 	try {
-		const payload: SchedulePayload = {
-			name: name.value,
-			schedule: cron.value,
-			type: source.value === 'library' ? 'library' : effectiveType.value,
-			// Leave empty id lists out: the server rejects `client_ids: []` next to tags.
-			client_ids: (clientIds.value.length ? clientIds.value : undefined) as unknown as string[],
-			group_ids: (groupIds.value.length ? groupIds.value : undefined) as unknown as string[],
-			tags: tags.value,
-			timeout_sec: Number(timeoutSec.value),
-			// Like Execute: commands take the working directory, sudo and interpreter too.
-			cwd: cwd.value,
-			interpreter: interpreterValue.value,
-			is_sudo: isSudo.value,
-			execute_concurrently: !oneAtATime.value,
-			abort_on_error: abortOnError.value,
-			overlaps: false,
-			...(source.value === 'library'
-				? { library_entry_id: entryId.value }
-				: effectiveType.value === 'script'
-					? { script: encodeScript(content.value) }
-					: { command: content.value }),
-		};
+		const pick = backupPick.value;
+		const payload: SchedulePayload = source.value === 'backup'
+			? backupSchedulePayload(name.value, cron.value, pick.startsWith('p:') ? { profileBackupId: pick.slice(2) } : { backupId: pick.slice(2) })
+			: {
+					name: name.value,
+					schedule: cron.value,
+					type: source.value === 'library' ? 'library' : effectiveType.value,
+					// Leave empty id lists out: the server rejects `client_ids: []` next to tags.
+					client_ids: (clientIds.value.length ? clientIds.value : undefined) as unknown as string[],
+					group_ids: (groupIds.value.length ? groupIds.value : undefined) as unknown as string[],
+					tags: tags.value,
+					timeout_sec: Number(timeoutSec.value),
+					// Like Execute: commands take the working directory, sudo and interpreter too.
+					cwd: cwd.value,
+					interpreter: interpreterValue.value,
+					is_sudo: isSudo.value,
+					execute_concurrently: !oneAtATime.value,
+					abort_on_error: abortOnError.value,
+					overlaps: false,
+					...(source.value === 'library'
+						? { library_entry_id: entryId.value }
+						: effectiveType.value === 'script'
+							? { script: encodeScript(content.value) }
+							: { command: content.value }),
+				};
 		if (editingId.value) {
 			await $api.schedules.update(editingId.value, payload);
 		}

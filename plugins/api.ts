@@ -41,6 +41,7 @@ import DeviceProfilesModule from '~/repository/modules/deviceProfiles';
 import StorageModule from '~/repository/modules/storage';
 import FeaturesModule from '~/repository/modules/features';
 import SharedStorageModule from '~/repository/modules/sharedStorage';
+import BackupsModule from '~/repository/modules/backups';
 import { signInPathFor } from '~/utils/cliLogin';
 import { noteBillingRefusal } from '~/composables/useBilling';
 
@@ -84,6 +85,7 @@ interface IApiInstance {
 	storage: StorageModule;
 	features: FeaturesModule;
 	sharedStorage: SharedStorageModule;
+	backups: BackupsModule;
 }
 
 /**
@@ -175,6 +177,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 		storage: new StorageModule(apiFetcher),
 		features: new FeaturesModule(apiFetcher),
 		sharedStorage: new SharedStorageModule(apiFetcher),
+		backups: new BackupsModule(apiFetcher),
 	};
 
 	return {

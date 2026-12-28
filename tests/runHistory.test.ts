@@ -152,6 +152,7 @@ describe('scheduleKind', () => {
 		assert.equal(scheduleKind('command'), 'code');
 		assert.equal(scheduleKind('script'), 'code');
 		assert.equal(scheduleKind('library'), 'library');
+		assert.equal(scheduleKind('backup'), 'backup');
 	});
 });
 

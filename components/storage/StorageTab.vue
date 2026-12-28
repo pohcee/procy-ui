@@ -206,6 +206,12 @@
 					/>
 				</ul>
 			</section>
+			<DeviceBackups
+				v-if="backups"
+				:device-id="deviceId"
+				:windows="windows"
+				:can-manage="canManage"
+			/>
 			<p
 				v-if="profileReady && !canManage"
 				class="text-[13px] text-app-text-3"
@@ -263,6 +269,7 @@
 import { Cloud, CloudOff, Plus } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
 import { isClientOnline } from '~/components/device/deviceHelpers';
+import DeviceBackups from '~/components/backups/DeviceBackups.vue';
 import CopyDialog from '~/components/storage/CopyDialog.vue';
 import CopyItem from '~/components/storage/CopyItem.vue';
 import DriveDialog from '~/components/storage/DriveDialog.vue';
@@ -281,7 +288,7 @@ const props = defineProps<{ device: Client }>();
 const noteClass = 'rounded-[14px] border border-app-border bg-app-surface px-[18px] py-5 text-[13px] text-app-text-3';
 
 const { $api } = useNuxtApp();
-const { credentials: credentialsOffered } = useCapabilities();
+const { credentials: credentialsOffered, backups } = useCapabilities();
 const { isAdmin, profileReady } = useIsAdmin();
 const { can } = usePermissions();
 const canManage = computed(() => isAdmin.value);

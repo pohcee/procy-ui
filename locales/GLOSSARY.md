@@ -45,6 +45,7 @@
 | cloud storage | Cloud-Speicher | stockage cloud | almacenamiento en la nube | armazenamento em nuvem | クラウドストレージ | archiviazione cloud |
 | storage location | Speicherort | emplacement de stockage | ubicación de almacenamiento | local de armazenamento | 保存先 | posizione di archiviazione |
 | copy (a folder kept in step with a bucket) | Kopie | copie | copia | cópia | コピー | copia |
+| backup (a copy a device makes, kept in a bucket) | Backup | sauvegarde | copia de seguridad | backup | バックアップ | backup |
 | cloud drive | Cloud-Laufwerk | lecteur cloud | unidad en la nube | unidade na nuvem | クラウドドライブ | unità cloud |
 | bucket (Google Cloud Storage) | Bucket | bucket | bucket | bucket | バケット | bucket |
 | shared drive (SMB) | freigegebenes Laufwerk | lecteur partagé | unidad compartida | unidade compartilhada | 共有ドライブ | unità condivisa |

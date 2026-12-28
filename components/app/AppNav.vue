@@ -51,7 +51,7 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, CirclePlay, Settings, ShieldCheck, Terminal, Waypoints } from 'lucide-vue-next';
+import { Archive, ArrowLeftRight, BarChart3, BookOpen, Clock, CreditCard, ExternalLink, LifeBuoy, ListChecks, MessagesSquare, Monitor, CirclePlay, Settings, ShieldCheck, Terminal, Waypoints } from 'lucide-vue-next';
 import type { Capability } from '~/composables/useCapabilities';
 import { t, tc } from '~/utils/i18n';
 
@@ -88,7 +88,7 @@ interface NavSection {
 
 const emit = defineEmits<{ (e: 'navigate'): void }>();
 const route = useRoute();
-const { has, operator, usage, billing, tunnelActivity, sessionRecording } = useCapabilities();
+const { has, operator, usage, billing, tunnelActivity, sessionRecording, backups } = useCapabilities();
 const { isAdmin } = useIsAdmin();
 const { can } = usePermissions();
 const accessRequests = useAccessRequests();
@@ -105,6 +105,7 @@ const allSections = (): NavSection[] => [
 			{ label: t('Execute'), to: '/execute', icon: Terminal },
 			{ label: t('Schedules'), to: '/schedules', icon: Clock, capability: 'scheduled_jobs' },
 			{ label: t('Tunnels'), to: '/tunnels', icon: ArrowLeftRight },
+			{ label: t('Backups'), to: '/backups', icon: Archive, when: () => backups.value },
 			// When some client group needs approved requests; the count is what waits for this user's answer.
 			{ label: t('Access requests'), to: '/access-requests', icon: ShieldCheck, when: () => accessRequests.enabled.value, badge: () => accessRequests.pendingToDecide.value },
 			{ label: t('Script library'), to: '/library', icon: BookOpen, capability: 'library' },

@@ -13,9 +13,29 @@ const BY_CODE: Record<string, Translate> = {
 	ERR_CODE_TUNNEL_TO_PORT_EXIST: s => (portIn(s) ? t('A tunnel to port {port} exists already.', { port: portIn(s) }) : t('A tunnel to this port exists already.')),
 	ERR_CODE_REMOTE_PORT_NOT_OPEN: s => (portIn(s) ? t('Nothing listens on port {port} of the device.', { port: portIn(s) }) : t('Nothing listens on this port of the device.')),
 	ERR_CODE_ALREADY_EXIST: () => t('It exists already.'),
-	location_in_use: () => t('The storage location is in use. Delete or move the copies and cloud drives that use it first.'),
+	location_in_use: title => (title.includes('add-only location doesn')
+		? t('Something that uses this storage location can’t use an add-only location. Change or remove it first.')
+		: title.includes('must stay add-only')
+			? t('Backups use this storage location, so it must stay add-only.')
+			: t('The storage location is in use. Delete or move the copies and cloud drives that use it first.')),
+	location_overlap: (title) => {
+		const name = /storage location "([^"]*)"/.exec(title)?.[1];
+		return name
+			? t('An add-only storage location can’t share its folder with another location in the same bucket: {name} is at this folder, one inside it or one around it. Choose another bucket or folder for one of the two.', { name })
+			: t('An add-only storage location can’t share its folder with another location in the same bucket. Choose another bucket or folder for one of the two.');
+	},
+	invalid_shared_storage: () => t('Shared storage can’t be in an add-only location: people replace and delete files there.'),
+	organization_id_not_label: () => t('This organization’s id can’t be a bucket label, so it can’t use Procy’s Google account. Use a service account key.'),
+	backup_paused: () => t('The backup is paused. Resume it first.'),
 	file_exists: () => t('A file with this name exists now: rename or delete it first.'),
 	prefix_overlap: () => t('Another copy or cloud drive already uses this folder of the location, or a folder inside or around it. Choose another folder.'),
+	add_only: () => t('This storage location doesn’t fit: backups need an add-only location, and an add-only location takes only backups, upload copies that keep deleted files, download copies and read-only cloud drives.'),
+	procy_unavailable: () => t('This server doesn’t offer Procy’s Google account for storage locations.'),
+	backup_running: () => t('A run of this backup is going already.'),
+	client_too_old: () => t('The Procy client on this device is too old for backups. Update it to 0.50.0 or newer.'),
+	nothing_to_accept: () => t('There is no smaller backup to accept.'),
+	backup_scheduled: () => t('A schedule runs this backup. Delete the schedule first, or change it to run another backup.'),
+	managed_by_profile: () => t('A device profile manages this. Change it in the profile.'),
 };
 
 const notConnected: Translate = () => t('The device isn’t connected.');

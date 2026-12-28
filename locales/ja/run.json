@@ -62,6 +62,7 @@
 	"Enter a name and some code to save it to the library": "ライブラリに保存するには名前とコードを入力してください",
 	"Errors (stderr)": "エラー（stderr）",
 	"Every run of this schedule, newest first. Open one for the result and output of each device.": "このスケジュールのすべての実行（新しい順）。開くと各デバイスの結果と出力を表示します。",
+	"Every {interval}": "{interval} ごと",
 	"Everything that ran on this device, newest first. Open a run for its output.": "このデバイスで実行されたすべての処理（新しい順）。実行を開くと出力を表示します。",
 	"Execute": "実行",
 	"Exit code": "終了コード",
@@ -279,6 +280,7 @@
 	"removed {tag}": "{tag}を削除",
 	"run as": "実行方法",
 	"script@@run as": "スクリプト",
+	"server time": "サーバー時間",
 	"skipped": "スキップ",
 	"tags: {list}": "タグ：{list}",
 	"timeout": "タイムアウト",
@@ -323,7 +325,8 @@
 	"{preview} (tags matched in the first {n} devices)": "{preview}（タグは最初の{n}台で照合）",
 	"{refused} because of its command allow-list. Scripts aren’t subject to that list.": "{refused}（コマンド許可リストによる）。スクリプトはこのリストの対象外です。",
 	"{refused} because of their command allow-list. Scripts aren’t subject to that list.": "{refused}（コマンド許可リストによる）。スクリプトはこのリストの対象外です。",
+	"{when}, {zone}": "{when}（{zone}）",
+	"{zone} time": "{zone}時間",
 	"“{name}” will be deleted and stop running.": "「{name}」は削除され、実行されなくなります。",
-	"“{name}” will be removed from the library.": "「{name}」はライブラリから削除されます。",
-	"Every {interval}": "{interval} ごと"
+	"“{name}” will be removed from the library.": "「{name}」はライブラリから削除されます。"
 }

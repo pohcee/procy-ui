@@ -117,14 +117,27 @@
 											class="h-3.5 w-3.5"
 											aria-hidden="true"
 										/>
+										<Cloud
+											v-else-if="location.access === 'procy'"
+											class="h-3.5 w-3.5"
+											aria-hidden="true"
+										/>
 										<Monitor
 											v-else
 											class="h-3.5 w-3.5"
 											aria-hidden="true"
 										/>
-										{{ location.access === 'key'
-											? (location.key_email ? t('Service account {account}', { account: location.key_email }) : t('Service account key'))
-											: t('The device’s own access') }}
+										{{ accessText(location) }}
+									</span>
+									<span
+										v-if="location.add_only"
+										class="inline-flex items-center gap-1 rounded-md bg-app-ok-bg px-1.5 py-0.5 font-medium text-app-ok"
+									>
+										<ShieldCheck
+											class="h-3.5 w-3.5"
+											aria-hidden="true"
+										/>
+										{{ t('Devices can only add files') }}
 									</span>
 									<span>{{ usedText(location.id) }}</span>
 								</p>
@@ -134,7 +147,7 @@
 								class="flex flex-wrap items-center gap-1.5"
 							>
 								<AppButton
-									v-if="location.access === 'key'"
+									v-if="location.access !== 'device'"
 									size="sm"
 									variant="secondary"
 									:disabled="checks[location.id]?.state === 'checking'"
@@ -198,6 +211,7 @@
 		<LocationDialog
 			v-model="dialogOpen"
 			:existing="editing"
+			:add-only="addOnlyNew"
 			@saved="load"
 		/>
 		<Modal
@@ -257,7 +271,9 @@ import SharedStorageSection from '~/components/storage/SharedStorageSection.vue'
 import type { StorageCheck, StorageCopy, StorageDrive, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import { t, tn } from '~/utils/i18n';
-import { STORAGE_DOCS_URL, bucketPath, storageTab } from '~/utils/storage';
+import { backupPage } from '~/utils/backups';
+import { listNames } from '~/utils/doors';
+import { STORAGE_DOCS_URL, bucketPath, locationUses, storageTab } from '~/utils/storage';
 import { docsPath } from '~/utils/docs';
 
 useHead({ title: () => t('Cloud storage') });
@@ -302,24 +318,41 @@ watch([storage, profileReady], load, { immediate: true });
 
 const uses = computed(() => locationUses(locations.value, copies.value, drives.value));
 const usesOf = (id: string) => (uses.value.get(id) ?? []).map(u => ({
-	key: `${u.kind}/${u.id}`, kind: u.kind === 'copy' ? t('Copy') : t('Cloud drive'), device: u.client_id, deviceName: u.client_name || u.client_id,
+	key: `${u.kind}/${u.id}`, kind: u.kind === 'copy' ? t('Copy') : u.kind === 'backup' ? t('Backup') : t('Cloud drive'), device: u.client_id, deviceName: u.client_name || u.client_id,
+	to: u.kind === 'backup' ? backupPage(u.id) : storageTab(u.client_id),
 }));
 const usedText = (id: string) => {
 	const list = uses.value.get(id) ?? [];
-	const c = list.filter(u => u.kind === 'copy').length;
-	const d = list.length - c;
-	if (!c && !d) return t('Not used yet');
-	if (c && d) return t('{copies} and {drives}', { copies: tn('{n} copy', '{n} copies', c), drives: tn('{n} cloud drive', '{n} cloud drives', d) });
-	return c ? tn('{n} copy', '{n} copies', c) : tn('{n} cloud drive', '{n} cloud drives', d);
+	const parts = [
+		...[list.filter(u => u.kind === 'copy').length].filter(Boolean).map(n => tn('{n} copy', '{n} copies', n)),
+		...[list.filter(u => u.kind === 'drive').length].filter(Boolean).map(n => tn('{n} cloud drive', '{n} cloud drives', n)),
+		...[list.filter(u => u.kind === 'backup').length].filter(Boolean).map(n => tn('{n} backup', '{n} backups', n)),
+	];
+	return parts.length ? listNames(parts) : t('Not used yet');
+};
+const accessText = (location: StorageLocation) => {
+	if (location.access === 'procy') return t('Procy’s Google account');
+	if (location.access === 'device') return t('The device’s own access');
+	return location.key_email ? t('Service account {account}', { account: location.key_email }) : t('Service account key');
 };
 
 // ---- Add and edit ----
 const dialogOpen = ref(false);
 const editing = ref<StorageLocation | null>(null);
-const openDialog = (location: StorageLocation | null) => {
+const addOnlyNew = ref(false);
+const openDialog = (location: StorageLocation | null, addOnly = false) => {
 	editing.value = location;
+	addOnlyNew.value = addOnly;
 	dialogOpen.value = true;
 };
+// ?add=add_only (from the backup form): a new add-only location.
+const route = useRoute();
+watch([canManage, () => route.query.add], ([can, add]) => {
+	if (!can || add !== 'add_only') return;
+	openDialog(null, true);
+	const { add: _add, ...rest } = route.query;
+	void navigateTo({ query: rest }, { replace: true });
+}, { immediate: true });
 
 // ---- Check access ----
 const checks = ref<Record<string, { state: 'checking' | 'done' | 'failed'; result?: StorageCheck; error?: string }>>({});

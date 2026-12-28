@@ -4,7 +4,7 @@
  * what is different for many devices: `{device}` in the folder of the location, folders of Windows or of another system, and
  * the first free drive letter. Pure helpers, tested in tests/profileStorage.test.ts.
  */
-import type { StorageCopyInput, StorageDriveInput, StorageItemStatus } from '../types';
+import type { BackupInput, StorageCopyInput, StorageDriveInput, StorageItemStatus } from '../types';
 import { listNames } from './doors.ts';
 import { t, tn } from './i18n.ts';
 import { SHARED_LOCATION_ID } from './sharedStorage.ts';
@@ -25,7 +25,11 @@ export const DEVICE_FOLDER = '{device}'; // i18n-ignore
 export type ProfileCopy = StorageCopyInput & { id?: string };
 /** A device's cloud drive; `mount` '' is the first free drive letter. */
 export type ProfileDrive = StorageDriveInput & { id?: string };
-export interface ProfileStorage { copies: ProfileCopy[]; drives: ProfileDrive[] }
+/** A device's backup (capability backups): `{device}` in its prefix; `id` as copies'. */
+export type ProfileBackup = Omit<BackupInput, 'client_id'> & { id?: string };
+/** `backups` only from a server with backups: left out, it isn't sent back either. */
+export interface ProfileStorage { copies: ProfileCopy[]; drives: ProfileDrive[]; backups?: ProfileBackup[] }
+export const MAX_PROFILE_BACKUPS = 20;
 
 export const STORAGE_PROBLEMS = ['pending', 'no_location', 'folder_used', 'mount_taken', 'no_letter', 'wrong_system', 'unsupported'] as const;
 export type StorageProblem = typeof STORAGE_PROBLEMS[number];
@@ -54,6 +58,7 @@ export const parseProfileStorage = (raw: unknown): ProfileStorage => {
 	return {
 		copies: list(o?.copies).map(obj).filter(c => str(c?.id)).map(c => ({ ...c, source_kind: 'folder', skip: list(c?.skip).map(str) }) as unknown as ProfileCopy),
 		drives: list(o?.drives).map(obj).filter(d => str(d?.id)).map(d => ({ ...d, mount: str(d?.mount) }) as unknown as ProfileDrive),
+		...(Array.isArray(o?.backups) ? { backups: list(o.backups).map(obj).filter(b => str(b?.id)).map(b => ({ ...b, skip: list(b?.skip).map(str) }) as unknown as ProfileBackup) } : {}),
 	};
 };
 
@@ -70,9 +75,10 @@ export const parseStorageDevices = (raw: unknown): ProfileStorageDevice[] => lis
 });
 
 /** As the API takes it: every copy is of a folder there. */
-export const storageInput = (s: ProfileStorage): { copies: Omit<ProfileCopy, 'source_kind' | 'credential_id'>[]; drives: ProfileDrive[] } => ({
+export const storageInput = (s: ProfileStorage): { copies: Omit<ProfileCopy, 'source_kind' | 'credential_id'>[]; drives: ProfileDrive[]; backups?: ProfileBackup[] } => ({
 	copies: s.copies.map(({ source_kind: _kind, credential_id: _credential, ...copy }) => copy),
 	drives: s.drives,
+	...(s.backups ? { backups: s.backups } : {}),
 });
 
 // ---- Words ----
@@ -112,6 +118,7 @@ export const storageDeviceName = (d: ProfileStorageDevice, s: ProfileStorage): s
 export const storageLines = (s: ProfileStorage): string[] => [
 	...(s.copies.length ? [tn('{n} copied folder: {folders}', '{n} copied folders: {folders}', s.copies.length, { folders: listNames(s.copies.map(c => c.source_path)) })] : []),
 	...(s.drives.length ? [tn('{n} cloud drive', '{n} cloud drives', s.drives.length)] : []),
+	...(s.backups?.length ? [tn('{n} backup: {names}', '{n} backups: {names}', s.backups.length, { names: listNames(s.backups.map(b => b.name)) })] : []),
 ];
 
 // ---- The forms ----

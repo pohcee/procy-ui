@@ -131,7 +131,7 @@
 				<legend class="st-label mb-1.5">
 					{{ t('Access') }}
 				</legend>
-				<div class="grid gap-2 sm:grid-cols-2">
+				<div :class="['grid gap-2', accessOptions.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2']">
 					<label
 						v-for="option in accessOptions"
 						:key="option.value"
@@ -208,6 +208,58 @@
 					<template v-else>{{ t('A JSON key of a service account that may use this bucket (role Storage Object User). Stored encrypted in the vault and never shown again; devices only get 1-hour access limited to this bucket and folder.') }}</template>
 				</span>
 			</div>
+
+			<div
+				v-if="form.access === 'procy'"
+				class="flex flex-col gap-3 rounded-[10px] border border-app-border bg-app-surface-2 p-3.5 text-[13px] text-app-text-2"
+			>
+				<p>
+					<AppRich :text="t('Give {account} access to the bucket, and mark the bucket as your organization’s. Run these in Google Cloud Shell or wherever gcloud is signed in to your project:')">
+						<template #account>
+							<span class="font-mono text-app-text [overflow-wrap:anywhere]">{{ procyAccount }}</span>
+						</template>
+					</AppRich>
+				</p>
+				<div class="flex flex-col gap-1.5">
+					<span class="font-medium text-app-text">{{ t('1. Access to its files and labels') }}</span>
+					<CommandLine
+						v-for="(command, i) in accessCommands"
+						:key="command"
+						:command="command"
+						:label="i ? t('the command that lets Procy read the bucket’s labels') : t('the command that gives Procy access to the files')"
+					/>
+				</div>
+				<div class="flex flex-col gap-1.5">
+					<span class="font-medium text-app-text">{{ t('2. The label of your organization') }}</span>
+					<CommandLine
+						:command="labelCommand"
+						:label="t('the command that labels the bucket')"
+					/>
+					<span class="text-xs text-app-text-3">{{ t('The label makes sure no other organization can use your bucket through Procy.') }}</span>
+				</div>
+			</div>
+
+			<div
+				v-if="notMarked"
+				class="flex flex-col gap-2 rounded-[10px] border border-app-danger/30 bg-app-danger-bg p-3 text-[13px] text-app-danger"
+				role="alert"
+			>
+				<span>{{ t('The bucket doesn’t have your organization’s label yet. Run this, then save again:') }}</span>
+				<CommandLine
+					:command="notMarked"
+					:label="t('the command that labels the bucket')"
+				/>
+			</div>
+
+			<div
+				v-if="form.access !== 'device'"
+				class="flex flex-col gap-1"
+			>
+				<OpCheckbox v-model="form.addOnly">
+					{{ t('Devices can only add files') }}
+				</OpCheckbox>
+				<span class="st-help pl-7">{{ t('Devices can add and read files, never change or delete one, so a device that is broken into can’t harm what is there. Backups need this; copies that delete or change files in the bucket and drives that write can’t use it.') }}</span>
+			</div>
 		</template>
 
 		<template
@@ -226,13 +278,19 @@
 import { CircleAlert, FileUp } from 'lucide-vue-next';
 import AppRich from '~/components/app/AppRich.vue';
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
+import CommandLine from '~/components/drives/CommandLine.vue';
+import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import CheckResult from '~/components/storage/CheckResult.vue';
 import type { StorageCheck, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
+import { bucketLabelCommand, procyAccessCommands } from '~/utils/backups';
+import { apiErrorCode } from '~/utils/billing';
+import { locationErrorMessage } from '~/utils/storage';
 import { t } from '~/utils/i18n';
 import { bucketPath, emptyLocationForm, locationFormOf, locationInput, locationProblems, parseKey, type LocationForm } from '~/utils/storage';
 
-const props = defineProps<{ modelValue: boolean; existing?: StorageLocation | null }>();
+/** `addOnly`: a new location starts as add-only (asked for by the backup form). */
+const props = defineProps<{ modelValue: boolean; existing?: StorageLocation | null; addOnly?: boolean }>();
 const emit = defineEmits<{
 	(e: 'update:modelValue', value: boolean): void;
 	(e: 'saved', location: StorageLocation): void;
@@ -245,11 +303,14 @@ const form = reactive<LocationForm>(emptyLocationForm());
 const submitted = ref(false);
 const saving = ref(false);
 const error = ref('');
+/** The save was refused because the bucket lacks the label: the server's command that adds it. */
+const notMarked = ref('');
 const checked = ref<{ location: StorageLocation; state: 'checking' | 'done' | 'failed'; result?: StorageCheck; error?: string } | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 
 const reset = () => {
-	Object.assign(form, props.existing ? locationFormOf(props.existing) : emptyLocationForm());
+	Object.assign(form, props.existing ? locationFormOf(props.existing) : emptyLocationForm(props.addOnly));
+	notMarked.value = '';
 	submitted.value = false;
 	saving.value = false;
 	error.value = '';
@@ -277,10 +338,19 @@ const keyAccount = computed(() => {
 	return 'email' in key ? key.email : '';
 });
 
+const { procyStorageAccount } = useCapabilities();
+const membership = useMembership();
+/** Procy's account: offered by the server, or the one a location saved with it shows. */
+const procyAccount = computed(() => procyStorageAccount.value || (props.existing?.access === 'procy' ? props.existing.key_email ?? '' : ''));
 const accessOptions = computed(() => [
+	...(procyAccount.value ? [{ value: 'procy' as const, label: t('Procy’s Google account'), help: t('No key to keep: you give Procy’s account access to this bucket in Google Cloud.') }] : []),
 	{ value: 'key' as const, label: t('Service account key'), help: t('Stored in Procy’s vault. Devices get short-lived access to this bucket only.') },
 	{ value: 'device' as const, label: t('The device’s own access'), help: t('Each device uses its own Google credentials. Procy stores nothing secret.') },
 ]);
+const bucketName = computed(() => form.bucket.trim() || 'example-backups');
+const accessCommands = computed(() => procyAccessCommands(bucketName.value, procyAccount.value));
+// i18n-ignore
+const labelCommand = computed(() => bucketLabelCommand(bucketName.value, membership.current.value?.id || 'ORGANIZATION_ID'));
 
 const readKeyFile = async (event: Event) => {
 	const input = event.target as HTMLInputElement;
@@ -308,17 +378,22 @@ const save = async () => {
 	saving.value = true;
 	try {
 		const input = locationInput(form);
+		notMarked.value = '';
 		const location = props.existing ? await $api.storage.updateLocation(props.existing.id, input) : await $api.storage.createLocation(input);
 		form.key = '';
 		emit('saved', location);
 		// A new key, or a new bucket or folder for the stored one: show at once whether it works.
-		if (location.access === 'key' && (input.key || !props.existing || props.existing.bucket !== location.bucket || props.existing.prefix !== location.prefix)) {
+		if (location.access !== 'device' && (input.key || !props.existing || props.existing.bucket !== location.bucket || props.existing.prefix !== location.prefix || props.existing.access !== location.access)) {
 			void runCheck(location);
 		}
 		else close();
 	}
 	catch (e) {
-		error.value = apiErrorMessage(e);
+		if (apiErrorCode(e) === 'bucket_not_marked') {
+			const detail = (e as { data?: { errors?: { detail?: string }[] } }).data?.errors?.[0]?.detail ?? '';
+			notMarked.value = detail.startsWith('gcloud ') ? detail : labelCommand.value;
+		}
+		else error.value = locationErrorMessage(e);
 	}
 	finally {
 		saving.value = false;

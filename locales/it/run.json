@@ -62,6 +62,7 @@
 	"Enter a name and some code to save it to the library": "Inserisci un nome e del codice per salvarlo nella libreria",
 	"Errors (stderr)": "Errori (stderr)",
 	"Every run of this schedule, newest first. Open one for the result and output of each device.": "Ogni esecuzione di questa pianificazione, dalla più recente. Aprine una per vedere risultato e output di ogni dispositivo.",
+	"Every {interval}": "Ogni {interval}",
 	"Everything that ran on this device, newest first. Open a run for its output.": "Tutto ciò che è stato eseguito su questo dispositivo, dal più recente. Apri un’esecuzione per vederne l’output.",
 	"Execute": "Esegui",
 	"Exit code": "Codice di uscita",
@@ -282,6 +283,7 @@
 	"removed {tag}": "{tag} rimosso",
 	"run as": "esegui come",
 	"script@@run as": "script",
+	"server time": "ora del server",
 	"skipped": "saltato",
 	"tags: {list}": "tag: {list}",
 	"timeout": "timeout",
@@ -331,7 +333,8 @@
 	"{preview} (tags matched in the first {n} devices)": "{preview} (tag cercati nei primi {n} dispositivi)",
 	"{refused} because of its command allow-list. Scripts aren’t subject to that list.": "{refused} a causa della sua lista di comandi consentiti. Gli script non sono soggetti a quella lista.",
 	"{refused} because of their command allow-list. Scripts aren’t subject to that list.": "{refused} a causa della loro lista di comandi consentiti. Gli script non sono soggetti a quella lista.",
+	"{when}, {zone}": "{when}, {zone}",
+	"{zone} time": "ora di {zone}",
 	"“{name}” will be deleted and stop running.": "«{name}» verrà eliminata e non verrà più eseguita.",
-	"“{name}” will be removed from the library.": "«{name}» verrà rimosso dalla libreria.",
-	"Every {interval}": "Ogni {interval}"
+	"“{name}” will be removed from the library.": "«{name}» verrà rimosso dalla libreria."
 }
