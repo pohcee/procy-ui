@@ -208,7 +208,7 @@
 				</template>
 				<ul
 					v-if="saved.length"
-					class="flex max-h-[28rem] flex-col divide-y divide-app-border-subtle overflow-y-auto"
+					class="flex max-h-[70vh] flex-col divide-y divide-app-border-subtle overflow-y-auto"
 				>
 					<li
 						v-for="d in saved"
@@ -365,7 +365,7 @@ const fill = (p: DeviceProfile) => {
 };
 /** What became of the profile on its devices. */
 const fillState = (p: DeviceProfile) => {
-	saved.value = p.devices;
+	saved.value = [...p.devices].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 	savedTunnels.value = p.tunnels;
 	tunnelDevices.value = p.tunnelDevices;
 	savedStorage.value = p.storage;
