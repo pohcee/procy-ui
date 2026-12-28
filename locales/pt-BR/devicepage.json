@@ -244,7 +244,6 @@
 	"No monitoring data yet.": "Ainda não há dados de monitoramento.",
 	"No pending updates.": "Não há atualizações pendentes.",
 	"No recorded activity for this device yet.": "Ainda não há atividade registrada para este dispositivo.",
-	"No schedules target this client.": "Nenhum agendamento tem este cliente como destino.",
 	"No stored tunnels.": "Não há túneis salvos.",
 	"No tags or labels yet.": "Ainda não há tags nem rótulos.",
 	"No tags set": "Nenhuma tag definida",
@@ -330,7 +329,6 @@
 	"SSH doesn’t answer": "O SSH não responde",
 	"Save a sign-in, and people can connect without typing it.": "Salve um login e as pessoas poderão se conectar sem digitá-lo.",
 	"Saved tunnel definitions for this device.": "Definições de túnel salvas para este dispositivo.",
-	"Scheduled commands and scripts that target this client.": "Comandos e scripts agendados que têm este cliente como destino.",
 	"Scheme": "Esquema",
 	"Security": "Segurança",
 	"Security updates": "Atualizações de segurança",
@@ -637,5 +635,8 @@
 	"{used} of {total} used": "{used} de {total} usados",
 	"{username} is now a credential": "{username} agora é uma credencial",
 	"{user} on {computer}": "{user} em {computer}",
-	"{version} (newest is {newest})": "{version} (a mais recente é {newest})"
+	"{version} (newest is {newest})": "{version} (a mais recente é {newest})",
+	"Scheduled commands, scripts and backups that run on this device, also through a group, tags or a device profile.": "Comandos, scripts e backups agendados que são executados neste dispositivo, também por meio de um grupo, tags ou um perfil de dispositivos.",
+	"No schedules run on this device.": "Nenhum agendamento é executado neste dispositivo.",
+	"Not everything could be loaded, so schedules may be missing here.": "Não foi possível carregar tudo, portanto podem faltar agendamentos aqui."
 }
