@@ -8,6 +8,8 @@ import type {
 	Credential, Drive, StorageAccess, StorageCheck, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
 	StorageDriveInput, StorageLocation, StorageLocationInput, StorageUse, SharedStorageSession,
 } from '../types';
+import { apiErrorMessage } from './apiError.ts';
+import { apiErrorCode } from './billing.ts';
 import type { CloudLineState } from './connectionMap.ts';
 import { compareVersions } from './deviceList.ts';
 import { savedShares } from './drives.ts';
@@ -795,3 +797,15 @@ export const copySourceText = (copy: Pick<StorageCopy, 'source_kind' | 'source_p
 	const inside = copy.source_path ? `\\${copy.source_path.replaceAll('/', '\\')}` : '';
 	return `${shareTitle ?? t('Shared drive')}${inside}`;
 };
+
+/** The `used_by` kinds of an API error (location_in_use, location_overlap, prefix_overlap). */
+export const usedByKinds = (err: unknown): string[] => {
+	const list = (err as { data?: { used_by?: unknown } } | null)?.data?.used_by;
+	return Array.isArray(list) ? list.map(u => String((u as { kind?: unknown } | null)?.kind ?? '')).filter(Boolean) : [];
+};
+
+/** Saving a location: shared storage in the way of add-only gets its own words (the server's title doesn't name it). */
+export const locationErrorMessage = (err: unknown): string =>
+	(apiErrorCode(err) === 'location_in_use' && usedByKinds(err).includes('shared_storage')
+		? t('Shared storage is in this location, so it can’t be add-only: people replace and delete files there.')
+		: apiErrorMessage(err));

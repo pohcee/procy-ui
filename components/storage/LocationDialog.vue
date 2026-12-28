@@ -285,6 +285,7 @@ import type { StorageCheck, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import { bucketLabelCommand, procyAccessCommands } from '~/utils/backups';
 import { apiErrorCode } from '~/utils/billing';
+import { locationErrorMessage } from '~/utils/storage';
 import { t } from '~/utils/i18n';
 import { bucketPath, emptyLocationForm, locationFormOf, locationInput, locationProblems, parseKey, type LocationForm } from '~/utils/storage';
 
@@ -392,7 +393,7 @@ const save = async () => {
 			const detail = (e as { data?: { errors?: { detail?: string }[] } }).data?.errors?.[0]?.detail ?? '';
 			notMarked.value = detail.startsWith('gcloud ') ? detail : labelCommand.value;
 		}
-		else error.value = apiErrorMessage(e);
+		else error.value = locationErrorMessage(e);
 	}
 	finally {
 		saving.value = false;

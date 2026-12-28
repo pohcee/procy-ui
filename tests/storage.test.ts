@@ -5,6 +5,7 @@ import {
 	copySummary, defaultCopyPrefix, deviceSupport, driveDefaults, driveFormOf, driveInput, driveProblems, driveState, emptyLocationForm,
 	etaText, firstFreeLetter, locationInput, locationUses, locationProblems, locationText, normalizePrefix, normalizeShareFolder, parseDeviceFolder, parseKey,
 	placePath, prefixProblem, refusalText, shareTitleOf, shareTitles, storageRows, storageTab, type CopyForm,
+	locationErrorMessage, usedByKinds,
 } from '../utils/storage.ts';
 import type { Credential, Drive, StorageCopy, StorageDrive, StorageLocation } from '../types.ts';
 
@@ -375,5 +376,15 @@ describe('cache size', () => {
 	it('is written as the drive form shows it', () => {
 		assert.equal(cacheMaxText(5 * 1024), '5 GB');
 		assert.equal(cacheMaxText(1536), '1.5 GB');
+	});
+});
+
+describe('storage: errors of saving a location', () => {
+	it('names shared storage when it keeps a location from being add-only', () => {
+		const err = { data: { errors: [{ code: 'location_in_use', title: 'the storage location is used by items that an add-only location doesn\'t allow' }], used_by: [{ kind: 'shared_storage', id: 'x' }] } };
+		assert.deepEqual(usedByKinds(err), ['shared_storage']);
+		assert.match(locationErrorMessage(err), /Shared storage is in this location/);
+		const other = { data: { errors: [{ code: 'location_overlap', title: 'an add-only storage location can\'t share its folder' }], used_by: [{ kind: 'location', id: 'l2' }] } };
+		assert.equal(locationErrorMessage(other), 'an add-only storage location can\'t share its folder');
 	});
 });

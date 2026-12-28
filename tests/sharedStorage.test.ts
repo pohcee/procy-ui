@@ -24,6 +24,8 @@ describe('shared storage settings', () => {
 	});
 	it('offers only locations with a key: a person’s computer has no device access', () => {
 		assert.deepEqual(keyLocations([deviceOnly, keyed]).map(l => l.id), ['l1']);
+		// shared storage can't be in an add-only location
+		assert.deepEqual(keyLocations([deviceOnly, keyed, { ...keyed, id: 'l9', add_only: true }]).map(l => l.id), ['l1']);
 	});
 	it('checks the form', () => {
 		// Before the first save the server answers place '': the default place is offered.

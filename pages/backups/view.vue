@@ -50,7 +50,8 @@
 			>
 				<AppButton
 					variant="sky"
-					:disabled="busy || backup.state === 'running' || backup.state === 'unsupported'"
+					:disabled="busy || backup.paused || backup.state === 'running' || backup.state === 'unsupported'"
+					:title="backup.paused ? t('The backup is paused. Resume it to run it.') : undefined"
 					@click="act('run')"
 				>
 					<Play
@@ -62,6 +63,7 @@
 				<AppButton
 					variant="secondary"
 					:disabled="busy"
+					:title="backup.paused ? undefined : backup.state === 'running' || backup.state === 'waiting_device' ? t('Pausing ends the run that is going.') : t('Schedules skip it and no alerts are sent until it is resumed.')"
 					@click="act(backup.paused ? 'resume' : 'pause')"
 				>
 					<component
@@ -379,7 +381,7 @@
 									</span>
 									<span
 										v-if="run.message"
-										class="text-xs text-app-danger [overflow-wrap:anywhere]"
+										:class="['text-xs [overflow-wrap:anywhere]', run.state === 'failed' ? 'text-app-danger' : 'text-app-text-3']"
 									>{{ run.message }}</span>
 								</li>
 							</ul>

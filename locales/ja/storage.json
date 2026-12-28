@@ -259,6 +259,7 @@
 	"Service account {account}": "サービスアカウント{account}",
 	"Shared storage": "共有ストレージ",
 	"Shared storage can’t be used now: {reason}": "現在、共有ストレージは使えません: {reason}",
+	"Shared storage is in this location, so it can’t be add-only: people replace and delete files there.": "この保存先には共有ストレージがあるため、追加専用にできません。そこではファイルの置き換えや削除が行われるためです。",
 	"Shared storage is off": "共有ストレージは無効です",
 	"Shared storage is on": "共有ストレージは有効です",
 	"Shared storage saved": "共有ストレージを保存しました",

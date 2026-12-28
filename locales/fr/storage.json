@@ -261,6 +261,7 @@
 	"Service account {account}": "Compte de service {account}",
 	"Shared storage": "Stockage partagé",
 	"Shared storage can’t be used now: {reason}": "Le stockage partagé n’est pas utilisable pour l’instant : {reason}",
+	"Shared storage is in this location, so it can’t be add-only: people replace and delete files there.": "Le stockage partagé est dans cet emplacement, qui ne peut donc pas être en ajout seul : on y remplace et supprime des fichiers.",
 	"Shared storage is off": "Le stockage partagé est désactivé",
 	"Shared storage is on": "Le stockage partagé est activé",
 	"Shared storage saved": "Stockage partagé enregistré",

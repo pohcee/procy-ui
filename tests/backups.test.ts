@@ -7,7 +7,7 @@ import {
 	backupPage, schedulesInError,
 } from '../utils/backups.ts';
 import { browserZone, describeCron, withZone } from '../utils/cronText.ts';
-import type { Backup, StorageLocation } from '../types.ts';
+import type { Backup, BackupSet, StorageLocation } from '../types.ts';
 
 const raw = (over: Record<string, unknown> = {}) => ({
 	id: 'b1', name: 'Nightly', client_id: 'd1', client_name: 'files-01', location_id: 'l1', location_name: 'Backups', prefix: 'files-01/Nightly/',
@@ -27,6 +27,15 @@ describe('backups: reading the API', () => {
 		assert.equal(b.pattern, '*');
 		assert.deepEqual(b.schedules, []);
 		assert.equal(parseBackup({ name: 'no id' }), null);
+	});
+	it('compares the newest set with the largest kept since the last accepted one, in the server’s order', () => {
+		const set = (bytes: number, over: Partial<BackupSet> = {}): BackupSet => ({ ...parseBackupSets([{ id: 'x', name: 'x', completed_at: '2026-12-01T00:00:00Z', bytes, state: 'complete' }])[0]!, ...over });
+		// newest first: the newest (smaller) one is left out; deleted ones and those before the last accepted don't count
+		assert.equal(usualBytesOf([set(10, { state: 'smaller' }), set(30), set(90, { state: 'deleted' }), set(50), set(20, { accepted: true, state: 'smaller' }), set(200)]), 50);
+		assert.equal(usualBytesOf([set(10, { state: 'smaller' }), set(80), set(60)]), 80);
+		assert.equal(usualBytesOf([set(10)]), 0);
+		const kept = parseBackupSets([{ id: 'n', name: 'n', completed_at: '2026-12-02T00:00:00Z' }, { id: 'o', name: 'o', completed_at: '2026-12-01T00:00:00Z' }]);
+		assert.deepEqual(kept.map(s => s.name), ['n', 'o']);
 	});
 	it('reads sets, and Go zero times as never', () => {
 		const sets = parseBackupSets([
@@ -193,7 +202,7 @@ describe('backups: states and locations', () => {
 	it('names every state', () => {
 		assert.equal(backupState(backup({ state: 'late' })).tone, 'danger');
 		assert.equal(backupState(backup({ state: 'smaller', last_set: { name: 's', bytes: 40e9 } }), new Date(), 100e9).detail,
-			'The newest backup has 40 GB, less than half of the one before (100 GB). Nothing is deleted until someone accepts it.');
+			'The newest backup has 40 GB, less than half of the largest one kept since the last accepted one (100 GB). Nothing is deleted until someone accepts it.');
 		assert.match(backupState(backup({ state: 'unsupported' })).detail, /0\.50\.0/);
 		assert.match(backupState(backup({ state: 'never_ran', schedules: [] })).detail, /No schedule/);
 		assert.match(backupState(backup({ state: 'waiting_device' })).detail, /files-01/);

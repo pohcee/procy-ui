@@ -261,6 +261,7 @@
 	"Service account {account}": "Account di servizio {account}",
 	"Shared storage": "Archiviazione condivisa",
 	"Shared storage can’t be used now: {reason}": "L’archiviazione condivisa non si può usare ora: {reason}",
+	"Shared storage is in this location, so it can’t be add-only: people replace and delete files there.": "L’archiviazione condivisa è in questa posizione, quindi non può essere di sola aggiunta: lì le persone sostituiscono ed eliminano file.",
 	"Shared storage is off": "L’archiviazione condivisa è disattivata",
 	"Shared storage is on": "L’archiviazione condivisa è attiva",
 	"Shared storage saved": "Archiviazione condivisa salvata",

@@ -187,9 +187,9 @@ export const backupState = (b: Backup, now: Date = new Date(), usualBytes = 0): 
 			: t('No complete backup arrived in time. Is the device making backups in the folder?'));
 		case 'error': return view(t('Error'), 'danger', b.message || b.last_run?.message || t('The last run failed.'));
 		case 'smaller': return view(t('Smaller than usual'), 'warn', b.last_set && usualBytes
-			? t('The newest backup has {size}, less than half of the one before ({usual}). Nothing is deleted until someone accepts it.', { size: sizeOf(b.last_set.bytes), usual: sizeOf(usualBytes) })
-			: t('The newest backup is less than half the size of the one before. Nothing is deleted until someone accepts it.'));
-		case 'paused': return view(t('Paused'), 'muted', t('Schedules skip it and no alerts are sent until it is resumed.'));
+			? t('The newest backup has {size}, less than half of the largest one kept since the last accepted one ({usual}). Nothing is deleted until someone accepts it.', { size: sizeOf(b.last_set.bytes), usual: sizeOf(usualBytes) })
+			: t('The newest backup is less than half the size of the largest one kept since the last accepted one. Nothing is deleted until someone accepts it.'));
+		case 'paused': return view(t('Paused'), 'muted', t('Paused: Run now and schedules wait until it is resumed, and no alerts are sent.'));
 		case 'unsupported': return view(t('Needs a client update'), 'warn', t('Update the Procy client on {device} to {version} or newer.', { device, version: FIRST_BACKUP_CLIENT }));
 		default: return view(t('Never ran'), 'muted', b.schedules.length ? t('No backup has arrived yet.') : t('No schedule runs it yet. Add one, or use Run now.'));
 	}
@@ -207,10 +207,18 @@ export const whenText = (b: Pick<Backup, 'paused' | 'schedules'>): string => {
 	return s.schedule ? scheduleText(s) : s.name;
 };
 
-/** The size of the set before the newest complete one, from the sets (newest first). */
+/**
+ * What a new set is compared with, as the server does: the largest set still kept since the last accepted one (all
+ * kept sets when none was), leaving out the newest. `sets` newest first by completed_at, as the server sends them.
+ */
 export const usualBytesOf = (sets: BackupSet[]): number => {
 	const done = sets.filter(s => s.completed_at);
-	return done[1]?.bytes ?? 0;
+	let largest = 0;
+	for (const s of done.slice(1)) {
+		if (s.state === 'complete' || s.state === 'smaller') largest = Math.max(largest, s.bytes);
+		if (s.accepted) break;
+	}
+	return largest;
 };
 
 /**
