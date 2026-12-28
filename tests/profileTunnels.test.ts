@@ -21,7 +21,9 @@ describe('the tunnels of a profile', () => {
 		const p = parseProfile({ id: 'p', name: 'Sites', tunnels: [outward, { name: 'no id' }], tunnel_devices: [{ tunnel_id: 't1', client_id: 'c1', door_id: 'd1', listen: '192.0.2.9:8080', problem: '' }] })!;
 		assert.deepEqual(p.tunnels, [outward]);
 		assert.deepEqual(p.tunnelDevices, [{ tunnelId: 't1', clientId: 'c1', doorId: 'd1', listen: '192.0.2.9:8080', problem: '' }]);
-		assert.deepEqual(parseProfile({ id: 'p' })!.tunnels, []);
+		assert.equal(p.tunnelsKnown, true);
+		const older = parseProfile({ id: 'p' })!;
+		assert.deepEqual([older.tunnels, older.tunnelsKnown], [[], false]);
 		assert.equal(parseTunnelDevices([{ tunnel_id: 't', client_id: 'c', problem: 'new_one' }])[0]!.problem, '');
 	});
 	it('go through the form unchanged', () => {

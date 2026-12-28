@@ -65,6 +65,8 @@ export interface DeviceProfile {
 	numDevices: number;
 	/** The tunnels between devices that each of its devices gets one of. */
 	tunnels: ProfileTunnel[];
+	/** The answer said what its tunnels are; a server before profile_tunnels, also one of several nodes, doesn't. */
+	tunnelsKnown: boolean;
 	/** Only in the answer for one profile. */
 	devices: ProfileDevice[];
 	/** What became of the tunnels on each device; only in the answer for one profile. */
@@ -127,6 +129,7 @@ export const parseProfile = (raw: unknown): DeviceProfile | null => {
 		settings: parseSettings(o.settings),
 		numDevices: num(o.num_devices),
 		tunnels: parseProfileTunnels(o.tunnels),
+		tunnelsKnown: Array.isArray(o.tunnels),
 		devices,
 		tunnelDevices: parseTunnelDevices(o.tunnel_devices),
 	};

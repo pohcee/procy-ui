@@ -138,7 +138,7 @@
 				</AppCard>
 
 				<AppCard
-					v-if="profileTunnels"
+					v-if="profileTunnels && loadedTunnels"
 					:title="t('Tunnels between devices')"
 					:description="t('Each device gets one of each of these tunnels. Tunnels of several profiles add up.')"
 				>
@@ -289,6 +289,8 @@ const settings = ref(formFromSettings({}));
 /** The devices the profile is for, as saved. */
 const saved = ref<ProfileDevice[]>([]);
 const tunnels = ref<ProfileTunnel[]>([]);
+/** As the page got them; null when the answer didn't say: then they aren't shown or saved. */
+const loadedTunnels = ref<ProfileTunnel[] | null>([]);
 /** As saved, with what became of them on each device, and the tunnels that were made, by id. */
 const savedTunnels = ref<ProfileTunnel[]>([]);
 const tunnelDevices = ref<ProfileTunnelDevice[]>([]);
@@ -309,6 +311,7 @@ const fill = (p: DeviceProfile) => {
 	original.value = p.settings;
 	settings.value = formFromSettings(p.settings);
 	tunnels.value = [...p.tunnels];
+	loadedTunnels.value = p.tunnelsKnown ? p.tunnels : null;
 	fillState(p);
 };
 /** What became of the profile on its devices. */
@@ -396,7 +399,10 @@ const save = async () => {
 	const input = {
 		name: name.value.trim(), description: description.value.trim(), client_group_ids: groupIds.value, client_ids: clientIds.value,
 		settings: settingsFromForm(settings.value, original.value),
-		...(profileTunnels.value ? { tunnels: tunnels.value } : {}),
+		// only when they changed: left out, the profile keeps those it has, also what someone else changed meanwhile
+		...(profileTunnels.value && loadedTunnels.value && JSON.stringify(tunnels.value) !== JSON.stringify(loadedTunnels.value)
+			? { tunnels: tunnels.value }
+			: {}),
 	};
 	try {
 		if (profileId) await $api.deviceProfiles.update(profileId, input);
