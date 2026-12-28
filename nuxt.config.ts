@@ -108,6 +108,8 @@ export default defineNuxtConfig({
 				'/agent-access',
 				// Storage locations (cloud storage).
 				'/cloud-storage',
+				// Backups, and one backup's page (/backups/view?id=<id>: a query, as the server has no fallback for /backups/<id>).
+				'/backups', '/backups/view',
 				// The operator console. Its organization pages (/operator/organizations/<id>) are not prerendered:
 				// rportd serves them through its index.html fallback (vueHistoryPaths).
 				'/operator', '/operator/organizations', '/operator/invitations', '/operator/signups', '/operator/deletions',

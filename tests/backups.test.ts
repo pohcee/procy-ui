@@ -4,7 +4,7 @@ import {
 	backupDefaults, backupFormOf, backupInput, backupLocations, backupProblems, backupSchedulePayload, backupState, bucketLabelCommand, cronOf,
 	keepLines, keepSummary, longestGapH, mostKept, normalizePattern, parseBackup, parseBackupSets, patternExample, patternProblem,
 	procyAccessCommands, sortBackups, usualBytesOf, whenText, withScheduleTimes, suggestedAlertH, whenFormOf, whenProblem, type BackupForm,
-	schedulesInError,
+	backupPage, schedulesInError,
 } from '../utils/backups.ts';
 import { browserZone, describeCron, withZone } from '../utils/cronText.ts';
 import type { Backup, StorageLocation } from '../types.ts';
@@ -221,5 +221,11 @@ describe('backups: states and locations', () => {
 		const cmds = procyAccessCommands('example-backups', 'procy@example.iam.gserviceaccount.com');
 		assert.ok(cmds.every(c => c.includes('gs://example-backups') && c.includes('serviceAccount:procy@example.iam.gserviceaccount.com')));
 		assert.equal(bucketLabelCommand('example-backups', 'org-1'), 'gcloud storage buckets update gs://example-backups --update-labels=procy-organization=org-1');
+	});
+});
+
+describe('backups: pages', () => {
+	it('links a backup by query, as only the generated pages are served', () => {
+		assert.equal(backupPage('b 1'), '/backups/view?id=b%201');
 	});
 });

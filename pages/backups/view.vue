@@ -458,6 +458,7 @@ import StateChip from '~/components/storage/StateChip.vue';
 import type { Backup, BackupRun, BackupSet, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
+import { firstQuery } from '~/utils/tunnelList';
 import {
 	BACKUPS_PAGE, backupState, keepLines, lastBackupText, mostKept, patternExample, runDetail, runStateText, runTone, scheduleText, setStateText, setTone,
 	schedulesInError, usualBytesOf, withScheduleTimes,
@@ -472,7 +473,8 @@ const route = useRoute();
 const router = useRouter();
 const { $api } = useNuxtApp();
 const { isAdmin, profileReady } = useIsAdmin();
-const id = computed(() => String(route.params.id || ''));
+// A query, not a path part: the server serves only the generated pages, so /backups/<id> would be a 404 there.
+const id = computed(() => firstQuery(route.query.id));
 
 const backup = ref<Backup | null>(null);
 const sets = ref<BackupSet[]>([]);

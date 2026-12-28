@@ -19,7 +19,8 @@ import { formatStorageBytes } from './usage.ts';
 export const FIRST_BACKUP_CLIENT = '0.50.0';
 export const BACKUPS_PAGE = '/backups';
 
-export const backupPage = (id: string): string => `${BACKUPS_PAGE}/${encodeURIComponent(id)}`;
+/** A backup's page; a query, as the server serves only the generated pages (no /backups/<id>). */
+export const backupPage = (id: string): string => `${BACKUPS_PAGE}/view?id=${encodeURIComponent(id)}`;
 
 /** The server's limits and defaults: one per week, up to 4. */
 export const DEFAULT_KEEP_WEEKLY = 4;
