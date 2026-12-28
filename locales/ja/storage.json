@@ -347,7 +347,6 @@
 	"when both changed: device wins": "両方で変更時：デバイスを優先",
 	"when both changed: keep both": "両方で変更時：両方を残す",
 	"when both changed: newer wins": "両方で変更時：新しい方を優先",
-	"{copies} and {drives}": "{copies}、{drives}",
 	"{device} has cloud storage turned off in its configuration ([storage] enabled = false).": "{device}の設定でクラウドストレージがオフになっています（[storage] enabled = false）。",
 	"{device} hasn’t connected yet. Copies and cloud drives start once it connects with a Procy client {version} or newer.": "{device}はまだ接続していません。Procyクライアント{version}以降で接続すると、コピーとクラウドドライブが開始されます。",
 	"{group} has a rule for this folder already.": "{group}にはこのフォルダーのルールがすでにあります。",

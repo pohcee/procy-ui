@@ -563,7 +563,7 @@ const example = computed(() => {
 });
 const prefixPlaceholder = computed(() => (props.profile
 	? `${DEVICE_FOLDER}/${defaultBackupPrefix('x', form.name.trim() || 'backup').split('/')[1] ?? ''}/`
-	: defaultBackupPrefix(deviceName.value || 'device', form.name.trim() || t('backup'))));
+	: defaultBackupPrefix(deviceName.value || 'device', form.name.trim() || 'backup')));
 
 const schedules = computed(() => props.existing?.schedules ?? []);
 const oneSchedule = computed(() => (schedules.value.length === 1 ? schedules.value[0]! : null));

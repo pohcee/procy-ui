@@ -349,7 +349,6 @@
 	"when both changed: device wins": "wenn beide geändert: Gerät gewinnt",
 	"when both changed: keep both": "wenn beide geändert: beide behalten",
 	"when both changed: newer wins": "wenn beide geändert: neuere Version gewinnt",
-	"{copies} and {drives}": "{copies} und {drives}",
 	"{device} has cloud storage turned off in its configuration ([storage] enabled = false).": "Bei {device} ist der Cloud-Speicher in der Konfiguration ausgeschaltet ([storage] enabled = false).",
 	"{device} hasn’t connected yet. Copies and cloud drives start once it connects with a Procy client {version} or newer.": "{device} hat sich noch nicht verbunden. Kopien und Cloud-Laufwerke starten, sobald es sich mit einem Procy-Client {version} oder neuer verbindet.",
 	"{group} has a rule for this folder already.": "{group} hat bereits eine Regel für diesen Ordner.",

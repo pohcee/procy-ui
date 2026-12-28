@@ -349,7 +349,6 @@
 	"when both changed: device wins": "quando os dois mudaram: o dispositivo vence",
 	"when both changed: keep both": "quando os dois mudaram: manter os dois",
 	"when both changed: newer wins": "quando os dois mudaram: o mais recente vence",
-	"{copies} and {drives}": "{copies} e {drives}",
 	"{device} has cloud storage turned off in its configuration ([storage] enabled = false).": "{device} está com o armazenamento em nuvem desativado na configuração ([storage] enabled = false).",
 	"{device} hasn’t connected yet. Copies and cloud drives start once it connects with a Procy client {version} or newer.": "{device} ainda não se conectou. Cópias e unidades na nuvem começam assim que ele se conectar com um cliente do Procy {version} ou mais recente.",
 	"{group} has a rule for this folder already.": "{group} já tem uma regra para esta pasta.",
