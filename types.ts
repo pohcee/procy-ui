@@ -253,6 +253,8 @@ export interface ServerCapabilities {
 	device_profiles?: boolean;
 	/** Tunnels between devices in device profiles. */
 	profile_tunnels?: boolean;
+	/** Copies and cloud drives in device profiles. */
+	profile_storage?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
@@ -1097,6 +1099,9 @@ export interface StorageCopy extends StorageCopyInput {
 	client_id: string;
 	client_name?: string;
 	location_name?: string;
+	/** The device profile that made it and changes it; '' or absent for one that people keep. */
+	profile_id?: string;
+	profile_name?: string;
 	paused: boolean;
 	run_requested_at?: string;
 	continue_requested_at?: string;
@@ -1138,6 +1143,8 @@ export interface StorageDrive extends StorageDriveInput {
 	client_id: string;
 	client_name?: string;
 	location_name?: string;
+	profile_id?: string;
+	profile_name?: string;
 	created_by?: string;
 	created_at?: string;
 	updated_at?: string;

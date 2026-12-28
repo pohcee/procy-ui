@@ -151,6 +151,18 @@
 					/>
 				</AppCard>
 
+				<AppCard
+					v-if="profileStorage && loadedStorage"
+					:title="t('Cloud storage')"
+					:description="t('Each device gets each of these copies and cloud drives. Those of several profiles add up.')"
+				>
+					<ProfileStorage
+						v-model="storage"
+						:saved="savedStorage"
+						:disabled="saving"
+					/>
+				</AppCard>
+
 				<p
 					v-if="error"
 					role="alert"
@@ -235,6 +247,30 @@
 								:door="doors[x.doorId]!"
 							/>
 						</div>
+						<div
+							v-for="x in storageOf(d.clientId)"
+							:key="x.itemId"
+							class="flex flex-col items-start gap-1 border-l-2 border-app-border-subtle pl-2.5 text-xs text-app-text-3"
+						>
+							<NuxtLink
+								v-if="x.id"
+								:to="storageTab(d.clientId)"
+								class="max-w-full truncate font-mono hover:text-app-link hover:underline"
+								:title="`${x.name} · ${x.prefix}`"
+							>{{ x.name }} · {{ x.prefix }}</NuxtLink>
+							<span
+								v-else
+								class="max-w-full truncate font-mono"
+							>{{ x.name }}</span>
+							<span
+								v-if="x.problem"
+								:class="x.problem === 'pending' ? '' : 'text-app-warn'"
+							>{{ storageProblemText(x.problem) }}</span>
+							<StateChip
+								v-else-if="x.state"
+								:state="x.state"
+							/>
+						</div>
 					</li>
 				</ul>
 				<p
@@ -253,16 +289,20 @@ import { ArrowLeft, RefreshCw } from 'lucide-vue-next';
 import CheckList, { type CheckItem } from '~/components/deviceGroups/CheckList.vue';
 import DevicePicker from '~/components/deviceGroups/DevicePicker.vue';
 import SettingsFields from '~/components/deviceProfiles/SettingsFields.vue';
+import ProfileStorage from '~/components/deviceProfiles/ProfileStorage.vue';
 import ProfileTunnels from '~/components/deviceProfiles/ProfileTunnels.vue';
 import SettingsStateChip from '~/components/deviceProfiles/SettingsStateChip.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
+import StateChip from '~/components/storage/StateChip.vue';
 import type { Client } from '~/types';
 import {
 	formFromSettings, formProblems, profileErrorMessage, settingsFromForm, type DeviceProfile, type DeviceSettings, type ProfileDevice,
 } from '~/utils/deviceProfiles';
 import type { Door } from '~/utils/doors';
 import { t, tn } from '~/utils/i18n';
+import { emptyStorage, storageDeviceName, storageDeviceState, storageInput, storageProblemText, type ProfileStorageDevice } from '~/utils/profileStorage';
 import { tunnelProblemText, type ProfileTunnel, type ProfileTunnelDevice } from '~/utils/profileTunnels';
+import { storageTab } from '~/utils/storage';
 
 // Another profile is another page: it is read once.
 definePageMeta({ key: route => route.fullPath });
@@ -271,7 +311,7 @@ const { $api } = useNuxtApp();
 const route = useRoute();
 const snackbar = useSnackbar();
 const { isAdmin, profileReady } = useIsAdmin();
-const { deviceProfiles, profileTunnels } = useCapabilities();
+const { deviceProfiles, profileTunnels, profileStorage } = useCapabilities();
 const statusStore = useStatusStore();
 const ready = computed(() => !!statusStore.status?.version && profileReady.value);
 const uid = useId();
@@ -297,6 +337,13 @@ const tunnelDevices = ref<ProfileTunnelDevice[]>([]);
 const doors = ref<Record<string, Door>>({});
 const tunnelsOf = (clientId: string) => tunnelDevices.value.filter(x => x.clientId === clientId)
 	.map(x => ({ ...x, name: savedTunnels.value.find(s => s.id === x.tunnelId)?.name ?? '' }));
+/** The copies and cloud drives, the same way. */
+const storage = ref(emptyStorage());
+const loadedStorage = ref<typeof storage.value | null>(emptyStorage());
+const savedStorage = ref(emptyStorage());
+const storageDevices = ref<ProfileStorageDevice[]>([]);
+const storageOf = (clientId: string) => storageDevices.value.filter(x => x.clientId === clientId)
+	.map(x => ({ ...x, name: storageDeviceName(x, savedStorage.value), state: storageDeviceState(x, savedStorage.value) }));
 const loading = ref(!!profileId);
 const loadError = ref('');
 const saving = ref(false);
@@ -312,6 +359,8 @@ const fill = (p: DeviceProfile) => {
 	settings.value = formFromSettings(p.settings);
 	tunnels.value = [...p.tunnels];
 	loadedTunnels.value = p.tunnelsKnown ? p.tunnels : null;
+	storage.value = p.storage;
+	loadedStorage.value = p.storageKnown ? p.storage : null;
 	fillState(p);
 };
 /** What became of the profile on its devices. */
@@ -319,6 +368,8 @@ const fillState = (p: DeviceProfile) => {
 	saved.value = p.devices;
 	savedTunnels.value = p.tunnels;
 	tunnelDevices.value = p.tunnelDevices;
+	savedStorage.value = p.storage;
+	storageDevices.value = p.storageDevices;
 	if (!p.tunnelDevices.some(x => x.doorId)) return;
 	// their status only adds to it: without it, the list says what the profile knows
 	$api.doors.list().then((all) => {
@@ -402,6 +453,9 @@ const save = async () => {
 		// only when they changed: left out, the profile keeps those it has, also what someone else changed meanwhile
 		...(profileTunnels.value && loadedTunnels.value && JSON.stringify(tunnels.value) !== JSON.stringify(loadedTunnels.value)
 			? { tunnels: tunnels.value }
+			: {}),
+		...(profileStorage.value && loadedStorage.value && JSON.stringify(storage.value) !== JSON.stringify(loadedStorage.value)
+			? { storage: storageInput(storage.value) }
 			: {}),
 	};
 	try {

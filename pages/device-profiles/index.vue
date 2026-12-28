@@ -53,7 +53,7 @@
 						{{ t('No device profiles yet') }}
 					</p>
 					<p class="max-w-md text-[13px] text-app-text-3">
-						{{ profileTunnels ? t('A profile says how the devices of a group are monitored and which tunnels they have. Devices that join the group later get the same.') : t('A profile says how the devices of a group are monitored. Devices that join the group later get the same settings.') }}
+						{{ profileStorage ? t('A profile says how the devices of a group are monitored, and which tunnels, copies and cloud drives they have. Devices that join the group later get the same.') : profileTunnels ? t('A profile says how the devices of a group are monitored and which tunnels they have. Devices that join the group later get the same.') : t('A profile says how the devices of a group are monitored. Devices that join the group later get the same settings.') }}
 					</p>
 					<AppButton
 						class="mt-2"
@@ -137,7 +137,7 @@
 										{{ t('Sets') }}
 									</p>
 									<ul
-										v-if="!setsNothing(p.settings) || p.tunnels.length"
+										v-if="!setsNothing(p.settings) || p.tunnels.length || storageLines(p.storage).length"
 										class="flex flex-col gap-0.5 text-[13px] text-app-text-2"
 									>
 										<li
@@ -152,6 +152,13 @@
 											class="line-clamp-2 [overflow-wrap:anywhere]"
 										>
 											{{ tunnelsText(p.tunnels) }}
+										</li>
+										<li
+											v-for="line in storageLines(p.storage)"
+											:key="line"
+											class="line-clamp-2 [overflow-wrap:anywhere]"
+										>
+											{{ line }}
 										</li>
 									</ul>
 									<p
@@ -212,6 +219,9 @@
 				<template v-if="active?.tunnels.length">
 					{{ t('The tunnels it made on its devices are deleted, and their connections end.') }}
 				</template>
+				<template v-if="active && storageLines(active.storage).length">
+					{{ t('The copies and cloud drives it made are removed from its devices. Files stay on the devices and in the bucket.') }}
+				</template>
 			</p>
 		</Modal>
 	</SettingsLayout>
@@ -226,12 +236,13 @@ import {
 } from '~/utils/deviceProfiles';
 import { docsPath } from '~/utils/docs';
 import { t, tn } from '~/utils/i18n';
+import { storageLines } from '~/utils/profileStorage';
 import { tunnelsText } from '~/utils/profileTunnels';
 
 const { $api } = useNuxtApp();
 const snackbar = useSnackbar();
 const { isAdmin, profileReady } = useIsAdmin();
-const { deviceProfiles, profileTunnels } = useCapabilities();
+const { deviceProfiles, profileTunnels, profileStorage } = useCapabilities();
 const statusStore = useStatusStore();
 const ready = computed(() => !!statusStore.status?.version && profileReady.value);
 

@@ -1,5 +1,8 @@
 <template>
-	<!-- Adds or edits a copy of a device's folder or saved shared drive to a storage location. -->
+	<!--
+		Adds or edits a copy of a device's folder or saved shared drive to a storage location; with `profile`, the copy that
+		each device of a device profile gets: it is handed over (`done`) and saved with the profile.
+	-->
 	<SettingsDialog
 		:model-value="modelValue"
 		:title="existing ? t('Edit copy') : t('Copy to cloud storage')"
@@ -26,7 +29,10 @@
 			<legend class="st-group-title mb-2">
 				{{ tc('copy', 'From') }}
 			</legend>
-			<div class="flex flex-wrap gap-x-5">
+			<div
+				v-if="!profile"
+				class="flex flex-wrap gap-x-5"
+			>
 				<label class="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-app-text">
 					<input
 						v-model="form.sourceKind"
@@ -50,7 +56,7 @@
 				</label>
 			</div>
 			<p
-				v-if="!shareList.length"
+				v-if="!profile && !shareList.length"
 				class="st-help -mt-1"
 			>
 				{{ t('Save a shared drive on the Drives tab to copy it from here.') }}
@@ -62,13 +68,13 @@
 				<label
 					class="st-label"
 					:for="`${uid}-folder`"
-				>{{ t('Folder') }}</label>
+				>{{ profile ? t('Folder on each device') : t('Folder') }}</label>
 				<input
 					:id="`${uid}-folder`"
 					v-model="form.folder"
 					:class="['st-ctl font-mono', { 'st-invalid': shown.folder }]"
 					type="text"
-					:placeholder="windows ? 'D:\\Exports' : '/srv/exports'"
+					:placeholder="windows || profile ? 'D:\\Exports' : '/srv/exports'"
 					autocomplete="off"
 					autocapitalize="none"
 					spellcheck="false"
@@ -78,7 +84,7 @@
 				<span
 					:id="`${uid}-folder-help`"
 					:class="shown.folder ? 'st-error' : 'st-help'"
-				>{{ shown.folder || t('As the device writes it. A shared drive the device’s system mounts can be given as a folder too; then no password is sent.') }}</span>
+				>{{ shown.folder || (profile ? t('D:\\Exports is for the Windows devices of the profile, /srv/exports for the others.') : t('As the device writes it. A shared drive the device’s system mounts can be given as a folder too; then no password is sent.')) }}</span>
 			</div>
 			<div
 				v-else
@@ -197,9 +203,9 @@
 						@input="prefixTouched = true"
 					>
 					<span
-						v-if="shown.prefix"
-						class="st-error"
-					>{{ shown.prefix }}</span>
+						v-if="shown.prefix || profile"
+						:class="shown.prefix ? 'st-error' : 'st-help'"
+					>{{ shown.prefix || t('{folder} is each device’s own folder, named after the device.', { folder: DEVICE_FOLDER }) }}</span>
 				</div>
 			</div>
 			<p
@@ -423,28 +429,32 @@ import { ArrowDown, ArrowUp, ArrowUpDown, CircleAlert, KeyRound } from 'lucide-v
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import SettingsDialog from '~/components/settings/SettingsDialog.vue';
-import type { StorageConflicts, StorageCopy, StorageDirection, StorageLocation } from '~/types';
+import type { StorageConflicts, StorageCopyInput, StorageDirection, StorageLocation } from '~/types';
 import { apiErrorMessage } from '~/utils/apiError';
 import type { SavedShare } from '~/utils/drives';
 import { t, tc } from '~/utils/i18n';
+import { DEVICE_FOLDER, defaultProfilePrefix, profileCopyInput, profileCopyProblems } from '~/utils/profileStorage';
 import { SHARED_LOCATION_ID, defaultSharedCopyPrefix } from '~/utils/sharedStorage';
 import {
 	INTERVALS_S, placePath, conflictsHelp, conflictsLabel, copyDefaults, copyFormOf, copyInput, copyProblems, defaultCopyPrefix, deletionsHelp,
 	deletionsLabel, directionHelp, directionLabel, intervalLabel, normalizeShareFolder, type CopyForm,
 } from '~/utils/storage';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	modelValue: boolean;
-	deviceId: string;
-	deviceName: string;
-	windows: boolean;
+	/** For the devices of a device profile, instead of the device of the next four. */
+	profile?: boolean;
+	deviceId?: string;
+	deviceName?: string;
+	windows?: boolean;
+	shares?: SavedShare[];
 	locations: StorageLocation[];
-	shares: SavedShare[];
-	existing?: StorageCopy | null;
-}>();
+	existing?: (StorageCopyInput & { id?: string; paused?: boolean }) | null;
+}>(), { deviceId: '', deviceName: '', shares: () => [], existing: null });
 const emit = defineEmits<{
 	(e: 'update:modelValue', value: boolean): void;
 	(e: 'saved'): void;
+	(e: 'done', copy: StorageCopyInput): void;
 }>();
 
 const DIRECTIONS: { value: StorageDirection; icon: typeof ArrowUp }[] = [
@@ -479,6 +489,10 @@ watch(() => props.modelValue, (open) => {
 watch(() => [form.sourceKind, form.folder, form.credentialId, form.shareFolder, form.locationId] as const, () => {
 	if (prefixTouched.value) return;
 	let path = form.folder;
+	if (props.profile) {
+		form.prefix = defaultProfilePrefix(form.locationId, path);
+		return;
+	}
 	if (form.sourceKind === 'share') {
 		const share = props.shares.find(s => s.credential.id === form.credentialId);
 		path = normalizeShareFolder(form.shareFolder) || share?.credential.settings.share || '';
@@ -488,18 +502,23 @@ watch(() => [form.sourceKind, form.folder, form.credentialId, form.shareFolder, 
 	else form.prefix = path.trim() ? defaultCopyPrefix(props.deviceName, path) : '';
 });
 
-const problems = computed(() => copyProblems(form, props.windows));
+const problems = computed(() => (props.profile ? profileCopyProblems(form) : copyProblems(form, props.windows)));
 const shown = computed(() => (submitted.value ? problems.value : {}));
 
 const save = async () => {
 	submitted.value = true;
 	error.value = '';
 	if (Object.keys(problems.value).length) return;
+	if (props.profile) {
+		emit('done', profileCopyInput(form));
+		emit('update:modelValue', false);
+		return;
+	}
 	saving.value = true;
 	try {
 		const input = copyInput(form, props.windows);
 		// A save keeps the copy paused or running as it is (the server takes `paused` from the body).
-		if (props.existing) await $api.storage.updateCopy(props.deviceId, props.existing.id, { ...input, paused: props.existing.paused });
+		if (props.existing?.id) await $api.storage.updateCopy(props.deviceId, props.existing.id, { ...input, paused: props.existing.paused === true });
 		else await $api.storage.createCopy(props.deviceId, input);
 		emit('saved');
 		emit('update:modelValue', false);

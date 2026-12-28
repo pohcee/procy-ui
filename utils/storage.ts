@@ -307,7 +307,7 @@ export const copyDefaults = (locationId = ''): CopyForm => ({
 	safetyPct: String(DEFAULT_SAFETY_PCT),
 });
 
-export const copyFormOf = (copy: StorageCopy): CopyForm => ({
+export const copyFormOf = (copy: StorageCopyInput): CopyForm => ({
 	sourceKind: copy.source_kind,
 	folder: copy.source_kind === 'folder' ? copy.source_path : '',
 	credentialId: copy.credential_id || null,
@@ -425,8 +425,8 @@ export const copyInput = (form: CopyForm, windows: boolean): StorageCopyInput =>
 export interface DriveForm {
 	locationId: string;
 	prefix: string;
-	/** Windows: a drive letter or an empty folder. Elsewhere always a folder. */
-	mountKind: 'letter' | 'folder';
+	/** Windows: a drive letter or an empty folder. Elsewhere always a folder. `free` (device profiles): the first free letter. */
+	mountKind: 'free' | 'letter' | 'folder';
 	letter: string;
 	folder: string;
 	readOnly: boolean;
@@ -466,12 +466,12 @@ export const driveDefaults = (windows: boolean, used: string[] = [], locationId 
 
 const trimNumber = (n: number) => String(Number(n.toFixed(2)));
 
-export const driveFormOf = (drive: StorageDrive): DriveForm => {
+export const driveFormOf = (drive: StorageDriveInput): DriveForm => {
 	const letter = /^[a-z]:$/i.test(drive.mount);
 	return {
 		locationId: drive.location_id,
 		prefix: drive.prefix,
-		mountKind: letter ? 'letter' : 'folder',
+		mountKind: drive.mount ? (letter ? 'letter' : 'folder') : 'free',
 		letter: letter ? drive.mount.toUpperCase() : 'Z:',
 		folder: letter ? '' : drive.mount,
 		readOnly: drive.read_only,
@@ -494,6 +494,7 @@ const between = (text: string, min: number, max: number, integer = false): boole
 
 /** The mount point as sent: "Z:" or the folder. */
 export const mountOf = (form: DriveForm, windows: boolean): string => {
+	if (form.mountKind === 'free') return '';
 	if (windows && form.mountKind === 'letter') return form.letter.toUpperCase();
 	const folder = parseDeviceFolder(form.folder, windows);
 	return 'path' in folder ? folder.path : form.folder.trim();
@@ -508,7 +509,7 @@ export const driveProblems = (form: DriveForm, windows: boolean, others: string[
 	if (windows && form.mountKind === 'letter') {
 		if (!/^[d-z]:$/i.test(form.letter)) problems.mount = t('Choose a letter from D: to Z:.');
 	}
-	else {
+	else if (form.mountKind !== 'free') {
 		const folder = parseDeviceFolder(form.folder, windows);
 		if ('problem' in folder) problems.mount = folder.problem;
 		else if (folder.path === '/' || /^[a-z]:\\$/i.test(folder.path)) problems.mount = t('Choose an empty folder, not a whole disk.');
