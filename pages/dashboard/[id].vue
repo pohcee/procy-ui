@@ -158,6 +158,11 @@
 					v-else-if="selectedTab === 'audit' && device?.id"
 					:id="device.id"
 				/>
+				<DeviceSettingsTab
+					v-else-if="selectedTab === 'settings' && device?.id"
+					:client-id="device.id"
+					:connection-state="device.connection_state"
+				/>
 			</div>
 		</div>
 
@@ -199,6 +204,7 @@ import DeviceAccessPanel from '~/components/accessRequests/DeviceAccessPanel.vue
 import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceHeader from '~/components/device/DeviceHeader.vue';
 import DeviceOverviewTab from '~/components/device/DeviceOverviewTab.vue';
+import DeviceSettingsTab from '~/components/device/DeviceSettingsTab.vue';
 import MoveDeviceDialog from '~/components/device/MoveDeviceDialog.vue';
 import NewTunnelDialog from '~/components/tunnels/NewTunnelDialog.vue';
 import type DeviceTunnelsTab from '~/components/device/DeviceTunnelsTab.vue';
@@ -222,6 +228,7 @@ interface DeviceTab { id: string; label: string; capability?: Capability }
 const allTabs = computed<DeviceTab[]>(() => [
 	{ id: 'overview', label: t('Overview') },
 	{ id: 'monitoring', label: t('Monitoring'), capability: 'monitoring' },
+	{ id: 'settings', label: t('Settings') },
 	{ id: 'run', label: t('Run') },
 	{ id: 'files', label: t('Files'), capability: 'file_upload' },
 	{ id: 'drives', label: t('Drives') },
@@ -232,12 +239,13 @@ const allTabs = computed<DeviceTab[]>(() => [
 	{ id: 'audit', label: t('Audit') },
 	{ id: 'meta-data', label: t('Meta-data') },
 ]);
-const { has, storage } = useCapabilities();
+const { has, storage, deviceProfiles } = useCapabilities();
 const { canMapDrives } = useConnect();
 // Tabs for features the server doesn't offer are hidden.
 const offered = (tab: DeviceTab) => {
 	if (tab.id === 'drives') return canMapDrives.value;
 	if (tab.id === 'storage') return storage.value;
+	if (tab.id === 'settings') return deviceProfiles.value;
 	return !tab.capability || has(tab.capability);
 };
 const tabs = computed(() => allTabs.value.filter(offered));

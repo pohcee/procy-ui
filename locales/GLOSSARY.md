@@ -27,6 +27,7 @@
 | administrator | Administrator | administrateur | administrador | administrador | 管理者 | amministratore |
 | platform operator | Plattformbetreiber | opérateur de la plateforme | operador de la plataforma | operador da plataforma | プラットフォーム運用者 | operatore della piattaforma |
 | device group / user group | Gerätegruppe / Benutzergruppe | groupe d’appareils / d’utilisateurs | grupo de dispositivos / de usuarios | grupo de dispositivos / de usuários | デバイスグループ / ユーザーグループ | gruppo di dispositivi / di utenti |
+| device profile | Geräteprofil | profil d’appareils | perfil de dispositivos | perfil de dispositivos | デバイスプロファイル | profilo dei dispositivi |
 | permission | Berechtigung | autorisation | permiso | permissão | 権限 | autorizzazione |
 | vault | Tresor | coffre-fort | almacén seguro | cofre | 保管庫 | cassaforte |
 | credential | Zugangsdaten | identifiants | credencial | credencial | 認証情報 | credenziale |
