@@ -175,6 +175,8 @@ export interface ServerStatus {
 	capabilities?: Partial<ServerCapabilities>;
 	/** Sign in with a provider ([oidc]) is enabled on the server. */
 	oidc_enabled?: boolean;
+	/** Procy's own Google account that storage locations may use instead of a key (access "procy"); absent when not offered. */
+	storage_procy_account?: string;
 }
 /**
  * Features the server offers (GET /api/v1/status → capabilities). A missing object or
@@ -255,6 +257,8 @@ export interface ServerCapabilities {
 	profile_tunnels?: boolean;
 	/** Copies and cloud drives in device profiles. */
 	profile_storage?: boolean;
+	/** Backups: the newest set of a device's backup folder copied to an add-only location on a schedule (GET /backups). */
+	backups?: boolean;
 }
 export interface TwoFa {
 	send_to: string;
@@ -692,6 +696,12 @@ export interface ScheduleDetails {
 	script?: string;
 	/** Set on schedules of type 'library'; command, script, interpreter, cwd, is_sudo and timeout are then ignored. */
 	library_entry_id?: string;
+	/** Type 'backup': the backup it runs. */
+	backup_id?: string;
+	/** Type 'backup': a device profile's backup entry, run on each device of the profile. */
+	profile_backup_id?: string;
+	/** Type 'backup': the same two, as the server reads them. */
+	details?: { backup_id?: string; profile_backup_id?: string } | null;
 	interpreter?: string;
 	cwd?: string;
 	is_sudo: boolean;
@@ -717,15 +727,18 @@ export interface Schedule extends ScheduleDetails {
 	created_by: string;
 	name: string;
 	schedule: string;
-	type: 'command' | 'script' | 'library';
+	type: ScheduleType;
 	last_execution?: ScheduleExecution | null;
 }
 
 export interface SchedulePayload extends ScheduleDetails {
 	name: string;
 	schedule: string;
-	type: 'command' | 'script' | 'library';
+	type: ScheduleType;
 }
+
+/** `backup` runs a backup (backup_id) or the backups of a device profile's entry on all its devices (profile_backup_id). */
+export type ScheduleType = 'command' | 'script' | 'library' | 'backup';
 
 /** A schedule that runs a library entry. */
 export interface EntryUsedBy {
@@ -981,7 +994,8 @@ export interface ApiErrorResponse {
 // Copies of a device's folders to a Google Cloud Storage bucket, and cloud drives on devices. The JSON of the server's
 // /api/v1/storage… endpoints (server/storageapi.md); the logic is in utils/storage.ts.
 
-export type StorageAccess = 'key' | 'device';
+/** `procy`: Procy's own Google account, offered when GET /status has storage_procy_account. */
+export type StorageAccess = 'key' | 'device' | 'procy';
 
 /** A bucket and how devices reach it (GET /storage/locations). */
 export interface StorageLocation {
@@ -997,6 +1011,8 @@ export interface StorageLocation {
 	/** GET /storage/locations (administrators): whether a key is stored, and what uses the location. */
 	has_key?: boolean;
 	used_by?: StorageUse[];
+	/** Devices can only add and read files, never replace or delete them (backups need this). */
+	add_only?: boolean;
 	created_by?: string;
 	created_at?: string;
 	updated_at?: string;
@@ -1009,6 +1025,7 @@ export interface StorageLocationInput {
 	prefix: string;
 	access: StorageAccess;
 	key?: string;
+	add_only?: boolean;
 }
 
 /** POST /storage/locations/{id}/check (and /storage/locations/check for a location not saved yet). */
@@ -1020,10 +1037,15 @@ export interface StorageCheck {
 	soft_delete_days: number | null;
 	/** Why something failed, as Google said it. */
 	error?: string;
+	/** An add-only location: whether a device's token could delete the check file (false is right); null untried. */
+	add_only?: boolean;
+	device_delete?: boolean | null;
+	/** Access "procy": the bucket has the organization's label. When false, `error` is the command that sets it. */
+	marked?: boolean;
 }
 
 /** What uses a location: `used_by` of a location, and of the 409 location_in_use of DELETE /storage/locations/{id}. */
-export interface StorageUse { kind: 'copy' | 'drive'; id: string; client_id: string; client_name?: string }
+export interface StorageUse { kind: 'copy' | 'drive' | 'backup'; id: string; client_id: string; client_name?: string; name?: string }
 
 /** Path errors a device reported, at most 20. */
 export interface StoragePathError { path: string; message: string }
@@ -1183,6 +1205,111 @@ export interface StorageOverview {
 	locations: StorageLocation[];
 	copies: StorageCopy[];
 	drives: StorageDrive[];
+}
+
+// ---- Backups ----------------------------------------------------------------------------------------------------
+// The newest set of a device's backup folder, copied to an add-only storage location when a schedule says so; Procy
+// keeps the latest few and one per week. The JSON of /api/v1/backups… (server/cloudstorage/API.md); read through
+// utils/backups.ts, which also holds the logic.
+
+export type BackupState = 'ok' | 'running' | 'waiting_device' | 'late' | 'error' | 'smaller' | 'paused' | 'never_ran' | 'unsupported';
+
+/** POST /backups, PUT /backups/{id}. */
+export interface BackupInput {
+	name: string;
+	client_id: string;
+	location_id: string;
+	/** Folder in the location; '' for the default, <device>/<name>/. */
+	prefix?: string;
+	source_path: string;
+	/** Which entries of the source folder are sets: a slash glob of at most 4 parts. */
+	pattern: string;
+	/** A set is finished when nothing in it changed for this long. */
+	settle_s: number;
+	rate_kbps: number;
+	skip: string[];
+	keep_latest: number;
+	keep_weekly: number;
+	/** Email when no complete set arrived for this long; 0 = never. */
+	alert_after_h: number;
+	paused?: boolean;
+}
+
+export type BackupSetState = 'complete' | 'smaller' | 'deleting' | 'deleted';
+
+/** One backup the site made, as it arrived in the bucket (GET /backups/{id}/sets). */
+export interface BackupSet {
+	name: string;
+	/** The newest modified time in it. */
+	made_at: string | null;
+	/** When the server found all of it in the bucket. */
+	completed_at: string | null;
+	files: number;
+	bytes: number;
+	state: BackupSetState;
+	/** Why it is kept now; '' when it isn't. */
+	kept_as: 'latest' | 'weekly' | '';
+	/** Smaller than usual, and accepted by an administrator. */
+	accepted: boolean;
+	deleted_at?: string | null;
+	/** Why deleting it failed (it is tried again). */
+	message: string;
+}
+
+/** A run of a backup: by a schedule or Run now (GET /backups/{id}/runs). */
+export interface BackupRun {
+	id?: string;
+	requested_at: string | null;
+	/** The user, or "schedule". */
+	requested_by: string;
+	started_at: string | null;
+	finished_at: string | null;
+	/** requested, running, verifying, succeeded, nothing_new, failed. */
+	state: string;
+	set_name?: string;
+	made_at?: string | null;
+	files?: number;
+	bytes?: number;
+	message?: string;
+	/** '' for Run now. */
+	schedule_id?: string;
+}
+
+/** A schedule that runs a backup. */
+export interface BackupSchedule {
+	id: string;
+	name: string;
+	/** The cron expression, when known (from GET /schedules). */
+	schedule: string;
+}
+
+export interface Backup extends BackupInput {
+	id: string;
+	client_name: string;
+	location_name: string;
+	/** The folder in the location, as it is (the default filled in). */
+	prefix: string;
+	paused: boolean;
+	state: BackupState;
+	/** What went wrong, as the device or server said it. */
+	message: string;
+	last_set: BackupSet | null;
+	/** How many sets are in the bucket now, and their size. */
+	kept_count: number;
+	kept_bytes: number;
+	run_requested_at: string | null;
+	/** When it became late; null when it isn't. */
+	late_since: string | null;
+	/** Its device's client takes backups. */
+	supported: boolean;
+	connected: boolean;
+	schedules: BackupSchedule[];
+	last_run: BackupRun | null;
+	/** Made by a device profile: only Run now and pausing work here. */
+	profile_id: string;
+	profile_name: string;
+	created_at: string | null;
+	created_by: string;
 }
 
 // ---- Operator-enabled features --------------------------------------------------------------------------------------

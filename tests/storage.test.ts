@@ -51,7 +51,10 @@ describe('storage locations', () => {
 	});
 	it('sends the key only when one was given, and never for device access', () => {
 		const form = { ...emptyLocationForm(), name: ' Archive ', bucket: 'example-archive', prefix: '/procy', key: ` ${KEY} ` };
-		assert.deepEqual(locationInput(form), { name: 'Archive', bucket: 'example-archive', prefix: 'procy/', access: 'key', key: KEY });
+		assert.deepEqual(locationInput(form), { name: 'Archive', bucket: 'example-archive', prefix: 'procy/', access: 'key', key: KEY, add_only: false });
+		assert.equal(locationInput({ ...form, addOnly: true }).add_only, true);
+		assert.equal(locationInput({ ...form, access: 'device', addOnly: true }).add_only, false);
+		assert.equal('key' in locationInput({ ...form, access: 'procy' }), false);
 		assert.equal('key' in locationInput({ ...form, key: '' }), false);
 		assert.equal('key' in locationInput({ ...form, access: 'device' }), false);
 	});

@@ -5,7 +5,7 @@
  * components/storage/ shows them.
  */
 import type {
-	Credential, Drive, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
+	Credential, Drive, StorageAccess, StorageCheck, StorageItemStatus, StorageConflicts, StorageCopy, StorageCopyInput, StorageDeletions, StorageDeviceInfo, StorageDirection, StorageDrive,
 	StorageDriveInput, StorageLocation, StorageLocationInput, StorageUse, SharedStorageSession,
 } from '../types';
 import type { CloudLineState } from './connectionMap.ts';
@@ -32,15 +32,17 @@ export interface LocationForm {
 	name: string;
 	bucket: string;
 	prefix: string;
-	access: 'key' | 'device';
+	access: StorageAccess;
 	/** The JSON key file, pasted or read from a file. Empty when editing keeps the stored one. */
 	key: string;
+	/** Devices can only add files (and read them), never replace or delete one. */
+	addOnly: boolean;
 }
 
-export const emptyLocationForm = (): LocationForm => ({ name: '', bucket: '', prefix: '', access: 'key', key: '' });
+export const emptyLocationForm = (addOnly = false): LocationForm => ({ name: '', bucket: '', prefix: '', access: 'key', key: '', addOnly });
 
 export const locationFormOf = (location: StorageLocation): LocationForm =>
-	({ name: location.name, bucket: location.bucket, prefix: location.prefix, access: location.access, key: '' });
+	({ name: location.name, bucket: location.bucket, prefix: location.prefix, access: location.access, key: '', addOnly: location.add_only === true });
 
 /** A folder in a bucket as stored: no leading slash, '/' between folders and at the end; '' for the whole bucket. */
 export const normalizePrefix = (typed: string): string => {
@@ -116,6 +118,8 @@ export const locationInput = (form: LocationForm): StorageLocationInput => ({
 	prefix: normalizePrefix(form.prefix),
 	access: form.access,
 	...(form.access === 'key' && form.key.trim() ? { key: form.key.trim() } : {}),
+	// The server can't limit a device's own access.
+	add_only: form.access !== 'device' && form.addOnly,
 });
 
 /** gs://bucket/folder/, the way Google writes it. */
@@ -143,18 +147,31 @@ export const locationUses = (
 ]]));
 
 /** The result of Check access, line by line. `ok` false: something the copies need doesn't work. */
-export const checkLines = (check: { read: boolean; write: boolean; delete: boolean; soft_delete_days: number | null }): { ok: boolean; lines: { ok: boolean | null; text: string }[] } => {
+export const checkLines = (check: Pick<StorageCheck, 'read' | 'write' | 'delete' | 'soft_delete_days' | 'add_only' | 'device_delete' | 'marked'>): { ok: boolean; lines: { ok: boolean | null; text: string }[] } => {
+	if (check.marked === false) {
+		return { ok: false, lines: [{ ok: false, text: t('The bucket doesn’t have this organization’s label yet, so Procy didn’t use it.') }] };
+	}
 	const lines = [
+		...(check.marked ? [{ ok: true, text: t('The bucket has this organization’s label') }] : []),
 		{ ok: check.read, text: check.read ? t('Can list and read files') : t('Can’t list or read files') },
 		{ ok: check.write, text: check.write ? t('Can write files') : t('Can’t write files: only Download copies and read-only drives will work') },
-		{ ok: check.delete, text: check.delete ? t('Can delete files') : t('Can’t delete files: deletions and renames will fail') },
+		check.add_only
+			? { ok: check.delete, text: check.delete ? t('Procy can delete old backups') : t('Procy can’t delete files: old backups will stay') }
+			: { ok: check.delete, text: check.delete ? t('Can delete files') : t('Can’t delete files: deletions and renames will fail') },
+		...(check.add_only
+			? [check.device_delete === false
+					? { ok: true, text: t('Devices can’t delete files, as it should be') }
+					: check.device_delete
+						? { ok: false, text: t('Devices could delete files: check that the access isn’t more than Procy needs') }
+						: { ok: null, text: t('Couldn’t try whether devices can delete files') }]
+			: []),
 		check.soft_delete_days === null
 			? { ok: null, text: t('Couldn’t read the bucket’s soft-delete policy') }
 			: check.soft_delete_days > 0
 				? { ok: true, text: tn('Deleted files can be recovered for {n} day', 'Deleted files can be recovered for {n} days', check.soft_delete_days) }
 				: { ok: null, text: t('Soft delete is off: deleted files can’t be recovered. Turn it on in the bucket’s settings.') },
 	];
-	return { ok: check.read && check.write && check.delete, lines };
+	return { ok: check.read && check.write && check.delete && check.device_delete !== true, lines };
 };
 
 // ---- What a device can do ----

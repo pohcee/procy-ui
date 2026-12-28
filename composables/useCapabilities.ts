@@ -82,7 +82,17 @@ export const useCapabilities = () => {
 	/** Copies and cloud drives in device profiles (opt-in: only an explicit `profile_storage: true` counts). */
 	const profileStorage = computed(() => statusStore.isEnabled('profile_storage'));
 
+	/** Backups of device folders to add-only locations (opt-in: only an explicit `backups: true` counts). */
+	const backups = computed(() => statusStore.isEnabled('backups'));
+	/** Procy's own Google account that storage locations may use instead of a key; '' when the server doesn't offer it. */
+	const procyStorageAccount = computed(() => {
+		const status = statusStore.status as { storage_procy_account?: unknown; capabilities?: { storage_procy_account?: unknown } };
+		const account = status?.storage_procy_account ?? status?.capabilities?.storage_procy_account;
+		return typeof account === 'string' ? account : '';
+	});
+
 	return {
+		backups, procyStorageAccount,
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
 		recordedDesktopAccess, agentAccess, doorMembers, doorsFromServer, operatorMembers, operatorChangeEmails,

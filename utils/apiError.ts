@@ -16,6 +16,13 @@ const BY_CODE: Record<string, Translate> = {
 	location_in_use: () => t('The storage location is in use. Delete or move the copies and cloud drives that use it first.'),
 	file_exists: () => t('A file with this name exists now: rename or delete it first.'),
 	prefix_overlap: () => t('Another copy or cloud drive already uses this folder of the location, or a folder inside or around it. Choose another folder.'),
+	add_only: () => t('This storage location doesn’t fit: backups need an add-only location, and an add-only location takes only backups, upload copies that keep deleted files, download copies and read-only cloud drives.'),
+	procy_unavailable: () => t('This server doesn’t offer Procy’s Google account for storage locations.'),
+	backup_running: () => t('A run of this backup is going already.'),
+	client_too_old: () => t('The Procy client on this device is too old for backups. Update it to 0.50.0 or newer.'),
+	nothing_to_accept: () => t('There is no smaller backup to accept.'),
+	backup_scheduled: () => t('A schedule runs this backup. Delete the schedule first, or change it to run another backup.'),
+	managed_by_profile: () => t('A device profile manages this. Change it in the profile.'),
 };
 
 const notConnected: Translate = () => t('The device isn’t connected.');
