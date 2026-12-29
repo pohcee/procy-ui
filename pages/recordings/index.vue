@@ -91,22 +91,30 @@
 						:label="t('Kind')"
 						:options="kindOptions"
 					/>
-					<CustomThemedSelect
-						id="rec-device"
-						v-model="draft.clientId"
+					<OpField
 						:label="t('Device')"
-						mono
-						:options="deviceOptions"
-					/>
+						for-id="rec-device"
+					>
+						<OpCombobox
+							id="rec-device"
+							v-model="draft.clientId"
+							:label="t('Device')"
+							:options="deviceOptions"
+							:placeholder="t('Any device')"
+							:strict="allDevices"
+						/>
+					</OpField>
 					<OpField
 						:label="t('User')"
 						for-id="rec-user"
 					>
-						<OpInput
+						<OpCombobox
 							id="rec-user"
 							v-model="draft.username"
-							mono
-							:placeholder="t('Username')"
+							:label="t('User')"
+							:options="userOptions"
+							:placeholder="t('Any user')"
+							:strict="!!values && !values.truncated"
 						/>
 					</OpField>
 					<OpField
@@ -346,13 +354,16 @@
 import { CircleAlert, CirclePlay, Lock, Monitor, RefreshCw, SquareTerminal, Trash2 } from 'lucide-vue-next';
 import AppRich from '~/components/app/AppRich.vue';
 import Modal from '~/components/Modal.vue';
+import OpCombobox from '~/components/operate/OpCombobox.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import OpPagination from '~/components/operate/OpPagination.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
+import type { RecordingValues } from '~/utils/filterValues';
 import { t, tc, tn } from '~/utils/i18n';
+import { deviceSuggestions, toSuggestions } from '~/utils/suggest';
 import {
 	desktopRecordedText, desktopsNotRecordedWarning, emptyRecordingFilters, formatRecordingDuration, formatWhen, hasRecordingFilters, isDesktopRecording,
 	missingPartsText, notRecorded, parseRecordingQuery, recordedScreen, RECORDING_KIND_FILTER_TEXT, RECORDING_KIND_FILTERS, recordingKindLabel,
@@ -372,19 +383,19 @@ const { $api } = useNuxtApp();
 const route = useRoute();
 const router = useRouter();
 const snackbar = useSnackbar();
-const { sessionRecording } = useCapabilities();
+const { sessionRecording, filterValues } = useCapabilities();
 const { isAdmin } = useIsAdmin();
 
 const filters = computed(() => parseRecordingQuery(route.query));
 const go = (f: RecordingFilters) => router.push({ query: recordingQuery(f) });
 
 interface Draft { clientId: string; username: string; since: string; until: string; kind: string }
-const toDraft = (f: RecordingFilters): Draft => ({ clientId: f.clientId || ANY, username: f.username, since: f.since, until: f.until, kind: f.kind || ANY });
+const toDraft = (f: RecordingFilters): Draft => ({ clientId: f.clientId, username: f.username, since: f.since, until: f.until, kind: f.kind || ANY });
 const draft = reactive<Draft>(toDraft(filters.value));
 watch(filters, f => Object.assign(draft, toDraft(f)));
 
 const apply = () => go({
-	clientId: draft.clientId === ANY ? '' : draft.clientId,
+	clientId: draft.clientId,
 	username: draft.username.trim(),
 	since: draft.since,
 	until: draft.until,
@@ -396,7 +407,7 @@ const clear = () => go(emptyRecordingFilters());
 
 const formatStarted = (iso: string) => formatWhen(iso);
 
-// ---- devices for the select ----
+// ---- people and devices to choose from ----
 
 const devices = ref<{ id: string; name: string }[]>([]);
 watch(sessionRecording, async (on) => {
@@ -409,14 +420,27 @@ watch(sessionRecording, async (on) => {
 		// The list still filters by the device in the URL.
 	}
 }, { immediate: true });
-const deviceOptions = computed(() => {
-	const list = devices.value.map(d => ({ value: d.id, label: d.name }));
-	const current = filters.value.clientId;
-	if (current && !list.some(o => o.value === current)) {
-		list.unshift({ value: current, label: page.value?.rows.find(r => r.clientId === current)?.clientName || current });
+/** The people and devices that have recordings; null from an older server, or until it is there. */
+const values = ref<RecordingValues | null>(null);
+watch(() => sessionRecording.value && filterValues.value, async (on) => {
+	if (!on) return;
+	try {
+		values.value = await $api.recordings.values();
 	}
-	return [{ value: ANY, label: t('Any device') }, ...list];
+	catch {
+		// The devices of the organization and the people on the page are there to choose from.
+	}
+}, { immediate: true });
+/** Every device there is to choose is in the list: a typed text is one of them. */
+const allDevices = computed(() => (values.value ? !values.value.truncated : devices.value.length > 0 && devices.value.length < 500));
+const deviceOptions = computed(() => {
+	const rows = (page.value?.rows ?? []).map(r => ({ id: r.clientId, name: r.clientName }));
+	const names = new Map([...rows, ...devices.value].map(d => [d.id, d.name]));
+	const list = values.value ? values.value.devices.map(d => ({ id: d.id, name: names.get(d.id) || d.name })) : [...devices.value];
+	const current = filters.value.clientId;
+	return deviceSuggestions(current ? [...list, { id: current, name: names.get(current) }] : list);
 });
+const userOptions = computed(() => toSuggestions(values.value?.usernames ?? (page.value?.rows ?? []).map(r => r.username)));
 
 // ---- whether the server records remote desktops (`desktop` in the settings) ----
 

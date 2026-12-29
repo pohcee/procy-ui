@@ -5,7 +5,7 @@
 			:description="t('Who did what, from where, and on which device.')"
 		>
 			<form
-				class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+				:class="['grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2', filterFields.length > 3 ? 'lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]' : 'lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]']"
 				:aria-label="t('Filter the audit log')"
 				@submit.prevent="applyFilters"
 			>
@@ -15,14 +15,18 @@
 					:label="field.label"
 					:for-id="`audit-${field.key}`"
 				>
-					<OpInput
+					<OpCombobox
 						:id="`audit-${field.key}`"
 						v-model="filters[field.key]"
-						:mono="field.mono"
+						:label="field.label"
+						:options="field.options"
 						:placeholder="field.placeholder"
+						:loading="loadingValues"
+						:strict="!!values && !values.truncated"
+						wildcards
 					/>
 				</OpField>
-				<div class="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+				<div :class="['flex items-end gap-2 lg:col-span-1', filterFields.length > 3 ? 'sm:col-span-2' : '']">
 					<AppButton
 						variant="secondary"
 						class="flex-1 lg:flex-none"
@@ -211,29 +215,25 @@
 <script setup lang="ts">
 import { useDateFormat } from '@vueuse/core';
 import { ChevronRight, ListChecks } from 'lucide-vue-next';
+import OpCombobox from '~/components/operate/OpCombobox.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpField from '~/components/operate/OpField.vue';
-import OpInput from '~/components/operate/OpInput.vue';
 import OpPagination from '~/components/operate/OpPagination.vue';
 import type { AuditLog } from '~/types';
 import type { AuditLogFilters } from '~/repository/modules/auditlog';
+import { actionsOf, type AuditValues } from '~/utils/filterValues';
 import { t } from '~/utils/i18n';
+import { deviceSuggestions, toSuggestions, type Suggestion } from '~/utils/suggest';
 
 const { $api } = useNuxtApp();
+const { filterValues } = useCapabilities();
+const { isAdmin, profileReady } = useIsAdmin();
 
 const ITEMS_PER_PAGE = 20;
 const page = ref(0);
 const filters = reactive<Required<Pick<AuditLogFilters, 'username' | 'application' | 'action' | 'client_id'>>>({ username: '', application: '', action: '', client_id: '' });
 const appliedFilters = ref<AuditLogFilters>({});
 const activeEntry = ref<AuditLog | null>(null);
-
-// The examples are values of the audit log, not texts.
-const filterFields = computed<{ key: keyof typeof filters; label: string; placeholder: string; mono?: boolean }[]>(() => [
-	{ key: 'username', label: t('User'), placeholder: t('e.g. {example}', { example: 'admin' }) },
-	{ key: 'application', label: t('Application'), placeholder: t('e.g. {example}', { example: 'client' }) },
-	{ key: 'action', label: t('Action'), placeholder: t('e.g. {example}', { example: 'create' }) },
-	{ key: 'client_id', label: t('Device ID'), placeholder: t('Client ID'), mono: true },
-]);
 
 const { data: response, pending, refresh } = useLazyAsyncData(
 	'audit-log',
@@ -242,6 +242,74 @@ const { data: response, pending, refresh } = useLazyAsyncData(
 );
 
 const entries = computed(() => response.value?.data ?? []);
+
+// ---- what to choose from ----
+
+/** What the server has; null from an older server, or until it is there. */
+const values = ref<AuditValues | null>(null);
+const loadingValues = ref(false);
+const deviceNames = ref<{ id: string; name: string }[]>([]);
+watch(filterValues, async (on) => {
+	if (!on || values.value) return;
+	loadingValues.value = true;
+	try {
+		values.value = await $api.auditLog.values();
+	}
+	catch {
+		// The entries on the page still give some choices, and anything can be typed.
+	}
+	finally {
+		loadingValues.value = false;
+	}
+}, { immediate: true });
+onMounted(async () => {
+	try {
+		const res = await $api.clients.listForTargeting(500);
+		deviceNames.value = (res?.data ?? []).map(c => ({ id: c.id, name: c.name }));
+	}
+	catch {
+		// The devices show the names they have in the log.
+	}
+});
+
+/** Without the server's values: those of the entries seen so far. */
+const seen = ref<AuditValues>({ usernames: [], operations: [], devices: [], truncated: true });
+watch(entries, (list) => {
+	if (values.value) return;
+	seen.value = {
+		usernames: [...seen.value.usernames, ...list.map(e => e.username)],
+		operations: [...seen.value.operations, ...list.map(e => ({ application: e.application, action: e.action }))],
+		devices: [...seen.value.devices, ...list.map(e => ({ id: e.client_id, name: e.client_hostname }))],
+		truncated: true,
+	};
+}, { immediate: true });
+
+const choices = computed(() => {
+	const v = values.value ?? seen.value;
+	// The device's name now, or for one that is gone the name in the log.
+	const names = new Map(deviceNames.value.map(d => [d.id, d.name]));
+	return {
+		usernames: toSuggestions(v.usernames),
+		applications: toSuggestions(v.operations.map(o => o.application)),
+		devices: deviceSuggestions(v.devices.map(d => ({ id: d.id, name: names.get(d.id) || d.name }))),
+	};
+});
+const actionChoices = computed(() => toSuggestions(actionsOf((values.value ?? seen.value).operations, filters.application)));
+watch(() => filters.application, () => {
+	// An action that the application doesn't have would find nothing.
+	if (values.value && filters.action && !filters.action.includes('*') && !actionChoices.value.some(o => o.value === filters.action)) filters.action = '';
+});
+
+const filterFields = computed<{ key: keyof typeof filters; label: string; placeholder: string; options: Suggestion[] }[]>(() => [
+	// Others only see what they did themselves, and the server refuses this filter.
+	...(isAdmin.value || !profileReady.value
+		? [{ key: 'username' as const, label: t('User'), placeholder: t('Any user'), options: choices.value.usernames }]
+		: []),
+	{ key: 'application', label: t('Application'), placeholder: t('Any application'), options: choices.value.applications },
+	{ key: 'action', label: t('Action'), placeholder: t('Any action'), options: actionChoices.value },
+	{ key: 'client_id', label: t('Device'), placeholder: t('Any device'), options: choices.value.devices },
+]);
+
 const isDetailOpen = computed(() => activeEntry.value !== null);
 const hasFilters = computed(() => Object.values(appliedFilters.value).some(Boolean));
 

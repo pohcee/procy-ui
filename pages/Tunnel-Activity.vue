@@ -174,13 +174,19 @@
 						:label="t('State')"
 						:options="STATE_OPTIONS"
 					/>
-					<CustomThemedSelect
-						id="ta-device"
-						v-model="draft.clientId"
+					<OpField
 						:label="t('Device')"
-						mono
-						:options="deviceOptions"
-					/>
+						for-id="ta-device"
+					>
+						<OpCombobox
+							id="ta-device"
+							v-model="draft.clientId"
+							:label="t('Device')"
+							:options="deviceOptions"
+							:placeholder="t('Any device')"
+							:strict="devices.length > 0 && devices.length < 500"
+						/>
+					</OpField>
 					<CustomThemedSelect
 						id="ta-server"
 						v-model="draft.nodeId"
@@ -192,9 +198,11 @@
 						:label="t('Source IP')"
 						for-id="ta-source"
 					>
-						<OpInput
+						<OpCombobox
 							id="ta-source"
 							v-model="draft.sourceIp"
+							:label="t('Source IP')"
+							:options="sourceOptions"
 							mono
 							:placeholder="t('e.g. 203.0.113.7')"
 						/>
@@ -203,11 +211,13 @@
 						:label="t('Person')"
 						for-id="ta-person"
 					>
-						<OpInput
+						<OpCombobox
 							id="ta-person"
 							v-model="draft.username"
-							mono
-							:placeholder="t('Username')"
+							:label="t('Person')"
+							:options="personOptions"
+							:strict="!!values && !values.truncated"
+							:placeholder="t('Anyone')"
 						/>
 					</OpField>
 					<CustomThemedSelect
@@ -332,9 +342,9 @@ import type { Component } from 'vue';
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { Activity, ArrowLeftRight, Ban, CircleAlert, Lock, RefreshCw, UserX, Waypoints, X } from 'lucide-vue-next';
 import { NuxtLink } from '#components';
+import OpCombobox from '~/components/operate/OpCombobox.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpField from '~/components/operate/OpField.vue';
-import OpInput from '~/components/operate/OpInput.vue';
 import OpPagination from '~/components/operate/OpPagination.vue';
 import ConnectionsTable from '~/components/tunnels/ConnectionsTable.vue';
 import UsageTile from '~/components/usage/UsageTile.vue';
@@ -343,7 +353,9 @@ import {
 	type ActivityFilters, type ActivityRange, type ActivitySummary, type ConnectionPage, type ConnectionState,
 } from '~/utils/tunnelActivity';
 import { formatCount } from '~/utils/usage';
+import type { ConnectionValues } from '~/utils/filterValues';
 import { t, tc, tn } from '~/utils/i18n';
+import { deviceSuggestions, toSuggestions } from '~/utils/suggest';
 
 useHead({ title: () => t('Tunnel activity') });
 
@@ -368,7 +380,7 @@ const STATE_OPTIONS = computed(() => [
 const { $api } = useNuxtApp();
 const route = useRoute();
 const router = useRouter();
-const { tunnelActivity } = useCapabilities();
+const { tunnelActivity, filterValues } = useCapabilities();
 
 // VueUse 15 dropped useNow's interval option; without a scheduler it ticks every animation frame.
 const now = useNow({ scheduler: cb => useIntervalFn(cb, 30_000) });
@@ -381,7 +393,7 @@ interface Draft { status: string; state: string; clientId: string; nodeId: strin
 const toDraft = (f: ActivityFilters): Draft => ({
 	status: f.status.length ? f.status.join(',') : ANY,
 	state: f.state || ANY,
-	clientId: f.clientId || ANY,
+	clientId: f.clientId,
 	nodeId: f.nodeId || ANY,
 	sourceIp: f.sourceIp,
 	username: f.username,
@@ -395,7 +407,7 @@ const go = (f: ActivityFilters) => router.push({ query: activityQuery(f) });
 const apply = () => go({
 	status: draft.status === ANY ? [] : parseStatusList(draft.status),
 	state: draft.state === ANY ? '' : draft.state as ConnectionState,
-	clientId: draft.clientId === ANY ? '' : draft.clientId,
+	clientId: draft.clientId,
 	// A tunnel belongs to one device: keep it only while that device stays selected.
 	tunnelId: draft.clientId === filters.value.clientId ? filters.value.tunnelId : '',
 	nodeId: draft.nodeId === ANY ? '' : draft.nodeId,
@@ -406,7 +418,7 @@ const apply = () => go({
 });
 const clear = () => go(emptyFilters());
 
-// ---- devices and servers for the selects ----
+// ---- devices, servers, people and addresses to choose from ----
 
 const devices = ref<{ id: string; name: string }[]>([]);
 onMounted(async () => {
@@ -422,13 +434,24 @@ onMounted(async () => {
 const deviceName = (id: string) => devices.value.find(d => d.id === id)?.name
 	|| page.value?.rows.find(r => r.clientId === id)?.clientName || id;
 const deviceOptions = computed(() => {
-	const list = devices.value.map(d => ({ value: d.id, label: d.name }));
 	const current = filters.value.clientId;
-	if (current && !list.some(o => o.value === current)) list.unshift({ value: current, label: deviceName(current) });
-	return [{ value: ANY, label: t('Any device') }, ...list];
+	return deviceSuggestions(current ? [...devices.value, { id: current, name: deviceName(current) }] : devices.value);
 });
+/** What the connections have; null from an older server, or until it is there. */
+const values = ref<ConnectionValues | null>(null);
+watch(() => tunnelActivity.value && filterValues.value, async (on) => {
+	if (!on) return;
+	try {
+		values.value = await $api.tunnelActivity.values();
+	}
+	catch {
+		// The connections on the page still give some choices, and anything can be typed.
+	}
+}, { immediate: true });
+const personOptions = computed(() => toSuggestions(values.value?.usernames ?? (page.value?.rows ?? []).map(r => r.username)));
+const sourceOptions = computed(() => toSuggestions(values.value?.sourceIps ?? (page.value?.rows ?? []).map(r => r.sourceIp)));
 const serverOptions = computed(() => {
-	const ids = new Set((summary.value?.byNode ?? []).map(n => n.nodeId).filter(Boolean));
+	const ids = new Set([...(summary.value?.byNode ?? []).map(n => n.nodeId), ...(values.value?.nodeIds ?? [])].filter(Boolean));
 	if (filters.value.nodeId) ids.add(filters.value.nodeId);
 	return [{ value: ANY, label: t('Any server') }, ...[...ids].sort().map(id => ({ value: id, label: id }))];
 });

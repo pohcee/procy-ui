@@ -82,6 +82,9 @@ export const useCapabilities = () => {
 	/** Copies and cloud drives in device profiles (opt-in: only an explicit `profile_storage: true` counts). */
 	const profileStorage = computed(() => statusStore.isEnabled('profile_storage'));
 
+	/** The values that lists can be filtered by (opt-in: only an explicit `filter_values: true` counts). */
+	const filterValues = computed(() => statusStore.isEnabled('filter_values'));
+
 	/** Backups of device folders to add-only locations (opt-in: only an explicit `backups: true` counts). */
 	const backups = computed(() => statusStore.isEnabled('backups'));
 	/** Procy's own Google account that storage locations may use instead of a key; '' when the server doesn't offer it. */
@@ -96,6 +99,6 @@ export const useCapabilities = () => {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
 		recordedDesktopAccess, agentAccess, doorMembers, doorsFromServer, operatorMembers, operatorChangeEmails,
-		deviceAccess, serverAttributes, storage, deviceProfiles, profileTunnels, profileStorage,
+		deviceAccess, serverAttributes, storage, deviceProfiles, profileTunnels, profileStorage, filterValues,
 	};
 };

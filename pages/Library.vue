@@ -14,7 +14,7 @@
 				</AppButton>
 			</template>
 
-			<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 				<div class="relative w-full min-w-0 sm:max-w-sm">
 					<Search
 						class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-text-3"
@@ -28,6 +28,26 @@
 						:placeholder="t('Search by name, tag or type…')"
 						class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface pl-9 pr-3 text-sm text-app-text placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/25"
 					>
+				</div>
+				<OpSegmented
+					v-if="osOptions.length > 2 || osFilter"
+					v-model="osFilter"
+					:options="osOptions"
+					:label="t('Filter by OS')"
+				/>
+				<div
+					v-if="tagOptions.length || tagFilter"
+					class="w-full sm:w-52"
+				>
+					<OpCombobox
+						id="library-tag"
+						v-model="tagFilter"
+						:label="t('Tag')"
+						:aria-label="t('Tag')"
+						:options="tagOptions"
+						:placeholder="t('Any tag')"
+						strict
+					/>
 				</div>
 				<OpCheckbox v-model="showDeleted">
 					{{ t('Show deleted') }}
@@ -77,7 +97,7 @@
 					v-else-if="filteredItems.length === 0"
 					:icon="Search"
 					:title="t('No matches')"
-					:description="t('Nothing matches “{search}”.', { search })"
+					:description="search.trim() ? t('Nothing matches “{search}”.', { search }) : t('Try different filters, or clear them.')"
 				/>
 				<template v-else>
 					<div
@@ -318,15 +338,21 @@ import { formatDate as vueuseFormatDate } from '@vueuse/core';
 import { BookOpen, Pencil, Plus, Search, Trash2, Undo2 } from 'lucide-vue-next';
 import EntryEditorModal from '~/components/library/EntryEditorModal.vue';
 import OpCheckbox from '~/components/operate/OpCheckbox.vue';
+import OpCombobox from '~/components/operate/OpCombobox.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
+import OpSegmented from '~/components/operate/OpSegmented.vue';
 import { apiErrorMessage } from '~/utils/apiError';
+import type { LibraryOS } from '~/types';
 import { t } from '~/utils/i18n';
-import { LIBRARY_OS_LABELS, isConflict, useRunLibrary, type LibraryEntry } from '~/composables/useRunLibrary';
+import { toSuggestions } from '~/utils/suggest';
+import { LIBRARY_OS_LABELS, LIBRARY_OS_ORDER, isConflict, useRunLibrary, type LibraryEntry } from '~/composables/useRunLibrary';
 
 const snackbar = useSnackbar();
 const library = useRunLibrary();
 
 const search = ref('');
+const osFilter = ref<LibraryOS | ''>('');
+const tagFilter = ref('');
 const showDeleted = ref(false);
 const itemModal = ref<InstanceType<typeof EntryEditorModal> | null>(null);
 const deleteConfirmOpen = ref(false);
@@ -359,10 +385,17 @@ const refresh = async () => {
 onMounted(refresh);
 watch(showDeleted, refresh);
 
+const osOptions = computed(() => [
+	{ value: '' as const, label: t('All') },
+	...LIBRARY_OS_ORDER.filter(os => items.value.some(item => item.os.includes(os))).map(os => ({ value: os, label: LIBRARY_OS_LABELS[os] })),
+]);
+const tagOptions = computed(() => toSuggestions(items.value.flatMap(item => item.tags)));
+
 const filteredItems = computed(() => {
 	const term = search.value.trim().toLowerCase();
-	if (!term) return items.value;
-	return items.value.filter(item => item.name.toLowerCase().includes(term)
+	const some = items.value.filter(item => (!osFilter.value || item.os.includes(osFilter.value)) && (!tagFilter.value || item.tags.includes(tagFilter.value)));
+	if (!term) return some;
+	return some.filter(item => item.name.toLowerCase().includes(term)
 		|| item.os.some(os => LIBRARY_OS_LABELS[os].toLowerCase().includes(term))
 		|| item.tags.some(tag => tag.toLowerCase().includes(term)));
 });

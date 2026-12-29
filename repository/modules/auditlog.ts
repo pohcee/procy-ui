@@ -1,5 +1,6 @@
 import { HttpFactory } from '~/repository/factory';
 import type { AuditLogResponse } from '~/types';
+import { parseAuditValues, type AuditValues } from '~/utils/filterValues';
 
 export interface AuditLogFilters {
 	username?: string;
@@ -20,6 +21,11 @@ class AuditLogModule extends HttpFactory {
 			}
 		}
 		return this.call<AuditLogResponse>('GET', `${this.RESOURCE}${params}`, undefined);
+	}
+
+	/** GET /auditlog/values (capability `filter_values`): what the entries the user may see can be filtered by. */
+	async values(): Promise<AuditValues> {
+		return parseAuditValues(await this.call<unknown>('GET', `${this.RESOURCE}/values`));
 	}
 }
 
