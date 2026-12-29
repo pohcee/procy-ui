@@ -100,6 +100,7 @@
 			</p>
 			<div
 				v-else
+				v-list-scroll
 				class="overflow-x-auto"
 			>
 				<table class="st-table">

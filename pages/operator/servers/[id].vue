@@ -187,50 +187,54 @@
 								title="No organizations"
 								description="No device has a live session on this server."
 							/>
-							<table
+							<div
 								v-else
-								class="w-full border-collapse text-left"
+								v-list-scroll
 							>
-								<caption class="sr-only">
-									Organizations with devices online on server {{ id }}
-								</caption>
-								<thead>
-									<tr class="bg-app-surface-2">
-										<th
-											scope="col"
-											class="border-b border-app-border py-2.5 pl-4 pr-3 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
-										>
-											Organization
-										</th>
-										<th
-											scope="col"
-											class="whitespace-nowrap border-b border-app-border py-2.5 pl-3 pr-4 text-right text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
-										>
-											Devices online
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr
-										v-for="o in detail.organizations"
-										:key="o.id"
-										class="hover:bg-app-hover [&:last-child>td]:border-b-0"
-									>
-										<td class="border-b border-app-border-subtle py-2.5 pl-4 pr-3 text-[13px]">
-											<NuxtLink
-												:to="orgConsoleLink(o.id)"
-												class="block max-w-[260px] truncate rounded font-medium text-app-text hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+								<table
+									class="w-full border-collapse text-left"
+								>
+									<caption class="sr-only">
+										Organizations with devices online on server {{ id }}
+									</caption>
+									<thead>
+										<tr class="bg-app-surface-2">
+											<th
+												scope="col"
+												class="border-b border-app-border py-2.5 pl-4 pr-3 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 											>
-												{{ o.name }}
-											</NuxtLink>
-											<span class="block font-mono text-xs text-app-text-3">{{ o.id }}</span>
-										</td>
-										<td class="whitespace-nowrap border-b border-app-border-subtle py-2.5 pl-3 pr-4 text-right text-[13px] font-semibold tabular-nums text-app-text">
-											{{ formatCount(o.onlineDevices) }}
-										</td>
-									</tr>
-								</tbody>
-							</table>
+												Organization
+											</th>
+											<th
+												scope="col"
+												class="whitespace-nowrap border-b border-app-border py-2.5 pl-3 pr-4 text-right text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
+											>
+												Devices online
+											</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr
+											v-for="o in detail.organizations"
+											:key="o.id"
+											class="hover:bg-app-hover [&:last-child>td]:border-b-0"
+										>
+											<td class="border-b border-app-border-subtle py-2.5 pl-4 pr-3 text-[13px]">
+												<NuxtLink
+													:to="orgConsoleLink(o.id)"
+													class="block max-w-[260px] truncate rounded font-medium text-app-text hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+												>
+													{{ o.name }}
+												</NuxtLink>
+												<span class="block font-mono text-xs text-app-text-3">{{ o.id }}</span>
+											</td>
+											<td class="whitespace-nowrap border-b border-app-border-subtle py-2.5 pl-3 pr-4 text-right text-[13px] font-semibold tabular-nums text-app-text">
+												{{ formatCount(o.onlineDevices) }}
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
 						</AppCard>
 
 						<!-- Recent connections -->
@@ -248,8 +252,8 @@
 							/>
 							<ul
 								v-else
-								class="max-h-[420px] divide-y divide-app-border-subtle overflow-y-auto focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-app-accent"
-								tabindex="0"
+								v-list-scroll
+								class="divide-y divide-app-border-subtle"
 								aria-label="Recent connections, newest first"
 							>
 								<li
@@ -325,7 +329,10 @@
 							:description="devices && !devices.devices.length ? 'No device has a live session on this server.' : undefined"
 						/>
 						<template v-else>
-							<div class="relative hidden overflow-x-auto md:block">
+							<div
+								v-list-scroll="page"
+								class="relative hidden overflow-x-auto md:block"
+							>
 								<table :class="['w-full min-w-[760px] border-collapse text-left', devicesLoading ? 'opacity-60' : '']">
 									<caption class="sr-only">
 										Devices with a live session on server {{ id }}
@@ -381,7 +388,10 @@
 									</tbody>
 								</table>
 							</div>
-							<ul class="divide-y divide-app-border-subtle md:hidden">
+							<ul
+								v-list-scroll="page"
+								class="divide-y divide-app-border-subtle md:hidden"
+							>
 								<li
 									v-for="d in devices.devices"
 									:key="`${d.organization}/${d.id}`"

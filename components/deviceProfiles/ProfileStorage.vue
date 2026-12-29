@@ -20,6 +20,7 @@
 		</p>
 		<ul
 			v-if="rows.length"
+			v-list-scroll
 			class="flex flex-col divide-y divide-app-border-subtle rounded-xl border border-app-border"
 		>
 			<li

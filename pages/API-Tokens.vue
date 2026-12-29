@@ -36,7 +36,10 @@
 				</p>
 			</div>
 			<template v-else>
-				<div class="relative hidden overflow-x-auto md:block">
+				<div
+					v-list-scroll
+					class="relative hidden overflow-x-auto md:block"
+				>
 					<table class="st-table">
 						<thead>
 							<tr>
@@ -114,7 +117,10 @@
 					</table>
 				</div>
 
-				<ul class="divide-y divide-app-border-subtle md:hidden">
+				<ul
+					v-list-scroll
+					class="divide-y divide-app-border-subtle md:hidden"
+				>
 					<li
 						v-for="token in tokens.data"
 						:key="token.prefix"

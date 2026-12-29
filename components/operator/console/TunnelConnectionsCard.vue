@@ -122,6 +122,7 @@
 		<template v-else-if="page">
 			<ConnectionsTable
 				:rows="page.rows"
+				:page="pageNo"
 				operator
 				:hide-org="!!org"
 				:hide-server="!!node"

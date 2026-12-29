@@ -37,7 +37,10 @@
 					:description="!available && statusReady ? 'Self-service signup is off on this server, or your account is not a platform operator.' : error || undefined"
 				/>
 				<template v-else>
-					<div class="hidden overflow-x-auto md:block">
+					<div
+						v-list-scroll
+						class="hidden overflow-x-auto md:block"
+					>
 						<table class="w-full min-w-[860px] border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
@@ -111,7 +114,10 @@
 							</tbody>
 						</table>
 					</div>
-					<ul class="divide-y divide-app-border-subtle md:hidden">
+					<ul
+						v-list-scroll
+						class="divide-y divide-app-border-subtle md:hidden"
+					>
 						<li
 							v-for="r in rows"
 							:key="r.id"

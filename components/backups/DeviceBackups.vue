@@ -42,6 +42,7 @@
 		</p>
 		<ul
 			v-else-if="mine.length"
+			v-list-scroll
 			class="flex flex-col divide-y divide-app-border-subtle rounded-[14px] border border-app-border bg-app-surface"
 		>
 			<li

@@ -76,7 +76,8 @@
 
 			<ul
 				v-if="result.clients?.length"
-				class="flex max-h-[28rem] flex-col divide-y divide-app-border-subtle overflow-y-auto"
+				v-list-scroll
+				class="flex flex-col divide-y divide-app-border-subtle"
 			>
 				<li
 					v-for="d in result.clients"

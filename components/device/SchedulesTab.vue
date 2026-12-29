@@ -38,6 +38,7 @@
 			</div>
 			<div
 				v-else
+				v-list-scroll
 				class="relative overflow-x-auto"
 			>
 				<table class="w-full min-w-[560px] border-collapse text-sm">

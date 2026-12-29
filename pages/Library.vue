@@ -80,7 +80,10 @@
 					:description="t('Nothing matches “{search}”.', { search })"
 				/>
 				<template v-else>
-					<div class="relative hidden overflow-x-auto xl:block">
+					<div
+						v-list-scroll
+						class="relative hidden overflow-x-auto xl:block"
+					>
 						<table class="w-full min-w-[760px] border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
@@ -206,7 +209,10 @@
 						</table>
 					</div>
 
-					<ul class="divide-y divide-app-border-subtle xl:hidden">
+					<ul
+						v-list-scroll
+						class="divide-y divide-app-border-subtle xl:hidden"
+					>
 						<li
 							v-for="item in filteredItems"
 							:key="item.id"

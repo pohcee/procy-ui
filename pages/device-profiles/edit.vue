@@ -208,7 +208,8 @@
 				</template>
 				<ul
 					v-if="saved.length"
-					class="flex max-h-[70vh] flex-col divide-y divide-app-border-subtle overflow-y-auto"
+					v-list-scroll
+					class="flex flex-col divide-y divide-app-border-subtle"
 				>
 					<li
 						v-for="d in saved"

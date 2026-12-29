@@ -119,7 +119,10 @@
 						description="A node shows here once it sends its first heartbeat."
 					/>
 					<template v-else>
-						<div class="relative hidden overflow-x-auto md:block">
+						<div
+							v-list-scroll
+							class="relative hidden overflow-x-auto md:block"
+						>
 							<table class="w-full min-w-[1080px] border-collapse">
 								<caption class="sr-only">
 									Servers, live first; traffic is to devices, then from devices.
@@ -188,7 +191,10 @@
 							</table>
 						</div>
 
-						<ul class="divide-y divide-app-border-subtle md:hidden">
+						<ul
+							v-list-scroll
+							class="divide-y divide-app-border-subtle md:hidden"
+						>
 							<li
 								v-for="n in data.nodes"
 								:key="n.id"

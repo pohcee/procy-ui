@@ -81,7 +81,10 @@
 					:title="loading && !report ? t('Loading…') : t('No device transfer this month')"
 				/>
 				<template v-else>
-					<div class="hidden overflow-x-auto md:block">
+					<div
+						v-list-scroll
+						class="hidden overflow-x-auto md:block"
+					>
 						<table class="w-full border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
@@ -134,7 +137,10 @@
 							</tbody>
 						</table>
 					</div>
-					<ul class="divide-y divide-app-border-subtle md:hidden">
+					<ul
+						v-list-scroll
+						class="divide-y divide-app-border-subtle md:hidden"
+					>
 						<li
 							v-for="d in topDevices"
 							:key="d.client_id"

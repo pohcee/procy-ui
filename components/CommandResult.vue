@@ -49,63 +49,68 @@
 		</p>
 
 		<div
-			v-for="row in rows"
-			:key="row.key"
-			:class="row.failed ? 'bg-app-danger-bg' : ''"
-			class="border-b border-app-border-subtle last:border-b-0"
+			v-if="rows.length"
+			v-list-scroll
 		>
-			<div class="flex items-center gap-3 px-4 py-2.5 sm:gap-3.5 sm:px-[18px]">
-				<span
+			<div
+				v-for="row in rows"
+				:key="row.key"
+				:class="row.failed ? 'bg-app-danger-bg' : ''"
+				class="border-b border-app-border-subtle last:border-b-0"
+			>
+				<div class="flex items-center gap-3 px-4 py-2.5 sm:gap-3.5 sm:px-[18px]">
+					<span
+						:class="[
+							'inline-flex w-[96px] shrink-0 items-center gap-1.5 text-[13px] font-semibold sm:w-[104px]',
+							stateMeta[row.state].text,
+						]"
+					>
+						<component
+							:is="stateMeta[row.state].icon"
+							:class="['h-4 w-4 shrink-0', row.state === 'running' ? 'animate-spin' : '']"
+							aria-hidden="true"
+							:stroke-width="2.4"
+						/>
+						{{ RUN_STATE_LABELS[row.state] }}
+					</span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate font-mono text-[13px] text-app-text">{{ row.name }}</span>
+						<span
+							v-if="row.entry || row.note"
+							class="block truncate text-xs text-app-text-3"
+						>{{ [row.entry, row.note].filter(Boolean).join(' — ') }}</span>
+						<span class="block truncate font-mono text-xs text-app-text-3 sm:hidden">{{ row.meta }}</span>
+					</span>
+					<span class="hidden shrink-0 font-mono text-xs text-app-text-3 sm:inline">{{ row.meta }}</span>
+					<button
+						type="button"
+						class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text disabled:opacity-30"
+						:aria-expanded="isExpanded(row.key)"
+						:aria-label="isExpanded(row.key) ? t('Hide output for {name}', { name: row.name }) : t('Show output for {name}', { name: row.name })"
+						:disabled="!row.expandable"
+						@click="toggle(row.key)"
+					>
+						<ChevronDown
+							:class="['h-4 w-4 transition-transform', isExpanded(row.key) ? 'rotate-180' : '']"
+							aria-hidden="true"
+						/>
+					</button>
+				</div>
+				<div
+					v-if="isExpanded(row.key) && row.expandable"
 					:class="[
-						'inline-flex w-[96px] shrink-0 items-center gap-1.5 text-[13px] font-semibold sm:w-[104px]',
-						stateMeta[row.state].text,
+						'border-t px-4 pb-4 pt-3 sm:pl-[124px] sm:pr-[18px]',
+						row.failed ? 'border-app-danger/20' : 'border-app-border-subtle bg-app-surface-2',
 					]"
 				>
-					<component
-						:is="stateMeta[row.state].icon"
-						:class="['h-4 w-4 shrink-0', row.state === 'running' ? 'animate-spin' : '']"
-						aria-hidden="true"
-						:stroke-width="2.4"
+					<RunOutput
+						:stdout="row.stdout"
+						:stderr="row.stderr"
+						:error="row.error"
+						:meta="row.pid ? `PID ${row.pid}` : ''"
+						:empty-text="row.state === 'running' ? t('No output yet. The device sends its output as it runs (or when it finishes, for older clients).') : t('No output.')"
 					/>
-					{{ RUN_STATE_LABELS[row.state] }}
-				</span>
-				<span class="min-w-0 flex-1">
-					<span class="block truncate font-mono text-[13px] text-app-text">{{ row.name }}</span>
-					<span
-						v-if="row.entry || row.note"
-						class="block truncate text-xs text-app-text-3"
-					>{{ [row.entry, row.note].filter(Boolean).join(' — ') }}</span>
-					<span class="block truncate font-mono text-xs text-app-text-3 sm:hidden">{{ row.meta }}</span>
-				</span>
-				<span class="hidden shrink-0 font-mono text-xs text-app-text-3 sm:inline">{{ row.meta }}</span>
-				<button
-					type="button"
-					class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-app-text-2 hover:bg-app-hover hover:text-app-text disabled:opacity-30"
-					:aria-expanded="isExpanded(row.key)"
-					:aria-label="isExpanded(row.key) ? t('Hide output for {name}', { name: row.name }) : t('Show output for {name}', { name: row.name })"
-					:disabled="!row.expandable"
-					@click="toggle(row.key)"
-				>
-					<ChevronDown
-						:class="['h-4 w-4 transition-transform', isExpanded(row.key) ? 'rotate-180' : '']"
-						aria-hidden="true"
-					/>
-				</button>
-			</div>
-			<div
-				v-if="isExpanded(row.key) && row.expandable"
-				:class="[
-					'border-t px-4 pb-4 pt-3 sm:pl-[124px] sm:pr-[18px]',
-					row.failed ? 'border-app-danger/20' : 'border-app-border-subtle bg-app-surface-2',
-				]"
-			>
-				<RunOutput
-					:stdout="row.stdout"
-					:stderr="row.stderr"
-					:error="row.error"
-					:meta="row.pid ? `PID ${row.pid}` : ''"
-					:empty-text="row.state === 'running' ? t('No output yet. The device sends its output as it runs (or when it finishes, for older clients).') : t('No output.')"
-				/>
+				</div>
 			</div>
 		</div>
 	</section>

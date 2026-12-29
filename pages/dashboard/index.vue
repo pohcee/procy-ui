@@ -391,6 +391,7 @@
 					<!-- Table (tablet/desktop) -->
 					<div
 						v-if="rows.length"
+						v-list-scroll
 						class="relative hidden overflow-x-auto md:block"
 					>
 						<table class="w-full border-collapse text-sm">
@@ -641,6 +642,7 @@
 					<!-- Card list (phone) -->
 					<ul
 						v-if="rows.length"
+						v-list-scroll
 						class="flex flex-col md:hidden"
 					>
 						<li

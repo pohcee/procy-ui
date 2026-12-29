@@ -19,6 +19,7 @@
 			</div>
 			<div
 				v-else
+				v-list-scroll
 				class="overflow-x-auto"
 			>
 				<table class="w-full min-w-[640px] border-collapse text-sm">

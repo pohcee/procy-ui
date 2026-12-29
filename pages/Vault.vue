@@ -216,107 +216,115 @@
 			</div>
 			<template v-else>
 				<!-- Entries grouped by the host they belong to; entries without a host come last. -->
-				<table class="st-table hidden md:table">
-					<thead>
-						<tr>
-							<th scope="col">
-								{{ t('Key') }}
-							</th>
-							<th scope="col">
-								{{ t('Created by') }}
-							</th>
-							<th scope="col">
-								{{ t('Last change') }}
-							</th>
-							<th
-								scope="col"
-								class="w-14"
-							>
-								<span class="sr-only">{{ t('Actions') }}</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody
-						v-for="group in groupedItems"
-						:key="group.clientId || '__global__'"
-					>
-						<tr class="vault-group">
-							<th
-								scope="rowgroup"
-								colspan="4"
-							>
-								<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-									<Monitor
-										v-if="group.clientId"
-										class="h-4 w-4 text-app-text-3"
-										aria-hidden="true"
-									/>
-									<Globe
-										v-else
-										class="h-4 w-4 text-app-text-3"
-										aria-hidden="true"
-									/>
-									<NuxtLink
-										v-if="group.clientId"
-										:to="`/dashboard/${encodeURIComponent(group.clientId)}?tab=meta-data`"
-										class="max-w-[320px] truncate font-mono text-[13px] font-semibold normal-case tracking-normal text-app-text hover:text-app-link hover:underline"
-									>{{ group.label }}</NuxtLink>
-									<span
-										v-else
-										class="text-[13px] font-semibold normal-case tracking-normal text-app-text"
-									>{{ group.label }}</span>
-									<span
-										v-if="group.clientId && group.label !== group.clientId"
-										class="max-w-[280px] truncate font-mono text-xs font-normal normal-case tracking-normal text-app-text-4"
-									>{{ group.clientId }}</span>
-									<span class="text-xs font-normal normal-case tracking-normal text-app-text-3">
-										{{ tn('{n} entry', '{n} entries', group.items.length) }}
-									</span>
-									<button
-										type="button"
-										class="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium normal-case tracking-normal text-app-text-2 hover:bg-app-hover hover:text-app-text"
-										:aria-label="t('Add an entry for {name}', { name: group.label })"
-										@click="itemModal?.openForCreate(group.clientId)"
-									>
-										<Plus
-											class="h-3.5 w-3.5"
+				<div
+					v-list-scroll
+					class="hidden md:block"
+				>
+					<table class="st-table">
+						<thead>
+							<tr>
+								<th scope="col">
+									{{ t('Key') }}
+								</th>
+								<th scope="col">
+									{{ t('Created by') }}
+								</th>
+								<th scope="col">
+									{{ t('Last change') }}
+								</th>
+								<th
+									scope="col"
+									class="w-14"
+								>
+									<span class="sr-only">{{ t('Actions') }}</span>
+								</th>
+							</tr>
+						</thead>
+						<tbody
+							v-for="group in groupedItems"
+							:key="group.clientId || '__global__'"
+						>
+							<tr class="vault-group">
+								<th
+									scope="rowgroup"
+									colspan="4"
+								>
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+										<Monitor
+											v-if="group.clientId"
+											class="h-4 w-4 text-app-text-3"
 											aria-hidden="true"
 										/>
-										{{ t('Add') }}
-									</button>
-								</div>
-							</th>
-						</tr>
-						<tr
-							v-for="item in group.items"
-							:key="item.id"
-						>
-							<td>
-								<div class="flex flex-wrap items-center gap-2">
-									<span class="max-w-[320px] truncate font-mono text-[13px] font-medium">{{ item.key }}</span>
-									<span
-										v-if="item.type"
-										class="st-chip"
-									>{{ item.type }}</span>
-								</div>
-							</td>
-							<td class="text-app-text-2">
-								<span class="block max-w-[200px] truncate">{{ item.created_by || '—' }}</span>
-							</td>
-							<td class="whitespace-nowrap text-app-text-2">
-								{{ formatDate(item.updated_at ?? item.created_at) }}
-							</td>
-							<td class="text-right">
-								<SettingsRowActions
-									:items="rowActions(item)"
-									:label="t('Actions for {name}', { name: item.key })"
-								/>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+										<Globe
+											v-else
+											class="h-4 w-4 text-app-text-3"
+											aria-hidden="true"
+										/>
+										<NuxtLink
+											v-if="group.clientId"
+											:to="`/dashboard/${encodeURIComponent(group.clientId)}?tab=meta-data`"
+											class="max-w-[320px] truncate font-mono text-[13px] font-semibold normal-case tracking-normal text-app-text hover:text-app-link hover:underline"
+										>{{ group.label }}</NuxtLink>
+										<span
+											v-else
+											class="text-[13px] font-semibold normal-case tracking-normal text-app-text"
+										>{{ group.label }}</span>
+										<span
+											v-if="group.clientId && group.label !== group.clientId"
+											class="max-w-[280px] truncate font-mono text-xs font-normal normal-case tracking-normal text-app-text-4"
+										>{{ group.clientId }}</span>
+										<span class="text-xs font-normal normal-case tracking-normal text-app-text-3">
+											{{ tn('{n} entry', '{n} entries', group.items.length) }}
+										</span>
+										<button
+											type="button"
+											class="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium normal-case tracking-normal text-app-text-2 hover:bg-app-hover hover:text-app-text"
+											:aria-label="t('Add an entry for {name}', { name: group.label })"
+											@click="itemModal?.openForCreate(group.clientId)"
+										>
+											<Plus
+												class="h-3.5 w-3.5"
+												aria-hidden="true"
+											/>
+											{{ t('Add') }}
+										</button>
+									</div>
+								</th>
+							</tr>
+							<tr
+								v-for="item in group.items"
+								:key="item.id"
+							>
+								<td>
+									<div class="flex flex-wrap items-center gap-2">
+										<span class="max-w-[320px] truncate font-mono text-[13px] font-medium">{{ item.key }}</span>
+										<span
+											v-if="item.type"
+											class="st-chip"
+										>{{ item.type }}</span>
+									</div>
+								</td>
+								<td class="text-app-text-2">
+									<span class="block max-w-[200px] truncate">{{ item.created_by || '—' }}</span>
+								</td>
+								<td class="whitespace-nowrap text-app-text-2">
+									{{ formatDate(item.updated_at ?? item.created_at) }}
+								</td>
+								<td class="text-right">
+									<SettingsRowActions
+										:items="rowActions(item)"
+										:label="t('Actions for {name}', { name: item.key })"
+									/>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 
-				<div class="md:hidden">
+				<div
+					v-list-scroll
+					class="md:hidden"
+				>
 					<section
 						v-for="group in groupedItems"
 						:key="group.clientId || '__global__'"

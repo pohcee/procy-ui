@@ -125,7 +125,10 @@
 				/>
 				<template v-else-if="rows.length">
 					<!-- Desktop table -->
-					<div class="relative hidden overflow-x-auto md:block">
+					<div
+						v-list-scroll
+						class="relative hidden overflow-x-auto md:block"
+					>
 						<table class="w-full min-w-[980px] border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
@@ -244,7 +247,10 @@
 					</div>
 
 					<!-- Phone cards -->
-					<ul class="divide-y divide-app-border-subtle md:hidden">
+					<ul
+						v-list-scroll
+						class="divide-y divide-app-border-subtle md:hidden"
+					>
 						<li
 							v-for="org in rows"
 							:key="org.id"

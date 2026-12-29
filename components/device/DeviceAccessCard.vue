@@ -44,6 +44,7 @@
 		<!-- Administrators -->
 		<template v-else-if="isAdmin">
 			<ul
+				v-list-scroll
 				class="flex flex-col"
 				:aria-label="t('Who can reach this device')"
 			>

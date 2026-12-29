@@ -68,85 +68,93 @@
 				</p>
 			</div>
 			<template v-else>
-				<table class="st-table hidden md:table">
-					<thead>
-						<tr>
-							<th scope="col">
-								{{ t('Credential ID') }}
-							</th>
-							<th scope="col">
-								{{ t('Password') }}
-							</th>
-							<th
-								scope="col"
-								class="w-14"
+				<div
+					v-list-scroll="page"
+					class="hidden md:block"
+				>
+					<table class="st-table">
+						<thead>
+							<tr>
+								<th scope="col">
+									{{ t('Credential ID') }}
+								</th>
+								<th scope="col">
+									{{ t('Password') }}
+								</th>
+								<th
+									scope="col"
+									class="w-14"
+								>
+									<span class="sr-only">{{ t('Actions') }}</span>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="client in response.data"
+								:key="client.id"
 							>
-								<span class="sr-only">{{ t('Actions') }}</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr
-							v-for="client in response.data"
-							:key="client.id"
-						>
-							<td>
-								<div class="flex items-center gap-1.5">
-									<span class="max-w-[320px] truncate font-mono text-[13px]">{{ client.id }}</span>
-									<button
-										type="button"
-										:aria-label="t('Copy credential ID {id}', { id: client.id })"
-										:title="copiedKey === `id:${client.id}` ? t('Copied to clipboard') : t('Copy to clipboard')"
-										class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
-										@click="copyValue(`id:${client.id}`, client.id)"
-									>
-										<Check
-											v-if="copiedKey === `id:${client.id}`"
-											class="h-4 w-4 text-app-ok"
-											aria-hidden="true"
-										/>
-										<Copy
-											v-else
-											class="h-4 w-4"
-											aria-hidden="true"
-										/>
-									</button>
-								</div>
-							</td>
-							<td>
-								<div class="flex items-center gap-1.5">
-									<span class="font-mono text-[13px] text-app-text-2">{{ client.password }}</span>
-									<button
-										type="button"
-										:aria-label="t('Copy password for {id}', { id: client.id })"
-										:title="copiedKey === `pw:${client.id}` ? t('Copied to clipboard') : t('Copy to clipboard')"
-										class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
-										@click="copyValue(`pw:${client.id}`, client.password)"
-									>
-										<Check
-											v-if="copiedKey === `pw:${client.id}`"
-											class="h-4 w-4 text-app-ok"
-											aria-hidden="true"
-										/>
-										<Copy
-											v-else
-											class="h-4 w-4"
-											aria-hidden="true"
-										/>
-									</button>
-								</div>
-							</td>
-							<td class="text-right">
-								<SettingsRowActions
-									:items="rowActions(client)"
-									:label="t('Actions for {name}', { name: client.id })"
-								/>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+								<td>
+									<div class="flex items-center gap-1.5">
+										<span class="max-w-[320px] truncate font-mono text-[13px]">{{ client.id }}</span>
+										<button
+											type="button"
+											:aria-label="t('Copy credential ID {id}', { id: client.id })"
+											:title="copiedKey === `id:${client.id}` ? t('Copied to clipboard') : t('Copy to clipboard')"
+											class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
+											@click="copyValue(`id:${client.id}`, client.id)"
+										>
+											<Check
+												v-if="copiedKey === `id:${client.id}`"
+												class="h-4 w-4 text-app-ok"
+												aria-hidden="true"
+											/>
+											<Copy
+												v-else
+												class="h-4 w-4"
+												aria-hidden="true"
+											/>
+										</button>
+									</div>
+								</td>
+								<td>
+									<div class="flex items-center gap-1.5">
+										<span class="font-mono text-[13px] text-app-text-2">{{ client.password }}</span>
+										<button
+											type="button"
+											:aria-label="t('Copy password for {id}', { id: client.id })"
+											:title="copiedKey === `pw:${client.id}` ? t('Copied to clipboard') : t('Copy to clipboard')"
+											class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-app-text-3 hover:bg-app-hover hover:text-app-text"
+											@click="copyValue(`pw:${client.id}`, client.password)"
+										>
+											<Check
+												v-if="copiedKey === `pw:${client.id}`"
+												class="h-4 w-4 text-app-ok"
+												aria-hidden="true"
+											/>
+											<Copy
+												v-else
+												class="h-4 w-4"
+												aria-hidden="true"
+											/>
+										</button>
+									</div>
+								</td>
+								<td class="text-right">
+									<SettingsRowActions
+										:items="rowActions(client)"
+										:label="t('Actions for {name}', { name: client.id })"
+									/>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 
-				<ul class="divide-y divide-app-border-subtle md:hidden">
+				<ul
+					v-list-scroll="page"
+					class="divide-y divide-app-border-subtle md:hidden"
+				>
 					<li
 						v-for="client in response.data"
 						:key="client.id"
