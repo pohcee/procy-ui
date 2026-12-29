@@ -3,6 +3,7 @@ import {
 	activityParams, parseActivitySummary, parseConnectionPage,
 	type ActivityFilters, type ActivitySummary, type ConnectionPage,
 } from '~/utils/tunnelActivity';
+import { parseConnectionValues, type ConnectionValues } from '~/utils/filterValues';
 
 const query = (params: Record<string, string>) => {
 	const s = new URLSearchParams(params).toString();
@@ -21,6 +22,11 @@ class TunnelActivityModule extends HttpFactory {
 	/** GET /tunnel-activity/summary?hours: counts of the last `hours` (1–720), by server. */
 	async summary(hours = 24): Promise<ActivitySummary> {
 		return parseActivitySummary(await this.call<unknown>('GET', `${this.RESOURCE}/summary${query({ hours: String(hours) })}`));
+	}
+
+	/** GET /tunnel-activity/values (capability `filter_values`): the people, addresses and servers of the connections. */
+	async values(): Promise<ConnectionValues> {
+		return parseConnectionValues(await this.call<unknown>('GET', `${this.RESOURCE}/values`));
 	}
 }
 

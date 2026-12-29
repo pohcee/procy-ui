@@ -40,14 +40,22 @@
 			class="grid grid-cols-1 gap-3 border-b border-app-border p-4 sm:grid-cols-2 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
 			:aria-label="`Filter ${title.toLowerCase()}`"
 			@submit.prevent="apply"
+			@focusin="loadRecent"
 		>
-			<CustomThemedSelect
+			<OpField
 				v-if="!org"
-				:id="`${uid}-org`"
-				v-model="draft.org"
 				label="Organization"
-				:options="[{ value: ANY, label: 'Any organization' }, ...orgChoices]"
-			/>
+				:for-id="`${uid}-org`"
+			>
+				<OpCombobox
+					:id="`${uid}-org`"
+					v-model="draft.org"
+					label="Organization"
+					:options="orgChoices"
+					placeholder="Any organization"
+					:strict="orgChoices.length > 0"
+				/>
+			</OpField>
 			<CustomThemedSelect
 				v-if="!node"
 				:id="`${uid}-node`"
@@ -66,9 +74,12 @@
 				label="Source IP"
 				:for-id="`${uid}-source`"
 			>
-				<OpInput
+				<OpCombobox
 					:id="`${uid}-source`"
 					v-model="draft.sourceIp"
+					label="Source IP"
+					:options="sourceChoices"
+					:loading="loadingRecent"
 					mono
 					placeholder="e.g. 203.0.113.7"
 				/>
@@ -77,11 +88,13 @@
 				label="Person"
 				:for-id="`${uid}-person`"
 			>
-				<OpInput
+				<OpCombobox
 					:id="`${uid}-person`"
 					v-model="draft.username"
-					mono
-					placeholder="Username"
+					label="Person"
+					:options="personChoices"
+					:loading="loadingRecent"
+					placeholder="Anyone"
 				/>
 			</OpField>
 			<div class="flex items-end gap-2 sm:col-span-2 xl:col-span-1">
@@ -145,14 +158,15 @@
 <script setup lang="ts">
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { ChevronRight, RefreshCw, Waypoints } from 'lucide-vue-next';
+import OpCombobox from '~/components/operate/OpCombobox.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpField from '~/components/operate/OpField.vue';
-import OpInput from '~/components/operate/OpInput.vue';
 import OpPagination from '~/components/operate/OpPagination.vue';
 import ConnectionsTable from '~/components/tunnels/ConnectionsTable.vue';
 import {
 	parseOperatorActivityQuery, parseStatusList, type ConnectionPage, type OperatorActivityFilters,
 } from '~/utils/tunnelActivity';
+import { deviceSuggestions, toSuggestions } from '~/utils/suggest';
 
 const props = withDefaults(defineProps<{
 	title?: string;
@@ -207,7 +221,7 @@ const applied = ref<OperatorActivityFilters>(initial());
 const pageNo = ref(0);
 
 const toDraft = (f: OperatorActivityFilters) => ({
-	org: f.org || ANY,
+	org: f.org,
 	node: f.node || ANY,
 	status: f.status.length ? f.status.join(',') : ANY,
 	sourceIp: f.sourceIp,
@@ -216,9 +230,8 @@ const toDraft = (f: OperatorActivityFilters) => ({
 const draft = reactive(toDraft(applied.value));
 
 const orgChoices = computed(() => {
-	const list = [...props.orgOptions];
-	if (applied.value.org && !list.some(o => o.value === applied.value.org)) list.unshift({ value: applied.value.org, label: applied.value.org });
-	return list;
+	const list = props.orgOptions.map(o => ({ id: o.value, name: o.label }));
+	return deviceSuggestions(applied.value.org ? [...list, { id: applied.value.org }] : list);
 });
 const nodeChoices = computed(() => {
 	const ids = new Set(props.nodeOptions.filter(Boolean));
@@ -258,6 +271,34 @@ const load = async () => {
 	}
 };
 
+// ---- people and addresses to choose from: those of the latest connections, asked for once the form is used ----
+
+const RECENT = 500;
+const recent = ref<ConnectionPage['rows']>([]);
+const loadingRecent = ref(false);
+let recentOf: string | null = null;
+const loadRecent = async () => {
+	const scope = { org: props.org || draft.org, node: props.node || (draft.node === ANY ? '' : draft.node) };
+	const key = `${scope.org} ${scope.node}`;
+	if (recentOf === key) return;
+	recentOf = key;
+	loadingRecent.value = true;
+	try {
+		const res = await $api.operator.tunnelActivity(scope, { limit: RECENT, offset: 0 });
+		if (recentOf === key) recent.value = res.rows;
+	}
+	catch {
+		// Anything can be typed.
+		if (recentOf === key) recentOf = null;
+	}
+	finally {
+		if (recentOf === key || recentOf === null) loadingRecent.value = false;
+	}
+};
+const known = computed(() => [...recent.value, ...(page.value?.rows ?? [])]);
+const personChoices = computed(() => toSuggestions(known.value.map(c => c.username)));
+const sourceChoices = computed(() => toSuggestions(known.value.map(c => c.sourceIp)));
+
 const setPage = (p: number) => {
 	pageNo.value = Math.max(0, p);
 	load();
@@ -282,7 +323,7 @@ const commit = (f: OperatorActivityFilters) => {
 
 const apply = () => commit({
 	...applied.value,
-	org: draft.org === ANY ? '' : draft.org,
+	org: draft.org,
 	node: draft.node === ANY ? '' : draft.node,
 	status: draft.status === ANY ? [] : parseStatusList(draft.status),
 	sourceIp: draft.sourceIp.trim(),

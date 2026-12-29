@@ -257,6 +257,8 @@ export interface ServerCapabilities {
 	profile_tunnels?: boolean;
 	/** Copies and cloud drives in device profiles. */
 	profile_storage?: boolean;
+	/** What lists can be filtered by: GET /auditlog/values, /tunnel-activity/values and /recordings/values. */
+	filter_values?: boolean;
 	/** Backups: the newest set of a device's backup folder copied to an add-only location on a schedule (GET /backups). */
 	backups?: boolean;
 }

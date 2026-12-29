@@ -1,4 +1,5 @@
 import { HttpFactory } from '~/repository/factory';
+import { parseRecordingValues, type RecordingValues } from '~/utils/filterValues';
 import type { DownloadFormat } from '~/utils/recordingDownload';
 import { parseDesktopIndex, parsePicturesPage, type DesktopPart, type PictureQuery, type PicturesPage } from '~/utils/desktopReplay';
 import {
@@ -49,6 +50,11 @@ class RecordingsModule extends HttpFactory {
 	async list(filters: RecordingFilters, limit = 50, desktops = false): Promise<RecordingPage> {
 		const query = new URLSearchParams(recordingParams(filters, limit, desktops)).toString();
 		return parseRecordingPage(await this.call<unknown>('GET', `${this.RESOURCE}?${query}`));
+	}
+
+	/** GET /recordings/values (capability `filter_values`): the people and devices of the recordings the user may see. */
+	async values(): Promise<RecordingValues> {
+		return parseRecordingValues(await this.call<unknown>('GET', `${this.RESOURCE}/values`));
 	}
 
 	async show(id: string): Promise<Recording | null> {
