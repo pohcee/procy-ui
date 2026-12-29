@@ -341,6 +341,10 @@
 		"one": "{n} weitere Adresse anzeigen",
 		"other": "{n} weitere Adressen anzeigen"
 	},
+	"Show {n} more disk||Show {n} more disks": {
+		"one": "{n} weiteren Datenträger anzeigen",
+		"other": "{n} weitere Datenträger anzeigen"
+	},
 	"Showing {from} to {to} of {total} results": "{from} bis {to} von {total} Ergebnissen",
 	"Sign in with": "Anmelden mit",
 	"Sign in.": "Melden Sie sich an.",

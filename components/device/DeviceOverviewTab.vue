@@ -165,12 +165,6 @@
 					:value="Math.round(rootDisk.usedPercent)"
 					class="mt-[26px]"
 				/>
-				<div
-					v-if="otherDisk"
-					class="mt-2 truncate text-xs text-app-text-3"
-				>
-					<span class="font-mono">{{ otherDisk.mount }}</span> {{ t('{used} of {total}', { used: bytesToSize(otherDisk.total - otherDisk.free), total: bytesToSize(otherDisk.total) }) }} · {{ Math.round(otherDisk.usedPercent) }}%
-				</div>
 			</section>
 
 			<section
@@ -204,6 +198,11 @@
 				</button>
 			</section>
 		</div>
+
+		<!-- Every disk, on every device, side by side: the row stays low however many there are. -->
+		<AppCard :title="t('Disks')">
+			<DeviceDiskUsageList :disks="disks" />
+		</AppCard>
 
 		<!-- System + network -->
 		<div class="grid gap-4 lg:grid-cols-2">
@@ -275,13 +274,6 @@
 						{{ device?.id }}
 					</dd>
 				</dl>
-				<!-- The tile above shows two disks; a device with more has them all here. -->
-				<template v-if="disks.length > 2">
-					<h3 class="mb-2.5 mt-[18px] text-[13px] font-semibold text-app-text-3">
-						{{ t('Disks') }}
-					</h3>
-					<DeviceDiskUsageList :disks="disks" />
-				</template>
 			</AppCard>
 
 			<div class="flex min-w-0 flex-col gap-4">
@@ -340,10 +332,10 @@
 			</div>
 		</div>
 
-		<!-- Who can reach the device, and its device groups -->
+		<!-- Who can reach the device, and its device groups. One column when the access card isn't shown. -->
 		<div
 			v-if="device?.id"
-			class="grid gap-4 lg:grid-cols-2"
+			class="grid gap-4 lg:[&:has(>:nth-child(2))]:grid-cols-2"
 		>
 			<DeviceAccessCard :device="device" />
 			<DeviceGroupsCard
@@ -550,7 +542,6 @@ const sparkPath = computed(() => {
 });
 
 const rootDisk = computed<DiskUsage | undefined>(() => props.disks?.find(d => d.mount === '/' || d.mount.toUpperCase() === 'C:') ?? props.disks?.[0]);
-const otherDisk = computed<DiskUsage | undefined>(() => props.disks?.find(d => d !== rootDisk.value));
 
 const phoneBars = computed(() => {
 	const bars: { label: string; value: number; detail?: string }[] = [];
