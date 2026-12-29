@@ -71,7 +71,7 @@
 
 		<div
 			v-if="!clientError"
-			class="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7"
+			class="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7"
 		>
 			<DeviceAccessPanel
 				v-if="device?.id"
@@ -115,7 +115,7 @@
 				/>
 				<div
 					v-else-if="selectedTab === 'run' && device?.id"
-					class="flex flex-col gap-5"
+					class="flex flex-col gap-4"
 				>
 					<RunWorkspace
 						:client-id="device.id"

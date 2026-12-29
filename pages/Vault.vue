@@ -46,7 +46,7 @@
 			:description="t('Set the passphrase that encrypts every vault entry.')"
 		>
 			<form
-				class="flex max-w-xl flex-col gap-4"
+				class="flex flex-col gap-4"
 				autocomplete="off"
 				novalidate
 				@submit.prevent="initVault"
@@ -125,7 +125,7 @@
 			:description="t('The vault is locked. Enter the existing passphrase to unlock it.')"
 		>
 			<form
-				class="flex max-w-xl flex-col gap-4 sm:flex-row sm:items-end"
+				class="flex flex-col gap-4 sm:flex-row sm:items-end"
 				autocomplete="off"
 				novalidate
 				@submit.prevent="unlockVault"

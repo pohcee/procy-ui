@@ -5,10 +5,7 @@
 		Used by the Execute page (pick targets) and the device "Run" tab (`client-id` set).
 	-->
 	<div
-		:class="[
-			'grid grid-cols-1 items-start gap-5',
-			'lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]',
-		]"
+		class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]"
 	>
 		<!-- Left: targets + options -->
 		<aside
@@ -32,10 +29,36 @@
 				/>
 			</section>
 
-			<section class="flex flex-col gap-3.5 rounded-xl border border-app-border bg-app-surface p-[18px]">
+			<section class="flex flex-1 flex-col gap-3.5 rounded-xl border border-app-border bg-app-surface p-[18px]">
 				<h2 class="text-[15px] font-semibold text-app-text">
 					{{ t('Options') }}
 				</h2>
+				<div
+					role="radiogroup"
+					:aria-label="t('What to run')"
+					class="flex rounded-[10px] bg-app-muted p-[3px]"
+				>
+					<label
+						v-for="option in MODE_OPTIONS"
+						:key="option.value"
+						:class="[
+							'inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-[13px] focus-within:ring-2 focus-within:ring-app-accent',
+							mode === option.value ? 'bg-app-raised font-semibold text-app-text shadow-[0_1px_2px_rgba(16,22,31,0.12)]' : 'font-medium text-app-text-2 hover:text-app-text',
+							isLoading ? 'cursor-not-allowed opacity-50' : '',
+						]"
+					>
+						<input
+							type="radio"
+							:name="`${uid}-mode`"
+							class="sr-only"
+							:value="option.value"
+							:checked="mode === option.value"
+							:disabled="isLoading"
+							@change="setMode(option.value)"
+						>
+						{{ option.label }}
+					</label>
+				</div>
 				<p
 					v-if="mode === 'library'"
 					class="text-[13px] text-app-text-3"
@@ -91,38 +114,11 @@
 			</section>
 		</aside>
 
-		<!-- Right: editor + results -->
-		<div class="flex min-w-0 flex-col gap-5">
-			<div
-				role="radiogroup"
-				:aria-label="t('What to run')"
-				class="inline-flex w-fit gap-1 rounded-[10px] border border-app-border bg-app-surface p-1"
-			>
-				<label
-					v-for="option in MODE_OPTIONS"
-					:key="option.value"
-					:class="[
-						'inline-flex h-8 cursor-pointer items-center rounded-md px-3 text-[13px] font-medium focus-within:ring-2 focus-within:ring-app-accent',
-						mode === option.value ? 'bg-app-accent text-white' : 'text-app-text-2 hover:bg-app-hover',
-						isLoading ? 'cursor-not-allowed opacity-50' : '',
-					]"
-				>
-					<input
-						type="radio"
-						:name="`${uid}-mode`"
-						class="sr-only"
-						:value="option.value"
-						:checked="mode === option.value"
-						:disabled="isLoading"
-						@change="setMode(option.value)"
-					>
-					{{ option.label }}
-				</label>
-			</div>
-
+		<!-- Right: the editor or the library entry, as tall as the left column -->
+		<div class="flex min-w-0 flex-col">
 			<section
 				v-if="mode === 'library'"
-				class="flex flex-col gap-4 rounded-xl border border-app-border bg-app-surface p-[18px]"
+				class="flex flex-1 flex-col gap-4 rounded-xl border border-app-border bg-app-surface p-[18px]"
 			>
 				<CustomThemedSelect
 					:id="`${uid}-entry`"
@@ -154,7 +150,7 @@
 						{{ selectedEntry.os.map(os => LIBRARY_OS_LABELS[os]).join(', ') || t('no OS') }}
 					</dd>
 				</dl>
-				<div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-app-border-subtle pt-3">
+				<div class="mt-auto flex flex-wrap items-center justify-end gap-2.5 border-t border-app-border-subtle pt-3">
 					<span
 						class="mr-auto min-w-0 text-[13px] text-app-text-2"
 						aria-live="polite"
@@ -181,6 +177,7 @@
 				v-else
 				v-model:code="code"
 				v-model:kind="kindChoice"
+				class="flex-1"
 				:detected-kind="detectedKind"
 				@insert="openLoadModal"
 				@submit="run"
@@ -258,7 +255,13 @@
 					</div>
 				</template>
 			</RunEditor>
+		</div>
 
+		<!-- Below both: what came back -->
+		<div
+			v-if="runError || (refusedClientIds.length && !isLoading) || hasRun"
+			class="flex min-w-0 flex-col gap-4 lg:col-span-2"
+		>
 			<p
 				v-if="runError"
 				role="alert"

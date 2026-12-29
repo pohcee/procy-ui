@@ -26,7 +26,7 @@
 				</div>
 			</template>
 
-			<div class="flex w-full max-w-[720px] flex-col gap-4">
+			<div class="flex flex-col gap-4">
 				<p
 					v-if="loading && !request"
 					class="py-10 text-center text-sm text-app-text-3"

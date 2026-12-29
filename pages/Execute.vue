@@ -4,7 +4,7 @@
 			:title="t('Execute')"
 			:description="t('Run a command or script on one or many devices and watch results arrive live.')"
 		>
-			<div class="flex flex-col gap-5">
+			<div class="flex flex-col gap-4">
 				<RunWorkspace
 					:initial-client-ids="initialClientIds"
 					:initial-entry-id="initialEntryId"

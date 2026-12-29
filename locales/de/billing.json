@@ -176,6 +176,7 @@
 	"Overage GiB": "Mehrverbrauch in GiB",
 	"Overage limit per month": "Grenze für Mehrverbrauch pro Monat",
 	"Overage {price} per GiB": "Mehrverbrauch {price} pro GiB",
+	"Pages under {name}": "Seiten unter {name}",
 	"Paid": "Bezahlt",
 	"Past periods": "Frühere Zeiträume",
 	"Past the allowance, transfer is billed as overage.": "Über dem Kontingent wird der Datentransfer als Mehrverbrauch berechnet.",

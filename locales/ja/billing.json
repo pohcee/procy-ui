@@ -175,6 +175,7 @@
 	"Overage GiB": "超過分（GiB）",
 	"Overage limit per month": "月あたりの超過分の上限",
 	"Overage {price} per GiB": "超過分は1GiBにつき{price}",
+	"Pages under {name}": "{name} のページ",
 	"Paid": "支払い済み",
 	"Past periods": "過去の期間",
 	"Past the allowance, transfer is billed as overage.": "許容量を超えた転送量は超過分として請求されます。",

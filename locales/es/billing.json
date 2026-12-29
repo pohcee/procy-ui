@@ -176,6 +176,7 @@
 	"Overage GiB": "GiB de excedente",
 	"Overage limit per month": "Límite de excedente al mes",
 	"Overage {price} per GiB": "Excedente {price} por GiB",
+	"Pages under {name}": "Páginas de {name}",
 	"Paid": "Pagada",
 	"Past periods": "Períodos anteriores",
 	"Past the allowance, transfer is billed as overage.": "Por encima de la cuota, la transferencia se factura como excedente.",
