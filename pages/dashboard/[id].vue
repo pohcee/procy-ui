@@ -53,16 +53,16 @@
 					:key="tab.id"
 					type="button"
 					role="tab"
-					:aria-selected="selectedTab === tab.id"
+					:aria-selected="currentTab?.id === tab.id"
 					:aria-controls="`device-panel-${tab.id}`"
-					:tabindex="selectedTab === tab.id ? 0 : -1"
+					:tabindex="currentTab?.id === tab.id ? 0 : -1"
 					:class="[
 						'-mb-px h-11 flex-none whitespace-nowrap border-b-2 px-3.5 text-sm transition-colors',
-						selectedTab === tab.id
-							? [tab.id === 'drives' ? 'border-app-teal' : tab.id === 'storage' ? 'border-app-sky' : 'border-app-accent', 'font-semibold text-app-text']
+						currentTab?.id === tab.id
+							? 'border-app-accent font-semibold text-app-text'
 							: 'border-transparent font-medium text-app-text-3 hover:text-app-text',
 					]"
-					@click="selectTab(tab.id)"
+					@click="openTab(tab)"
 				>
 					{{ tab.label }}
 				</button>
@@ -78,11 +78,20 @@
 				:client-id="device.id"
 			/>
 			<div
-				:id="`device-panel-${selectedTab}`"
+				:id="`device-panel-${currentTab?.id}`"
 				role="tabpanel"
-				:aria-labelledby="`device-tab-${selectedTab}`"
+				:aria-labelledby="`device-tab-${currentTab?.id}`"
 				class="min-w-0 text-sm"
 			>
+				<OpSegmented
+					v-if="currentTab && currentTab.sections.length > 1"
+					:model-value="selectedTab"
+					:options="currentTab.sections.map(section => ({ value: section.id, label: section.label }))"
+					:label="currentTab.label"
+					size="sm"
+					class="mb-4"
+					@update:model-value="selectTab"
+				/>
 				<p
 					v-if="accessBlocked && USES_DEVICE.includes(selectedTab)"
 					class="rounded-xl border border-app-border bg-app-surface px-5 py-8 text-center text-app-text-3"
@@ -94,7 +103,7 @@
 					:device="device"
 					:metrics="metrics"
 					:disks="disks"
-					:sections="tabs.filter(tab => tab.id !== 'overview')"
+					:sections="phoneSections"
 					@select-tab="selectTab"
 					@edit-tags="openTags"
 				/>
@@ -137,12 +146,6 @@
 					ref="tunnelsTab"
 					:device-name="device.name || device.id"
 					@addtunnel="isNewTunnelOpen = true"
-				/>
-				<DeviceInventoryTab
-					v-else-if="selectedTab === 'inventory'"
-					:device="device"
-					:metrics="metrics"
-					:disks="disks"
 				/>
 				<DeviceMetaDataTab
 					v-else-if="selectedTab === 'meta-data' && device?.id"
@@ -214,43 +217,52 @@ import RunHistory from '~/components/run/RunHistory.vue';
 import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
 import { useFavoriteDevices } from '~/components/device/deviceHelpers';
 import { useClientDetail } from '~/composables/useClientDetail';
-import type { Capability } from '~/composables/useCapabilities';
+import OpSegmented from '~/components/operate/OpSegmented.vue';
 import { mainSessionKind } from '~/utils/connectSession';
-import { deviceTabOf } from '~/utils/tunnelList';
+import { offeredTabs, sectionOf, tabOfSection, type DeviceTab } from '~/utils/deviceTabs';
 import AppRich from '~/components/app/AppRich.vue';
-import { t } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 
 definePageMeta({
 	// Re-create the page when switching devices (the detail composable reads the id once).
 	key: route => String(route.params.id),
 });
 
-interface DeviceTab { id: string; label: string; capability?: Capability }
+// What is used together is one tab; each section keeps its own address (?tab=drives).
 const allTabs = computed<DeviceTab[]>(() => [
-	{ id: 'overview', label: t('Overview') },
-	{ id: 'monitoring', label: t('Monitoring'), capability: 'monitoring' },
-	{ id: 'settings', label: t('Settings') },
-	{ id: 'run', label: t('Run') },
-	{ id: 'files', label: t('Files'), capability: 'file_upload' },
-	{ id: 'drives', label: t('Drives') },
-	{ id: 'storage', label: t('Cloud storage') },
-	{ id: 'tunnels', label: t('Tunnels') },
-	{ id: 'inventory', label: t('Inventory') },
-	{ id: 'schedules', label: t('Schedules'), capability: 'scheduled_jobs' },
-	{ id: 'audit', label: t('Audit') },
-	{ id: 'meta-data', label: t('Meta-data') },
+	{ id: 'overview', label: t('Overview'), sections: [{ id: 'overview', label: t('Overview') }] },
+	{ id: 'monitoring', label: t('Monitoring'), sections: [{ id: 'monitoring', label: t('Monitoring') }] },
+	{ id: 'run', label: tc('menu', 'Run'), sections: [
+		{ id: 'run', label: t('Execute') },
+		{ id: 'schedules', label: t('Schedules') },
+	] },
+	{ id: 'files', label: t('Files'), sections: [
+		{ id: 'files', label: t('Upload') },
+		{ id: 'drives', label: t('Drives') },
+		{ id: 'storage', label: t('Cloud storage') },
+	] },
+	{ id: 'tunnels', label: t('Tunnels'), sections: [{ id: 'tunnels', label: t('Tunnels') }] },
+	{ id: 'settings', label: t('Settings'), sections: [
+		{ id: 'settings', label: t('Configuration') },
+		{ id: 'meta-data', label: t('Credentials & meta-data') },
+	] },
+	{ id: 'audit', label: t('Audit'), sections: [{ id: 'audit', label: t('Audit') }] },
 ]);
 const { has, storage, deviceProfiles } = useCapabilities();
 const { canMapDrives } = useConnect();
-// Tabs for features the server doesn't offer are hidden.
-const offered = (tab: DeviceTab) => {
-	if (tab.id === 'drives') return canMapDrives.value;
-	if (tab.id === 'storage') return storage.value;
-	if (tab.id === 'settings') return deviceProfiles.value;
-	return !tab.capability || has(tab.capability);
+// Sections for features the server doesn't offer are hidden.
+const offered = (section: string) => {
+	switch (section) {
+		case 'monitoring': return has('monitoring');
+		case 'files': return has('file_upload');
+		case 'schedules': return has('scheduled_jobs');
+		case 'drives': return canMapDrives.value;
+		case 'storage': return storage.value;
+		case 'settings': return deviceProfiles.value;
+		default: return true;
+	}
 };
-const tabs = computed(() => allTabs.value.filter(offered));
-const tabIds = computed(() => tabs.value.map(tab => tab.id));
+const tabs = computed(() => offeredTabs(allTabs.value, offered));
 
 const route = useRoute();
 const router = useRouter();
@@ -271,11 +283,13 @@ watch(accessBlocked, (is, was) => {
 	if (was && !is) void clientStore.loadClientById(String(deviceId));
 });
 
-const queryTab = () => {
-	const tab = deviceTabOf(route.query.tab);
-	return tabIds.value.includes(tab) ? tab : 'overview';
-};
-const selectedTab = ref(queryTab());
+/** The section shown, as the address names it. */
+const selectedTab = ref(sectionOf(tabs.value, route.query.tab));
+const currentTab = computed(() => tabOfSection(tabs.value, selectedTab.value));
+/** Phones list the tabs on the overview; each opens its first section. */
+const phoneSections = computed(() => tabs.value
+	.filter(tab => tab.id !== 'overview')
+	.map(tab => ({ id: tab.sections[0]!.id, label: tab.label })));
 const isNewTunnelOpen = ref(false);
 const tunnelsTab = ref<InstanceType<typeof DeviceTunnelsTab> | null>(null);
 /** For a tunnel between this device and another one. */
@@ -294,30 +308,38 @@ const runHistory = ref<InstanceType<typeof RunHistory> | null>(null);
 // The new run shows up in the history once the device has started it.
 const refreshHistorySoon = () => setTimeout(() => runHistory.value?.refresh(), 3000);
 
-watch([() => route.query.tab, tabIds], () => {
-	selectedTab.value = queryTab();
+watch([() => route.query.tab, tabs], () => {
+	selectedTab.value = sectionOf(tabs.value, route.query.tab);
 });
+
+// On phones the row scrolls sideways: bring the open tab into view.
+const showCurrentTab = () => tablistEl.value?.querySelector<HTMLElement>(`#device-tab-${currentTab.value?.id}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+onMounted(showCurrentTab);
+watch(() => currentTab.value?.id, showCurrentTab, { flush: 'post' });
+
+/** Opens a tab at its first section; the tab that is open stays where it is. */
+function openTab(tab: DeviceTab) {
+	if (tab.id !== currentTab.value?.id) selectTab(tab.sections[0]!.id);
+}
 
 function selectTab(tab: string) {
 	selectedTab.value = tab;
 	router.replace({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab } });
-	nextTick(() => {
-		tablistEl.value?.querySelector<HTMLElement>(`#device-tab-${tab}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-	});
 }
 
 function onTabKeydown(event: KeyboardEvent) {
-	const index = tabIds.value.indexOf(selectedTab.value);
+	const index = tabs.value.findIndex(tab => tab.id === currentTab.value?.id);
+	const count = tabs.value.length;
 	let next = -1;
-	if (event.key === 'ArrowRight') next = (index + 1) % tabIds.value.length;
-	else if (event.key === 'ArrowLeft') next = (index - 1 + tabIds.value.length) % tabIds.value.length;
+	if (event.key === 'ArrowRight') next = (index + 1) % count;
+	else if (event.key === 'ArrowLeft') next = (index - 1 + count) % count;
 	else if (event.key === 'Home') next = 0;
-	else if (event.key === 'End') next = tabIds.value.length - 1;
-	const id = tabIds.value[next];
-	if (!id) return;
+	else if (event.key === 'End') next = count - 1;
+	const tab = tabs.value[next];
+	if (!tab) return;
 	event.preventDefault();
-	selectTab(id);
-	nextTick(() => tablistEl.value?.querySelector<HTMLElement>(`#device-tab-${id}`)?.focus());
+	openTab(tab);
+	nextTick(() => tablistEl.value?.querySelector<HTMLElement>(`#device-tab-${tab.id}`)?.focus());
 }
 
 async function onAction(action: string) {

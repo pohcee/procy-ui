@@ -95,7 +95,7 @@ export default defineNuxtConfig({
 				// The home page in the other languages (utils/homePath.ts).
 				'/de', '/fr', '/es', '/pt-br', '/ja', '/it',
 				// /local-doors leads to /tunnels now. One tunnel's page (/tunnels/<id>) is served through the fallback.
-				'/execute', '/schedules', '/tunnels', '/local-doors', '/library', '/audits',
+				'/execute', '/schedules', '/tunnels', '/tunnel-activity', '/local-doors', '/library', '/audits',
 				'/profile', '/users', '/user-groups', '/user-groups/edit', '/device-credentials', '/device-groups', '/device-groups/edit',
 				'/device-profiles', '/device-profiles/edit',
 				// The old names of Device credentials and Device groups: the app sends them on with their query and hash.

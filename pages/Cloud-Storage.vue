@@ -83,7 +83,7 @@
 					</p>
 					<p class="max-w-md text-[13px] text-app-text-3">
 						{{ canManage
-							? t('Add a bucket, then copy folders of a device to it or make it a drive on the device’s Cloud storage tab.')
+							? t('Add a bucket, then copy folders of a device to it or make it a drive on the device’s Files tab.')
 							: t('An administrator with the vault permission can add one.') }}
 					</p>
 				</div>

@@ -130,7 +130,7 @@ export const localDoorsTarget = (query: Record<string, unknown>): string => {
 };
 
 /** Tabs of a device's page that became part of another one. */
-const OLD_TABS: Record<string, string> = { commands: 'run', scripts: 'run', doors: 'tunnels' };
+const OLD_TABS: Record<string, string> = { commands: 'run', scripts: 'run', doors: 'tunnels', inventory: 'overview' };
 export const deviceTabOf = (value: unknown): string => {
 	const tab = firstQuery(value);
 	return Object.hasOwn(OLD_TABS, tab) ? OLD_TABS[tab]! : tab;

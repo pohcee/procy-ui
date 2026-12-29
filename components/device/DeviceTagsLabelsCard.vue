@@ -6,7 +6,7 @@
 				size="sm"
 				:disabled="!editState.can"
 				:title="editState.reason || undefined"
-				@click="openTagsLabel"
+				@click="emit('edit')"
 			>
 				<Pencil
 					class="h-3.5 w-3.5"
@@ -63,17 +63,12 @@
 		>
 			{{ editState.reason }}
 		</p>
-		<TagsLabelDialog
-			v-model="isModalOpen"
-			:model-value-client="client"
-		/>
 	</AppCard>
 </template>
 
 <script setup lang="ts">
 import { t, tn } from '~/utils/i18n';
 import { Pencil, Tag } from 'lucide-vue-next';
-import TagsLabelDialog from '~/components/device/TagsLabelDialog.vue';
 import { isClientOnline } from '~/components/device/deviceHelpers';
 import { labelsUsedBy, tagEditState, tagsUsedBy } from '~/utils/deviceAccess';
 import type { Client } from '~/types';
@@ -81,7 +76,7 @@ import type { Client } from '~/types';
 const props = defineProps<{
 	client?: Client;
 }>();
-const isModalOpen = ref(false);
+const emit = defineEmits<{ (e: 'edit'): void }>();
 const { serverAttributes } = useCapabilities();
 const accessRequests = useAccessRequests();
 const { access } = useDeviceAccess(() => props.client?.id);
@@ -114,7 +109,4 @@ const usedLines = computed(() => [
 		'Label {key} puts it in device group {groups}.', 'Label {key} puts it in device groups {groups}.', ids.length, { key: k, groups: ids.join(', ') },
 	)),
 ]);
-const openTagsLabel = () => {
-	isModalOpen.value = true;
-};
 </script>
