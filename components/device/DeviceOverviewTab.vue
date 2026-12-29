@@ -1,5 +1,5 @@
 <template>
-	<div class="flex flex-col gap-5">
+	<div class="flex flex-col gap-4">
 		<!-- Phone: compact usage bars (PhoneDevice mockup) -->
 		<section
 			v-if="hasMetrics || rootDisk"
@@ -331,7 +331,9 @@
 						:device="device"
 					/>
 				</AppCard>
+				<!-- Takes what the system card is taller by, so that both columns end together. -->
 				<DeviceTagsLabelsCard
+					class="flex-1"
 					:client="device"
 					@edit="emit('edit-tags', [])"
 				/>

@@ -156,7 +156,7 @@
 
 				<!-- Filters -->
 				<form
-					class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]"
+					class="grid grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
 					:aria-label="t('Filter tunnel activity')"
 					@submit.prevent="apply"
 				>
@@ -214,17 +214,17 @@
 						:label="tc('period', 'Time')"
 						:options="ACTIVITY_RANGES.map(r => ({ value: r.value, label: r.label }))"
 					/>
-					<div class="flex items-end gap-2 sm:col-span-2 lg:col-span-3 lg:justify-end 2xl:col-span-1">
+					<div class="flex items-end gap-2 lg:col-span-2 xl:col-span-1">
 						<AppButton
 							variant="secondary"
-							class="flex-1 lg:flex-none"
+							class="flex-1"
 							@click="clear"
 						>
 							{{ t('Clear') }}
 						</AppButton>
 						<AppButton
 							type="submit"
-							class="flex-1 lg:flex-none"
+							class="flex-1"
 						>
 							{{ t('Apply') }}
 						</AppButton>

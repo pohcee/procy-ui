@@ -68,7 +68,7 @@
 			/>
 		</AppCard>
 
-		<div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+		<div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
 			<AppCard
 				:title="t('Top devices by transfer')"
 				:description="topDevices.length === 10 ? t('The 10 devices that moved the most in {month}.', { month: monthLabel(month) }) : t('The devices that moved the most in {month}.', { month: monthLabel(month) })"

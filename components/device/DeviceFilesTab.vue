@@ -4,7 +4,7 @@
 			:title="t('Upload a file')"
 			:description="t('Copy a local file to this device.')"
 		>
-			<div class="flex max-w-3xl flex-col gap-4">
+			<div class="flex flex-col gap-4">
 				<div class="flex flex-col gap-1.5">
 					<span
 						id="device-file-label"
@@ -54,41 +54,42 @@
 					</p>
 				</div>
 
-				<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-app-border px-4 py-2.5">
-					<span class="flex flex-col">
-						<span class="text-sm font-medium text-app-text">{{ t('Force overwrite') }}</span>
-						<span class="text-xs text-app-text-3">{{ t('Replace the file if it already exists (optional).') }}</span>
-					</span>
-					<input
-						v-model="force"
-						type="checkbox"
-						role="switch"
-						class="peer sr-only"
-						value="1"
-					>
-					<span
-						aria-hidden="true"
-						class="relative h-6 w-11 flex-none rounded-full bg-app-border-strong transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:content-[''] peer-checked:bg-app-accent peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-app-accent"
-					/>
-				</label>
-
-				<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-app-border px-4 py-2.5">
-					<span class="flex flex-col">
-						<span class="text-sm font-medium text-app-text">{{ t('Sync') }}</span>
-						<span class="text-xs text-app-text-3">{{ t('Skip the copy when the destination already matches (optional).') }}</span>
-					</span>
-					<input
-						v-model="sync"
-						type="checkbox"
-						role="switch"
-						class="peer sr-only"
-						value="1"
-					>
-					<span
-						aria-hidden="true"
-						class="relative h-6 w-11 flex-none rounded-full bg-app-border-strong transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:content-[''] peer-checked:bg-app-accent peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-app-accent"
-					/>
-				</label>
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+					<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-app-border px-4 py-2.5">
+						<span class="flex flex-col">
+							<span class="text-sm font-medium text-app-text">{{ t('Force overwrite') }}</span>
+							<span class="text-xs text-app-text-3">{{ t('Replace the file if it already exists (optional).') }}</span>
+						</span>
+						<input
+							v-model="force"
+							type="checkbox"
+							role="switch"
+							class="peer sr-only"
+							value="1"
+						>
+						<span
+							aria-hidden="true"
+							class="relative h-6 w-11 flex-none rounded-full bg-app-border-strong transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:content-[''] peer-checked:bg-app-accent peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-app-accent"
+						/>
+					</label>
+					<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-app-border px-4 py-2.5">
+						<span class="flex flex-col">
+							<span class="text-sm font-medium text-app-text">{{ t('Sync') }}</span>
+							<span class="text-xs text-app-text-3">{{ t('Skip the copy when the destination already matches (optional).') }}</span>
+						</span>
+						<input
+							v-model="sync"
+							type="checkbox"
+							role="switch"
+							class="peer sr-only"
+							value="1"
+						>
+						<span
+							aria-hidden="true"
+							class="relative h-6 w-11 flex-none rounded-full bg-app-border-strong transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:content-[''] peer-checked:bg-app-accent peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-app-accent"
+						/>
+					</label>
+				</div>
 
 				<div
 					class="flex items-start gap-3 rounded-lg bg-app-blue-bg px-4 py-3 text-[13px] text-app-blue"
@@ -103,25 +104,25 @@
 					</p>
 				</div>
 
-				<div class="flex flex-col gap-1.5">
-					<label
-						for="device-file-mode"
-						class="text-[13px] font-medium text-app-text-2"
-					>{{ t('Mode (optional)') }}</label>
-					<input
-						id="device-file-mode"
-						v-model="mode"
-						class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface px-3 font-mono text-[13px] text-app-text placeholder:font-sans placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/30"
-						placeholder="0500"
-						type="text"
-						autocomplete="off"
-					>
-					<p class="text-xs text-app-text-3">
-						{{ t('Permissions of the remote file in four-digit numeric octal notation, e.g. 0500.') }}
-					</p>
-				</div>
+				<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+					<div class="flex flex-col gap-1.5">
+						<label
+							for="device-file-mode"
+							class="text-[13px] font-medium text-app-text-2"
+						>{{ t('Mode (optional)') }}</label>
+						<input
+							id="device-file-mode"
+							v-model="mode"
+							class="h-11 w-full rounded-[10px] border border-app-border-strong bg-app-surface px-3 font-mono text-[13px] text-app-text placeholder:font-sans placeholder:text-app-text-4 focus:border-app-accent focus:outline-hidden focus:ring-2 focus:ring-app-accent/30"
+							placeholder="0500"
+							type="text"
+							autocomplete="off"
+						>
+						<p class="text-xs text-app-text-3">
+							{{ t('Permissions of the remote file in four-digit numeric octal notation, e.g. 0500.') }}
+						</p>
+					</div>
 
-				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div class="flex flex-col gap-1.5">
 						<label
 							for="device-file-user"

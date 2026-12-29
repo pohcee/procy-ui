@@ -268,26 +268,26 @@
 			:password-removable="removeOffer !== 'none'"
 		/>
 
-		<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-			<!-- Profile -->
-			<AppCard :title="t('Profile')">
-				<template #actions>
-					<AppButton
-						variant="ghost"
-						size="sm"
-						@click="store.fetchProfile()"
-					>
-						<RotateCw
-							class="h-4 w-4"
-							aria-hidden="true"
-						/>
-						{{ t('Reload') }}
-					</AppButton>
-				</template>
-				<form
-					class="flex flex-col gap-4"
-					@submit.prevent="handleSaveProfile"
+		<!-- Profile -->
+		<AppCard :title="t('Profile')">
+			<template #actions>
+				<AppButton
+					variant="ghost"
+					size="sm"
+					@click="store.fetchProfile()"
 				>
+					<RotateCw
+						class="h-4 w-4"
+						aria-hidden="true"
+					/>
+					{{ t('Reload') }}
+				</AppButton>
+			</template>
+			<form
+				class="flex flex-col gap-4"
+				@submit.prevent="handleSaveProfile"
+			>
+				<div class="st-grid2">
 					<div class="st-field">
 						<label
 							class="st-label"
@@ -320,17 +320,19 @@
 							autocomplete="off"
 						>
 					</div>
+				</div>
 
-					<p
-						v-if="profile.has_password === false"
-						class="st-help"
-					>
-						{{ t('You sign in with {providers}. You have no password.', { providers: ssoAll }) }}
-					</p>
-					<template v-else-if="showPasswordChange">
-						<h3 class="mt-1 text-sm font-semibold text-app-text">
-							{{ t('Change password') }}
-						</h3>
+				<p
+					v-if="profile.has_password === false"
+					class="st-help"
+				>
+					{{ t('You sign in with {providers}. You have no password.', { providers: ssoAll }) }}
+				</p>
+				<template v-else-if="showPasswordChange">
+					<h3 class="mt-1 text-sm font-semibold text-app-text">
+						{{ t('Change password') }}
+					</h3>
+					<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 						<div class="st-field">
 							<label
 								class="st-label"
@@ -380,167 +382,167 @@
 								class="st-help"
 							>{{ t('Leave the password fields empty to keep your current password.') }}</span>
 						</div>
-						<p
-							v-if="wantsPasswordChange && keysWarning"
-							class="rounded-[10px] border border-app-border bg-app-warn-bg p-3 text-[13px] text-app-warn"
-							role="status"
-						>
-							{{ keysWarning }}
-						</p>
-					</template>
-					<div>
-						<AppButton
-							type="submit"
-							variant="secondary"
-							:disabled="isSavingProfile || (wantsPasswordChange && (!oldPassword || !newPassword || newPassword !== confirmPassword))"
-						>
-							{{ t('Update profile') }}
-						</AppButton>
 					</div>
-				</form>
-
-				<!-- A password left over on an account that signs in with a provider (DELETE /me/password). -->
-				<div
-					v-if="removeOffer !== 'none'"
-					id="remove-password"
-					class="mt-5 flex scroll-mt-20 flex-col gap-3 border-t border-app-border-subtle pt-4"
-				>
-					<h3 class="text-sm font-semibold text-app-text">
-						{{ t('Remove password') }}
-					</h3>
-					<p class="text-[13px] text-app-text-2">
-						{{ t('You sign in with {providers}. A password is another way in that you don’t need.', { providers: ssoAll }) }}
-						<template v-if="removeOffer === 'sign-in-first'">
-							{{ t('To remove it, sign in with {providers} first: this session signed in with the password.', { providers: ssoAll }) }}
-						</template>
-					</p>
 					<p
-						v-if="removeError"
-						role="alert"
-						class="rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
+						v-if="wantsPasswordChange && keysWarning"
+						class="rounded-[10px] border border-app-border bg-app-warn-bg p-3 text-[13px] text-app-warn"
+						role="status"
 					>
-						{{ removeError }}
+						{{ keysWarning }}
 					</p>
+				</template>
+				<div>
+					<AppButton
+						type="submit"
+						variant="secondary"
+						:disabled="isSavingProfile || (wantsPasswordChange && (!oldPassword || !newPassword || newPassword !== confirmPassword))"
+					>
+						{{ t('Update profile') }}
+					</AppButton>
+				</div>
+			</form>
+
+			<!-- A password left over on an account that signs in with a provider (DELETE /me/password). -->
+			<div
+				v-if="removeOffer !== 'none'"
+				id="remove-password"
+				class="mt-5 flex scroll-mt-20 flex-col gap-3 border-t border-app-border-subtle pt-4"
+			>
+				<h3 class="text-sm font-semibold text-app-text">
+					{{ t('Remove password') }}
+				</h3>
+				<p class="text-[13px] text-app-text-2">
+					{{ t('You sign in with {providers}. A password is another way in that you don’t need.', { providers: ssoAll }) }}
+					<template v-if="removeOffer === 'sign-in-first'">
+						{{ t('To remove it, sign in with {providers} first: this session signed in with the password.', { providers: ssoAll }) }}
+					</template>
+				</p>
+				<p
+					v-if="removeError"
+					role="alert"
+					class="rounded-[10px] bg-app-danger-bg p-3 text-sm text-app-danger"
+				>
+					{{ removeError }}
+				</p>
+				<div>
+					<AppButton
+						v-if="removeOffer === 'ready'"
+						variant="secondary"
+						class="!text-app-danger"
+						:disabled="removingPassword"
+						@click="removeOpen = true"
+					>
+						{{ removingPassword ? t('Removing…') : t('Remove password') }}
+					</AppButton>
+					<AppButton
+						v-else
+						variant="secondary"
+						@click="signInAgain"
+					>
+						{{ t('Sign out and sign in again') }}
+					</AppButton>
+				</div>
+			</div>
+			<Modal
+				v-model="removeOpen"
+				:title="t('Remove your password?')"
+				:ok-text="t('Remove password')"
+				:cancel-text="t('Cancel')"
+				:show-cancel="true"
+				@ok="removePassword"
+			>
+				<p class="text-sm text-app-text-2">
+					{{ t('You then sign in with {providers} only, in all your organizations. Your other sessions are signed out; this one stays. SSH keys without a passphrase that were added while somebody else may have known your password are deleted. Keys with a passphrase stay.', { providers: ssoAll }) }}
+				</p>
+			</Modal>
+		</AppCard>
+
+		<!-- Two-factor authentication -->
+		<AppCard :title="t('Two-factor authentication')">
+			<div class="flex flex-col gap-4">
+				<div
+					v-if="totpUnavailable"
+					class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-surface-2 p-3.5 text-[13px] text-app-text-2"
+				>
+					<Info
+						class="mt-px h-[18px] w-[18px] shrink-0 text-app-text-3"
+						aria-hidden="true"
+					/>
+					{{ t('Authenticator app 2FA is not enabled on this server.') }}
+				</div>
+				<template v-else-if="totpSetup">
+					<p class="text-[13px] text-app-text-2">
+						{{ t('Scan this QR code with your authenticator app. It will be required from your next login.') }}
+					</p>
+					<div class="self-start rounded-xl border border-app-border bg-white p-2.5">
+						<img
+							:src="totpSetup.qr"
+							:alt="t('Authenticator app QR code')"
+							class="block h-40 w-40"
+						>
+					</div>
+					<div class="st-field">
+						<span class="st-label">{{ t('Or enter this secret manually') }}</span>
+						<code class="break-all rounded-[10px] border border-app-border bg-app-surface-2 px-3 py-2.5 font-mono text-[13px] text-app-text">{{ totpSetup.secret }}</code>
+					</div>
 					<div>
-						<AppButton
-							v-if="removeOffer === 'ready'"
-							variant="secondary"
-							class="!text-app-danger"
-							:disabled="removingPassword"
-							@click="removeOpen = true"
-						>
-							{{ removingPassword ? t('Removing…') : t('Remove password') }}
-						</AppButton>
-						<AppButton
-							v-else
-							variant="secondary"
-							@click="signInAgain"
-						>
-							{{ t('Sign out and sign in again') }}
+						<AppButton @click="totpSetup = null">
+							{{ t('Done') }}
 						</AppButton>
 					</div>
-				</div>
-				<Modal
-					v-model="removeOpen"
-					:title="t('Remove your password?')"
-					:ok-text="t('Remove password')"
-					:cancel-text="t('Cancel')"
-					:show-cancel="true"
-					@ok="removePassword"
-				>
-					<p class="text-sm text-app-text-2">
-						{{ t('You then sign in with {providers} only, in all your organizations. Your other sessions are signed out; this one stays. SSH keys without a passphrase that were added while somebody else may have known your password are deleted. Keys with a passphrase stay.', { providers: ssoAll }) }}
-					</p>
-				</Modal>
-			</AppCard>
-
-			<!-- Two-factor authentication -->
-			<AppCard :title="t('Two-factor authentication')">
-				<div class="flex flex-col gap-4">
-					<div
-						v-if="totpUnavailable"
-						class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-surface-2 p-3.5 text-[13px] text-app-text-2"
-					>
-						<Info
-							class="mt-px h-[18px] w-[18px] shrink-0 text-app-text-3"
+				</template>
+				<template v-else-if="totpEnrolled">
+					<div class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-ok-bg p-3.5 text-[13px] text-app-text-2">
+						<ShieldCheck
+							class="mt-px h-[18px] w-[18px] shrink-0 text-app-ok"
 							aria-hidden="true"
 						/>
-						{{ t('Authenticator app 2FA is not enabled on this server.') }}
+						<div>
+							<strong class="font-semibold text-app-text">{{ t('Authenticator app linked.') }}</strong>
+							{{ t('A code from your app is required at sign-in.') }}
+						</div>
 					</div>
-					<template v-else-if="totpSetup">
-						<p class="text-[13px] text-app-text-2">
-							{{ t('Scan this QR code with your authenticator app. It will be required from your next login.') }}
-						</p>
-						<div class="self-start rounded-xl border border-app-border bg-white p-2.5">
-							<img
-								:src="totpSetup.qr"
-								:alt="t('Authenticator app QR code')"
-								class="block h-40 w-40"
-							>
-						</div>
-						<div class="st-field">
-							<span class="st-label">{{ t('Or enter this secret manually') }}</span>
-							<code class="break-all rounded-[10px] border border-app-border bg-app-surface-2 px-3 py-2.5 font-mono text-[13px] text-app-text">{{ totpSetup.secret }}</code>
-						</div>
+					<div>
+						<AppButton
+							variant="secondary"
+							class="!text-app-danger"
+							@click="disableTotp"
+						>
+							{{ t('Disable authenticator app') }}
+						</AppButton>
+					</div>
+				</template>
+				<template v-else>
+					<div class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-warn-row p-3.5 text-[13px] text-app-text-2">
+						<ShieldAlert
+							class="mt-px h-[18px] w-[18px] shrink-0 text-app-warn"
+							aria-hidden="true"
+						/>
 						<div>
-							<AppButton @click="totpSetup = null">
-								{{ t('Done') }}
-							</AppButton>
+							<strong class="font-semibold text-app-text">{{ t('No authenticator app linked.') }}</strong>
+							<template v-if="profile.two_fa_send_to">
+								<AppRich :text="t('Codes are sent to {address} instead.')">
+									<template #address>
+										<span class="font-medium text-app-text">{{ profile.two_fa_send_to }}</span>
+									</template>
+								</AppRich>
+							</template>
+							<template v-else>
+								{{ t('Link one for a second sign-in factor.') }}
+							</template>
 						</div>
-					</template>
-					<template v-else-if="totpEnrolled">
-						<div class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-ok-bg p-3.5 text-[13px] text-app-text-2">
-							<ShieldCheck
-								class="mt-px h-[18px] w-[18px] shrink-0 text-app-ok"
-								aria-hidden="true"
-							/>
-							<div>
-								<strong class="font-semibold text-app-text">{{ t('Authenticator app linked.') }}</strong>
-								{{ t('A code from your app is required at sign-in.') }}
-							</div>
-						</div>
-						<div>
-							<AppButton
-								variant="secondary"
-								class="!text-app-danger"
-								@click="disableTotp"
-							>
-								{{ t('Disable authenticator app') }}
-							</AppButton>
-						</div>
-					</template>
-					<template v-else>
-						<div class="flex items-start gap-3 rounded-[10px] border border-app-border bg-app-warn-row p-3.5 text-[13px] text-app-text-2">
-							<ShieldAlert
-								class="mt-px h-[18px] w-[18px] shrink-0 text-app-warn"
-								aria-hidden="true"
-							/>
-							<div>
-								<strong class="font-semibold text-app-text">{{ t('No authenticator app linked.') }}</strong>
-								<template v-if="profile.two_fa_send_to">
-									<AppRich :text="t('Codes are sent to {address} instead.')">
-										<template #address>
-											<span class="font-medium text-app-text">{{ profile.two_fa_send_to }}</span>
-										</template>
-									</AppRich>
-								</template>
-								<template v-else>
-									{{ t('Link one for a second sign-in factor.') }}
-								</template>
-							</div>
-						</div>
-						<div>
-							<AppButton
-								variant="secondary"
-								@click="enableTotp"
-							>
-								{{ t('Enable authenticator app') }}
-							</AppButton>
-						</div>
-					</template>
-				</div>
-			</AppCard>
-		</div>
+					</div>
+					<div>
+						<AppButton
+							variant="secondary"
+							@click="enableTotp"
+						>
+							{{ t('Enable authenticator app') }}
+						</AppButton>
+					</div>
+				</template>
+			</div>
+		</AppCard>
 
 		<!--
 			Ways to sign in: the provider accounts that open this one Procy user (any of them works), which one this session

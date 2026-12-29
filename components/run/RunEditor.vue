@@ -6,7 +6,7 @@
 	-->
 	<section
 		:aria-label="t('Code to run')"
-		class="overflow-hidden rounded-xl border border-app-border bg-[#0F151D]"
+		class="flex flex-col overflow-hidden rounded-xl border border-app-border bg-[#0F151D]"
 		@keydown.ctrl.enter.prevent="emit('submit')"
 		@keydown.meta.enter.prevent="emit('submit')"
 	>
@@ -46,10 +46,10 @@
 				{{ t('Insert from library') }}
 			</button>
 		</div>
-		<div :class="['overflow-auto', compact ? 'max-h-[300px] min-h-[180px]' : 'max-h-[60vh] min-h-[200px] sm:min-h-[260px]']">
+		<div :class="['flex flex-1 flex-col overflow-auto', compact ? 'max-h-[300px] min-h-[180px]' : 'max-h-[60vh] min-h-[200px] sm:min-h-[260px]']">
 			<CommandEditor
 				v-model="code"
-				:class="compact ? 'min-h-[180px]' : 'min-h-[200px] sm:min-h-[260px]'"
+				:class="['flex-1 shrink-0', compact ? 'min-h-[180px]' : 'min-h-[200px] sm:min-h-[260px]']"
 				:aria-label="t('Command or script')"
 			/>
 		</div>

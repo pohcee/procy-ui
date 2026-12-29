@@ -12,7 +12,7 @@
 		>
 			<RunStatusPill
 				:state="state"
-				class="w-[104px] justify-start"
+				class="min-w-[104px] flex-none justify-start"
 			/>
 			<span class="min-w-0 flex-1">
 				<span class="block truncate text-[13px] font-medium text-app-text">

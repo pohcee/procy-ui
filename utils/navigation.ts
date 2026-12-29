@@ -1,6 +1,6 @@
 /**
  * The main menu: its items, and the pages that belong together under one item. Such pages keep their own addresses and
- * show as tabs above the page (components/app/SectionTabs.vue). Plain functions, tested in tests/navigation.test.ts; the
+ * show under the item when it is open (components/app/NavMenu.vue). Plain functions, tested in tests/navigation.test.ts; the
  * menus themselves are composables/useAppNav.ts and useOperatorNav.ts.
  */
 
@@ -15,7 +15,7 @@ export interface NavTab {
 export interface NavItem<Icon = unknown> {
 	label: string;
 	icon: Icon;
-	/** The page of an item without tabs. With tabs the item opens the first one shown. */
+	/** The page of an item without tabs. With tabs the item leads to the first one shown. */
 	to?: string;
 	tabs?: NavTab[];
 	shown?: boolean;
@@ -67,9 +67,8 @@ export const isActiveItem = (item: ShownItem, path: string): boolean => {
 	return [item.to, ...item.tabs.map(tab => tab.to), ...(item.match ?? [])].some(prefix => at === prefix || at.startsWith(`${prefix}/`));
 };
 
-export const isCurrentTab = (tab: NavTab, path: string): boolean => clean(path) === tab.to;
-
-/** The menu item whose tabs show above this page. Pages below a tab (one tunnel, one recording) have a way back instead. */
-export const tabbedItem = <Icon>(sections: ShownSection<Icon>[], path: string): ShownItem<Icon> | null => sections
-	.flatMap(section => section.items)
-	.find(item => item.tabs.length > 1 && item.tabs.some(tab => isCurrentTab(tab, path))) ?? null;
+/** The page under the item that this path is, or is below: /tunnels/<id> is under Tunnels. */
+export const currentTab = (item: ShownItem, path: string): NavTab | null => {
+	const at = clean(path);
+	return item.tabs.find(tab => at === tab.to || at.startsWith(`${tab.to}/`)) ?? null;
+};

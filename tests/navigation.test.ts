@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isActiveItem, isCurrentTab, shownSections, tabbedItem, type NavSection } from '../utils/navigation.ts';
+import { currentTab, isActiveItem, shownSections, type NavSection } from '../utils/navigation.ts';
 
 const menu = (shown: { activity?: boolean; usage?: boolean; billing?: boolean } = {}): NavSection[] => [
 	{ key: 'operate', items: [
@@ -43,12 +43,12 @@ describe('the main menu', () => {
 		assert.equal(isActiveItem(overview!, '/operator'), true);
 		assert.equal(isActiveItem(overview!, '/operator/servers'), false);
 	});
-	it('shows tabs on the pages themselves, not below them, and only when there are several', () => {
-		const sections = shownSections(menu());
-		assert.equal(tabbedItem(sections, '/Tunnel-Activity/')?.label, 'Tunnels');
-		assert.equal(tabbedItem(sections, '/tunnels/abc'), null);
-		assert.equal(tabbedItem(sections, '/operator'), null);
-		assert.equal(tabbedItem(shownSections(menu({ activity: false })), '/tunnels'), null);
-		assert.equal(isCurrentTab({ label: '', to: '/tunnels' }, '/tunnels/'), true);
+	it('marks the page under an item, also on the pages below it', () => {
+		const [overview, tunnels] = shownSections(menu())[0]!.items;
+		assert.equal(currentTab(tunnels!, '/Tunnel-Activity/')?.label, 'Tunnel activity');
+		assert.equal(currentTab(tunnels!, '/tunnels/')?.label, 'Tunnels');
+		assert.equal(currentTab(tunnels!, '/tunnels/abc')?.label, 'Tunnels');
+		assert.equal(currentTab(tunnels!, '/usage'), null);
+		assert.equal(currentTab(overview!, '/operator'), null);
 	});
 });

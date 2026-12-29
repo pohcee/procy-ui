@@ -35,7 +35,6 @@
 		<!-- Page content: each page scrolls inside this region -->
 		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 			<BillingBanners />
-			<SectionTabs :sections="sections" />
 			<slot />
 		</div>
 
@@ -66,6 +65,7 @@
 					</div>
 					<AppOrgSwitcher />
 					<AppNav
+						drawer
 						class="flex-1"
 						@navigate="menuOpen = false"
 					/>
@@ -80,10 +80,8 @@
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { Menu, X } from 'lucide-vue-next';
 import BillingBanners from '~/components/billing/BillingBanners.vue';
-import SectionTabs from '~/components/app/SectionTabs.vue';
 import { t } from '~/utils/i18n';
 
-const { sections } = useAppNav();
 const menuOpen = ref(false);
 const route = useRoute();
 

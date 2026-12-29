@@ -13,7 +13,7 @@
 			<RunStatusPill
 				:state="loading && !jobs.length ? 'running' : summary.state"
 				:label="pillLabel"
-				class="w-[128px] justify-start"
+				class="min-w-[128px] flex-none justify-start"
 			/>
 			<span class="min-w-0 flex-1">
 				<span class="block truncate text-[13px] font-medium text-app-text">{{ what }}</span>
