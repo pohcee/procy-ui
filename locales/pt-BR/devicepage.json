@@ -341,6 +341,10 @@
 		"one": "Mostrar mais {n} endereço",
 		"other": "Mostrar mais {n} endereços"
 	},
+	"Show {n} more disk||Show {n} more disks": {
+		"one": "Mostrar mais {n} disco",
+		"other": "Mostrar mais {n} discos"
+	},
 	"Showing {from} to {to} of {total} results": "Mostrando {from} a {to} de {total} resultados",
 	"Sign in with": "Entrar com",
 	"Sign in.": "Entre.",

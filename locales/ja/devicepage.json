@@ -338,6 +338,9 @@
 	"Show {n} more address||Show {n} more addresses": {
 		"other": "さらに{n}件のアドレスを表示"
 	},
+	"Show {n} more disk||Show {n} more disks": {
+		"other": "さらに {n} 件のディスクを表示"
+	},
 	"Showing {from} to {to} of {total} results": "{total}件中{from}〜{to}件を表示",
 	"Sign in with": "サインイン方法",
 	"Sign in.": "サインインします。",
