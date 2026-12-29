@@ -203,7 +203,10 @@
 						{{ t('Nothing copied yet.') }}
 					</p>
 					<template v-else>
-						<div class="hidden overflow-x-auto md:block">
+						<div
+							v-list-scroll
+							class="hidden overflow-x-auto md:block"
+						>
 							<table class="w-full min-w-[720px] border-collapse text-[13px]">
 								<thead>
 									<tr class="bg-app-surface-2">
@@ -249,7 +252,10 @@
 								</tbody>
 							</table>
 						</div>
-						<ul class="divide-y divide-app-border-subtle md:hidden">
+						<ul
+							v-list-scroll
+							class="divide-y divide-app-border-subtle md:hidden"
+						>
 							<li
 								v-for="set in shownSets"
 								:key="set.name + set.made_at"
@@ -313,6 +319,7 @@
 							</p>
 							<ul
 								v-else
+								v-list-scroll
 								class="flex flex-col gap-2"
 							>
 								<li

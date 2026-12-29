@@ -89,68 +89,70 @@
 						:title="t('Connections per server')"
 						:description="t('Which servers carried your tunnels in the last 24 hours.')"
 					>
-						<table class="w-full border-collapse text-left">
-							<caption class="sr-only">
-								{{ t('Tunnel connections per server, last 24 hours') }}
-							</caption>
-							<thead>
-								<tr class="bg-app-surface-2">
-									<th
-										v-for="(h, i) in [t('Server'), tc('connection', 'Allowed'), t('Denied'), t('Failed')]"
-										:key="i"
-										scope="col"
-										class="whitespace-nowrap border-b border-app-border px-3 py-2 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4 [&:not(:first-child)]:text-right"
-									>
-										{{ h }}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr
-									v-for="n in summary.byNode"
-									:key="n.nodeId"
-									class="hover:bg-app-hover [&:last-child>td]:border-b-0"
-								>
-									<td class="border-b border-app-border-subtle py-2.5 pl-4 pr-3 text-[13px]">
-										<NuxtLink
-											v-if="n.nodeId"
-											:to="{ query: activityQuery({ ...emptyFilters(), nodeId: n.nodeId, range: '24h' }) }"
-											class="font-mono text-app-text hover:text-app-link hover:underline"
-										>{{ n.nodeId }}</NuxtLink>
-										<span
-											v-else
-											class="text-app-text"
-										>{{ nodeLabel(n.nodeId) }}</span>
-										<div
-											class="mt-1.5 flex h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-app-muted"
-											aria-hidden="true"
+						<div v-list-scroll>
+							<table class="w-full border-collapse text-left">
+								<caption class="sr-only">
+									{{ t('Tunnel connections per server, last 24 hours') }}
+								</caption>
+								<thead>
+									<tr class="bg-app-surface-2">
+										<th
+											v-for="(h, i) in [t('Server'), tc('connection', 'Allowed'), t('Denied'), t('Failed')]"
+											:key="i"
+											scope="col"
+											class="whitespace-nowrap border-b border-app-border px-3 py-2 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4 [&:not(:first-child)]:text-right"
 										>
+											{{ h }}
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr
+										v-for="n in summary.byNode"
+										:key="n.nodeId"
+										class="hover:bg-app-hover [&:last-child>td]:border-b-0"
+									>
+										<td class="border-b border-app-border-subtle py-2.5 pl-4 pr-3 text-[13px]">
+											<NuxtLink
+												v-if="n.nodeId"
+												:to="{ query: activityQuery({ ...emptyFilters(), nodeId: n.nodeId, range: '24h' }) }"
+												class="font-mono text-app-text hover:text-app-link hover:underline"
+											>{{ n.nodeId }}</NuxtLink>
 											<span
-												class="bg-app-ok"
-												:style="{ width: share(n.allowed) }"
-											/>
-											<span
-												class="bg-app-danger"
-												:style="{ width: share(n.denied) }"
-											/>
-											<span
-												class="bg-app-warn"
-												:style="{ width: share(n.failed) }"
-											/>
-										</div>
-									</td>
-									<td class="border-b border-app-border-subtle px-3 py-2.5 text-right text-[13px] font-semibold tabular-nums text-app-text">
-										{{ formatCount(n.allowed) }}
-									</td>
-									<td :class="['border-b border-app-border-subtle px-3 py-2.5 text-right text-[13px] tabular-nums', n.denied ? 'font-semibold text-app-danger' : 'text-app-text-3']">
-										{{ formatCount(n.deniedAttempts) }}
-									</td>
-									<td :class="['border-b border-app-border-subtle py-2.5 pl-3 pr-4 text-right text-[13px] tabular-nums', n.failed ? 'font-semibold text-app-warn' : 'text-app-text-3']">
-										{{ formatCount(n.failed) }}
-									</td>
-								</tr>
-							</tbody>
-						</table>
+												v-else
+												class="text-app-text"
+											>{{ nodeLabel(n.nodeId) }}</span>
+											<div
+												class="mt-1.5 flex h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-app-muted"
+												aria-hidden="true"
+											>
+												<span
+													class="bg-app-ok"
+													:style="{ width: share(n.allowed) }"
+												/>
+												<span
+													class="bg-app-danger"
+													:style="{ width: share(n.denied) }"
+												/>
+												<span
+													class="bg-app-warn"
+													:style="{ width: share(n.failed) }"
+												/>
+											</div>
+										</td>
+										<td class="border-b border-app-border-subtle px-3 py-2.5 text-right text-[13px] font-semibold tabular-nums text-app-text">
+											{{ formatCount(n.allowed) }}
+										</td>
+										<td :class="['border-b border-app-border-subtle px-3 py-2.5 text-right text-[13px] tabular-nums', n.denied ? 'font-semibold text-app-danger' : 'text-app-text-3']">
+											{{ formatCount(n.deniedAttempts) }}
+										</td>
+										<td :class="['border-b border-app-border-subtle py-2.5 pl-3 pr-4 text-right text-[13px] tabular-nums', n.failed ? 'font-semibold text-app-warn' : 'text-app-text-3']">
+											{{ formatCount(n.failed) }}
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
 					</AppCard>
 				</section>
 
@@ -304,6 +306,7 @@
 					<template v-else-if="page">
 						<ConnectionsTable
 							:rows="page.rows"
+							:page="filters.page"
 							:now="now"
 							:door-names="doorNames"
 							:class="loading ? 'opacity-60' : ''"

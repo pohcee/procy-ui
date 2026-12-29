@@ -9,7 +9,10 @@
 			:description="error || (invitations?.length === 0 ? emptyDescription : undefined)"
 		/>
 		<template v-else>
-			<div class="relative hidden overflow-x-auto md:block">
+			<div
+				v-list-scroll
+				class="relative hidden overflow-x-auto md:block"
+			>
 				<table class="w-full min-w-[720px] border-collapse text-left">
 					<thead>
 						<tr class="bg-app-surface-2">
@@ -98,7 +101,10 @@
 					</tbody>
 				</table>
 			</div>
-			<ul class="divide-y divide-app-border-subtle md:hidden">
+			<ul
+				v-list-scroll
+				class="divide-y divide-app-border-subtle md:hidden"
+			>
 				<li
 					v-for="inv in invitations"
 					:key="`${inv.organization}/${inv.username}`"

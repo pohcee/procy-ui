@@ -141,7 +141,10 @@
 					</div>
 				</div>
 				<template v-else>
-					<div class="relative hidden overflow-x-auto md:block">
+					<div
+						v-list-scroll
+						class="relative hidden overflow-x-auto md:block"
+					>
 						<table class="w-full min-w-[860px] border-collapse text-left">
 							<caption class="sr-only">
 								Cross-organization tunnel sources
@@ -216,7 +219,10 @@
 							</tbody>
 						</table>
 					</div>
-					<ul class="divide-y divide-app-border-subtle md:hidden">
+					<ul
+						v-list-scroll
+						class="divide-y divide-app-border-subtle md:hidden"
+					>
 						<li
 							v-for="x in crossOrg"
 							:key="`${x.org}/${x.sourceIp}`"
@@ -290,6 +296,7 @@
 					/>
 					<div
 						v-else
+						v-list-scroll
 						class="relative overflow-x-auto"
 					>
 						<table class="w-full min-w-[620px] border-collapse text-left">
@@ -365,54 +372,58 @@
 						title="No tunnel activity"
 						description="No server carried a tunnel connection in this period."
 					/>
-					<table
+					<div
 						v-else
-						class="w-full border-collapse text-left"
+						v-list-scroll
 					>
-						<caption class="sr-only">
-							Tunnel connections by server
-						</caption>
-						<thead>
-							<tr class="bg-app-surface-2">
-								<th
-									v-for="h in ['Server', 'Allowed', 'Denied', 'Failed']"
-									:key="h"
-									scope="col"
-									class="whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4 [&:not(:first-child)]:text-right"
+						<table
+							class="w-full border-collapse text-left"
+						>
+							<caption class="sr-only">
+								Tunnel connections by server
+							</caption>
+							<thead>
+								<tr class="bg-app-surface-2">
+									<th
+										v-for="h in ['Server', 'Allowed', 'Denied', 'Failed']"
+										:key="h"
+										scope="col"
+										class="whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4 [&:not(:first-child)]:text-right"
+									>
+										{{ h }}
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr
+									v-for="n in summary.nodes"
+									:key="n.nodeId"
+									class="hover:bg-app-hover [&:last-child>td]:border-b-0"
 								>
-									{{ h }}
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr
-								v-for="n in summary.nodes"
-								:key="n.nodeId"
-								class="hover:bg-app-hover [&:last-child>td]:border-b-0"
-							>
-								<td class="border-b border-app-border-subtle py-2.5 pl-4 pr-3 text-[13px]">
-									<NuxtLink
-										v-if="n.nodeId"
-										:to="serverLink(n.nodeId)"
-										class="block max-w-[200px] truncate rounded font-mono text-app-text hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
-									>{{ n.nodeId }}</NuxtLink>
-									<span
-										v-else
-										class="text-app-text-3"
-									>Unknown server</span>
-								</td>
-								<td :class="numCell">
-									{{ formatCount(n.allowed) }}
-								</td>
-								<td :class="[numCell, n.deniedAttempts ? 'font-semibold text-app-danger' : 'text-app-text-3']">
-									{{ formatCount(n.deniedAttempts) }}
-								</td>
-								<td :class="[numCell, 'pr-4', n.failed ? 'font-semibold text-app-warn' : 'text-app-text-3']">
-									{{ formatCount(n.failed) }}
-								</td>
-							</tr>
-						</tbody>
-					</table>
+									<td class="border-b border-app-border-subtle py-2.5 pl-4 pr-3 text-[13px]">
+										<NuxtLink
+											v-if="n.nodeId"
+											:to="serverLink(n.nodeId)"
+											class="block max-w-[200px] truncate rounded font-mono text-app-text hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+										>{{ n.nodeId }}</NuxtLink>
+										<span
+											v-else
+											class="text-app-text-3"
+										>Unknown server</span>
+									</td>
+									<td :class="numCell">
+										{{ formatCount(n.allowed) }}
+									</td>
+									<td :class="[numCell, n.deniedAttempts ? 'font-semibold text-app-danger' : 'text-app-text-3']">
+										{{ formatCount(n.deniedAttempts) }}
+									</td>
+									<td :class="[numCell, 'pr-4', n.failed ? 'font-semibold text-app-warn' : 'text-app-text-3']">
+										{{ formatCount(n.failed) }}
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</AppCard>
 			</div>
 

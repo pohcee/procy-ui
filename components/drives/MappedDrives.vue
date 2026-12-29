@@ -39,7 +39,10 @@
 		>
 			{{ t('Nobody has mapped a drive from this device.') }}
 		</p>
-		<ul v-else>
+		<ul
+			v-else
+			v-list-scroll
+		>
 			<li
 				v-for="drive in drives"
 				:key="drive.id"

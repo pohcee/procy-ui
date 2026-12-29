@@ -389,26 +389,28 @@
 						v-if="summaries.length"
 						class="flex flex-col"
 					>
-						<div
-							v-for="(update, i) in visibleSummaries"
-							:key="i"
-							class="flex justify-between gap-3 border-t border-app-border-subtle py-2.5 text-[13px]"
-						>
-							<div class="min-w-0">
-								<div class="truncate font-mono text-app-text">
-									{{ update.title }}
+						<div v-list-scroll>
+							<div
+								v-for="(update, i) in visibleSummaries"
+								:key="i"
+								class="flex justify-between gap-3 border-t border-app-border-subtle py-2.5 text-[13px]"
+							>
+								<div class="min-w-0">
+									<div class="truncate font-mono text-app-text">
+										{{ update.title }}
+									</div>
+									<div
+										v-if="update.description && update.description !== update.title"
+										class="mt-0.5 line-clamp-2 text-xs text-app-text-3"
+									>
+										{{ update.description }}
+									</div>
 								</div>
-								<div
-									v-if="update.description && update.description !== update.title"
-									class="mt-0.5 line-clamp-2 text-xs text-app-text-3"
-								>
-									{{ update.description }}
-								</div>
+								<span
+									v-if="update.is_security_update"
+									class="h-fit flex-none rounded px-1.5 py-0.5 text-[11px] font-bold text-app-warn bg-app-warn-bg"
+								>{{ t('SECURITY') }}</span>
 							</div>
-							<span
-								v-if="update.is_security_update"
-								class="h-fit flex-none rounded px-1.5 py-0.5 text-[11px] font-bold text-app-warn bg-app-warn-bg"
-							>{{ t('SECURITY') }}</span>
 						</div>
 						<button
 							v-if="summaries.length > 5"

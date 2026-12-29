@@ -49,6 +49,7 @@
 		</p>
 		<ul
 			v-else-if="rows.length"
+			v-list-scroll
 			class="divide-y divide-app-border-subtle"
 		>
 			<li

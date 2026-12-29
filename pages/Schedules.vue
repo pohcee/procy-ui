@@ -62,7 +62,10 @@
 					:description="t('Try a different search or type filter.')"
 				/>
 				<template v-else>
-					<div class="relative hidden overflow-x-auto md:block">
+					<div
+						v-list-scroll
+						class="relative hidden overflow-x-auto md:block"
+					>
 						<table class="w-full min-w-[760px] border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
@@ -170,7 +173,10 @@
 						</table>
 					</div>
 
-					<ul class="divide-y divide-app-border-subtle md:hidden">
+					<ul
+						v-list-scroll
+						class="divide-y divide-app-border-subtle md:hidden"
+					>
 						<li
 							v-for="schedule in filtered"
 							:key="schedule.id"

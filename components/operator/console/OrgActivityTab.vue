@@ -22,7 +22,10 @@
 			:description="error || (entries?.length === 0 ? (kind === 'sign_in' ? 'No sign-ins recorded yet.' : 'Nothing recorded for this organization yet.') : undefined)"
 		/>
 		<template v-else>
-			<div class="hidden overflow-x-auto md:block">
+			<div
+				v-list-scroll
+				class="hidden overflow-x-auto md:block"
+			>
 				<table class="w-full min-w-[820px] border-collapse text-left">
 					<thead>
 						<tr class="bg-app-surface-2">
@@ -77,7 +80,10 @@
 					</tbody>
 				</table>
 			</div>
-			<ul class="divide-y divide-app-border-subtle md:hidden">
+			<ul
+				v-list-scroll
+				class="divide-y divide-app-border-subtle md:hidden"
+			>
 				<li
 					v-for="e in entries"
 					:key="e.id"

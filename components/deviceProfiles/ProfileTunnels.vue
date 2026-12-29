@@ -3,6 +3,7 @@
 	<div class="flex flex-col gap-3">
 		<ul
 			v-if="tunnels.length"
+			v-list-scroll
 			class="flex flex-col divide-y divide-app-border-subtle rounded-xl border border-app-border"
 		>
 			<li

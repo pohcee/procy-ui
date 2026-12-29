@@ -41,7 +41,10 @@
 			flush
 		>
 			<!-- relative: else the hidden "Actions" heading widens the page on phones. -->
-			<div class="relative overflow-x-auto">
+			<div
+				v-list-scroll
+				class="relative overflow-x-auto"
+			>
 				<table class="w-full min-w-[640px] border-collapse text-sm">
 					<thead>
 						<tr class="bg-app-surface-2">

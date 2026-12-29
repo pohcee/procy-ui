@@ -30,7 +30,10 @@
 				:description="error || (members?.length === 0 ? 'Add an administrator to let someone sign in.' : undefined)"
 			/>
 			<template v-else>
-				<div class="hidden overflow-x-auto md:block">
+				<div
+					v-list-scroll
+					class="hidden overflow-x-auto md:block"
+				>
 					<table class="w-full min-w-[820px] border-collapse text-left">
 						<thead>
 							<tr class="bg-app-surface-2">
@@ -95,7 +98,10 @@
 						</tbody>
 					</table>
 				</div>
-				<ul class="divide-y divide-app-border-subtle md:hidden">
+				<ul
+					v-list-scroll
+					class="divide-y divide-app-border-subtle md:hidden"
+				>
 					<li
 						v-for="m in members"
 						:key="m.username"

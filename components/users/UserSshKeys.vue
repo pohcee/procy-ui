@@ -29,6 +29,7 @@
 		</p>
 		<ul
 			v-else
+			v-list-scroll
 			class="divide-y divide-app-border-subtle rounded-[10px] border border-app-border"
 		>
 			<li

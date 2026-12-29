@@ -53,94 +53,102 @@
 				</AppButton>
 			</div>
 			<template v-else>
-				<table class="st-table hidden xl:table">
-					<thead>
-						<tr>
-							<th scope="col">
-								{{ t('Group') }}
-							</th>
-							<th scope="col">
-								{{ t('Devices') }}
-							</th>
-							<th scope="col">
-								{{ t('Members') }}
-							</th>
-							<th scope="col">
-								{{ t('Who can reach') }}
-							</th>
-							<th
-								scope="col"
-								class="w-14"
+				<div
+					v-list-scroll="page"
+					class="hidden xl:block"
+				>
+					<table class="st-table">
+						<thead>
+							<tr>
+								<th scope="col">
+									{{ t('Group') }}
+								</th>
+								<th scope="col">
+									{{ t('Devices') }}
+								</th>
+								<th scope="col">
+									{{ t('Members') }}
+								</th>
+								<th scope="col">
+									{{ t('Who can reach') }}
+								</th>
+								<th
+									scope="col"
+									class="w-14"
+								>
+									<span class="sr-only">{{ t('Actions') }}</span>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="group in groups"
+								:key="group.id"
 							>
-								<span class="sr-only">{{ t('Actions') }}</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr
-							v-for="group in groups"
-							:key="group.id"
-						>
-							<td class="max-w-[260px]">
-								<NuxtLink
-									:to="editLink(group.id)"
-									class="block truncate font-mono text-[13px] font-medium text-app-text hover:underline"
-								>{{ group.id }}</NuxtLink>
-								<span
-									v-if="group.description"
-									class="mt-0.5 line-clamp-2 text-[13px] text-app-text-3"
-								>{{ group.description }}</span>
-								<span
-									v-if="access.policyOf(group.id)"
-									class="st-chip mt-1"
-								>{{ t('Needs approved requests') }}</span>
-							</td>
-							<td class="max-w-[300px]">
-								<span
-									:class="['inline-flex items-start gap-1.5 text-[13px]', group.summary.matchesNothing ? 'font-medium text-app-warn' : 'text-app-text-2']"
-								>
-									<TriangleAlert
-										v-if="group.summary.matchesNothing"
-										class="mt-0.5 h-3.5 w-3.5 shrink-0"
-										aria-hidden="true"
-									/>
-									<span class="line-clamp-3">{{ group.summary.text }}</span>
-								</span>
-							</td>
-							<td class="whitespace-nowrap">
-								<NuxtLink
-									:to="groupDevicesLink(group.id)"
-									class="text-[13px] text-app-link hover:underline"
-									:aria-label="tn('Show the {n} devices of {group}', 'Show the {n} devices of {group}', group.num_clients ?? 0, { group: group.id })"
-								>
-									{{ countText(group) }}
-								</NuxtLink>
-							</td>
-							<td>
-								<div class="flex flex-wrap gap-1.5">
+								<td class="max-w-[260px]">
 									<NuxtLink
-										v-for="userGroup in group.allowed_user_groups"
-										:key="userGroup"
-										:to="userGroupLink(userGroup)"
-										class="st-chip hover:bg-app-hover hover:text-app-text"
-									>{{ userGroup }}</NuxtLink>
+										:to="editLink(group.id)"
+										class="block truncate font-mono text-[13px] font-medium text-app-text hover:underline"
+									>{{ group.id }}</NuxtLink>
 									<span
-										v-if="!group.allowed_user_groups?.length"
-										class="text-[13px] text-app-text-3"
-									>{{ t('Administrators only') }}</span>
-								</div>
-							</td>
-							<td class="text-right">
-								<SettingsRowActions
-									:items="rowActions(group)"
-									:label="t('Actions for {name}', { name: group.id })"
-								/>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+										v-if="group.description"
+										class="mt-0.5 line-clamp-2 text-[13px] text-app-text-3"
+									>{{ group.description }}</span>
+									<span
+										v-if="access.policyOf(group.id)"
+										class="st-chip mt-1"
+									>{{ t('Needs approved requests') }}</span>
+								</td>
+								<td class="max-w-[300px]">
+									<span
+										:class="['inline-flex items-start gap-1.5 text-[13px]', group.summary.matchesNothing ? 'font-medium text-app-warn' : 'text-app-text-2']"
+									>
+										<TriangleAlert
+											v-if="group.summary.matchesNothing"
+											class="mt-0.5 h-3.5 w-3.5 shrink-0"
+											aria-hidden="true"
+										/>
+										<span class="line-clamp-3">{{ group.summary.text }}</span>
+									</span>
+								</td>
+								<td class="whitespace-nowrap">
+									<NuxtLink
+										:to="groupDevicesLink(group.id)"
+										class="text-[13px] text-app-link hover:underline"
+										:aria-label="tn('Show the {n} devices of {group}', 'Show the {n} devices of {group}', group.num_clients ?? 0, { group: group.id })"
+									>
+										{{ countText(group) }}
+									</NuxtLink>
+								</td>
+								<td>
+									<div class="flex flex-wrap gap-1.5">
+										<NuxtLink
+											v-for="userGroup in group.allowed_user_groups"
+											:key="userGroup"
+											:to="userGroupLink(userGroup)"
+											class="st-chip hover:bg-app-hover hover:text-app-text"
+										>{{ userGroup }}</NuxtLink>
+										<span
+											v-if="!group.allowed_user_groups?.length"
+											class="text-[13px] text-app-text-3"
+										>{{ t('Administrators only') }}</span>
+									</div>
+								</td>
+								<td class="text-right">
+									<SettingsRowActions
+										:items="rowActions(group)"
+										:label="t('Actions for {name}', { name: group.id })"
+									/>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 
-				<ul class="divide-y divide-app-border-subtle xl:hidden">
+				<ul
+					v-list-scroll="page"
+					class="divide-y divide-app-border-subtle xl:hidden"
+				>
 					<li
 						v-for="group in groups"
 						:key="group.id"

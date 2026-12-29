@@ -137,7 +137,10 @@
 						:title="filter === 'all' ? 'No organizations' : 'Nothing needs attention'"
 					/>
 					<template v-else-if="shownRows.length">
-						<div class="hidden overflow-x-auto md:block">
+						<div
+							v-list-scroll
+							class="hidden overflow-x-auto md:block"
+						>
 							<table class="w-full min-w-[900px] border-collapse">
 								<thead>
 									<tr class="bg-app-surface-2">
@@ -219,7 +222,10 @@
 								</tbody>
 							</table>
 						</div>
-						<ul class="divide-y divide-app-border-subtle md:hidden">
+						<ul
+							v-list-scroll
+							class="divide-y divide-app-border-subtle md:hidden"
+						>
 							<li
 								v-for="r in shownRows"
 								:key="r.account.organization"
@@ -310,6 +316,7 @@
 						/>
 						<div
 							v-else
+							v-list-scroll
 							class="overflow-x-auto"
 						>
 							<table class="w-full min-w-[760px] border-collapse">

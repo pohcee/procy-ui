@@ -82,7 +82,10 @@
 						</AppButton>
 					</OpEmpty>
 					<template v-else>
-						<div class="hidden overflow-x-auto md:block">
+						<div
+							v-list-scroll
+							class="hidden overflow-x-auto md:block"
+						>
 							<table class="w-full min-w-[860px] border-collapse">
 								<thead>
 									<tr class="bg-app-surface-2">
@@ -134,7 +137,10 @@
 								</tbody>
 							</table>
 						</div>
-						<ul class="divide-y divide-app-border-subtle md:hidden">
+						<ul
+							v-list-scroll
+							class="divide-y divide-app-border-subtle md:hidden"
+						>
 							<li
 								v-for="row in rows"
 								:key="row.backup.id"

@@ -106,94 +106,102 @@
 			</div>
 			<template v-else>
 				<!-- Desktop / tablet: table -->
-				<table class="st-table hidden md:table">
-					<thead>
-						<tr>
-							<th scope="col">
-								{{ t('User') }}
-							</th>
-							<th scope="col">
-								{{ t('Groups') }}
-							</th>
-							<th
-								v-if="signInSupported"
-								scope="col"
+				<div
+					v-list-scroll
+					class="hidden md:block"
+				>
+					<table class="st-table">
+						<thead>
+							<tr>
+								<th scope="col">
+									{{ t('User') }}
+								</th>
+								<th scope="col">
+									{{ t('Groups') }}
+								</th>
+								<th
+									v-if="signInSupported"
+									scope="col"
+								>
+									{{ t('Sign-in') }}
+								</th>
+								<th
+									scope="col"
+									class="w-14"
+								>
+									<span class="sr-only">{{ t('Actions') }}</span>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="user in users"
+								:key="user.username"
 							>
-								{{ t('Sign-in') }}
-							</th>
-							<th
-								scope="col"
-								class="w-14"
-							>
-								<span class="sr-only">{{ t('Actions') }}</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr
-							v-for="user in users"
-							:key="user.username"
-						>
-							<td>
-								<div class="flex items-center gap-3">
-									<span
-										aria-hidden="true"
-										class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-app-chip text-xs font-semibold uppercase text-app-text-2"
-									>{{ user.username.slice(0, 2) }}</span>
-									<div class="flex flex-col items-start gap-1">
-										<span class="max-w-[160px] truncate font-medium lg:max-w-[240px]">{{ user.username }}</span>
+								<td>
+									<div class="flex items-center gap-3">
 										<span
-											v-if="operatorMark(user)"
-											class="st-chip"
-											:title="operatorMemberHint(user)"
-										>{{ operatorMark(user) }}</span>
-										<span
-											v-if="sharedLogins.has(user.username)"
-											class="st-chip"
-											:title="t('Also a member of other organizations: only its owner changes its password, 2FA and login name.')"
-										>{{ t('Also in other organizations') }}</span>
+											aria-hidden="true"
+											class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-app-chip text-xs font-semibold uppercase text-app-text-2"
+										>{{ user.username.slice(0, 2) }}</span>
+										<div class="flex flex-col items-start gap-1">
+											<span class="max-w-[160px] truncate font-medium lg:max-w-[240px]">{{ user.username }}</span>
+											<span
+												v-if="operatorMark(user)"
+												class="st-chip"
+												:title="operatorMemberHint(user)"
+											>{{ operatorMark(user) }}</span>
+											<span
+												v-if="sharedLogins.has(user.username)"
+												class="st-chip"
+												:title="t('Also a member of other organizations: only its owner changes its password, 2FA and login name.')"
+											>{{ t('Also in other organizations') }}</span>
+										</div>
 									</div>
-								</div>
-							</td>
-							<td>
-								<div class="flex flex-wrap gap-1.5">
-									<span
-										v-for="group in user.groups"
-										:key="group"
-										class="st-chip"
-									>{{ group }}</span>
-									<span
-										v-if="!user.groups?.length"
-										class="text-app-text-4"
-									>—</span>
-								</div>
-							</td>
-							<td v-if="signInSupported">
-								<div class="flex flex-wrap items-center gap-1.5">
-									<span class="text-[13px] text-app-text-2">{{ userSignInLabel(user) }}</span>
-									<span
-										v-if="user.oidc_linked"
-										class="st-chip"
-										:title="linkedTitle"
-									>{{ linkedChip(user) }}</span>
-									<span
-										v-else-if="notLinkedYet(user)"
-										class="text-[13px] text-app-text-4"
-									>{{ linkedProvidersLabel([]) }}</span>
-								</div>
-							</td>
-							<td class="text-right">
-								<SettingsRowActions
-									:items="rowActions(user)"
-									:label="t('Actions for {user}', { user: user.username })"
-								/>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+								</td>
+								<td>
+									<div class="flex flex-wrap gap-1.5">
+										<span
+											v-for="group in user.groups"
+											:key="group"
+											class="st-chip"
+										>{{ group }}</span>
+										<span
+											v-if="!user.groups?.length"
+											class="text-app-text-4"
+										>—</span>
+									</div>
+								</td>
+								<td v-if="signInSupported">
+									<div class="flex flex-wrap items-center gap-1.5">
+										<span class="text-[13px] text-app-text-2">{{ userSignInLabel(user) }}</span>
+										<span
+											v-if="user.oidc_linked"
+											class="st-chip"
+											:title="linkedTitle"
+										>{{ linkedChip(user) }}</span>
+										<span
+											v-else-if="notLinkedYet(user)"
+											class="text-[13px] text-app-text-4"
+										>{{ linkedProvidersLabel([]) }}</span>
+									</div>
+								</td>
+								<td class="text-right">
+									<SettingsRowActions
+										:items="rowActions(user)"
+										:label="t('Actions for {user}', { user: user.username })"
+									/>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 
 				<!-- Phone: cards -->
-				<ul class="divide-y divide-app-border-subtle md:hidden">
+				<ul
+					v-list-scroll
+					class="divide-y divide-app-border-subtle md:hidden"
+				>
 					<li
 						v-for="user in users"
 						:key="user.username"

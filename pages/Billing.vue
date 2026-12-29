@@ -295,60 +295,68 @@
 							:description="invoicesError || (invoices?.length === 0 ? t('Usage is invoiced at the start of the next month.') : undefined)"
 						/>
 						<template v-else>
-							<table class="hidden w-full border-collapse md:table">
-								<thead>
-									<tr class="bg-app-surface-2">
-										<th
-											v-for="col in invoiceColumns"
-											:key="col.label"
-											scope="col"
-											:class="['whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4', col.right ? 'text-right' : 'text-left']"
+							<div
+								v-list-scroll
+								class="hidden md:block"
+							>
+								<table class="w-full border-collapse">
+									<thead>
+										<tr class="bg-app-surface-2">
+											<th
+												v-for="col in invoiceColumns"
+												:key="col.label"
+												scope="col"
+												:class="['whitespace-nowrap border-b border-app-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3 first:pl-4 last:pr-4', col.right ? 'text-right' : 'text-left']"
+											>
+												{{ col.label }}
+											</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr
+											v-for="inv in invoices"
+											:key="inv.id"
+											class="hover:bg-app-hover [&:last-child>td]:border-b-0"
 										>
-											{{ col.label }}
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr
-										v-for="inv in invoices"
-										:key="inv.id"
-										class="hover:bg-app-hover [&:last-child>td]:border-b-0"
-									>
-										<td class="border-b border-app-border-subtle py-3 pl-4 pr-3 font-mono text-[13px] text-app-text">
-											{{ inv.number || inv.id }}
-										</td>
-										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-[13px] text-app-text-2">
-											{{ formatDay(inv.created) }}
-										</td>
-										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-[13px] text-app-text-2">
-											{{ inv.period_start ? `${formatDay(inv.period_start)} – ${formatDay(inv.period_end)}` : '—' }}
-										</td>
-										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] font-semibold text-app-text">
-											{{ formatCents(inv.total ?? inv.amount_due, inv.currency) }}
-										</td>
-										<td class="border-b border-app-border-subtle px-3 py-3 text-[13px]">
-											<BillingPill v-bind="invoiceStateInfo(inv.status)" />
-										</td>
-										<td class="whitespace-nowrap border-b border-app-border-subtle py-3 pl-3 pr-4 text-right text-[13px]">
-											<a
-												v-if="safeUrl(inv.hosted_url)"
-												:href="safeUrl(inv.hosted_url)"
-												target="_blank"
-												rel="noopener noreferrer"
-												class="font-medium text-app-link hover:underline"
-											>{{ inv.status === 'open' ? t('Pay') : t('View') }}</a>
-											<a
-												v-if="safeUrl(inv.pdf)"
-												:href="safeUrl(inv.pdf)"
-												target="_blank"
-												rel="noopener noreferrer"
-												class="ml-3 font-medium text-app-link hover:underline"
-											>PDF</a>
-										</td>
-									</tr>
-								</tbody>
-							</table>
-							<ul class="divide-y divide-app-border-subtle md:hidden">
+											<td class="border-b border-app-border-subtle py-3 pl-4 pr-3 font-mono text-[13px] text-app-text">
+												{{ inv.number || inv.id }}
+											</td>
+											<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-[13px] text-app-text-2">
+												{{ formatDay(inv.created) }}
+											</td>
+											<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-[13px] text-app-text-2">
+												{{ inv.period_start ? `${formatDay(inv.period_start)} – ${formatDay(inv.period_end)}` : '—' }}
+											</td>
+											<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px] font-semibold text-app-text">
+												{{ formatCents(inv.total ?? inv.amount_due, inv.currency) }}
+											</td>
+											<td class="border-b border-app-border-subtle px-3 py-3 text-[13px]">
+												<BillingPill v-bind="invoiceStateInfo(inv.status)" />
+											</td>
+											<td class="whitespace-nowrap border-b border-app-border-subtle py-3 pl-3 pr-4 text-right text-[13px]">
+												<a
+													v-if="safeUrl(inv.hosted_url)"
+													:href="safeUrl(inv.hosted_url)"
+													target="_blank"
+													rel="noopener noreferrer"
+													class="font-medium text-app-link hover:underline"
+												>{{ inv.status === 'open' ? t('Pay') : t('View') }}</a>
+												<a
+													v-if="safeUrl(inv.pdf)"
+													:href="safeUrl(inv.pdf)"
+													target="_blank"
+													rel="noopener noreferrer"
+													class="ml-3 font-medium text-app-link hover:underline"
+												>PDF</a>
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+							<ul
+								v-list-scroll
+								class="divide-y divide-app-border-subtle md:hidden"
+							>
 								<li
 									v-for="inv in invoices"
 									:key="inv.id"

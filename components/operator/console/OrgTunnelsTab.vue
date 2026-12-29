@@ -89,7 +89,10 @@
 				title="Cross-organization sources"
 				description="Addresses that used this organization’s tunnels but had API sessions only in other organizations. Shared NAT or VPN addresses and people in several organizations cause benign hits."
 			>
-				<ul class="divide-y divide-app-border-subtle">
+				<ul
+					v-list-scroll
+					class="divide-y divide-app-border-subtle"
+				>
 					<li
 						v-for="x in crossOrg"
 						:key="x.sourceIp"

@@ -46,7 +46,10 @@
 		/>
 		<template v-else>
 			<!-- Table -->
-			<div class="hidden @[900px]:block">
+			<div
+				v-list-scroll
+				class="hidden @[900px]:block"
+			>
 				<table class="w-full table-fixed border-collapse text-left">
 					<caption class="sr-only">
 						{{ t('Drives, by device') }}
@@ -120,7 +123,10 @@
 			</div>
 
 			<!-- Cards -->
-			<ul class="divide-y divide-app-border-subtle @[900px]:hidden">
+			<ul
+				v-list-scroll
+				class="divide-y divide-app-border-subtle @[900px]:hidden"
+			>
 				<li
 					v-for="row in rows"
 					:key="row.key"

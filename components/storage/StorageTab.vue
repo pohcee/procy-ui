@@ -123,6 +123,7 @@
 				</p>
 				<ul
 					v-else
+					v-list-scroll
 					class="flex flex-col gap-3"
 				>
 					<CopyItem
@@ -193,6 +194,7 @@
 				</p>
 				<ul
 					v-else
+					v-list-scroll
 					class="flex flex-col gap-3"
 				>
 					<DriveItem

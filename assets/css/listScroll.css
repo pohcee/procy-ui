@@ -1,0 +1,57 @@
+/*
+ * The size limit for lists and tables, set by v-list-scroll (plugins/listScroll.client.ts). One value for all of them:
+ * change it here.
+ */
+[data-list-scroll] {
+	--list-max: max(16rem, 62dvh);
+	--list-fade: 2.75rem;
+
+	max-height: var(--list-max);
+	overflow: auto;
+	scrollbar-width: thin;
+	scrollbar-color: rgb(var(--app-text-4)) transparent;
+}
+/* Holds the screen-reader texts of its rows, which are positioned and would make the page longer otherwise. */
+:where([data-list-scroll]) {
+	position: relative;
+}
+[data-list-scroll] > * {
+	flex-shrink: 0;
+}
+[data-list-scroll]:focus-visible {
+	outline: 2px solid rgb(var(--app-accent));
+	outline-offset: -2px;
+}
+
+/* The last rows fade while there are more below. The scrollbars don't. */
+[data-list-scroll][data-more] {
+	mask-image: linear-gradient(to bottom, #000 calc(100% - var(--list-fade)), rgb(0 0 0 / 15%)), linear-gradient(#000, #000), linear-gradient(#000, #000);
+	mask-size: calc(100% - var(--list-bar-y, 0px)) calc(100% - var(--list-bar-x, 0px)), var(--list-bar-y, 0px) 100%, 100% var(--list-bar-x, 0px);
+	mask-position: left top, right top, left bottom;
+	mask-repeat: no-repeat;
+}
+
+/* Column headings stay in view, and so do totals. The line is a shadow: a collapsed border would scroll away. */
+[data-list-scroll] > table > thead th {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	background-color: rgb(var(--app-surface-2));
+	box-shadow: inset 0 -1px 0 rgb(var(--app-border));
+}
+[data-list-scroll] > table > tfoot td,
+[data-list-scroll] > table > tfoot th {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	background-color: rgb(var(--app-surface-2));
+	box-shadow: inset 0 1px 0 rgb(var(--app-border));
+}
+
+@media print {
+	[data-list-scroll] {
+		max-height: none;
+		overflow: visible;
+		mask-image: none;
+	}
+}

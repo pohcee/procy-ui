@@ -6,6 +6,7 @@
 	>
 		<div
 			ref="area"
+			v-list-scroll
 			class="map-area"
 		>
 			<OpEmpty
@@ -351,7 +352,9 @@ const legend = computed(() => {
 </script>
 
 <style scoped>
+/* A picture more than a list: it may be taller than the lists. */
 .map-area {
+	--list-max: 80dvh;
 	background-color: rgb(var(--app-surface-2));
 	background-image: radial-gradient(rgb(var(--app-border)) 1px, transparent 1px);
 	background-size: 20px 20px;

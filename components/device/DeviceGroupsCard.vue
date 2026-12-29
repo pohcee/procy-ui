@@ -39,6 +39,7 @@
 		<template v-if="detailed">
 			<ul
 				v-if="sorted.members.length"
+				v-list-scroll
 				class="flex flex-col"
 			>
 				<li
@@ -147,7 +148,10 @@
 					/>
 					{{ t('Why not in other groups? ({n})', { n: sorted.others.length }) }}
 				</summary>
-				<ul class="mt-2 flex flex-col">
+				<ul
+					v-list-scroll
+					class="mt-2 flex flex-col"
+				>
 					<li
 						v-for="g in sorted.others"
 						:key="g.id"

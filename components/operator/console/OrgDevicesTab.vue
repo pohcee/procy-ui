@@ -62,7 +62,10 @@
 				:description="data && !data.devices.length ? 'Devices show here once they are paired with this organization.' : undefined"
 			/>
 			<template v-else>
-				<div class="hidden overflow-x-auto md:block">
+				<div
+					v-list-scroll
+					class="hidden overflow-x-auto md:block"
+				>
 					<table class="w-full min-w-[820px] border-collapse text-left">
 						<thead>
 							<tr class="bg-app-surface-2">
@@ -114,7 +117,10 @@
 						</tbody>
 					</table>
 				</div>
-				<ul class="divide-y divide-app-border-subtle md:hidden">
+				<ul
+					v-list-scroll
+					class="divide-y divide-app-border-subtle md:hidden"
+				>
 					<li
 						v-for="d in data.devices"
 						:key="d.id"

@@ -16,7 +16,10 @@
 			/>
 			{{ by === 'device' ? t('Devices that no longer match this group and still need approval') : t('No longer matches the group and still needs approval') }}
 		</p>
-		<ul class="flex flex-col gap-2">
+		<ul
+			v-list-scroll
+			class="flex flex-col gap-2"
+		>
 			<li
 				v-for="h in items"
 				:key="`${h.group_id}/${h.client_id}`"

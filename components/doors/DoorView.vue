@@ -97,7 +97,10 @@
 					>
 						{{ t('Devices') }}
 					</h3>
-					<ul class="flex flex-col divide-y divide-app-border-subtle rounded-xl border border-app-border">
+					<ul
+						v-list-scroll
+						class="flex flex-col divide-y divide-app-border-subtle rounded-xl border border-app-border"
+					>
 						<li
 							v-for="x in door.devices"
 							:key="`${x.role}-${x.clientId}`"

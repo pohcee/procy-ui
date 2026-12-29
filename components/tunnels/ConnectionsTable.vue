@@ -6,7 +6,10 @@
 		links servers and organizations to the operator console.
 	-->
 	<div>
-		<div class="relative hidden overflow-x-auto md:block">
+		<div
+			v-list-scroll="page"
+			class="relative hidden overflow-x-auto md:block"
+		>
 			<table class="w-full min-w-[1040px] border-collapse text-left">
 				<caption
 					v-if="caption"
@@ -150,7 +153,10 @@
 			</table>
 		</div>
 
-		<ul class="divide-y divide-app-border-subtle md:hidden">
+		<ul
+			v-list-scroll="page"
+			class="divide-y divide-app-border-subtle md:hidden"
+		>
 			<li
 				v-for="c in rows"
 				:key="`${c.org}/${c.id}`"
@@ -252,6 +258,8 @@ const props = withDefaults(defineProps<{
 	caption?: string;
 	/** Names of tunnels between devices, by ID. */
 	doorNames?: Record<string, string>;
+	/** The page shown, for a paged list: another page starts at the top. */
+	page?: number;
 	/** The clock for live durations (ticks in the parent). */
 	now?: Date;
 }>(), {
@@ -260,6 +268,7 @@ const props = withDefaults(defineProps<{
 	hideServer: false,
 	caption: undefined,
 	doorNames: undefined,
+	page: undefined,
 	now: () => new Date(),
 });
 

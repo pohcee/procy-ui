@@ -54,114 +54,122 @@
 				</p>
 			</div>
 			<template v-else>
-				<table class="st-table hidden xl:table">
-					<thead>
-						<tr>
-							<th
-								scope="col"
-								class="w-48"
+				<div
+					v-list-scroll
+					class="hidden xl:block"
+				>
+					<table class="st-table">
+						<thead>
+							<tr>
+								<th
+									scope="col"
+									class="w-48"
+								>
+									{{ t('Name') }}
+								</th>
+								<th scope="col">
+									{{ t('Members') }}
+								</th>
+								<th scope="col">
+									{{ t('Permissions') }}
+								</th>
+								<th
+									v-if="showDevices"
+									scope="col"
+								>
+									{{ t('Device groups') }}
+								</th>
+								<th
+									v-if="deviceAccess && !operator"
+									scope="col"
+								>
+									{{ t('Reaches') }}
+								</th>
+								<th
+									scope="col"
+									class="w-14"
+								>
+									<span class="sr-only">{{ t('Actions') }}</span>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="row in rows"
+								:key="row.name"
 							>
-								{{ t('Name') }}
-							</th>
-							<th scope="col">
-								{{ t('Members') }}
-							</th>
-							<th scope="col">
-								{{ t('Permissions') }}
-							</th>
-							<th
-								v-if="showDevices"
-								scope="col"
-							>
-								{{ t('Device groups') }}
-							</th>
-							<th
-								v-if="deviceAccess && !operator"
-								scope="col"
-							>
-								{{ t('Reaches') }}
-							</th>
-							<th
-								scope="col"
-								class="w-14"
-							>
-								<span class="sr-only">{{ t('Actions') }}</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr
-							v-for="row in rows"
-							:key="row.name"
-						>
-							<td class="font-medium">
-								<NuxtLink
-									:to="editLink(row.name)"
-									class="block max-w-[200px] truncate text-app-text hover:underline"
-								>{{ row.name }}</NuxtLink>
-							</td>
-							<td
-								class="whitespace-nowrap text-[13px] text-app-text-2"
-								:title="row.members?.join(', ')"
-							>
-								{{ row.members === null ? '—' : tn('{n} member', '{n} members', row.members.length) }}
-							</td>
-							<td>
-								<div class="flex flex-wrap gap-1.5">
-									<span
-										v-if="row.name === ADMINISTRATORS"
-										class="text-[13px] text-app-text-2"
-									>{{ t('Everything') }}</span>
-									<template v-else>
+								<td class="font-medium">
+									<NuxtLink
+										:to="editLink(row.name)"
+										class="block max-w-[200px] truncate text-app-text hover:underline"
+									>{{ row.name }}</NuxtLink>
+								</td>
+								<td
+									class="whitespace-nowrap text-[13px] text-app-text-2"
+									:title="row.members?.join(', ')"
+								>
+									{{ row.members === null ? '—' : tn('{n} member', '{n} members', row.members.length) }}
+								</td>
+								<td>
+									<div class="flex flex-wrap gap-1.5">
 										<span
-											v-for="permission in row.permissions"
-											:key="permission"
-											class="st-chip"
-										>{{ permissionLabel(permission) }}</span>
+											v-if="row.name === ADMINISTRATORS"
+											class="text-[13px] text-app-text-2"
+										>{{ t('Everything') }}</span>
+										<template v-else>
+											<span
+												v-for="permission in row.permissions"
+												:key="permission"
+												class="st-chip"
+											>{{ permissionLabel(permission) }}</span>
+											<span
+												v-if="!row.permissions.length"
+												class="text-app-text-4"
+											>{{ t('No permissions') }}</span>
+										</template>
+									</div>
+								</td>
+								<td v-if="showDevices">
+									<div class="flex flex-wrap gap-1.5">
 										<span
-											v-if="!row.permissions.length"
-											class="text-app-text-4"
-										>{{ t('No permissions') }}</span>
-									</template>
-								</div>
-							</td>
-							<td v-if="showDevices">
-								<div class="flex flex-wrap gap-1.5">
-									<span
-										v-if="row.name === ADMINISTRATORS"
-										class="text-[13px] text-app-text-2"
-									>{{ t('All devices') }}</span>
-									<template v-else>
-										<NuxtLink
-											v-for="id in row.clientGroups"
-											:key="id"
-											:to="{ path: '/device-groups/edit', query: { id } }"
-											class="st-chip font-mono hover:bg-app-hover hover:text-app-text"
-										>{{ id }}</NuxtLink>
-										<span
-											v-if="!row.clientGroups.length"
-											class="text-[13px] text-app-text-4"
-										>{{ t('None') }}</span>
-									</template>
-								</div>
-							</td>
-							<td
-								v-if="deviceAccess && !operator"
-								class="text-[13px] text-app-text-2"
-							>
-								{{ reachesText(row.numDevices, row.name) }}
-							</td>
-							<td class="text-right">
-								<SettingsRowActions
-									:items="rowActions(row)"
-									:label="t('Actions for {name}', { name: row.name })"
-								/>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+											v-if="row.name === ADMINISTRATORS"
+											class="text-[13px] text-app-text-2"
+										>{{ t('All devices') }}</span>
+										<template v-else>
+											<NuxtLink
+												v-for="id in row.clientGroups"
+												:key="id"
+												:to="{ path: '/device-groups/edit', query: { id } }"
+												class="st-chip font-mono hover:bg-app-hover hover:text-app-text"
+											>{{ id }}</NuxtLink>
+											<span
+												v-if="!row.clientGroups.length"
+												class="text-[13px] text-app-text-4"
+											>{{ t('None') }}</span>
+										</template>
+									</div>
+								</td>
+								<td
+									v-if="deviceAccess && !operator"
+									class="text-[13px] text-app-text-2"
+								>
+									{{ reachesText(row.numDevices, row.name) }}
+								</td>
+								<td class="text-right">
+									<SettingsRowActions
+										:items="rowActions(row)"
+										:label="t('Actions for {name}', { name: row.name })"
+									/>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 
-				<ul class="divide-y divide-app-border-subtle xl:hidden">
+				<ul
+					v-list-scroll
+					class="divide-y divide-app-border-subtle xl:hidden"
+				>
 					<li
 						v-for="row in rows"
 						:key="row.name"

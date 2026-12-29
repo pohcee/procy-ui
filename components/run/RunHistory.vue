@@ -66,6 +66,7 @@
 		<template v-else>
 			<ul
 				v-if="clientId"
+				v-list-scroll
 				:aria-label="t('Runs on this device')"
 			>
 				<RunHistoryJob
@@ -78,6 +79,7 @@
 			</ul>
 			<ul
 				v-else
+				v-list-scroll
 				:aria-label="t('Runs')"
 			>
 				<RunHistoryRun
