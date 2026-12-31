@@ -244,6 +244,7 @@
 										</td>
 										<td
 											class="whitespace-nowrap border-b border-app-border-subtle px-3 py-2.5 text-[13px] text-app-text-2"
+											data-second
 											:title="r.startedAt ?? undefined"
 										>
 											{{ r.startedAt ? formatStarted(r.startedAt) : '' }}

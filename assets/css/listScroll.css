@@ -114,6 +114,179 @@
 	display: none;
 }
 
+/*
+ * Card lists: an entry is one line until it is opened (utils/listFold.ts marks its parts). The text runs on in the
+ * line, what stands beside it stays, what stands below it is hidden.
+ */
+[data-folded]:not([data-open]) [data-row],
+[data-folded][data-row]:not([data-open]) {
+	display: flex;
+	flex-flow: row nowrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+[data-folded]:not([data-open]) :is([data-row], [data-line]) {
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: none;
+	margin: 0;
+}
+[data-folded]:not([data-open]) [data-row] > :not([data-row], [data-line]),
+[data-folded][data-row]:not([data-open]) > :not([data-row], [data-line]) {
+	flex: 0 0 auto;
+	margin-block: 0;
+}
+[data-folded]:not([data-open]) :is([data-rest], [data-open-only]) {
+	display: none !important;
+}
+[data-folded]:not([data-open]) [data-line]:not([data-whole-text]) {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+[data-folded]:not([data-open]) [data-line]:not([data-whole-text]),
+[data-folded]:not([data-open]) [data-line]:not([data-whole-text]) * {
+	white-space: nowrap;
+}
+[data-folded]:not([data-open]) [data-line]:not([data-whole-text]) :is(div, p, h3, h4, ul, li, dl, dt, dd, .block, .flex, .grid, .truncate, .inline-flex:is(.flex-col, .flex-wrap), [class*="line-clamp"]):not(.sr-only, .hidden, .absolute, :empty) {
+	display: inline;
+}
+[data-folded]:not([data-open]) [data-line] :is(* + :is(div, p, li, dt, dd, .block, .flex, .inline-flex), :is(div, p, dt, dd, .block, .flex) + *, .flex > * + *):not(.sr-only) {
+	margin-inline-start: 0.5rem;
+}
+[data-folded]:not([data-open]) [data-line] :is(svg, [aria-hidden="true"].inline-flex) {
+	display: inline-flex;
+	vertical-align: middle;
+}
+[data-folded]:not([data-open]) [data-line] button {
+	display: none;
+}
+[data-folded]:not([data-open]) [data-line] [data-open-only]:first-child + * {
+	margin-inline-start: 0;
+}
+[data-whole-text] :is([aria-hidden="true"], .sr-only) {
+	display: none;
+}
+[data-fold-toggle] {
+	flex: none;
+}
+[data-fold-toggle] > button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	margin-block: -0.25rem;
+	margin-inline-end: -0.5rem;
+	border-radius: 0.5rem;
+	color: rgb(var(--app-text-3));
+}
+[data-fold-toggle] > button:hover {
+	background-color: rgb(var(--app-hover));
+	color: rgb(var(--app-text));
+}
+[data-fold-toggle] > button:focus-visible {
+	outline: 2px solid rgb(var(--app-accent));
+}
+[data-open] > [data-fold-toggle] svg {
+	rotate: 180deg;
+}
+li[data-open] {
+	position: relative;
+	padding-inline-end: 3.25rem !important;
+	overflow-wrap: break-word;
+}
+li[data-open] :is([data-line], [data-rest]) {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+li[data-open] .truncate {
+	white-space: normal;
+}
+li[data-open] > [data-fold-toggle] {
+	position: absolute;
+	top: 0.75rem;
+	inset-inline-end: 1rem;
+}
+
+/* Tables on a phone: the name and one more value, the other cells below them when the row is opened. */
+[data-phone],
+[data-phone] > tbody {
+	display: block;
+}
+[data-phone] > :is(thead, tfoot) {
+	display: none;
+}
+[data-phone] > tbody > tr {
+	display: flex;
+	align-items: center;
+	border-bottom: 1px solid rgb(var(--app-border-subtle));
+	padding-inline: 1rem;
+}
+[data-phone] > tbody > tr > * {
+	border-bottom: 0;
+	padding-inline: 0;
+}
+[data-list-scroll] > [data-phone] > tbody > tr > [data-label] {
+	display: none;
+	max-width: none;
+	text-align: start;
+}
+[data-list-scroll] > [data-phone] > tbody > tr > :first-child {
+	display: block;
+	flex: 1 1 0;
+	min-width: 0;
+}
+[data-list-scroll] > [data-phone] > tbody > tr:not([data-open], :has([data-second])) > td:nth-child(2),
+[data-list-scroll] > [data-phone] > tbody > tr:not([data-open]) > td[data-second] {
+	display: block;
+	flex: 0 1 auto;
+	max-width: 50%;
+	margin-inline-start: 0.75rem;
+}
+[data-phone] > tbody > tr > [data-fold-toggle] {
+	padding-block: 0;
+	margin-inline-start: 0.5rem;
+}
+[data-phone] > tbody > tr:has(> [colspan]) {
+	padding-inline: 0;
+}
+[data-phone] > tbody > tr > [colspan] {
+	flex: 1;
+	padding-inline: 1rem;
+	min-width: 0;
+}
+[data-phone] > tbody > tr[data-open] {
+	position: relative;
+	flex-direction: column;
+	align-items: stretch;
+	padding-block: 0.75rem;
+}
+[data-list-scroll] > [data-phone] > tbody > tr[data-open] > :is([data-label], [data-second]) {
+	display: block;
+	flex: none;
+	max-width: 100%;
+	margin: 0;
+	padding-block: 0.25rem;
+	white-space: normal;
+}
+[data-phone] > tbody > tr[data-open] > [data-label]:not([data-label=""])::before {
+	content: attr(data-label) " ";
+	margin-inline-end: 0.5rem;
+	color: rgb(var(--app-text-3));
+	font-family: var(--font-sans);
+	font-size: 0.75rem;
+}
+[data-list-scroll] > [data-phone] > tbody > tr[data-open] > [data-label] * {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+[data-phone] > tbody > tr[data-open] > [data-fold-toggle] {
+	position: absolute;
+	top: 0.75rem;
+	inset-inline-end: 1rem;
+}
+
 @media print {
 	[data-list-scroll] {
 		max-height: none;

@@ -161,13 +161,16 @@
 						class="flex items-start gap-2 px-4 py-3"
 					>
 						<dl class="grid min-w-0 flex-1 grid-cols-[minmax(72px,max-content)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
-							<dt class="text-xs text-app-text-3">
+							<dt
+								data-open-only
+								class="text-xs text-app-text-3"
+							>
 								{{ t('Credential ID') }}
 							</dt>
 							<dd class="truncate font-mono text-[13px] font-medium text-app-text">
 								{{ client.id }}
 							</dd>
-							<dd>
+							<dd data-open-only>
 								<button
 									type="button"
 									:aria-label="t('Copy credential ID {id}', { id: client.id })"
@@ -186,13 +189,19 @@
 									/>
 								</button>
 							</dd>
-							<dt class="text-xs text-app-text-3">
+							<dt
+								data-open-only
+								class="text-xs text-app-text-3"
+							>
 								{{ t('Password') }}
 							</dt>
-							<dd class="truncate font-mono text-[13px] text-app-text-2">
+							<dd
+								data-open-only
+								class="truncate font-mono text-[13px] text-app-text-2"
+							>
 								{{ client.password }}
 							</dd>
-							<dd>
+							<dd data-open-only>
 								<button
 									type="button"
 									:aria-label="t('Copy password for {id}', { id: client.id })"

@@ -143,7 +143,7 @@
 							<td class="text-[13px]">
 								{{ c.client_name || c.client_id }}
 							</td>
-							<td>
+							<td data-second>
 								<NuxtLink
 									v-if="c.state === 'waiting' && c.request_id"
 									:to="`/access-requests/${encodeURIComponent(c.request_id)}`"

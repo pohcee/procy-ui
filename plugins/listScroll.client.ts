@@ -1,5 +1,6 @@
 import type { ObjectDirective } from 'vue';
 import { cellLimit } from '~/utils/listFit';
+import { PHONE, foldEntries, foldRows, tapEntry } from '~/utils/listFold';
 
 /**
  * v-list-scroll: the one size limit for lists and tables. Every list that grows with the data gets it on the element
@@ -11,6 +12,10 @@ import { cellLimit } from '~/utils/listFit';
  * the whole text on hover. Its cells need no classes for that. Buttons in the last column are never cut off; put
  * `data-keep` on the `<td>` of any other value that must be read at a glance, and only then. The name of the row (the
  * first column) keeps more of its text than the rest; `data-wide` on a `<td>` gives its column the same.
+ *
+ * On a phone a table shows two columns, and the entries of a card list (`<li>`) are one line everywhere; a button opens
+ * the rest (utils/listFold.ts). In a table without a card list for phones, `data-second` on a `<td>` picks the column
+ * that shows beside the name. `data-cards` on a `<ul>` leaves its entries as they are.
  *
  * Give a paged list its page number (`v-list-scroll="page"`): it goes back to the top when that changes.
  */
@@ -24,8 +29,10 @@ const NAME = '[data-wide], :first-child:not(:has(input)), :first-child:has(input
 /** Sets how wide a cell may be, so that the columns fit the list. */
 function fit(el: HTMLElement) {
 	const table = el.firstElementChild;
-	if (!(table instanceof HTMLTableElement) || !el.clientWidth) return;
+	if (!el.clientWidth) return;
+	if (!(table instanceof HTMLTableElement)) return foldEntries(el);
 	const rows = [...table.tBodies].flatMap(body => [...body.rows]).filter(row => !row.querySelector(':scope > [colspan]'));
+	if (foldRows(table, rows, el.clientWidth < PHONE)) return;
 	const heads = [...(table.tHead?.rows ?? [])].at(-1)?.cells ?? rows[0]?.cells;
 	if (!heads) return;
 	// As wide as it wants to be, for the time of measuring: nothing is painted in between.
@@ -75,8 +82,11 @@ const listScroll: ObjectDirective<Watched, unknown> = {
 		const changed = new MutationObserver(() => {
 			observe();
 			measure();
+			// Not for the buttons that measuring adds.
+			changed.takeRecords();
 		});
 		el.addEventListener('scroll', mark, { passive: true });
+		el.addEventListener('click', tapEntry);
 		changed.observe(el, { childList: true, characterData: true, subtree: true });
 		observe();
 		measure();
@@ -84,6 +94,7 @@ const listScroll: ObjectDirective<Watched, unknown> = {
 			measure,
 			stop: () => {
 				el.removeEventListener('scroll', mark);
+				el.removeEventListener('click', tapEntry);
 				resized.disconnect();
 				changed.disconnect();
 			},

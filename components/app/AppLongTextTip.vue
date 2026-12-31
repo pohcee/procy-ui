@@ -129,7 +129,7 @@ if (import.meta.client) {
 	useEventListener(document, 'focusin', (event: FocusEvent) => {
 		const el = event.target;
 		if (!(el instanceof HTMLElement) || !el.matches(CONTROLS) || !el.matches(':focus-visible')) return;
-		aim(cutOff(el) ? el : [...el.querySelectorAll<HTMLElement>('*')].find(child => child instanceof HTMLElement && cutOff(child)) ?? cutOffAround(el.closest('td')), SHOW_AFTER);
+		aim(cutOff(el) ? el : [...el.querySelectorAll<HTMLElement>('*')].find(child => child instanceof HTMLElement && cutOff(child)) ?? cutOffAround(el.closest('td, [data-line]')), SHOW_AFTER);
 		focused = !!anchor;
 	});
 	useEventListener(document, 'focusout', () => {
@@ -140,6 +140,8 @@ if (import.meta.client) {
 	useEventListener(document, 'click', (event: MouseEvent) => {
 		if ((event as PointerEvent).pointerType !== 'touch' || onTip(event.target)) return;
 		if (event.target instanceof Element && event.target.closest(CONTROLS)) return;
+		// A tap opens the entry of a list instead (utils/listFold.ts), which shows the whole text too.
+		if (event.target instanceof Element && event.target.closest('[data-list-scroll] > li, [data-phone] tr')?.querySelector(':scope > [data-fold-toggle]')) return;
 		const el = cutOffAround(event.target);
 		if (el) aim(el, 0);
 	});

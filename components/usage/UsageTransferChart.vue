@@ -45,9 +45,12 @@
 				/>
 				{{ t('Show as table') }}
 			</summary>
-			<div class="mt-2 max-h-72 overflow-auto rounded-lg border border-app-border">
+			<div
+				v-list-scroll
+				class="mt-2 rounded-lg border border-app-border"
+			>
 				<table class="w-full border-collapse text-left">
-					<thead class="sticky top-0 bg-app-surface-2">
+					<thead class="bg-app-surface-2">
 						<tr>
 							<th
 								v-for="h in [t('Day (UTC)'), t('To users'), t('To devices'), t('Uploads'), t('Total')]"
@@ -76,7 +79,10 @@
 							<td class="border-b border-app-border-subtle px-3 py-1.5 text-app-text">
 								{{ formatBytes(series.uploads[i]) }}
 							</td>
-							<td class="border-b border-app-border-subtle px-3 py-1.5 font-medium text-app-text">
+							<td
+								data-second
+								class="border-b border-app-border-subtle px-3 py-1.5 font-medium text-app-text"
+							>
 								{{ formatBytes((series.toUser[i] ?? 0) + (series.toDevice[i] ?? 0) + (series.uploads[i] ?? 0)) }}
 							</td>
 						</tr>

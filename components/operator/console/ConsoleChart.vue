@@ -66,12 +66,15 @@
 				/>
 				Show as table
 			</summary>
-			<div class="mt-2 max-h-72 overflow-auto rounded-lg border border-app-border">
+			<div
+				v-list-scroll
+				class="mt-2 rounded-lg border border-app-border"
+			>
 				<table class="w-full border-collapse text-left">
 					<caption class="sr-only">
 						{{ label }}
 					</caption>
-					<thead class="sticky top-0 bg-app-surface-2">
+					<thead class="bg-app-surface-2">
 						<tr>
 							<th
 								v-for="h in headers"
@@ -103,6 +106,7 @@
 							</td>
 							<td
 								v-if="stacked && series.length > 1"
+								data-second
 								class="whitespace-nowrap border-b border-app-border-subtle px-3 py-1.5 font-medium tabular-nums text-app-text"
 							>
 								{{ fmt(series.reduce((a, s) => a + (s.values[i] ?? 0), 0)) }}
