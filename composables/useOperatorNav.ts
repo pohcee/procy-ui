@@ -1,12 +1,12 @@
 import type { Component } from 'vue';
 import { BarChart3, Building2, LayoutDashboard, LifeBuoy, Server, Settings, ShieldCheck } from 'lucide-vue-next';
+import { docsFor } from '~/utils/docsPages';
 import { shownSections, type NavSection } from '~/utils/navigation';
-
-const DOCS_URL = 'https://procy.sh/docs/';
 
 /** The operator console's menu (English only, like the console). */
 export const useOperatorNav = () => {
 	const { usage, billing, signup, organizations, tunnelActivity } = useCapabilities();
+	const route = useRoute();
 
 	const sections = computed(() => shownSections<Component>([
 		{
@@ -59,7 +59,8 @@ export const useOperatorNav = () => {
 			key: 'help',
 			pinned: true,
 			items: [
-				{ label: 'Docs', to: DOCS_URL, icon: LifeBuoy, external: true },
+				// The docs of the page that is open.
+				{ label: 'Docs', to: docsFor(route), icon: LifeBuoy, external: true },
 			],
 		},
 	] satisfies NavSection<Component>[]));
