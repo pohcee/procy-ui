@@ -66,7 +66,7 @@
 						v-list-scroll
 						class="relative hidden overflow-x-auto md:block"
 					>
-						<table class="w-full min-w-[760px] border-collapse">
+						<table class="w-full border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
 									<th
@@ -106,15 +106,18 @@
 											{{ typeLabel(schedule) }}
 										</span>
 									</td>
-									<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px]">
-										<div class="font-mono text-app-text">
-											{{ schedule.schedule }}
+									<td
+										data-wide
+										class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px]"
+									>
+										<div class="text-app-text">
+											{{ describeCron(schedule.schedule) || schedule.schedule }}
 										</div>
 										<div
 											v-if="describeCron(schedule.schedule)"
-											class="mt-0.5 text-xs text-app-text-3"
+											class="font-mono text-xs text-app-text-3"
 										>
-											{{ describeCron(schedule.schedule) }}
+											{{ schedule.schedule }}
 										</div>
 									</td>
 									<td class="border-b border-app-border-subtle px-3 py-3.5 align-middle text-[13px] text-app-text-2">
@@ -136,25 +139,25 @@
 											variant="ghost"
 											size="sm"
 											:aria-label="t('Run history of {name}', { name: schedule.name })"
+											:title="t('History')"
 											@click="openHistory(schedule)"
 										>
 											<History
 												class="h-4 w-4"
 												aria-hidden="true"
 											/>
-											{{ t('History') }}
 										</AppButton>
 										<AppButton
 											variant="ghost"
 											size="sm"
 											:aria-label="t('Edit {name}', { name: schedule.name })"
+											:title="t('Edit')"
 											@click="formModal?.openForEdit(schedule)"
 										>
 											<Pencil
 												class="h-4 w-4"
 												aria-hidden="true"
 											/>
-											{{ t('Edit') }}
 										</AppButton>
 										<AppButton
 											variant="danger"

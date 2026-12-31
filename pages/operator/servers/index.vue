@@ -123,7 +123,7 @@
 							v-list-scroll
 							class="relative hidden overflow-x-auto md:block"
 						>
-							<table class="w-full min-w-[1080px] border-collapse">
+							<table class="w-full border-collapse">
 								<caption class="sr-only">
 									Servers, live first; traffic is to devices, then from devices.
 								</caption>

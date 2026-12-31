@@ -60,7 +60,7 @@
 						v-list-scroll="page"
 						class="relative hidden overflow-x-auto xl:block"
 					>
-						<table class="w-full min-w-[820px] border-collapse">
+						<table class="w-full border-collapse">
 							<thead>
 								<tr class="bg-app-surface-2">
 									<th

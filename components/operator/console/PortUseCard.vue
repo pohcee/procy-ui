@@ -26,7 +26,7 @@
 			v-list-scroll
 			class="relative overflow-x-auto"
 		>
-			<table class="w-full min-w-[620px] border-collapse text-left">
+			<table class="w-full border-collapse text-left">
 				<caption class="sr-only">
 					Public-port use by organization, last used first
 				</caption>

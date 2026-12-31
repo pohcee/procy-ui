@@ -141,7 +141,7 @@
 							v-list-scroll
 							class="hidden overflow-x-auto md:block"
 						>
-							<table class="w-full min-w-[900px] border-collapse">
+							<table class="w-full border-collapse">
 								<thead>
 									<tr class="bg-app-surface-2">
 										<th
@@ -183,7 +183,7 @@
 											<div class="flex items-center justify-end gap-2.5">
 												<span
 													v-if="r.meter.ratio !== null"
-													class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-app-muted lg:block"
+													class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-app-muted align-middle lg:inline-block"
 													aria-hidden="true"
 												>
 													<span
@@ -319,7 +319,7 @@
 							v-list-scroll
 							class="overflow-x-auto"
 						>
-							<table class="w-full min-w-[760px] border-collapse">
+							<table class="w-full border-collapse">
 								<thead>
 									<tr class="bg-app-surface-2">
 										<th

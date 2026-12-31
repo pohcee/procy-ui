@@ -174,7 +174,7 @@
 							v-list-scroll
 							class="hidden overflow-x-auto md:block"
 						>
-							<table class="w-full min-w-[1240px] border-collapse">
+							<table class="w-full border-collapse">
 								<thead>
 									<tr class="bg-app-surface-2">
 										<th
@@ -212,7 +212,7 @@
 										<td class="whitespace-nowrap border-b border-app-border-subtle px-3 py-3 text-right text-[13px]">
 											<div class="flex items-center justify-end gap-2.5">
 												<span
-													class="hidden h-1.5 w-12 overflow-hidden rounded-full bg-app-muted lg:block"
+													class="hidden h-1.5 w-12 overflow-hidden rounded-full bg-app-muted align-middle lg:inline-block"
 													aria-hidden="true"
 												>
 													<span

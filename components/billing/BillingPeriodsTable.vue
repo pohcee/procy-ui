@@ -23,7 +23,7 @@
 				v-list-scroll
 				class="hidden overflow-x-auto md:block"
 			>
-				<table class="w-full min-w-[820px] border-collapse">
+				<table class="w-full border-collapse">
 					<thead>
 						<tr class="bg-app-surface-2">
 							<th

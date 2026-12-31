@@ -123,7 +123,7 @@
 												class="text-app-text"
 											>{{ nodeLabel(n.nodeId) }}</span>
 											<div
-												class="mt-1.5 flex h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-app-muted"
+												class="ml-3 inline-flex h-1.5 w-40 overflow-hidden rounded-full bg-app-muted"
 												aria-hidden="true"
 											>
 												<span

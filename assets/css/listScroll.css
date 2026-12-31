@@ -48,6 +48,72 @@
 	box-shadow: inset 0 1px 0 rgb(var(--app-border));
 }
 
+/*
+ * Each row of a table is one line, and all columns fit: --cell-max is the most a cell may take (the plugin works it
+ * out), and what is longer ends in "…". What a cell stacks (a name with its details below it) runs on in that line.
+ * Buttons in the last column and cells with data-keep are never cut off.
+ */
+[data-list-scroll] > table[data-measuring] {
+	--cell-max: none !important;
+
+	width: max-content;
+	min-width: 0;
+}
+[data-list-scroll] > table > * > tr > :not([colspan]),
+[data-list-scroll] > table > * > tr > :not([colspan]) * {
+	white-space: nowrap;
+}
+[data-list-scroll] > table > * > tr > :not([colspan], [data-keep], :last-child:has(button)) {
+	max-width: var(--cell-max, 20rem);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+[data-list-scroll] > table > tbody > tr > td {
+	vertical-align: middle;
+}
+[data-list-scroll] > table > tbody > tr > [data-wide],
+[data-list-scroll] > table > tbody > tr > :is(:first-child:not(:has(input)), :first-child:has(input) + td):not([colspan], [data-keep]) {
+	max-width: calc(var(--cell-max, 20rem) * 1.5);
+}
+/* An opened row takes the width there is. */
+[data-list-scroll] > table > tbody > tr > [colspan] > * {
+	contain: inline-size;
+}
+/* Not a value with its copy button, where only the value gives way. And not while its whole text is read. */
+[data-list-scroll] > table > tbody > tr > td:not([colspan], [data-whole-text], :last-child:has(button)) :is(div, p, ul, li, .block, .flex, .inline-flex:is(.flex-col, .flex-wrap), [class*="line-clamp"]):not(.sr-only, .hidden, .absolute, :empty, [class*=":hidden"], .flex:has(> .truncate):has(> button)) {
+	display: inline;
+}
+[data-list-scroll] > table > tbody > tr > td:not([colspan]) :is(* + :is(div, p, li, .block, .flex, .inline-flex, [class*="line-clamp"]), :is(div, p, .block, .flex, [class*="line-clamp"]) + *, :is(.flex, .inline-flex:is(.flex-col, .flex-wrap)) > * + *):not(.sr-only) {
+	margin-inline-start: 0.5rem;
+}
+[data-list-scroll] > table > tbody > tr > td:not([colspan]) :is(svg, [aria-hidden="true"].inline-flex) {
+	display: inline-flex;
+	vertical-align: middle;
+}
+/* A heading that sorts. */
+[data-list-scroll] > table > thead > tr > th button {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: middle;
+}
+[data-list-scroll] > table > thead > tr > th button svg {
+	display: inline-block;
+	margin-inline-start: 0.25rem;
+	vertical-align: middle;
+}
+/* A button is a box of its own, also inside a line. */
+[data-list-scroll] > table > tbody > tr > td:not([colspan], :last-child) button:not(.inline-flex) {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: middle;
+}
+[data-list-scroll] > table > tbody > tr > [data-whole-text] :is([aria-hidden="true"], .sr-only) {
+	display: none;
+}
+
 @media print {
 	[data-list-scroll] {
 		max-height: none;

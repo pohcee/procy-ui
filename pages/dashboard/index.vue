@@ -507,7 +507,7 @@
 											</span>
 											<div
 												v-if="row.updates.tone === 'security' || row.updates.tone === 'pending'"
-												:class="['mt-0.5 text-xs xl:hidden', updatesToneClass[row.updates.tone]]"
+												:class="['ml-2 inline text-xs xl:hidden', updatesToneClass[row.updates.tone]]"
 											>
 												{{ row.updates.text }}
 											</div>
