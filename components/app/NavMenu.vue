@@ -20,7 +20,7 @@
 			</div>
 			<template
 				v-for="item in section.items"
-				:key="item.to"
+				:key="item.external ? item.label : item.to"
 			>
 				<div
 					v-if="item.tabs.length > 1"

@@ -1,10 +1,9 @@
 import type { Component } from 'vue';
 import { Archive, ArrowLeftRight, BarChart3, LifeBuoy, ListChecks, MessagesSquare, Monitor, Settings, ShieldCheck, Terminal } from 'lucide-vue-next';
+import { docsPath } from '~/utils/docs';
+import { docsFor } from '~/utils/docsPages';
 import { t, tc } from '~/utils/i18n';
 import { shownSections, type NavSection } from '~/utils/navigation';
-
-/** Public documentation; absolute so it also works on servers that don't host the docs. */
-const DOCS_URL = 'https://procy.sh/docs/';
 
 /** The Procy community on Discord: questions, help and announcements. */
 const COMMUNITY_URL = 'https://discord.gg/uyTU7WkCrx';
@@ -15,6 +14,7 @@ export const useAppNav = () => {
 	const { isAdmin } = useIsAdmin();
 	const { can } = usePermissions();
 	const accessRequests = useAccessRequests();
+	const route = useRoute();
 
 	// Computed: the labels follow the language.
 	const sections = computed(() => shownSections<Component>([
@@ -79,7 +79,8 @@ export const useAppNav = () => {
 			key: 'help',
 			pinned: true,
 			items: [
-				{ label: t('Docs'), to: DOCS_URL, icon: LifeBuoy, external: true },
+				// The docs of the page that is open.
+				{ label: t('Docs'), to: docsPath(docsFor(route)), icon: LifeBuoy, external: true },
 				{ label: t('Community'), to: COMMUNITY_URL, icon: MessagesSquare, external: true },
 			],
 		},
