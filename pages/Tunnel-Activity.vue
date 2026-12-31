@@ -54,7 +54,9 @@
 						id="ta-summary"
 						class="text-xs font-semibold uppercase tracking-[0.04em] text-app-text-3"
 					>
-						{{ t('Last 24 hours') }}
+						<SectionToggle id="summary">
+							{{ t('Last 24 hours') }}
+						</SectionToggle>
 					</h2>
 					<div
 						v-if="summaryError"
@@ -250,10 +252,12 @@
 				>
 					<div class="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-4 py-3.5">
 						<h2 class="text-[15px] font-semibold text-app-text">
-							{{ t('Connections') }} <span
-								v-if="page"
-								class="font-medium text-app-text-3"
-							>· {{ formatCount(page.count) }}</span>
+							<SectionToggle id="connections">
+								{{ t('Connections') }} <span
+									v-if="page"
+									class="font-medium text-app-text-3"
+								>· {{ formatCount(page.count) }}</span>
+							</SectionToggle>
 						</h2>
 						<div
 							v-if="filters.tunnelId"
@@ -338,6 +342,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import type { Component } from 'vue';
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { Activity, ArrowLeftRight, Ban, CircleAlert, Lock, RefreshCw, UserX, Waypoints, X } from 'lucide-vue-next';

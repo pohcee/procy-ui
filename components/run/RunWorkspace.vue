@@ -18,7 +18,9 @@
 			>
 				<div class="flex items-baseline justify-between gap-3">
 					<h2 class="text-[15px] font-semibold text-app-text">
-						{{ t('Targets') }}
+						<SectionToggle id="targets">
+							{{ t('Targets') }}
+						</SectionToggle>
 					</h2>
 					<span class="text-[13px] text-app-text-3">{{ deviceCountLabel }}</span>
 				</div>
@@ -31,7 +33,9 @@
 
 			<section class="flex flex-1 flex-col gap-3.5 rounded-xl border border-app-border bg-app-surface p-[18px]">
 				<h2 class="text-[15px] font-semibold text-app-text">
-					{{ t('Options') }}
+					<SectionToggle id="options">
+						{{ t('Options') }}
+					</SectionToggle>
 				</h2>
 				<div
 					role="radiogroup"
@@ -383,6 +387,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { Clock, Download, Play, RotateCcw, Save } from 'lucide-vue-next';
 import RunEditor from '~/components/run/RunEditor.vue';
 import CommandResult from '~/components/CommandResult.vue';

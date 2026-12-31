@@ -161,10 +161,12 @@
 				>
 					<div class="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-4 py-3.5">
 						<h2 class="text-[15px] font-semibold text-app-text">
-							{{ t('Recordings') }} <span
-								v-if="page"
-								class="font-medium text-app-text-3"
-							>· {{ formatCount(page.count) }}</span>
+							<SectionToggle id="recordings">
+								{{ t('Recordings') }} <span
+									v-if="page"
+									class="font-medium text-app-text-3"
+								>· {{ formatCount(page.count) }}</span>
+							</SectionToggle>
 						</h2>
 					</div>
 					<div
@@ -352,6 +354,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { CircleAlert, CirclePlay, Lock, Monitor, RefreshCw, SquareTerminal, Trash2 } from 'lucide-vue-next';
 import AppRich from '~/components/app/AppRich.vue';
 import Modal from '~/components/Modal.vue';

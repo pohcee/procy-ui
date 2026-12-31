@@ -82,7 +82,7 @@
 
 			<template v-else>
 				<!-- What it is -->
-				<AppCard>
+				<AppCard :title="t('Details')">
 					<dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
 						<div
 							v-for="item in details"
@@ -128,12 +128,24 @@
 				<!-- The player -->
 				<section
 					v-else
+					ref="playerEl"
 					:aria-label="t('Player')"
 					class="overflow-hidden rounded-xl border border-app-border bg-app-surface"
 				>
+					<div class="border-b border-app-border px-4 py-2.5">
+						<h2 class="text-[15px] font-semibold text-app-text">
+							<SectionToggle
+								id="player"
+								@change="open => !open && player?.playing && player.toggle()"
+							>
+								{{ t('Player') }}
+							</SectionToggle>
+						</h2>
+					</div>
 					<div
+						ref="stage"
 						class="overflow-auto p-3"
-						:style="{ background: theme.background }"
+						:style="{ background: theme.background, maxHeight: `${room}px` }"
 					>
 						<div
 							ref="host"
@@ -232,12 +244,14 @@ import { Terminal } from '@xterm/xterm';
 import { SerializeAddon } from '@xterm/addon-serialize';
 import { useIntervalFn, useMediaQuery } from '@vueuse/core';
 import { ArrowLeft, CircleAlert, CirclePlay, Download, LoaderCircle, Lock, Pause, Play } from 'lucide-vue-next';
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { apiErrorMessage, apiErrorTitle } from '~/utils/apiError';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { fitSize, IDLE_CAP_MS, MAX_COLS, MAX_ROWS, RecordingPlayer, SPEEDS, type IndexEntry } from '~/utils/recordingPlayer';
 import DesktopRecordingPlayer from '~/components/recordings/DesktopRecordingPlayer.vue';
 import { t, tc } from '~/utils/i18n';
+import { fittingFontSize } from '~/utils/playerRoom';
 import {
 	desktopRecordedText, formatRecordingDuration, formatWhen, integrityLimit, integrityText, isDesktopRecording, missingPartsText, recordedScreen,
 	recordingEndLine, recordingSize, recordingWho, RECORDING_STATE_TEXT, type Recording,
@@ -377,6 +391,12 @@ async function startDownload() {
 // ---- the player ----
 
 const host = ref<HTMLElement | null>(null);
+const playerEl = ref<HTMLElement | null>(null);
+const stage = ref<HTMLElement | null>(null);
+const room = usePlayerRoom(playerEl, stage);
+/** Of the terminal, which the recording may resize. */
+const rows = ref(24);
+const fontSize = computed(() => fittingFontSize(preferences.terminal.font_size, rows.value, room.value - 24));
 let term: ReplayTerminal | null = null;
 const player = shallowRef<RecordingPlayer | null>(null);
 const terminalReady = ref(false);
@@ -424,10 +444,12 @@ watch([recording, host, index], ([r, element, chunks]) => {
 		cols: size.cols,
 		rows: size.rows,
 		fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-		fontSize: preferences.terminal.font_size,
+		fontSize: fontSize.value,
 		theme: theme.value,
 	});
 	term.open(element);
+	rows.value = term.rows;
+	term.onResize(s => rows.value = s.rows);
 	player.value = new RecordingPlayer({
 		terminal: new ReplayScreen(term, SerializeAddon),
 		source: { events: (from, signal) => $api.recordings.events(id, from, signal) },
@@ -441,6 +463,9 @@ watch([recording, host, index], ([r, element, chunks]) => {
 	terminalReady.value = true;
 }, { flush: 'post' });
 
+watch(fontSize, (px) => {
+	if (term) term.options.fontSize = px;
+});
 watch(theme, (colors) => {
 	if (term) term.options.theme = colors;
 });

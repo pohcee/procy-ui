@@ -8,10 +8,12 @@
 			id="mapped-drives"
 			class="px-[18px] py-3.5 text-[15px] font-semibold text-app-text"
 		>
-			{{ t('Mapped now') }} <span
-				v-if="state === 'ready'"
-				class="font-medium text-app-text-3"
-			>{{ drives.length }}</span>
+			<SectionToggle id="mapped-drives">
+				{{ t('Mapped now') }} <span
+					v-if="state === 'ready'"
+					class="font-medium text-app-text-3"
+				>{{ drives.length }}</span>
+			</SectionToggle>
 		</h2>
 		<p
 			v-if="state === 'loading'"
@@ -118,6 +120,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { intlLocale, t } from '~/utils/i18n';
 import { HardDrive } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';

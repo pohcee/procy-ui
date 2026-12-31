@@ -21,7 +21,9 @@
 					id="drives-device"
 					class="text-[17px] font-semibold text-app-text"
 				>
-					{{ t('On this device') }}
+					<SectionToggle id="drives-device">
+						{{ t('On this device') }}
+					</SectionToggle>
 				</h2>
 				<p class="mt-1 text-[13px] text-app-text-3">
 					{{ t('Its own disks and folders.') }}
@@ -86,7 +88,9 @@
 						id="drives-network"
 						class="text-[17px] font-semibold text-app-text"
 					>
-						{{ t('On its network') }}
+						<SectionToggle id="drives-network">
+							{{ t('On its network') }}
+						</SectionToggle>
 					</h2>
 					<p class="mt-1 text-[13px] text-app-text-3 [overflow-wrap:anywhere]">
 						{{ t('Shared drives that {device} can reach. Nothing is installed on them.', { device: name }) }}
@@ -187,6 +191,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { t, tn } from '~/utils/i18n';
 import { Plus } from 'lucide-vue-next';
 import { isClientOnline } from '~/components/device/deviceHelpers';

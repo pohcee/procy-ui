@@ -15,7 +15,9 @@
 				:id="`${uid}-title`"
 				class="text-[17px] font-semibold text-app-text"
 			>
-				{{ t('Shared storage') }}
+				<SectionToggle id="shared-storage">
+					{{ t('Shared storage') }}
+				</SectionToggle>
 			</h2>
 			<span class="shrink-0 rounded-full bg-app-sky-bg px-2 py-0.5 text-xs font-semibold text-app-sky">{{ t('Beta') }}</span>
 		</div>
@@ -332,6 +334,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import FeatureGate from '~/components/features/FeatureGate.vue';
 import Modal from '~/components/Modal.vue';
 import SharedStorageDeleted from '~/components/storage/SharedStorageDeleted.vue';

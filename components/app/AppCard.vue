@@ -1,5 +1,5 @@
 <template>
-	<!-- Surface card. Pass `flush` to drop the padding (e.g. for tables). -->
+	<!-- Surface card. Pass `flush` to drop the padding (e.g. for tables). With a title it can be closed on a page with several sections. -->
 	<section
 		:class="[
 			'rounded-xl border border-app-border bg-app-surface',
@@ -12,7 +12,13 @@
 		>
 			<div class="min-w-0">
 				<h2 class="text-[15px] font-semibold text-app-text">
-					{{ title }}
+					<SectionToggle
+						v-if="title"
+						:id="sectionId || title"
+						counted
+					>
+						{{ title }}
+					</SectionToggle>
 				</h2>
 				<p
 					v-if="description"
@@ -33,9 +39,15 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
+
 defineProps<{
 	title?: string;
 	description?: string;
 	flush?: boolean;
+	/** Names the section when its title changes (SectionToggle). */
+	sectionId?: string;
 }>();
+
+useCountedSection();
 </script>

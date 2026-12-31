@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import { apiErrorMessage } from '~/utils/apiError';
 import { parseLanguage } from '~/utils/i18n';
 import { httpStatusOf } from '~/utils/apiStatus';
+import { parseClosedSections, withSection } from '~/utils/sections';
 import {
 	createSaveQueue, DEFAULT_COMMAND_HISTORY, DEFAULT_DESKTOP, DEFAULT_TERMINAL, desktopFromOldFields, localValuesToCopy, mergePatches,
 	overlayPatch, parseCommandHistory, parseDesktop, parsePreferences, parseTerminal, parseTheme, SECTIONS,
@@ -32,6 +33,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	const localTerminal = useLocalStorage<Partial<TerminalPreferences>>('profile_terminal', {}, { writeDefaults: false });
 	// Empty until the first sync or change: then the fields of earlier versions count.
 	const localDesktop = useLocalStorage<Partial<DesktopPreferences>>('profile_desktop', {}, { writeDefaults: false });
+	const localClosed = useLocalStorage<string[]>('profile_closed_sections', [], { writeDefaults: false });
 	/** Whom this browser's copy belongs to, once it has been synced with the server. */
 	const localOwner = useLocalStorage('profile_preferences_user', '', { writeDefaults: false });
 
@@ -48,14 +50,18 @@ export const usePreferencesStore = defineStore('preferences', () => {
 		Object.assign(desktop, Object.keys(value).length ? parseDesktop(value) : desktopFromOldFields(key => localStorage.getItem(key)));
 	}, { immediate: true, flush: 'sync' });
 
+	/** Keys of the sections the user closed; change them with saveSection(). */
+	const closedSections = computed(() => parseClosedSections(localClosed.value));
+
 	const applyLocally = (prefs: Preferences) => {
 		if (theme.value !== prefs.theme) colorMode.value = prefs.theme;
 		if (languageChoice.value !== prefs.language) localLanguage.value = prefs.language;
 		localHistory.value = prefs.command_history;
 		localTerminal.value = { ...prefs.terminal };
 		localDesktop.value = { ...prefs.desktop };
+		if (prefs.closed_sections.join('\n') !== closedSections.value.join('\n')) localClosed.value = [...prefs.closed_sections];
 	};
-	const local = (): Preferences => ({ theme: theme.value, language: languageChoice.value, command_history: commandHistory.value, terminal: { ...terminal }, desktop: { ...desktop } });
+	const local = (): Preferences => ({ theme: theme.value, language: languageChoice.value, command_history: commandHistory.value, terminal: { ...terminal }, desktop: { ...desktop }, closed_sections: closedSections.value });
 
 	// ---- The server's copy ----
 	/** The server keeps the preferences. False until they are loaded, and on servers that don't. */
@@ -172,6 +178,8 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	const saveTerminal = (patch: Partial<TerminalPreferences>) => save({ terminal: { ...patch } });
 	const saveDesktop = (patch: Partial<DesktopPreferences>) => save({ desktop: { ...patch } });
 
+	const saveSection = (key: string, open: boolean) => save({ closed_sections: withSection(closedSections.value, key, open) });
+
 	/** Sends changes that are still waiting; also the way to try again after an error. */
 	const flush = (options: { closing?: boolean } = {}) => {
 		closing = !!options.closing;
@@ -188,7 +196,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 	};
 
 	return {
-		theme, languageChoice, commandHistory, terminal, desktop, onServer, saveState, saveError,
-		load, refresh, saveTheme, saveLanguage, saveCommandHistory, saveTerminal, saveDesktop, flush, reset,
+		theme, languageChoice, commandHistory, terminal, desktop, closedSections, onServer, saveState, saveError,
+		load, refresh, saveTheme, saveLanguage, saveCommandHistory, saveTerminal, saveDesktop, saveSection, flush, reset,
 	};
 });

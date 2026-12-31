@@ -10,11 +10,13 @@
 	>
 		<div class="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-app-border px-4 py-3">
 			<h2 class="text-[15px] font-semibold text-app-text">
-				{{ t('Drives') }}
-				<span
-					v-if="!loading || rows.length"
-					class="font-medium text-app-text-3"
-				>· {{ rows.length }}</span>
+				<SectionToggle id="drives">
+					{{ t('Drives') }}
+					<span
+						v-if="!loading || rows.length"
+						class="font-medium text-app-text-3"
+					>· {{ rows.length }}</span>
+				</SectionToggle>
 			</h2>
 			<OpSegmented
 				v-if="filters.length"
@@ -187,6 +189,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { HardDrive } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
