@@ -88,7 +88,7 @@
 								<span
 									v-if="c.encryption"
 									class="block text-xs text-app-text-3"
-								>{{ encryptionLabel(c.encryption) }}</span>
+								>{{ encryptionLabel(c.encryption) }}<template v-if="c.direct"> · {{ t('Direct') }}</template></span>
 							</template>
 						</td>
 						<td class="border-b border-app-border-subtle px-3 py-3 align-top text-[13px]">
@@ -110,7 +110,7 @@
 							<span
 								v-else
 								class="block max-w-[180px] truncate font-mono text-xs text-app-text-2"
-							>{{ nodeLabel(c.nodeId) }}</span>
+							>{{ c.direct ? t('Direct') : nodeLabel(c.nodeId) }}</span>
 						</td>
 						<td class="border-b border-app-border-subtle px-3 py-3 align-top">
 							<ConnectionStatusPill
@@ -192,7 +192,9 @@
 								v-if="c.encryption"
 								class="mt-0.5 text-xs text-app-text-3"
 							>
-								{{ encryptionLabel(c.encryption) }}
+								{{ encryptionLabel(c.encryption) }}<template v-if="c.direct">
+									· {{ t('Direct') }}
+								</template>
 							</p>
 						</template>
 					</div>

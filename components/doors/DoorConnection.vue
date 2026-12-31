@@ -10,7 +10,7 @@
 			v-if="door?.target"
 			:class="name ? 'block break-all font-mono text-xs text-app-text-2' : 'break-all font-mono text-app-text'"
 		>→ {{ door.target }}</span>
-		<span class="block text-xs text-app-text-3 [overflow-wrap:anywhere]">{{ t('Between devices') }}<template v-if="door?.encrypted"> · {{ door.encrypted }}</template></span>
+		<span class="block text-xs text-app-text-3 [overflow-wrap:anywhere]">{{ t('Between devices') }}<template v-if="door?.encrypted"> · {{ door.encrypted }}</template><template v-if="connection.direct"> · {{ t('Direct') }}</template></span>
 	</div>
 </template>
 

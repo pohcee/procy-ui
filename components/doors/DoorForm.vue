@@ -237,6 +237,25 @@
 				</div>
 			</fieldset>
 
+			<fieldset
+				v-if="directConnections"
+				class="flex min-w-0 flex-col gap-3 rounded-xl border border-app-border p-4"
+			>
+				<legend class="px-1 text-sm font-semibold text-app-text">
+					{{ t('How the data goes') }}
+				</legend>
+				<PathField
+					v-model="form.path"
+					:label="t('How the data goes')"
+				/>
+				<p
+					v-if="form.path !== 'relay'"
+					class="text-[13px] text-app-text-3"
+				>
+					{{ t('Encrypted from device to device either way. Both devices need Procy client {version} or newer.', { version: DIRECT_CLIENT }) }}
+				</p>
+			</fieldset>
+
 			<p
 				v-if="group"
 				class="text-[13px] text-app-text-2"
@@ -306,6 +325,7 @@
 
 <script setup lang="ts">
 import AppRich from '~/components/app/AppRich.vue';
+import PathField from '~/components/direct/PathField.vue';
 import DoorDevicesField from '~/components/doors/DoorDevicesField.vue';
 import { doorIntoGated, leadsIntoGated } from '~/utils/accessRequests';
 import OpDialog from '~/components/operate/OpDialog.vue';
@@ -317,6 +337,7 @@ import {
 	checkDoorForm, devicesInForm, devicesNeedingLines, doorErrorOf, DOORS_FAILOVER_DOCS_URL, doorsFailoverNote, doorsSharedAddressNote, emptyDoorForm, formOfDoor,
 	inputOfForm, isGroup, isLoopback, listNames, networkOf, osKind, setDevicesInForm, splitAddress, suggestedAddresses, type Door, type DoorForm, type DoorFormErrors,
 } from '~/utils/doors';
+import { DIRECT_CLIENT } from '~/utils/direct';
 import { t } from '~/utils/i18n';
 
 /** `entryId`: the entry device that a new tunnel starts with, or ''. `fixed`: the device whose page this is; it can be either end. */
@@ -347,7 +368,7 @@ const networkNote = computed(() => {
 
 // Problems show after the first try to save, and go away as they are fixed. The server's go away with any change.
 // a server without several devices per tunnel (door_members) gets one of each, and is offered no more
-const { doorMembers, doorsFromServer } = useCapabilities();
+const { doorMembers, doorsFromServer, directConnections } = useCapabilities();
 const errors = computed<DoorFormErrors>(() => (tried.value ? { ...refused.value, ...checkDoorForm(form, doorMembers.value) } : {}));
 const described = (field: keyof DoorForm, help = false) => {
 	if (errors.value[field]) return { 'aria-describedby': `${uid}-${field}-error` };
@@ -459,7 +480,7 @@ const save = async () => {
 	saving.value = true;
 	error.value = '';
 	try {
-		const input = inputOfForm(form, doorMembers.value);
+		const input = inputOfForm(form, doorMembers.value, directConnections.value);
 		const saved = props.door ? await $api.doors.update(props.door.id, input) : await $api.doors.create(input);
 		emit('update:modelValue', false);
 		emit('saved', saved);

@@ -3,6 +3,7 @@
 		<TunnelList
 			:device-part="devicePart"
 			:between-part="between"
+			:web-part="web"
 			:tunnels="rows"
 			:filter="filter"
 			:can-create="canCreate"
@@ -33,6 +34,13 @@
 			:tunnel="picked"
 			:server-host="serverHost"
 			:own-ip="profileIp"
+		/>
+
+		<DirectConnectionsCard
+			v-if="direct"
+			v-model="direct"
+			:can-change="isAdmin"
+			general
 		/>
 
 		<AppCard
@@ -153,11 +161,13 @@
 <script setup lang="ts">
 import { t, tc } from '~/utils/i18n';
 import { MoreHorizontal, Plus } from 'lucide-vue-next';
+import DirectConnectionsCard from '~/components/direct/DirectConnectionsCard.vue';
 import CloseTunnelDialog from '~/components/tunnels/CloseTunnelDialog.vue';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import TunnelHowTo from '~/components/tunnels/TunnelHowTo.vue';
 import TunnelList from '~/components/tunnels/TunnelList.vue';
 import type { StoredTunnel } from '~/types';
+import type { DirectDevice } from '~/utils/direct';
 import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
 import { usePublicPorts } from '~/composables/usePublicPorts';
@@ -180,12 +190,26 @@ const snackbar = useSnackbar();
 const { ip: profileIp } = storeToRefs(useProfile());
 const serverHost = useTunnelHost();
 
-const { device: devicePart, between, deviceRows: rows, load } = useTunnelList({ id: props.id, name: props.deviceName || props.id });
+const { device: devicePart, between, web, deviceRows: rows, load } = useTunnelList({ id: props.id, name: props.deviceName || props.id });
 const filter = ref<TunnelFilter>('all');
 /** Only after "Connect" or "Details". */
 const pickedId = ref('');
-const picked = computed(() => (filter.value === 'between' ? null : rows.value.find(r => r.id === pickedId.value) ?? null));
+const picked = computed(() => (filter.value !== 'all' && filter.value !== 'device' ? null : rows.value.find(r => r.id === pickedId.value) ?? null));
 defineExpose({ load });
+
+// ---- direct connections of the device, whatever they are for ----
+const { directConnections } = useCapabilities();
+const { isAdmin } = useIsAdmin();
+const direct = ref<DirectDevice | null>(null);
+watch(directConnections, async (on) => {
+	if (!on) return;
+	try {
+		direct.value = await $api.direct.get(props.id);
+	}
+	catch {
+		// No card: the tunnels themselves say what doesn't work.
+	}
+}, { immediate: true });
 
 const publicPorts = usePublicPorts();
 void publicPorts.load();

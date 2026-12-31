@@ -67,4 +67,10 @@ describe('the form of a tunnel', () => {
 		assert.equal(tunnelOfForm({ ...f, portTo: '8090' }).port_to, 8090);
 		assert.equal(tunnelOfForm(turned({ ...f, portTo: '8090' }, 'from_device')).port_to, undefined);
 	});
+	it('has how the data goes only for a server that knows it', () => {
+		const direct = formOfTunnel({ ...outward, path: 'direct' });
+		assert.equal(direct.path, 'direct');
+		assert.equal(tunnelOfForm(direct, true).path, 'direct');
+		assert.equal('path' in tunnelOfForm(direct), false);
+	});
 });

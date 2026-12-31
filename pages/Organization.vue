@@ -4,7 +4,7 @@
 		:description="description"
 	>
 		<AppCard
-			v-if="!available && !signIn && orgLanguage === null && !publicPorts.setting.value"
+			v-if="!available && !signIn && orgLanguage === null && !publicPorts.setting.value && !(isAdmin && directConnections)"
 			flush
 		>
 			<OpEmpty
@@ -26,6 +26,9 @@
 			v-if="!operator"
 			:is-admin="isAdmin"
 		/>
+
+		<!-- Direct connections: how people's connections go, and the application whose pages connect (administrators, capability direct_connections). -->
+		<DirectCard v-if="!operator && isAdmin && directConnections" />
 
 		<!-- Sign-in: whether members must sign in with a provider (servers with organizations; 404 standalone). -->
 		<AppCard
@@ -294,6 +297,7 @@ import { exportFileName, type OrgDeletion } from '~/utils/signup';
 import { requiredProviderNames, requiredProvidersNamed, requireOidcTitle, type OrgSignIn } from '~/utils/oidc';
 import Modal from '~/components/Modal.vue';
 import PublicPortsCard from '~/components/settings/PublicPortsCard.vue';
+import DirectCard from '~/components/settings/DirectCard.vue';
 import RecordingsCard from '~/components/settings/RecordingsCard.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import { organizationDescription } from '~/utils/organizationPage';
@@ -306,7 +310,7 @@ const { $api } = useNuxtApp();
 const router = useRouter();
 const statusStore = useStatusStore();
 const tokenStore = useTokenStore();
-const { signup, operator, sessionRecording } = useCapabilities();
+const { signup, operator, sessionRecording, directConnections } = useCapabilities();
 const description = computed(() => organizationDescription({ recordings: sessionRecording.value }));
 const { isAdmin, profileReady } = useIsAdmin();
 const { current } = useMembership();

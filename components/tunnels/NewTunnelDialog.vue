@@ -1,10 +1,11 @@
 <template>
 	<!--
-		A new tunnel of either kind. Asks first where it starts, unless only one kind is possible here. A tunnel to a
-		device is created in this dialog, one between devices in its own form (DoorForm), which leads to its page.
+		A new tunnel of any kind. Asks first where it starts, unless only one kind is possible here. A tunnel to a
+		device is created in this dialog, one between devices or from
+		web pages in its own form (DoorForm, WebTunnelForm), which leads to its page.
 	-->
 	<OpDialog
-		:model-value="modelValue && step !== 'between'"
+		:model-value="modelValue && (step === 'choose' || step === 'device')"
 		:title="step === 'device' ? t('New tunnel to a device') : t('New tunnel')"
 		:description="step === 'device' ? undefined : t('Where does it start?')"
 		@update:model-value="close"
@@ -16,7 +17,7 @@
 			class="flex flex-col gap-3 outline-hidden"
 		>
 			<button
-				v-for="kind in KIND_TEXT"
+				v-for="kind in KIND_TEXT.filter(k => kinds.includes(k.value))"
 				:key="kind.value"
 				type="button"
 				class="flex w-full items-start gap-3.5 rounded-xl border border-app-border-strong p-4 text-left hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
@@ -31,7 +32,7 @@
 				</span>
 				<span class="min-w-0 flex-1">
 					<span class="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-app-text">
-						{{ kind.title }} <BetaChip v-if="kind.value === 'between'" />
+						{{ kind.title }} <BetaChip v-if="kind.value !== 'device'" />
 					</span>
 					<span class="mt-0.5 block text-[13px] font-medium text-app-text-2">{{ kind.start }}</span>
 					<span class="mt-1 block text-[13px] text-app-text-3">{{ kind.use }}</span>
@@ -121,19 +122,33 @@
 		@saved="saved"
 		@reload-devices="$emit('reload-devices')"
 	/>
+	<WebTunnelForm
+		:model-value="modelValue && step === 'web'"
+		:device-id="device?.id ?? deviceId"
+		:can-go-back="canGoBack"
+		:devices="devices"
+		:devices-loading="devicesLoading"
+		:devices-error="devicesError"
+		@update:model-value="close"
+		@back="step = 'choose'"
+		@saved="savedWeb"
+		@reload-devices="$emit('reload-devices')"
+	/>
 </template>
 
 <script setup lang="ts">
-import { ArrowLeftRight, ChevronRight, Globe } from 'lucide-vue-next';
+import { AppWindow, ArrowLeftRight, ChevronRight, Globe } from 'lucide-vue-next';
+import WebTunnelForm from '~/components/direct/WebTunnelForm.vue';
 import BetaChip from '~/components/doors/BetaChip.vue';
 import DoorForm from '~/components/doors/DoorForm.vue';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import TunnelForm from '~/components/tunnels/TunnelForm.vue';
 import { usePublicPorts } from '~/composables/usePublicPorts';
 import type { Client } from '~/types';
+import type { DirectDevice } from '~/utils/direct';
 import type { Door } from '~/utils/doors';
 import { t } from '~/utils/i18n';
-import { betweenLink, type TunnelStart } from '~/utils/tunnelList';
+import { betweenLink, webLink, type TunnelStart } from '~/utils/tunnelList';
 
 const props = withDefaults(defineProps<{
 	modelValue: boolean;
@@ -175,6 +190,10 @@ const KIND_TEXT = computed(() => [
 		value: 'between' as const, icon: ArrowLeftRight, title: t('Between devices'), start: t('Starts at an address on one of your devices.'),
 		use: t('Use it when a machine that can’t run Procy has to reach a service near another device.'),
 	},
+	{
+		value: 'web' as const, icon: AppWindow, title: t('From web pages'), start: t('Starts in the browser of somebody who uses your web application.'),
+		use: t('Use it when pages of your own web application exchange files or other data with a program on a device, directly and not through a server.'),
+	},
 ]);
 
 let opener: HTMLElement | null = null;
@@ -212,5 +231,10 @@ const saved = async (door: Door) => {
 	snackbar.add({ type: 'success', text: t('Tunnel created. Now set up both devices.') });
 	close();
 	await navigateTo(betweenLink(door.id));
+};
+const savedWeb = async (d: DirectDevice) => {
+	snackbar.add({ type: 'success', text: t('Tunnel created') });
+	close();
+	await navigateTo(webLink(d.clientId));
 };
 </script>

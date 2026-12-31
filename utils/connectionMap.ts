@@ -3,15 +3,18 @@
  * functions, tested in tests/connectionMap.test.ts; components/tunnels/ConnectionMap.vue draws the result.
  */
 import { isOnline, type DeviceLike } from './deviceList.ts';
+import type { Path } from './direct.ts';
 import { intlLocale, t, tn } from './i18n.ts';
 
 /**
- * What a line to a device stands for. Copies and cloud drives (cloud storage) go from the device to a storage location
- * directly, not through the hub.
+ * What a line to a device stands for. `between`: a tunnel between devices through the Procy server; `direct`: one that
+ * goes straight to the other device; `page`: web pages that connect straight to the device. Copies and cloud drives
+ * (cloud storage) go from the device to a storage location directly, not through the hub.
  */
-export type LinkKind = 'ssh' | 'rdp' | 'web' | 'vnc' | 'other' | 'drive' | 'cloud_drive' | 'copy';
-/** The kinds whose lines lead to a storage location instead of the hub. */
+export type LinkKind = 'ssh' | 'rdp' | 'web' | 'vnc' | 'other' | 'drive' | 'between' | 'direct' | 'page' | 'cloud_drive' | 'copy';
 export const CLOUD_KINDS: readonly LinkKind[] = ['cloud_drive', 'copy'];
+/** The kinds whose lines don't lead to the hub. */
+export const AROUND_KINDS: readonly LinkKind[] = ['direct', 'page', ...CLOUD_KINDS];
 export interface MapLink { kind: LinkKind; label: string; count: number }
 export type MapDevice = DeviceLike & { labels?: Record<string, string> | null };
 
@@ -40,7 +43,7 @@ const IDLE_SHOWN = 6;
 const IDLE_SHOWN_CROWDED = 3;
 
 const labelOf = (kind: LinkKind): string =>
-	({ ssh: 'SSH', rdp: 'RDP', web: t('Web'), vnc: 'VNC', other: t('Port'), drive: t('Drive'), cloud_drive: t('Cloud drive'), copy: t('Copy') })[kind];
+	({ ssh: 'SSH', rdp: 'RDP', web: t('Web'), vnc: 'VNC', other: t('Port'), drive: t('Drive'), between: t('Between devices'), direct: t('Direct'), page: t('Web pages'), cloud_drive: t('Cloud drive'), copy: t('Copy') })[kind];
 const SCHEMES: Record<string, LinkKind> = { ssh: 'ssh', rdp: 'rdp', vnc: 'vnc', realvnc: 'vnc', http: 'web', https: 'web' };
 const PORTS: Record<string, LinkKind> = { 22: 'ssh', 3389: 'rdp', 5900: 'vnc', 80: 'web', 443: 'web' };
 
@@ -49,11 +52,25 @@ interface TunnelLike { scheme?: string | null; rport: string | number; http_prox
 export const linkKind = (tunnel: TunnelLike): LinkKind =>
 	SCHEMES[(tunnel.scheme || '').toLowerCase()] ?? (tunnel.http_proxy || tunnel.tunnel_url ? 'web' : PORTS[String(tunnel.rport)] ?? 'other');
 
+/** What the map needs of a tunnel between devices. */
+export interface MapDoor { entryIds: string[]; exitIds: string[]; enabled: boolean; path: Path; openConnections: number; openDirect: number }
+
+/**
+ * Which way a tunnel between devices goes now, or would go with nothing open: through the server, directly, or both
+ * when some of its connections found no direct way.
+ */
+export const doorWays = (d: MapDoor): { relay: boolean; direct: boolean } => ({
+	relay: d.enabled && (d.path === 'relay' || d.openConnections > d.openDirect),
+	direct: d.enabled && (d.openDirect > 0 || (d.path !== 'relay' && !d.openConnections)),
+});
+
 /** What is open to each device, by device ID: one entry per kind, mapped drives, cloud drives and copies last. */
 export const linksOf = (
 	tunnels: (TunnelLike & { client_id: string })[],
 	drives: { client_id: string }[] = [],
 	storage: { copies: { client_id: string }[]; drives: { client_id: string }[] } = { copies: [], drives: [] },
+	doors: readonly MapDoor[] = [],
+	pages: readonly string[] = [],
 ): Map<string, MapLink[]> => {
 	const result = new Map<string, MapLink[]>();
 	const add = (id: string, kind: LinkKind) => {
@@ -65,16 +82,47 @@ export const linksOf = (
 	};
 	for (const tunnel of tunnels) add(tunnel.client_id, linkKind(tunnel));
 	for (const drive of drives) add(drive.client_id, 'drive');
+	for (const door of doors) {
+		const ways = doorWays(door);
+		for (const id of [...door.entryIds, ...door.exitIds]) {
+			if (ways.relay) add(id, 'between');
+			if (ways.direct) add(id, 'direct');
+		}
+	}
+	for (const id of pages) add(id, 'page');
 	for (const drive of storage.drives) add(drive.client_id, 'cloud_drive');
 	for (const copy of storage.copies) add(copy.client_id, 'copy');
 	return result;
 };
 
-/** What is open, below the hub. `drives` is null where the server has none; `cloud`: copies and cloud drives. */
-export const hubText = (tunnels: number, drives: number | null, cloud: { copies: number; drives: number } = { copies: 0, drives: 0 }): string => {
-	if (cloud.copies || cloud.drives) {
+/** Two devices with a direct way between them; `active`: with a connection open on it. */
+export interface MapPair { from: string; to: string; active: boolean }
+/** One per pair of an entry and an exit device, whichever way round. */
+export const directPairs = (doors: readonly MapDoor[]): MapPair[] => {
+	const pairs = new Map<string, MapPair>();
+	for (const door of doors) {
+		if (!doorWays(door).direct) continue;
+		for (const from of door.entryIds) {
+			for (const to of door.exitIds) {
+				const key = [from, to].sort().join('>');
+				const active = door.openDirect > 0 || pairs.get(key)?.active === true;
+				pairs.set(key, { from, to, active });
+			}
+		}
+	}
+	return [...pairs.values()];
+};
+
+/**
+ * What is open, below the hub. `drives` is null where the server has none; `cloud`: copies and cloud drives, tunnels
+ * between devices and from web pages.
+ */
+export const hubText = (tunnels: number, drives: number | null, cloud: { copies: number; drives: number; between?: number; pages?: number } = { copies: 0, drives: 0 }): string => {
+	if (cloud.copies || cloud.drives || cloud.between || cloud.pages) {
 		const parts = [
 			tunnels ? tn('{n} tunnel', '{n} tunnels', tunnels) : '',
+			cloud.between ? tn('{n} between devices', '{n} between devices', cloud.between) : '',
+			cloud.pages ? tn('{n} from web pages', '{n} from web pages', cloud.pages) : '',
 			drives ? tn('{n} drive', '{n} drives', drives) : '',
 			cloud.drives ? tn('{n} cloud drive', '{n} cloud drives', cloud.drives) : '',
 			cloud.copies ? tn('{n} copy', '{n} copies', cloud.copies) : '',
@@ -188,6 +236,8 @@ export type CloudLineState = 'active' | 'idle' | 'error';
 export interface MapCloudLine { key: string; device: string; location: string; state: CloudLineState; d: string; x: number; y: number; ex: number; ey: number; end: boolean }
 /** The bundled lines from the left to a location: one arc above the hub, or below its text, never through Procy. */
 export interface MapCloudTrunk { key: string; location: string; state: CloudLineState; d: string; ex: number; ey: number }
+/** A direct way between two devices: around the hub, never through it. */
+export interface MapDirectLine { key: string; active: boolean; d: string; x: number; y: number; ex: number; ey: number }
 export interface MapLayout<D extends MapDevice = MapDevice> {
 	width: number;
 	height: number;
@@ -197,6 +247,7 @@ export interface MapLayout<D extends MapDevice = MapDevice> {
 	clouds: MapCloud[];
 	cloudLines: MapCloudLine[];
 	cloudTrunks: MapCloudTrunk[];
+	directLines: MapDirectLine[];
 }
 
 export const CLOUD_WIDTH = 188;
@@ -209,6 +260,8 @@ const HUB_TEXT_HALF = 100;
 const HUB_TEXT_BELOW = 112;
 /** Between bundled arcs. */
 const TRUNK_GAP = 10;
+/** Direct ways between devices share this many arcs above the hub, and as many below. */
+const DIRECT_ARCS = 5;
 /** Narrower than this, all devices are left of the hub when there are storage locations. */
 export const MIN_CLOUD_BOTH_SIDES = 1140;
 
@@ -222,6 +275,7 @@ export const layoutMap = <D extends MapDevice>(
 	width: number,
 	links: ReadonlyMap<string, MapLink[]> = new Map(),
 	storage: MapStorage = { locations: [], lines: [] },
+	pairs: readonly MapPair[] = [],
 ): MapLayout<D> => {
 	const withClouds = storage.locations.length > 0;
 	// Storage locations stand right of the hub; without room for devices beyond them, all devices go left.
@@ -237,7 +291,14 @@ export const layoutMap = <D extends MapDevice>(
 	const cloudsHeight = storage.locations.length * (CLOUD_HEIGHT + CLOUD_GAP) - CLOUD_GAP;
 	// With locations, room for an arc below the hub's text.
 	const arcsRoom = withClouds ? 2 * (HUB_SIZE / 2 + HUB_TEXT_BELOW + storage.locations.length * TRUNK_GAP + GAP) : 0;
-	const height = Math.max(MIN_HEIGHT, filled.left + GAP, filled.right + GAP, withClouds ? cloudsHeight + 2 * GAP : 0, arcsRoom);
+	const sideOf = (id: string) => cards.find(c => c.group.devices.some(d => d.id === id))?.side;
+	// How far from the hub's middle the first arc of a direct way across the map is: beyond the hub, its text and the locations.
+	const across = pairs.some(p => sideOf(p.from) && sideOf(p.to) && sideOf(p.from) !== sideOf(p.to));
+	const trunks = withClouds ? storage.locations.length * TRUNK_GAP : 0;
+	const above = Math.max(HUB_SIZE / 2 + 28 + trunks, withClouds ? cloudsHeight / 2 + 20 : 0);
+	const below = Math.max(HUB_SIZE / 2 + HUB_TEXT_BELOW + trunks, withClouds ? cloudsHeight / 2 + 20 : 0);
+	const directRoom = across ? 2 * (below + DIRECT_ARCS * TRUNK_GAP + GAP) : 0;
+	const height = Math.max(MIN_HEIGHT, filled.left + GAP, filled.right + GAP, withClouds ? cloudsHeight + 2 * GAP : 0, arcsRoom, directRoom);
 	for (const card of cards) card.y += Math.round((height - GAP - filled[card.side]) / 2);
 
 	let hubX = Math.round(width / 2);
@@ -263,8 +324,8 @@ export const layoutMap = <D extends MapDevice>(
 			const row = card.y + HEADER_HEIGHT + i * ROW_HEIGHT + ROW_HEIGHT / 2;
 			// The lines leave the hub spread over its side, in the order of the rows.
 			const start = hub.y + ((row - hub.y) / height) * (HUB_SIZE * 0.8);
-			const own = links.get(device.id)?.map(l => l.kind).filter(k => !CLOUD_KINDS.includes(k)) ?? [];
-			// Connected with only cloud storage: still connected to Procy, which tells it what to do.
+			const own = links.get(device.id)?.map(l => l.kind).filter(k => !AROUND_KINDS.includes(k)) ?? [];
+			// Connected with only what goes around the hub: still connected to Procy, which tells it what to do.
 			const kinds: (LinkKind | null)[] = own.length ? own : [null];
 			kinds.forEach((kind, k) => {
 				const shift = (k - (kinds.length - 1) / 2) * 8;
@@ -280,7 +341,55 @@ export const layoutMap = <D extends MapDevice>(
 			});
 		});
 	}
-	return { width, height, hub, cards, lines: [...idle, ...used], clouds, ...cloudLinesOf(cards, clouds, hub, storage.lines) };
+	return { width, height, hub, cards, lines: [...idle, ...used], clouds, ...cloudLinesOf(cards, clouds, hub, storage.lines), directLines: directLinesOf(cards, hub, pairs, { above, below }) };
+};
+
+/** Where a device's row is on the map; null when it isn't shown or is offline. */
+const rowOn = <D extends MapDevice>(cards: MapCard<D>[], device: string): { card: MapCard<D>; y: number } | null => {
+	for (const card of cards) {
+		const i = card.group.devices.findIndex(d => d.id === device);
+		if (i >= 0) return isOnline(card.group.devices[i]!) ? { card, y: card.y + HEADER_HEIGHT + i * ROW_HEIGHT + ROW_HEIGHT / 2 } : null;
+	}
+	return null;
+};
+
+/** Two devices of one side are joined beside their cards, those of two sides by an arc above the hub or below its text. */
+const directLinesOf = <D extends MapDevice>(
+	cards: MapCard<D>[], hub: { x: number; y: number }, pairs: readonly MapPair[], first: { above: number; below: number },
+): MapDirectLine[] => {
+	const out: MapDirectLine[] = [];
+	const arcs = { above: 0, below: 0 };
+	let beside = 0;
+	for (const pair of pairs) {
+		const a = rowOn(cards, pair.from);
+		const b = rowOn(cards, pair.to);
+		if (!a || !b) continue;
+		const [l, r] = a.card.side === 'left' || b.card.side === 'right' ? [a, b] : [b, a];
+		// Above the middle of the row, where no other line starts.
+		const y = l.y - 14;
+		const ey = r.y - 14;
+		const key = `${pair.from}<>${pair.to}`;
+		if (l.card.side === r.card.side) {
+			const out1 = l.card.side === 'left' ? 1 : -1;
+			const x = l.card.side === 'left' ? l.card.x + CARD_WIDTH : l.card.x;
+			const bend = x + out1 * (30 + (beside++ % 4) * 5);
+			out.push({ key, active: pair.active, d: `M${x} ${y} C${bend} ${y} ${bend} ${ey} ${x} ${ey}`, x, y, ex: x, ey });
+			continue;
+		}
+		const x = l.card.x + CARD_WIDTH;
+		const ex = r.card.x;
+		const where = (y + ey) / 2 <= hub.y ? 'above' : 'below';
+		const wy = Math.round(hub.y + (where === 'above' ? -1 : 1) * (first[where] + (arcs[where]++ % DIRECT_ARCS) * TRUNK_GAP + 4));
+		const join = Math.max(x + 20, hub.x - HUB_TEXT_HALF - 8);
+		const leave = Math.min(ex - 20, hub.x + HUB_TEXT_HALF + 8);
+		const bend = Math.max(16, (join - x) * 0.5);
+		const endBend = Math.max(16, (ex - leave) * 0.5);
+		out.push({
+			key, active: pair.active, x, y, ex, ey,
+			d: `M${x} ${y} C${x + bend} ${y} ${join - bend} ${wy} ${join} ${wy} L${leave} ${wy} C${leave + endBend} ${wy} ${ex - endBend} ${ey} ${ex} ${ey}`,
+		});
+	}
+	return out;
 };
 
 const RANK: Record<CloudLineState, number> = { idle: 0, active: 1, error: 2 };
@@ -296,14 +405,7 @@ const cloudLinesOf = <D extends MapDevice>(
 	const at = new Map(clouds.map(c => [c.id, c]));
 	const centre = (cloud: MapCloud) => cloud.y + CLOUD_HEIGHT / 2;
 	const leftEdge = Math.max(0, ...cards.filter(c => c.side === 'left').map(c => c.x + CARD_WIDTH));
-	const rowOf = (device: string) => {
-		for (const card of cards) {
-			const i = card.group.devices.findIndex(d => d.id === device);
-			if (i >= 0) return isOnline(card.group.devices[i]!) ? { card, y: card.y + HEADER_HEIGHT + i * ROW_HEIGHT + ROW_HEIGHT / 2 } : null;
-		}
-		return null;
-	};
-	const shown = wanted.map(line => ({ line, row: rowOf(line.device), cloud: at.get(line.location) })).filter(w => w.row && w.cloud) as
+	const shown = wanted.map(line => ({ line, row: rowOn(cards, line.device), cloud: at.get(line.location) })).filter(w => w.row && w.cloud) as
 		{ line: MapStorage['lines'][number]; row: { card: MapCard<D>; y: number }; cloud: MapCloud }[];
 
 	// Where each location's arc runs: the outermost arcs go to the outermost locations, so that no two cross.

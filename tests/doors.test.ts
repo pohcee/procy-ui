@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	checkDoorForm, configPath, DELETION_UNSEEN_NOTE, deviceDeletionEffects, deviceLinesReady, deviceStatus, DOOR_MAX_DEVICES, DOORS_CLAIM, DOORS_FAILOVER_DOCS_URL, DOORS_FAILOVER_NOTE, DOORS_SHARED_ADDRESS_NOTE,
-	devicesInForm, devicesNeedingLines, doorErrorOf, doorPath, doorStatus, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
+	devicesInForm, devicesNeedingLines, doorErrorOf, doorPath, doorStatus, doorWay, emptyDoorForm, firewallCommand, formOfDoor, inputOfDoor, inputOfForm, isGroup, isLoopback, joinAddress,
 	keyCommand, linesReady, listNames, missingKeysFor, moveDevice, needsConfigChange, needsDoorsEnabled, needsLines, networkOf, osKind, parseDoor, parseDoors, parseIp,
 	removeDevice, restartCommand, setDevicesInForm, sourceProblem, splitAddress, splitSources, suggestedAddresses, withOthers, type Door, type DoorForm,
 } from '../utils/doors.ts';
@@ -21,7 +21,7 @@ const raw = (over: Record<string, unknown> = {}) => ({
 const door = (over: Record<string, unknown> = {}): Door => parseDoor(raw(over))!;
 const form = (over: Partial<DoorForm> = {}): DoorForm => ({
 	name: 'Warehouse to ERP', entryId: 'c1', listenHost: '192.0.2.20', listenPort: '11112', sources: '192.0.2.31', exitId: 'c2',
-	targetHost: '127.0.0.1', targetPort: '11112', enabled: true, moreEntryIds: [], moreExitIds: [], ...over,
+	targetHost: '127.0.0.1', targetPort: '11112', enabled: true, moreEntryIds: [], moreExitIds: [], path: 'relay', ...over,
 });
 const apiError = (code: string, title: string, status = 400) => ({ response: { status }, data: { errors: [{ code, title }] } });
 
@@ -559,5 +559,25 @@ describe('tunnels that Procy sets up on the devices', () => {
 		const list = [{ id: 'c1', name: 'old', version: '0.45.0' }, { id: 'c2', name: 'new', version: '0.46.0-rc1' }, { id: 'c3', name: 'offline' }];
 		assert.deepEqual(devicesNeedingLines(['c1', 'c2', 'c3', ''], list, null), ['old']);
 		assert.deepEqual(devicesNeedingLines(['c1', 'c2'], list, door({ devices: devices('on', 'off') })), ['erp-gateway']);
+	});
+});
+
+describe('how a tunnel goes', () => {
+	it('is read, and only sent to a server that knows it', () => {
+		assert.equal(door().path, 'relay');
+		const direct = door({ path: 'direct', open_direct: 2 });
+		assert.equal(direct.path, 'direct');
+		assert.equal(direct.openDirect, 2);
+		assert.equal(formOfDoor(direct).path, 'direct');
+		assert.equal(inputOfForm(form({ path: 'direct' }), true, true).path, 'direct');
+		assert.equal('path' in inputOfForm(form({ path: 'direct' }), true), false);
+	});
+	it('is said with what its connections do now', () => {
+		assert.equal(doorWay(door()), '');
+		assert.equal(doorWay(door({ path: 'direct', enabled: false })), '');
+		assert.equal(doorWay(door({ path: 'direct_first', open_connections: 0 })), 'Directly when possible');
+		assert.equal(doorWay(door({ path: 'direct_first', open_direct: 2 })), 'Direct');
+		assert.equal(doorWay(door({ path: 'direct_first', open_direct: 1 })), '1 of 2 direct');
+		assert.equal(doorWay(door({ path: 'direct_first' })), 'Through the Procy server for now');
 	});
 });

@@ -4,6 +4,7 @@
  * (utils/doors.ts), and what became of each tunnel on each device. Pure helpers, tested in tests/profileTunnels.test.ts.
  */
 import { checkDoorForm, joinAddress, listNames, parseIp, sourceText, splitAddress, splitSources, type DoorForm, type DoorFormErrors } from './doors.ts';
+import { parsePath, type Path } from './direct.ts';
 import { t, tn } from './i18n.ts';
 
 /** The server's limits. */
@@ -31,6 +32,8 @@ export interface ProfileTunnel {
 	port_to?: number;
 	sources: string[];
 	target: string;
+	/** Not from, or for, a server without direct_connections. */
+	path?: Path;
 }
 
 export const TUNNEL_PROBLEMS = ['pending', 'no_address', 'no_device', 'listen_used', 'no_port', 'too_many'] as const;
@@ -53,7 +56,7 @@ export const parseProfileTunnels = (raw: unknown): ProfileTunnel[] => list(raw).
 	return [{
 		id, name: str(o.name) || id, enabled: o.enabled !== false, direction: o.direction === 'to_device' ? 'to_device' : 'from_device',
 		client_ids: strings(o.client_ids), listen_host: str(o.listen_host), port: num(o.port), ...(portTo ? { port_to: portTo } : {}),
-		sources: strings(o.sources), target: str(o.target),
+		sources: strings(o.sources), target: str(o.target), ...(o.path ? { path: parsePath(o.path) } : {}),
 	}];
 });
 
@@ -116,6 +119,7 @@ export interface TunnelForm {
 	sources: string;
 	targetHost: string;
 	targetPort: string;
+	path: Path;
 }
 export type TunnelFormErrors = Partial<Record<'name' | 'others' | 'moreOthers' | 'host' | 'port' | 'portTo' | 'sources' | 'targetHost' | 'targetPort', string>>;
 
@@ -123,7 +127,7 @@ export const suggestedSources = (listen: ListenChoice): string[] => (listen === 
 
 export const emptyTunnelForm = (): TunnelForm => ({
 	id: '', name: '', enabled: true, direction: 'from_device', others: [''], listen: 'lan', host: '', port: '', portTo: '',
-	sources: suggestedSources('lan').join('\n'), targetHost: '', targetPort: '',
+	sources: suggestedSources('lan').join('\n'), targetHost: '', targetPort: '', path: 'relay',
 });
 
 const hostOf = (f: TunnelForm): string => ({ lan: 'lan', loopback: '127.0.0.1', any: '0.0.0.0', address: f.host.trim().replace(/^\[(.*)\]$/, '$1') })[f.listen];
@@ -141,7 +145,7 @@ export const formOfTunnel = (x: ProfileTunnel): TunnelForm => {
 	return {
 		id: x.id ?? '', name: x.name, enabled: x.enabled, direction: x.direction, others: x.client_ids.length ? [...x.client_ids] : [''], listen,
 		host: listen === 'address' ? x.listen_host : '', port: String(x.port), portTo: x.port_to && x.port_to !== x.port ? String(x.port_to) : '',
-		sources: x.sources.map(sourceText).join('\n'), targetHost: target?.host ?? '', targetPort: target?.port ?? '',
+		sources: x.sources.map(sourceText).join('\n'), targetHost: target?.host ?? '', targetPort: target?.port ?? '', path: x.path ?? 'relay',
 	};
 };
 
@@ -154,7 +158,7 @@ export const checkTunnelForm = (f: TunnelForm): TunnelFormErrors => {
 	const door: DoorForm = {
 		name: f.name, enabled: f.enabled, listenHost: host === 'lan' ? '192.0.2.1' : host, listenPort: f.port, sources: f.sources,
 		targetHost: f.targetHost, targetPort: f.targetPort, entryId: from ? each : first, exitId: from ? first : each,
-		moreEntryIds: from ? [] : more, moreExitIds: from ? more : [],
+		moreEntryIds: from ? [] : more, moreExitIds: from ? more : [], path: f.path,
 	};
 	const e: DoorFormErrors = checkDoorForm(door);
 	const out: TunnelFormErrors = {
@@ -172,13 +176,13 @@ export const checkTunnelForm = (f: TunnelForm): TunnelFormErrors => {
 	return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
 };
 
-/** The tunnel of a form without errors. */
-export const tunnelOfForm = (f: TunnelForm): ProfileTunnel => {
+/** The tunnel of a form without errors. `direct`: the server has direct_connections. */
+export const tunnelOfForm = (f: TunnelForm, direct = false): ProfileTunnel => {
 	const host = hostOf(f);
 	return {
 		...(f.id ? { id: f.id } : {}), name: f.name.trim(), enabled: f.enabled, direction: f.direction, client_ids: [...f.others],
 		listen_host: host === 'lan' ? host : parseIp(host)?.text ?? host, port: Number(f.port),
 		...(f.direction === 'to_device' && f.portTo.trim() ? { port_to: Number(f.portTo) } : {}),
-		sources: splitSources(f.sources), target: joinAddress(f.targetHost, f.targetPort),
+		sources: splitSources(f.sources), target: joinAddress(f.targetHost, f.targetPort), ...(direct ? { path: f.path } : {}),
 	};
 };

@@ -82,6 +82,9 @@ export const useCapabilities = () => {
 	/** Copies and cloud drives in device profiles (opt-in: only an explicit `profile_storage: true` counts). */
 	const profileStorage = computed(() => statusStore.isEnabled('profile_storage'));
 
+	/** Direct connections: tunnels from web pages, and the path of the others (opt-in: only an explicit `direct_connections: true` counts). */
+	const directConnections = computed(() => statusStore.isEnabled('direct_connections'));
+
 	/** The values that lists can be filtered by (opt-in: only an explicit `filter_values: true` counts). */
 	const filterValues = computed(() => statusStore.isEnabled('filter_values'));
 
@@ -99,6 +102,6 @@ export const useCapabilities = () => {
 		has, canCreateTunnels, operator, usage, organizations, billing, signup, tunnelActivity,
 		credentials, browserTerminal, sessionFiles, sshKeys, sshKeySigning, remoteDesktop, drives, sessionRecording, recordedTerminalAccess,
 		recordedDesktopAccess, agentAccess, doorMembers, doorsFromServer, operatorMembers, operatorChangeEmails,
-		deviceAccess, serverAttributes, storage, deviceProfiles, profileTunnels, profileStorage, filterValues,
+		deviceAccess, serverAttributes, storage, deviceProfiles, profileTunnels, profileStorage, filterValues, directConnections,
 	};
 };

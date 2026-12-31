@@ -9,6 +9,7 @@ import { apiErrorMessage, apiErrorTitle } from './apiError.ts';
 import { httpStatusOf } from './apiStatus.ts';
 import { apiErrorCode } from './billing.ts';
 import { compareVersions } from './deviceList.ts';
+import { parsePath, pathLabel, type Path } from './direct.ts';
 import { intlLocale, language, t, tc } from './i18n.ts';
 
 /**
@@ -16,7 +17,11 @@ import { intlLocale, language, t, tc } from './i18n.ts';
  * (doorPath). The constants hold the English; the functions next to them say it in the current language.
  */
 export const DOORS_CLAIM = 'Procy servers relay this traffic encrypted and don\'t see its contents.'; // i18n-ignore
-export const doorsClaim = (): string => t('Procy servers relay this traffic encrypted and don\'t see its contents.');
+export const doorsClaim = (path: Path = 'relay'): string => (path === 'relay'
+	? t('Procy servers relay this traffic encrypted and don\'t see its contents.')
+	: path === 'direct'
+		? t('This traffic is encrypted from device to device and doesn’t go through Procy servers.')
+		: t('This traffic is encrypted from device to device. Procy servers relay it only when there is no direct way, and don’t see its contents.'));
 export const DOORS_DOCS_URL = 'https://procy.sh/docs/remote-access/tunnels-between-devices/';
 export const DOORS_FAILOVER_DOCS_URL = `${DOORS_DOCS_URL}#failover-several-entry-or-exit-devices`;
 /** What a tunnel with several entry or exit devices does when one fails. Nothing more is claimed. */
@@ -96,6 +101,10 @@ export interface Door {
 	entryConfig: string;
 	exitConfig: string;
 	openConnections: number;
+	/** Those of them that go directly between the two devices. */
+	openDirect: number;
+	/** Through the Procy server or directly; `relay` from an older server. */
+	path: Path;
 	/** Since midnight UTC. */
 	today: { connections: number; denied: number; failed: number; bytes: number };
 	/** Each device: the entries, then the exits, in order. */
@@ -118,6 +127,8 @@ export interface DoorInput {
 	exit_client_ids?: string[];
 	target: string;
 	enabled: boolean;
+	/** Only to a server with direct_connections; left out, it stays. */
+	path?: Path;
 }
 
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
@@ -171,6 +182,8 @@ export const parseDoor = (raw: unknown): Door | null => {
 		entryConfig: str(o.entry_config),
 		exitConfig: str(o.exit_config),
 		openConnections: num(o.open_connections),
+		openDirect: num(o.open_direct),
+		path: parsePath(o.path),
 		today: { connections: num(today.connections), denied: num(today.denied), failed: num(today.failed), bytes: num(today.bytes) },
 		devices: [],
 		profileId: str(o.profile_id),
@@ -195,6 +208,14 @@ export const parseDoor = (raw: unknown): Door | null => {
 
 /** Whether the tunnel has more than one entry device or more than one exit device. */
 export const isGroup = (d: Pick<Door, 'entryIds' | 'exitIds'>): boolean => d.entryIds.length > 1 || d.exitIds.length > 1;
+
+/** How a tunnel goes that may go directly, with how many of its open connections do; '' for one through the server. */
+export const doorWay = (d: Pick<Door, 'path' | 'enabled' | 'openConnections' | 'openDirect'>): string => {
+	if (d.path === 'relay' || !d.enabled) return '';
+	if (!d.openConnections) return pathLabel(d.path);
+	if (d.openDirect >= d.openConnections) return t('Direct');
+	return d.openDirect ? t('{direct} of {n} direct', { direct: d.openDirect, n: d.openConnections }) : t('Through the Procy server for now');
+};
 
 /** Whether a device needs the tunnel in its own config: Procy doesn't set it up there. */
 export const needsLines = (device: Pick<DoorDevice, 'fromServer'>): boolean => device.fromServer !== 'on';
@@ -474,12 +495,13 @@ export interface DoorForm {
 	moreEntryIds: string[];
 	/** The exit devices after the first, in the order in which they are tried. */
 	moreExitIds: string[];
+	path: Path;
 }
 export type DoorFormErrors = Partial<Record<keyof DoorForm, string>>;
 
 export const emptyDoorForm = (): DoorForm => ({
 	name: '', entryId: '', listenHost: '', listenPort: '', sources: '', exitId: '', targetHost: '', targetPort: '', enabled: true,
-	moreEntryIds: [], moreExitIds: [],
+	moreEntryIds: [], moreExitIds: [], path: 'relay',
 });
 
 /** All devices of a role in the form, the first included. */
@@ -578,9 +600,9 @@ export const checkDoorForm = (f: DoorForm, members = true): DoorFormErrors => {
 /**
  * What the API takes. `members`: the server takes several entry and exit devices (its capability door_members): then
  * the whole list of each role goes with the first device. A server without it refuses the lists (it doesn't know the
- * fields), so it gets the first of each only.
+ * fields), so it gets the first of each only. The same for `direct` (its capability direct_connections) and the path.
  */
-export const inputOfForm = (f: DoorForm, members: boolean): DoorInput => ({
+export const inputOfForm = (f: DoorForm, members: boolean, direct = false): DoorInput => ({
 	name: f.name.trim(),
 	entry_client_id: f.entryId,
 	...(members ? { entry_client_ids: devicesInForm(f, 'entry') } : {}),
@@ -590,6 +612,7 @@ export const inputOfForm = (f: DoorForm, members: boolean): DoorInput => ({
 	...(members ? { exit_client_ids: devicesInForm(f, 'exit') } : {}),
 	target: joinAddress(f.targetHost, f.targetPort),
 	enabled: f.enabled,
+	...(direct ? { path: f.path } : {}),
 });
 
 /** The door as it is, turned on or off, with all its devices (`members`, as for inputOfForm). */
@@ -607,7 +630,7 @@ export const formOfDoor = (d: Door): DoorForm => {
 	return {
 		name: d.name, entryId: d.entryId, listenHost: listen?.host ?? '', listenPort: listen?.port ?? '',
 		sources: d.sources.map(sourceText).join('\n'), exitId: d.exitId, targetHost: target?.host ?? '', targetPort: target?.port ?? '', enabled: d.enabled,
-		moreEntryIds: d.entryIds.slice(1), moreExitIds: d.exitIds.slice(1),
+		moreEntryIds: d.entryIds.slice(1), moreExitIds: d.exitIds.slice(1), path: d.path,
 	};
 };
 

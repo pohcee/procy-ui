@@ -84,14 +84,20 @@ const nodes = computed(() => [
 		sub: t('Connects to {address}', { address: props.door.listen }),
 	},
 	ends('entry', LogIn),
-	{ key: 'procy', icon: Cloud, mono: false, title: 'Procy', sub: t('Relays the encrypted traffic') },
+	...(props.door.path === 'direct'
+		? []
+		: [{
+				key: 'procy', icon: Cloud, mono: false, title: 'Procy',
+				sub: props.door.path === 'direct_first' ? t('Relays the encrypted traffic only when there is no direct way') : t('Relays the encrypted traffic'),
+			}]),
 	ends('exit', LogOut),
 	{ key: 'target', icon: Server, mono: true, title: props.door.target.replace(/:\d+$/, ''), port: props.door.target.match(/:\d+$/)?.[0], sub: t('Target') },
 ]);
 const links = computed(() => [
 	{ encrypted: false, text: path.value.before },
-	{ encrypted: true, text: t('Encrypted, device to device') },
-	{ encrypted: true, text: t('Encrypted, device to device') },
+	...(props.door.path === 'direct'
+		? [{ encrypted: true, text: t('Encrypted and direct, device to device') }]
+		: [{ encrypted: true, text: t('Encrypted, device to device') }, { encrypted: true, text: t('Encrypted, device to device') }]),
 	{ encrypted: false, text: path.value.after },
 ]);
 </script>
