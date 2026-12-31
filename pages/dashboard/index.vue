@@ -515,7 +515,7 @@
 										<td :class="['whitespace-nowrap border-b border-app-border-subtle px-3 font-mono text-[13px] text-app-text-2', cellPad, row.expanded ? 'border-b-0' : '']">
 											{{ row.ip || '—' }}
 										</td>
-										<td :class="['hidden border-b border-app-border-subtle px-3 min-[1400px]:table-cell', cellPad, row.expanded ? 'border-b-0' : '']">
+										<td :class="['hidden border-b border-app-border-subtle px-3 min-[1500px]:table-cell', cellPad, row.expanded ? 'border-b-0' : '']">
 											<div class="flex max-w-[10rem] items-center gap-1.5 2xl:max-w-[14rem]">
 												<button
 													v-if="row.firstGroup"
@@ -889,7 +889,7 @@ const columns = computed<{ id: string; label: string; sortTitle?: string; class:
 	{ id: 'device', label: t('Device'), sortTitle: t('Sort by device'), class: '', sort: 'name' },
 	{ id: 'status', label: t('Status'), sortTitle: t('Sort by status'), class: '', sort: 'status' },
 	{ id: 'ip', label: t('IP address'), sortTitle: t('Sort by ip address'), class: '', sort: 'ip' },
-	{ id: 'groups', label: t('Groups'), sortTitle: t('Sort by groups'), class: 'hidden min-[1400px]:table-cell', sort: 'groups' },
+	{ id: 'groups', label: t('Groups'), sortTitle: t('Sort by groups'), class: 'hidden min-[1500px]:table-cell', sort: 'groups' },
 	{ id: 'version', label: tc('column', 'Client'), sortTitle: t('Sort by client'), class: 'hidden lg:table-cell', sort: 'version' },
 	{ id: 'updates', label: t('Updates'), sortTitle: t('Sort by updates'), class: 'hidden text-right xl:table-cell', sort: 'updates', align: 'right' },
 	{ id: 'security', label: tc('column', 'Security'), sortTitle: t('Sort by security'), class: 'hidden text-right xl:table-cell', sort: 'security', align: 'right' },
