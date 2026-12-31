@@ -249,36 +249,36 @@
 									scope="rowgroup"
 									colspan="4"
 								>
-									<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+									<div class="flex items-center gap-x-3">
 										<Monitor
 											v-if="group.clientId"
-											class="h-4 w-4 text-app-text-3"
+											class="h-4 w-4 shrink-0 text-app-text-3"
 											aria-hidden="true"
 										/>
 										<Globe
 											v-else
-											class="h-4 w-4 text-app-text-3"
+											class="h-4 w-4 shrink-0 text-app-text-3"
 											aria-hidden="true"
 										/>
 										<NuxtLink
 											v-if="group.clientId"
 											:to="`/dashboard/${encodeURIComponent(group.clientId)}?tab=meta-data`"
-											class="max-w-[320px] truncate font-mono text-[13px] font-semibold normal-case tracking-normal text-app-text hover:text-app-link hover:underline"
+											class="min-w-0 max-w-[320px] truncate font-mono text-[13px] font-semibold normal-case tracking-normal text-app-text hover:text-app-link hover:underline"
 										>{{ group.label }}</NuxtLink>
 										<span
 											v-else
-											class="text-[13px] font-semibold normal-case tracking-normal text-app-text"
+											class="min-w-0 truncate text-[13px] font-semibold normal-case tracking-normal text-app-text"
 										>{{ group.label }}</span>
 										<span
 											v-if="group.clientId && group.label !== group.clientId"
-											class="max-w-[280px] truncate font-mono text-xs font-normal normal-case tracking-normal text-app-text-4"
+											class="min-w-0 max-w-[280px] shrink-[99] truncate font-mono text-xs font-normal normal-case tracking-normal text-app-text-4"
 										>{{ group.clientId }}</span>
-										<span class="text-xs font-normal normal-case tracking-normal text-app-text-3">
+										<span class="shrink-0 text-xs font-normal normal-case tracking-normal text-app-text-3">
 											{{ tn('{n} entry', '{n} entries', group.items.length) }}
 										</span>
 										<button
 											type="button"
-											class="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium normal-case tracking-normal text-app-text-2 hover:bg-app-hover hover:text-app-text"
+											class="ml-auto inline-flex shrink-0 h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium normal-case tracking-normal text-app-text-2 hover:bg-app-hover hover:text-app-text"
 											:aria-label="t('Add an entry for {name}', { name: group.label })"
 											@click="itemModal?.openForCreate(group.clientId)"
 										>

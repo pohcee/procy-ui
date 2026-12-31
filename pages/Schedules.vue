@@ -190,21 +190,24 @@
 									<p class="truncate text-sm font-medium text-app-text">
 										{{ schedule.name }}
 									</p>
-									<p class="mt-0.5 font-mono text-xs text-app-text-2">
-										{{ schedule.schedule }}
+									<p class="mt-0.5 text-xs text-app-text-2">
+										{{ describeCron(schedule.schedule) || schedule.schedule }}
 									</p>
 									<p
 										v-if="describeCron(schedule.schedule)"
-										class="mt-0.5 text-xs text-app-text-3"
+										class="mt-0.5 font-mono text-xs text-app-text-3"
 									>
-										{{ describeCron(schedule.schedule) }}
+										{{ schedule.schedule }}
 									</p>
 								</div>
-								<span :class="['shrink-0 rounded-md px-2 py-[3px] text-xs font-semibold', typeClass(schedule)]">
-									{{ typeLabel(schedule) }}
-								</span>
+								<LastRun
+									:schedule="schedule"
+									short
+									class="shrink-0 text-xs"
+								/>
 							</div>
 							<p class="truncate text-[13px] text-app-text-2">
+								<span :class="['mr-1.5 rounded-md px-2 py-[3px] text-xs font-semibold', typeClass(schedule)]">{{ typeLabel(schedule) }}</span>
 								{{ targetSummary(schedule) }}
 							</p>
 							<div class="flex flex-wrap items-center justify-between gap-2 text-[13px]">

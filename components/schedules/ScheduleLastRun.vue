@@ -14,16 +14,19 @@
 				:class="['h-2 w-2 shrink-0 rounded-full', meta.dot]"
 				aria-hidden="true"
 			/>
-			{{ meta.label }}<template v-if="run?.client_count">
+			{{ meta.label }}<template v-if="run?.client_count && !short">
 				<span
 					class="font-normal text-app-text-3"
 					:aria-label="tn('{ok} of {n} device succeeded', '{ok} of {n} devices succeeded', run.client_count, { ok: run.success_count ?? 0 })"
 				>{{ run.success_count ?? 0 }}/{{ run.client_count }}</span>
 			</template>
 		</span>
-		<span class="font-mono text-xs text-app-text-3">{{ useDateFormat(run?.started_at ?? '', 'YYYY-MM-DD HH:mm').value }}</span>
 		<span
-			v-if="run?.error"
+			v-if="!short"
+			class="font-mono text-xs text-app-text-3"
+		>{{ useDateFormat(run?.started_at ?? '', 'YYYY-MM-DD HH:mm').value }}</span>
+		<span
+			v-if="run?.error && !short"
 			class="w-full max-w-[320px] truncate text-xs text-app-danger"
 		>{{ run.error }}</span>
 	</span>
@@ -45,7 +48,11 @@ import type { Schedule } from '~/types';
 import { t, tn } from '~/utils/i18n';
 import { lastRunState } from '~/utils/runHistory';
 
-const props = defineProps<{ schedule: Schedule }>();
+const props = defineProps<{
+	schedule: Schedule;
+	/** Only how it ended. */
+	short?: boolean;
+}>();
 
 const run = computed(() => props.schedule.last_execution ?? null);
 const state = computed(() => lastRunState(run.value));

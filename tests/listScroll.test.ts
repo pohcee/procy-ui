@@ -9,8 +9,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 const files = ['components', 'pages'].flatMap(dir =>
 	readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.vue')).map(f => `${dir}/${f}`));
 
-// Text pages, and the numbers behind a chart, which have a small box of their own.
-const EXCEPT = ['pages/privacy.vue', 'components/operator/console/ConsoleChart.vue', 'components/usage/UsageTransferChart.vue'];
+// A text page.
+const EXCEPT = ['pages/privacy.vue'];
 
 /** The tag right before each table. */
 const wrappers = (source: string) => [...source.matchAll(/<table\b/g)].map((m) => {

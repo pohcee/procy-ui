@@ -1,6 +1,9 @@
 <template>
 	<!-- One copy of a device: from where to where, how it is doing, and what can be done with it. -->
-	<li class="flex flex-col gap-3 rounded-[14px] border border-app-border bg-app-surface p-4">
+	<li
+		class="flex flex-col gap-3 rounded-[14px] border border-app-border bg-app-surface p-4"
+		:data-cards="state.held ? '' : undefined"
+	>
 		<div class="flex flex-wrap items-start gap-x-4 gap-y-2">
 			<div class="flex min-w-[min(100%,280px)] flex-1 flex-col gap-1.5">
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[13px] font-medium text-app-text">

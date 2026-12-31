@@ -132,35 +132,35 @@
 						>
 							<button
 								type="button"
-								class="flex w-full flex-col gap-1 px-4 py-3 text-left hover:bg-app-hover"
+								class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-app-hover"
 								@click="activeEntry = entry"
 							>
-								<span class="flex w-full items-center justify-between gap-2">
+								<span class="flex min-w-0 flex-1 flex-col gap-1">
 									<span class="flex min-w-0 items-center gap-2">
 										<span :class="['shrink-0 rounded-md px-2 py-[3px] text-xs font-semibold', actionClass(entry.action)]">{{ entry.action }}</span>
 										<span class="truncate text-sm text-app-text">{{ entry.application }}</span>
 									</span>
-									<ChevronRight
-										class="h-4 w-4 shrink-0 text-app-text-3"
-										aria-hidden="true"
-									/>
+									<span class="text-xs text-app-text-3">
+										<AppRich
+											v-if="entry.client_hostname || entry.client_id"
+											:text="t('{user} on {device}')"
+										>
+											<template #user><span class="font-medium text-app-text-2">{{ entry.username || '—' }}</span></template>
+											<template #device><span class="font-mono">{{ entry.client_hostname || entry.client_id }}</span></template>
+										</AppRich>
+										<span
+											v-else
+											class="font-medium text-app-text-2"
+										>{{ entry.username || '—' }}</span>
+									</span>
+									<span class="font-mono text-xs text-app-text-3">
+										{{ useDateFormat(entry.timestamp, 'YYYY-MM-DD HH:mm:ss').value }}<template v-if="entry.remote_ip"> · {{ entry.remote_ip }}</template>
+									</span>
 								</span>
-								<span class="text-xs text-app-text-3">
-									<AppRich
-										v-if="entry.client_hostname || entry.client_id"
-										:text="t('{user} on {device}')"
-									>
-										<template #user><span class="font-medium text-app-text-2">{{ entry.username || '—' }}</span></template>
-										<template #device><span class="font-mono">{{ entry.client_hostname || entry.client_id }}</span></template>
-									</AppRich>
-									<span
-										v-else
-										class="font-medium text-app-text-2"
-									>{{ entry.username || '—' }}</span>
-								</span>
-								<span class="font-mono text-xs text-app-text-3">
-									{{ useDateFormat(entry.timestamp, 'YYYY-MM-DD HH:mm:ss').value }}<template v-if="entry.remote_ip"> · {{ entry.remote_ip }}</template>
-								</span>
+								<ChevronRight
+									class="h-4 w-4 shrink-0 text-app-text-3"
+									aria-hidden="true"
+								/>
 							</button>
 						</li>
 					</ul>
