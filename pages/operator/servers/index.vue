@@ -96,10 +96,12 @@
 							id="servers-heading"
 							class="text-[15px] font-semibold text-app-text"
 						>
-							Nodes <span
-								v-if="data"
-								class="font-medium text-app-text-3"
-							>· {{ data.nodes.length }}</span>
+							<SectionToggle id="nodes">
+								Nodes <span
+									v-if="data"
+									class="font-medium text-app-text-3"
+								>· {{ data.nodes.length }}</span>
+							</SectionToggle>
 						</h2>
 						<p class="text-xs text-app-text-3">
 							Live first, then stale; gone servers (no heartbeat for a day) last.
@@ -236,6 +238,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { AlertTriangle, Monitor, Plug, RefreshCw, Server as ServerIcon } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';

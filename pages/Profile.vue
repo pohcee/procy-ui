@@ -701,6 +701,7 @@
 </template>
 
 <script setup lang="ts">
+import { openSection } from '~/utils/sections';
 import { storeToRefs } from 'pinia';
 import { useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { Info, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-vue-next';
@@ -889,7 +890,12 @@ const reloadSshKeys = async () => {
 	const now = sshKeyList.value && await $api.sshKeys.overview().catch(() => null);
 	if (now) ({ keys: sshKeyList.value, endElsewhere: sshKeysEndElsewhere.value, passphrase: sshKeysPassphrase.value } = now);
 };
-const showSshKeys = () => document.getElementById('ssh-keys')?.scrollIntoView({ behavior: 'smooth' });
+const showSshKeys = async () => {
+	const el = document.getElementById('ssh-keys');
+	openSection(el);
+	await nextTick();
+	el?.scrollIntoView({ behavior: 'smooth' });
+};
 // A link to them, such as the terminal's. The card only shows once the server has said that it has keys.
 const route = useRoute();
 watch(() => sshKeyList.value !== null, (loaded) => {

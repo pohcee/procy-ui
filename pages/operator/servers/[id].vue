@@ -83,7 +83,10 @@
 				</div>
 
 				<!-- Facts -->
-				<AppCard v-if="node">
+				<AppCard
+					v-if="node"
+					title="Details"
+				>
 					<dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
 						<div
 							v-for="f in facts"

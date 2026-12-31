@@ -353,7 +353,9 @@
 				<div class="mb-3.5 flex items-center justify-between gap-3">
 					<div class="min-w-0">
 						<h2 class="text-[15px] font-semibold text-app-text">
-							{{ t('Updates') }}
+							<SectionToggle id="updates">
+								{{ t('Updates') }}
+							</SectionToggle>
 						</h2>
 						<p
 							v-if="device?.updates_status"
@@ -440,7 +442,9 @@
 			<section class="rounded-xl border border-app-border bg-app-surface p-5">
 				<div class="mb-3.5 flex items-center justify-between gap-3">
 					<h2 class="text-[15px] font-semibold text-app-text">
-						{{ t('Recent activity') }}
+						<SectionToggle id="activity">
+							{{ t('Recent activity') }}
+						</SectionToggle>
 					</h2>
 					<button
 						type="button"
@@ -487,6 +491,8 @@
 </template>
 
 <script setup lang="ts">
+import { openSection } from '~/utils/sections';
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { t, tn } from '~/utils/i18n';
 import { ChevronRight, RefreshCw, ShieldAlert } from 'lucide-vue-next';
 import UsageMeter from '~/components/device/UsageMeter.vue';
@@ -586,7 +592,11 @@ const summaries = computed(() => props.device?.updates_status?.update_summaries 
 const showAllUpdates = ref(false);
 const visibleSummaries = computed(() => (showAllUpdates.value ? summaries.value : summaries.value.slice(0, 5)));
 const updatesEl = ref<HTMLElement | null>(null);
-const scrollToUpdates = () => updatesEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollToUpdates = async () => {
+	openSection(updatesEl.value);
+	await nextTick();
+	updatesEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 /** The device needs an approved access request, and none runs: its audit log is refused. */
 const accessRequests = useAccessRequests();

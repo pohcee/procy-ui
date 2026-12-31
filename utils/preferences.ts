@@ -5,6 +5,7 @@
  */
 import { isDesktopKeyboard } from './desktopKeyboards.ts';
 import { type LanguageCode, parseLanguage } from './i18n.ts';
+import { parseClosedSections } from './sections.ts';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
 /** 'auto' follows the browser. */
@@ -44,6 +45,8 @@ export interface Preferences {
 	command_history: number;
 	terminal: TerminalPreferences;
 	desktop: DesktopPreferences;
+	/** Sections of pages that the user closed (utils/sections.ts). */
+	closed_sections: string[];
 }
 
 export interface PreferencesPatch {
@@ -52,6 +55,7 @@ export interface PreferencesPatch {
 	command_history?: number;
 	terminal?: Partial<TerminalPreferences>;
 	desktop?: Partial<DesktopPreferences>;
+	closed_sections?: string[];
 }
 
 /** The sections of the document that hold several values. */
@@ -133,6 +137,7 @@ export const parsePreferences = (raw: unknown): Preferences => {
 		command_history: parseCommandHistory(doc.command_history) ?? DEFAULT_COMMAND_HISTORY,
 		terminal: parseTerminal(doc.terminal),
 		desktop: parseDesktop(doc.desktop),
+		closed_sections: parseClosedSections(doc.closed_sections),
 	};
 };
 
@@ -173,6 +178,7 @@ export const localValuesToCopy = (
 	if (has.desktop === undefined && (Object.keys(DEFAULT_DESKTOP) as (keyof DesktopPreferences)[]).some(k => local.desktop[k] !== DEFAULT_DESKTOP[k])) {
 		patch.desktop = { ...local.desktop };
 	}
+	if (has.closed_sections === undefined && local.closed_sections.length) patch.closed_sections = [...local.closed_sections];
 	return Object.keys(patch).length ? patch : null;
 };
 

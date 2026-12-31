@@ -96,7 +96,9 @@
 							id="storage-copies"
 							class="text-[17px] font-semibold text-app-text"
 						>
-							{{ t('Copies') }}
+							<SectionToggle id="storage-copies">
+								{{ t('Copies') }}
+							</SectionToggle>
 						</h2>
 						<p class="mt-1 text-[13px] text-app-text-3">
 							{{ t('Copy a folder or shared drive to cloud storage, one way or both ways, on a schedule.') }}
@@ -160,7 +162,9 @@
 							id="storage-drives"
 							class="text-[17px] font-semibold text-app-text"
 						>
-							{{ t('Cloud drives') }}
+							<SectionToggle id="storage-drives">
+								{{ t('Cloud drives') }}
+							</SectionToggle>
 						</h2>
 						<p class="mt-1 text-[13px] text-app-text-3">
 							{{ t('Make a drive on this device that is a cloud storage location. Programs use it like a local disk.') }}
@@ -268,6 +272,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { Cloud, CloudOff, Plus } from 'lucide-vue-next';
 import Modal from '~/components/Modal.vue';
 import { isClientOnline } from '~/components/device/deviceHelpers';

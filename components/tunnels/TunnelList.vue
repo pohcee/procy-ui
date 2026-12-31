@@ -21,11 +21,13 @@
 		>
 			<div class="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-app-border px-4 py-3">
 				<h2 class="text-[15px] font-semibold text-app-text">
-					{{ t('Tunnels') }}
-					<span
-						v-if="!waiting || rows.length"
-						class="font-medium text-app-text-3"
-					>· {{ rows.length }}</span>
+					<SectionToggle id="tunnels">
+						{{ t('Tunnels') }}
+						<span
+							v-if="!waiting || rows.length"
+							class="font-medium text-app-text-3"
+						>· {{ rows.length }}</span>
+					</SectionToggle>
 				</h2>
 				<div class="flex max-w-full flex-wrap items-center gap-2.5">
 					<OpSegmented
@@ -218,6 +220,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { ArrowLeftRight, Lock, Plus } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';

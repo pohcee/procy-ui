@@ -10,7 +10,9 @@
 					id="storage-backups"
 					class="text-[17px] font-semibold text-app-text"
 				>
-					{{ t('Backups') }}
+					<SectionToggle id="storage-backups">
+						{{ t('Backups') }}
+					</SectionToggle>
 				</h2>
 				<p class="mt-1 text-[13px] text-app-text-3">
 					{{ t('Copy the newest backup this device makes to your bucket on a schedule, and keep one per week.') }}
@@ -68,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { Plus } from 'lucide-vue-next';
 import StateChip from '~/components/storage/StateChip.vue';
 import type { Backup } from '~/types';

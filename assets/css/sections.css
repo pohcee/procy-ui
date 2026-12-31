@@ -1,0 +1,20 @@
+/*
+ * A closed section (components/app/SectionToggle.vue): its first element, which holds the title, stays. Descriptions
+ * under the title go too, except those marked data-keep.
+ */
+section[data-closed] > :not(:first-child),
+section[data-closed] > :first-child :is(h2, h3) ~ p:not([data-keep]) {
+	display: none !important;
+}
+section[data-closed] > :first-child {
+	margin-bottom: 0 !important;
+	border-bottom-width: 0 !important;
+}
+/* Next to an open one it is only as high as its title. The width is for sections in a column. */
+section[data-closed] {
+	flex: 0 0 auto !important;
+	align-self: start;
+	width: 100%;
+	height: auto !important;
+	min-height: 0 !important;
+}

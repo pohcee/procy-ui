@@ -12,9 +12,20 @@
 		:class="['flex flex-col overflow-hidden bg-app-surface outline-none', fullscreen ? 'h-full' : 'rounded-xl border border-app-border']"
 		@keydown="onKey"
 	>
+		<div :class="['border-b border-app-border px-4 py-2.5', fullscreen ? 'hidden' : '']">
+			<h2 class="text-[15px] font-semibold text-app-text">
+				<SectionToggle
+					id="player"
+					@change="open => !open && player?.playing && player.toggle()"
+				>
+					{{ t('Player') }}
+				</SectionToggle>
+			</h2>
+		</div>
 		<div
 			ref="stage"
-			:class="['relative flex min-h-[200px] bg-app-surface-2', fullscreen ? 'min-h-0 flex-1' : '', fit ? 'items-center justify-center overflow-hidden p-2 sm:p-3' : 'max-h-[80dvh] overflow-auto']"
+			:class="['relative flex min-h-[120px] bg-app-surface-2', fullscreen ? 'min-h-0 flex-1' : '', fit ? 'items-center justify-center overflow-hidden p-2 sm:p-3' : 'overflow-auto']"
+			:style="fit || fullscreen ? undefined : { maxHeight: `${room}px` }"
 		>
 			<div
 				class="relative flex-none"
@@ -233,8 +244,9 @@
 </template>
 
 <script setup lang="ts">
-import { useElementSize, useEventListener, useIntervalFn, useMediaQuery, useWindowSize } from '@vueuse/core';
+import { useElementSize, useEventListener, useIntervalFn, useMediaQuery } from '@vueuse/core';
 import { LoaderCircle, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, ZoomIn, ZoomOut } from 'lucide-vue-next';
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { apiErrorMessage } from '~/utils/apiError';
 import { apiErrorCode } from '~/utils/billing';
 import { httpStatusOf } from '~/utils/apiStatus';
@@ -321,17 +333,17 @@ function describe(e: unknown): string {
 const fit = ref(true);
 const stage = ref<HTMLElement | null>(null);
 const { width: stageWidth, height: stageHeight } = useElementSize(stage, undefined, { box: 'border-box' });
-const { height: windowHeight } = useWindowSize();
+const room = usePlayerRoom(root, stage);
 const fullscreen = ref(false);
 const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled === true;
 const frameStyle = computed(() => {
 	const w = size.value?.w || props.recording.width || 1280;
 	const h = size.value?.h || props.recording.height || 720;
 	if (!fit.value) return { width: `${w}px`, height: `${h}px` };
-	// As large as there is room for, never larger than the screen was. Full screen: the stage's own height.
+	// As large as there is room for with the controls in view, never larger than the screen was. Full screen: the stage's own height.
 	const pad = stageWidth.value >= 640 ? 24 : 16;
 	const roomW = Math.max(100, stageWidth.value - pad);
-	const roomH = Math.max(100, (fullscreen.value ? stageHeight.value : windowHeight.value * 0.7) - pad);
+	const roomH = Math.max(100, (fullscreen.value ? stageHeight.value : room.value) - pad);
 	const scale = Math.min(1, roomW / w, roomH / h);
 	return { width: `${Math.floor(w * scale)}px`, height: `${Math.floor(h * scale)}px` };
 });

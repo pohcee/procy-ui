@@ -218,7 +218,9 @@
 						id="org-delete-title"
 						class="text-[15px] font-semibold text-app-danger"
 					>
-						{{ t('Delete this organization') }}
+						<SectionToggle id="delete">
+							{{ t('Delete this organization') }}
+						</SectionToggle>
 					</h3>
 					<ul class="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-app-text-2">
 						<li>{{ t('It is suspended at once: nobody can sign in, and its devices stop connecting.') }}</li>
@@ -287,6 +289,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { Building2, Download, Trash2 } from 'lucide-vue-next';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import OpField from '~/components/operate/OpField.vue';

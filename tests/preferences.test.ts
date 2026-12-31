@@ -40,9 +40,9 @@ describe('parseCommandHistory', () => {
 
 describe('parsePreferences', () => {
 	it('reads the document, with defaults for missing and unusable keys', () => {
-		assert.deepEqual(parsePreferences({}), { theme: 'auto', language: 'auto', command_history: 50, terminal: DEFAULT_TERMINAL, desktop: DEFAULT_DESKTOP });
+		assert.deepEqual(parsePreferences({}), { theme: 'auto', language: 'auto', command_history: 50, terminal: DEFAULT_TERMINAL, desktop: DEFAULT_DESKTOP, closed_sections: [] });
 		assert.deepEqual(parsePreferences({ theme: 'dark', command_history: 10, terminal: { font_size: 16 }, desktop: { sound: true }, other: 1 }), {
-			theme: 'dark', language: 'auto', command_history: 10, terminal: { ...DEFAULT_TERMINAL, font_size: 16 }, desktop: { ...DEFAULT_DESKTOP, sound: true },
+			theme: 'dark', language: 'auto', command_history: 10, terminal: { ...DEFAULT_TERMINAL, font_size: 16 }, desktop: { ...DEFAULT_DESKTOP, sound: true }, closed_sections: [],
 		});
 		assert.equal(parsePreferences({ theme: 'pink' }).theme, 'auto');
 		assert.equal(parsePreferences({ language: 'pt-BR' }).language, 'pt-BR');
@@ -67,7 +67,7 @@ describe('patches', () => {
 });
 
 describe('localValuesToCopy', () => {
-	const local = { theme: 'dark', language: 'auto', command_history: 80, terminal: { ...DEFAULT_TERMINAL }, desktop: { ...DEFAULT_DESKTOP } } as const;
+	const local = { theme: 'dark', language: 'auto', command_history: 80, terminal: { ...DEFAULT_TERMINAL }, desktop: { ...DEFAULT_DESKTOP }, closed_sections: [] as string[] } as const;
 	it('copies what this browser holds and the server does not', () => {
 		assert.deepEqual(localValuesToCopy({}, local, { owner: null, username: 'ann' }), { theme: 'dark', command_history: 80 });
 	});

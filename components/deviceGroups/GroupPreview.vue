@@ -13,7 +13,9 @@
 				id="group-preview-title"
 				class="text-[15px] font-semibold text-app-text"
 			>
-				{{ t('Devices in this group') }}
+				<SectionToggle id="group-preview">
+					{{ t('Devices in this group') }}
+				</SectionToggle>
 			</h3>
 			<LoadingSpinner
 				v-if="busy"
@@ -117,6 +119,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import AppRich from '~/components/app/AppRich.vue';
 import LoadingSpinner from '~/components/custom/loading-spinner/LoadingSpinner.vue';
 import type { GroupPreview, PreviewDevice } from '~/repository/modules/groupAccess';

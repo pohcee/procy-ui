@@ -85,7 +85,9 @@
 								id="rates-title"
 								class="text-[15px] font-semibold text-app-text"
 							>
-								Rates <span class="font-medium text-app-text-3">· estimate</span>
+								<SectionToggle id="rates">
+									Rates <span class="font-medium text-app-text-3">· estimate</span>
+								</SectionToggle>
 							</h2>
 							<p class="mt-0.5 text-xs text-app-text-3">
 								{{ newServer ? 'From the server settings. Try other rates here: they stay in this browser.' : 'This server sets no rates. Try rates here: they stay in this browser.' }}
@@ -148,7 +150,9 @@
 				>
 					<div class="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-4 py-3.5">
 						<h2 class="text-[15px] font-semibold text-app-text">
-							By organization <span class="font-medium text-app-text-3">· {{ rows.length }}</span>
+							<SectionToggle id="organizations">
+								By organization <span class="font-medium text-app-text-3">· {{ rows.length }}</span>
+							</SectionToggle>
 						</h2>
 					</div>
 
@@ -369,7 +373,9 @@
 							id="fixed-title"
 							class="text-[15px] font-semibold text-app-text"
 						>
-							Fixed costs <span class="font-medium text-app-text-3">· a month</span>
+							<SectionToggle id="fixed">
+								Fixed costs <span class="font-medium text-app-text-3">· a month</span>
+							</SectionToggle>
 						</h2>
 						<p class="mt-0.5 text-xs text-app-text-3">
 							From the server settings. Not in any organization's cost.
@@ -400,6 +406,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionToggle from '~/components/app/SectionToggle.vue';
 import { useLocalStorage } from '@vueuse/core';
 import { BarChart3, Download, RefreshCw } from 'lucide-vue-next';
 import { defineComponent, h, type PropType } from 'vue';

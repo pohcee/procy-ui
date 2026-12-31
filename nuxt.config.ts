@@ -53,6 +53,7 @@ export default defineNuxtConfig({
 		'~/assets/css/tailwind.css',
 		'~/assets/css/forms.css',
 		'~/assets/css/listScroll.css',
+		'~/assets/css/sections.css',
 	],
 
 	runtimeConfig: {
