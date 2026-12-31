@@ -1,11 +1,11 @@
 <template>
 	<!--
-		Both kinds of tunnels in one list: where each starts, where it leads, who may connect, and how it is doing.
+		All kinds of tunnels in one list: where each starts, where it leads, who may connect, and how it is doing.
 		A table where there is room for it, cards elsewhere. With `device`, the list is that device's own.
 	-->
 	<div class="flex min-w-0 flex-col gap-4">
 		<LoadFailures
-			:parts="[devicePart, betweenPart]"
+			:parts="[devicePart, betweenPart, webPart]"
 			@retry="$emit('retry')"
 		/>
 		<p
@@ -73,8 +73,8 @@
 					{{ t('New tunnel') }}
 				</AppButton>
 				<a
-					v-if="current === 'between'"
-					:href="DOORS_DOCS_URL"
+					v-if="current === 'between' || current === 'web'"
+					:href="current === 'web' ? DIRECT_DOCS_URL : DOORS_DOCS_URL"
 					target="_blank"
 					rel="noopener"
 					class="inline-flex h-11 items-center rounded-[10px] border border-app-border-strong bg-app-surface px-4 text-sm font-medium text-app-text hover:bg-app-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
@@ -140,8 +140,8 @@
 											v-else
 											size="sm"
 											variant="secondary"
-											:to="betweenLink(row.door.id)"
-											:aria-label="t('Details of {name}', { name: row.door.name })"
+											:to="row.kind === 'web' ? webLink(row.web.clientId) : betweenLink(row.door.id)"
+											:aria-label="t('Details of {name}', { name: row.kind === 'web' ? row.web.tunnel.name : row.door.name })"
 										>
 											{{ t('Details') }}
 										</AppButton>
@@ -191,8 +191,8 @@
 								v-else
 								size="sm"
 								variant="secondary"
-								:to="betweenLink(row.door.id)"
-								:aria-label="t('Details of {name}', { name: row.door.name })"
+								:to="row.kind === 'web' ? webLink(row.web.clientId) : betweenLink(row.door.id)"
+								:aria-label="t('Details of {name}', { name: row.kind === 'web' ? row.web.tunnel.name : row.door.name })"
 							>
 								{{ t('Details') }}
 							</AppButton>
@@ -205,11 +205,11 @@
 				role="status"
 				class="border-t border-app-border px-4 py-3 text-[13px] text-app-text-3"
 			>
-				{{ devicePart.state === 'loading' ? t('Loading the tunnels to a device…') : t('Loading the tunnels between devices…') }}
+				{{ parts.find(p => p.state === 'loading') === devicePart ? t('Loading the tunnels to a device…') : t('Loading more tunnels…') }}
 			</p>
 		</section>
 		<p
-			v-if="current !== 'device' && betweenPart.items.length && profileReady && !isAdmin"
+			v-if="(current === 'all' || current === 'between') && betweenPart.items.length && profileReady && !isAdmin"
 			class="text-[13px] text-app-text-3"
 		>
 			{{ t('You see a tunnel between devices only if you can access both. Only administrators can change them.') }}
@@ -228,15 +228,17 @@ import TunnelKindCell from '~/components/tunnels/TunnelKindCell.vue';
 import TunnelState from '~/components/tunnels/TunnelState.vue';
 import TunnelWho from '~/components/tunnels/TunnelWho.vue';
 import type { Tunnel } from '~/types';
+import { DIRECT_DOCS_URL, type WebTunnel } from '~/utils/direct';
 import { DOORS_DOCS_URL, withOthers, type Door } from '~/utils/doors';
 import { doorWarning, leadsIntoGated } from '~/utils/accessRequests';
 import { t } from '~/utils/i18n';
-import { betweenLink, filterFor, mergeTunnels, partOffered, tunnelFilters, type TunnelFilter, type TunnelListRow, type TunnelPart } from '~/utils/tunnelList';
+import { betweenLink, filterFor, mergeTunnels, partOffered, tunnelFilters, type TunnelFilter, type TunnelListRow, type TunnelPart, webLink } from '~/utils/tunnelList';
 
 const props = defineProps<{
 	/** The state of each kind; the rows of the tunnels to a device come ready to show in `tunnels`. */
 	devicePart: TunnelPart<Tunnel>;
 	betweenPart: TunnelPart<Door>;
+	webPart: TunnelPart<WebTunnel>;
 	tunnels: TunnelRow[];
 	filter: TunnelFilter;
 	canCreate?: boolean;
@@ -265,14 +267,15 @@ const columns = computed(() => [
 const tdClass = 'border-b border-app-border-subtle px-3 py-3.5 align-top text-[13px]';
 
 // Where one kind isn't there, there is nothing to choose.
-const filters = computed(() => tunnelFilters({ device: partOffered(props.devicePart), between: partOffered(props.betweenPart), drives: props.drivesOffered === true }));
+const filters = computed(() => tunnelFilters({ device: partOffered(props.devicePart), between: partOffered(props.betweenPart), web: partOffered(props.webPart), drives: props.drivesOffered === true }));
 const filterShown = computed(() => filters.value.length > 0);
-const current = computed(() => filterFor(props.filter, props.devicePart, props.betweenPart));
-const rows = computed(() => mergeTunnels(props.tunnels, props.betweenPart.items, current.value));
+const current = computed(() => filterFor(props.filter, props.devicePart, props.betweenPart, props.webPart));
+const rows = computed(() => mergeTunnels(props.tunnels, props.betweenPart.items, current.value, props.webPart.items));
 
 const parts = computed(() => [
-	...(current.value === 'between' ? [] : [props.devicePart]),
-	...(current.value === 'device' ? [] : [props.betweenPart]),
+	...(['all', 'device'].includes(current.value) ? [props.devicePart] : []),
+	...(['all', 'between'].includes(current.value) ? [props.betweenPart] : []),
+	...(['all', 'web'].includes(current.value) ? [props.webPart] : []),
 ]);
 const waiting = computed(() => parts.value.some(p => p.state === 'loading'));
 const allForbidden = computed(() => parts.value.every(p => p.state === 'forbidden' || p.state === 'absent'));
@@ -285,6 +288,12 @@ const empty = computed(() => {
 		return {
 			title: device ? t('No tunnels between devices on {device}', { device }) : t('No tunnels between devices'),
 			description: isAdmin.value ? text : t('{text} An administrator can create one.', { text }),
+		};
+	}
+	if (current.value === 'web') {
+		return {
+			title: device ? t('No tunnel from web pages on {device}', { device }) : t('No tunnels from web pages'),
+			description: t('Pages of your organization’s web application can exchange data with a program on a device directly from the browser, not through the Procy server.'),
 		};
 	}
 	if (current.value === 'device') {
@@ -304,13 +313,14 @@ const empty = computed(() => {
 // Access requests: tunnels between devices into a device that needs approval keep working, without a request.
 const access = useAccessRequests();
 const gated = (door: Door) => access.enabled.value && leadsIntoGated(door.exitIds, access.devices.value);
-const intoGated = computed(() => (current.value === 'device' ? [] : props.betweenPart.items)
+const intoGated = computed(() => (current.value === 'all' || current.value === 'between' ? props.betweenPart.items : [])
 	.filter(gated)
 	.map(d => ({ id: d.id, name: d.name, exit_client_id: d.exitIds.find(id => leadsIntoGated(id, access.devices.value)) ?? d.exitId })));
 
 type Row = TunnelListRow<TunnelRow>;
 const rowClass = (row: Row) => {
 	if (row.kind === 'between') return gated(row.door) ? 'bg-app-warn-row' : '';
+	if (row.kind === 'web') return '';
 	return [
 		row.tunnel.openToAll ? 'bg-app-warn-row' : '',
 		props.selected?.id === row.tunnel.id && props.selected.client_id === row.tunnel.client_id ? 'shadow-[inset_3px_0_0_rgb(var(--app-accent))]' : '',
@@ -318,8 +328,8 @@ const rowClass = (row: Row) => {
 };
 const fromOf = (row: Row) => (row.kind === 'device'
 	? { place: t('Procy server'), address: t('Port {port}', { port: String(row.tunnel.lport) }) }
-	: { place: withOthers(row.door.entryName, row.door.entryIds), deviceId: row.door.entryId, address: row.door.listen });
+	: row.kind === 'web' ? { place: t('Web pages'), address: t('directly'), words: true } : { place: withOthers(row.door.entryName, row.door.entryIds), deviceId: row.door.entryId, address: row.door.listen });
 const toOf = (row: Row) => (row.kind === 'device'
 	? { place: row.tunnel.client_name, deviceId: row.tunnel.client_id, address: row.tunnel.destination.includes(':') ? row.tunnel.destination : t('Port {port}', { port: row.tunnel.destination }) }
-	: { place: withOthers(row.door.exitName, row.door.exitIds), deviceId: row.door.exitId, address: row.door.target });
+	: row.kind === 'web' ? { place: row.web.clientName, deviceId: row.web.clientId, address: row.web.tunnel.target } : { place: withOthers(row.door.exitName, row.door.exitIds), deviceId: row.door.exitId, address: row.door.target });
 </script>

@@ -50,7 +50,7 @@
 					<g
 						v-for="line in [...map.cloudLines, ...map.cloudTrunks]"
 						:key="line.key"
-						:class="line.state === 'error' ? 'text-app-danger' : 'text-app-sky-line'"
+						:class="line.state === 'error' ? 'text-app-danger' : line.location === PAGES ? 'text-app-pink' : 'text-app-sky-line'"
 					>
 						<path
 							:d="line.d"
@@ -72,6 +72,30 @@
 							v-if="!('end' in line) || line.end"
 							:cx="line.ex"
 							:cy="line.ey"
+							r="3.5"
+							fill="currentColor"
+						/>
+					</g>
+					<!-- Tunnels between two devices that go directly from one to the other: around the hub too. -->
+					<g
+						v-for="line in map.directLines"
+						:key="line.key"
+						class="text-app-pink"
+					>
+						<path
+							:d="line.d"
+							:class="line.active ? 'map-flow' : ''"
+							fill="none"
+							stroke="currentColor"
+							:stroke-width="line.active ? 2.5 : 2"
+							:stroke-opacity="line.active ? 1 : 0.6"
+							stroke-linecap="round"
+						/>
+						<circle
+							v-for="[x, y] in [[line.x, line.y], [line.ex, line.ey]]"
+							:key="`${x},${y}`"
+							:cx="x"
+							:cy="y"
 							r="3.5"
 							fill="currentColor"
 						/>
@@ -102,7 +126,7 @@
 					</div>
 					<p :class="['text-[13px] leading-normal text-app-text-3', wide ? 'mt-5 rounded-lg bg-app-surface-2 px-2 text-center' : '']">
 						<strong class="block font-semibold text-app-text">{{ tn('{n} device online', '{n} devices online', online) }}</strong>
-						{{ hubText(tunnels.length, drives?.length ?? null, { copies: storage?.copies.length ?? 0, drives: storage?.drives.length ?? 0 }) }}
+						{{ hubText(tunnels.length, drives?.length ?? null, { copies: storage?.copies.length ?? 0, drives: storage?.drives.length ?? 0, between: doorsOn.length, pages: websOn.length }) }}
 					</p>
 				</div>
 
@@ -160,16 +184,16 @@
 								<span
 									v-for="link in links.get(device.id)"
 									:key="link.kind"
-									:title="CLOUD_KINDS.includes(link.kind) ? link.label : undefined"
+									:title="ICONS[link.kind] ? link.label : undefined"
 									:class="['inline-flex shrink-0 items-center gap-1 rounded-md px-[7px] py-[3px] text-[11px] font-semibold', KINDS[link.kind].badge]"
 								>
 									<component
-										:is="link.kind === 'copy' ? CloudUpload : Cloud"
-										v-if="CLOUD_KINDS.includes(link.kind)"
+										:is="ICONS[link.kind]"
+										v-if="ICONS[link.kind]"
 										class="h-3 w-3"
 										aria-hidden="true"
 									/>
-									<span :class="CLOUD_KINDS.includes(link.kind) && crowded(device.id) ? 'sr-only' : ''">{{ link.label }}</span>{{ link.count > 1 ? ` ×${link.count}` : '' }}
+									<span :class="link.kind === 'between' || (ICONS[link.kind] && crowded(device.id)) ? 'sr-only' : ''">{{ link.label }}</span>{{ link.count > 1 ? ` ×${link.count}` : '' }}
 								</span>
 								<span
 									v-if="!isOnline(device)"
@@ -189,35 +213,47 @@
 					</button>
 				</section>
 
-				<!-- Storage locations: Google Cloud Storage buckets the devices copy to or use as drives. -->
+				<!-- Web pages that reach devices directly, and storage locations: Google Cloud Storage buckets the devices copy to or use as drives. -->
 				<section
 					v-if="map.clouds.length"
-					:aria-label="t('Cloud storage')"
+					:aria-label="t('Around Procy')"
 					:class="wide ? 'contents' : 'flex flex-col gap-2 sm:col-span-2'"
 				>
 					<h3
 						v-if="!wide"
 						class="px-1 text-xs font-semibold text-app-text-3"
 					>
-						{{ t('Cloud storage') }}
+						{{ t('Directly, not through the Procy server') }}
 					</h3>
 					<NuxtLink
 						v-for="cloud in map.clouds"
 						:key="cloud.id"
-						:to="LOCATIONS_PAGE"
+						:to="cloud.id === PAGES ? WEB_LIST : LOCATIONS_PAGE"
 						:class="[
-							'flex items-center gap-2.5 rounded-[14px] border border-app-sky-line/50 bg-app-surface px-3 text-left hover:border-app-sky-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+							'flex items-center gap-2.5 rounded-[14px] border bg-app-surface px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+							cloud.id === PAGES ? 'border-app-pink/40 hover:border-app-pink' : 'border-app-sky-line/50 hover:border-app-sky-line',
 							wide ? 'absolute z-10 map-cloud' : 'h-14',
 						]"
 						:style="wide ? { left: `${cloud.x}px`, top: `${cloud.y}px`, width: `${CLOUD_WIDTH}px`, height: `${CLOUD_HEIGHT}px` } : undefined"
 					>
-						<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-app-sky-bg text-app-sky">
-							<Cloud
+						<span :class="['flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', cloud.id === PAGES ? 'bg-app-pink-bg text-app-pink' : 'bg-app-sky-bg text-app-sky']">
+							<component
+								:is="cloud.id === PAGES ? AppWindow : Cloud"
 								class="h-[18px] w-[18px]"
 								aria-hidden="true"
 							/>
 						</span>
-						<span class="min-w-0 flex-1">
+						<span
+							v-if="cloud.id === PAGES"
+							class="min-w-0 flex-1"
+						>
+							<span class="block truncate text-[13px] font-semibold text-app-text">{{ t('Web pages') }}</span>
+							<span class="block truncate text-[11px] text-app-text-3">{{ browsers ? tn('{n} connected', '{n} connected', browsers) : t('None connected') }}</span>
+						</span>
+						<span
+							v-else
+							class="min-w-0 flex-1"
+						>
 							<span class="block truncate text-[13px] font-semibold text-app-text">{{ locationById(cloud.id)?.name ?? cloud.id }}</span>
 							<span class="block truncate font-mono text-[11px] text-app-text-3">{{ cloudWhere(cloud.id) }}</span>
 						</span>
@@ -248,14 +284,15 @@
 				{{ entry.label }}
 			</li>
 			<li
-				v-if="storage"
-				class="inline-flex items-center gap-1.5 text-app-sky sm:ml-auto"
+				v-if="around || storage"
+				:class="['inline-flex items-center gap-1.5 sm:ml-auto', around ? '' : 'text-app-sky']"
 			>
-				<CloudUpload
+				<component
+					:is="around ? Spline : CloudUpload"
 					class="h-3.5 w-3.5 shrink-0"
 					aria-hidden="true"
 				/>
-				{{ t('Cloud storage goes directly from the device to the bucket.') }}
+				{{ around ? t('Lines around the middle don’t go through the Procy server.') : t('Cloud storage goes directly from the device to the bucket.') }}
 			</li>
 		</ul>
 	</section>
@@ -263,13 +300,17 @@
 
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core';
-import { Cloud, CloudUpload, MapPin, Monitor } from 'lucide-vue-next';
+import { AppWindow, ArrowLeftRight, Cloud, CloudUpload, MapPin, Monitor, Spline } from 'lucide-vue-next';
+import type { Component } from 'vue';
 import ClientIcon from '~/components/device/ClientIcon.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import type { Client, Drive, StorageCopy, StorageDrive, StorageLocation, Tunnel } from '~/types';
 import {
-	CARD_WIDTH, CLOUD_HEIGHT, CLOUD_KINDS, CLOUD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, groupDevices, hubText, layoutMap, linksOf, type LinkKind,
+	AROUND_KINDS, CARD_WIDTH, CLOUD_HEIGHT, CLOUD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, directPairs, doorWays, groupDevices, hubText, layoutMap, linksOf, type LinkKind,
 } from '~/utils/connectionMap';
+import { checkText, type WebTunnel } from '~/utils/direct';
+import type { Door } from '~/utils/doors';
+import { WEB_LIST } from '~/utils/tunnelList';
 import { LOCATIONS_PAGE, cloudLinks } from '~/utils/storage';
 import { isOnline } from '~/utils/deviceList';
 import { t, tn } from '~/utils/i18n';
@@ -281,6 +322,10 @@ const props = defineProps<{
 	drives?: Drive[] | null;
 	/** Copies and cloud drives; null or missing where cloud storage isn't offered. */
 	storage?: { locations: StorageLocation[]; copies: StorageCopy[]; drives: StorageDrive[] } | null;
+	/** Tunnels between devices. */
+	doors?: Door[];
+	/** Tunnels from web pages. */
+	webs?: WebTunnel[];
 	/** What the hub is called: the server's host name. */
 	host: string;
 	loading?: boolean;
@@ -296,11 +341,18 @@ const KINDS: Record<LinkKind, { line: string; badge: string }> = {
 	vnc: { line: 'text-app-warn', badge: 'bg-app-warn-bg text-app-warn' },
 	other: { line: 'text-app-text-3', badge: 'bg-app-chip text-app-text-2' },
 	drive: { line: 'text-app-teal', badge: 'bg-app-teal-bg text-app-teal' },
+	between: { line: 'text-app-pink', badge: 'bg-app-pink-bg text-app-pink' },
+	direct: { line: 'text-app-pink', badge: 'bg-app-pink-bg text-app-pink' },
+	page: { line: 'text-app-pink', badge: 'bg-app-pink-bg text-app-pink' },
 	cloud_drive: { line: 'text-app-sky-line', badge: 'bg-app-sky-bg text-app-sky' },
 	copy: { line: 'text-app-sky-line', badge: 'bg-app-sky-bg text-app-sky' },
 };
+/** Kinds with an icon, which stands for the name where there is little room. */
+const ICONS: Partial<Record<LinkKind, Component>> = { between: ArrowLeftRight, direct: Spline, page: AppWindow, cloud_drive: Cloud, copy: CloudUpload };
+/** Web pages have a place on the map like a storage location. */
+const PAGES = '@pages';
 const kindName = (kind: LinkKind): string =>
-	({ ssh: 'SSH', rdp: t('Remote desktop'), web: t('Web'), vnc: 'VNC', other: t('Other port'), drive: t('Drive'), cloud_drive: t('Cloud drive'), copy: t('Copy') })[kind];
+	({ ssh: 'SSH', rdp: t('Remote desktop'), web: t('Web'), vnc: 'VNC', other: t('Other port'), drive: t('Drive'), between: t('Between devices'), direct: t('Direct'), page: t('Web pages'), cloud_drive: t('Cloud drive'), copy: t('Copy') })[kind];
 
 const area = ref<HTMLElement | null>(null);
 const { width } = useElementSize(area);
@@ -313,15 +365,28 @@ const toggle = (key: string) => {
 	opened.value = next;
 };
 
-const links = computed(() => linksOf(props.tunnels, props.drives ?? [], props.storage ?? undefined));
+const doorsOn = computed(() => (props.doors ?? []).filter(d => d.enabled));
+const websOn = computed(() => (props.webs ?? []).filter(w => w.tunnel.enabled));
+const browsers = computed(() => websOn.value.reduce((n, w) => n + w.browsers, 0));
+const links = computed(() => linksOf(props.tunnels, props.drives ?? [], props.storage ?? undefined, doorsOn.value, websOn.value.map(w => w.clientId)));
+/** Something goes from device to device, or from a web page to a device, without the server. */
+const around = computed(() => websOn.value.length > 0 || doorsOn.value.some(d => doorWays(d).direct));
 const groups = computed(() => groupDevices(props.devices, links.value, opened.value));
 /** One line per device and location, for the devices on the map. */
 const storageLines = computed(() => {
 	const known = new Set(props.devices.map(d => d.id));
 	return cloudLinks(props.storage?.copies ?? [], props.storage?.drives ?? []).filter(l => known.has(l.device));
 });
-const storageMap = computed(() => ({ locations: [...new Set(storageLines.value.map(l => l.location))].sort(byLocationName), lines: storageLines.value }));
-const map = computed(() => layoutMap(groups.value, width.value, links.value, storageMap.value));
+const pageLines = computed(() => {
+	const known = new Set(props.devices.map(d => d.id));
+	return websOn.value.filter(w => known.has(w.clientId))
+		.map(w => ({ device: w.clientId, location: PAGES, state: checkText(w).tone === 'danger' ? 'error' as const : w.browsers ? 'active' as const : 'idle' as const }));
+});
+const storageMap = computed(() => ({
+	locations: [...(pageLines.value.length ? [PAGES] : []), ...[...new Set(storageLines.value.map(l => l.location))].sort(byLocationName)],
+	lines: [...pageLines.value, ...storageLines.value],
+}));
+const map = computed(() => layoutMap(groups.value, width.value, links.value, storageMap.value, directPairs(doorsOn.value)));
 const locationById = (id: string) => props.storage?.locations.find(l => l.id === id) ?? null;
 /** The bucket a cloud card shows; shared storage in Procy storage has none to show. */
 const cloudWhere = (id: string) => {
@@ -330,7 +395,7 @@ const cloudWhere = (id: string) => {
 	return location.bucket ? `gs://${location.bucket}` : t('Procy storage');
 };
 const byLocationName = (a: string, b: string) => (locationById(a)?.name ?? a).localeCompare(locationById(b)?.name ?? b, undefined, { numeric: true });
-const cloudErrors = computed(() => new Set(storageLines.value.filter(l => l.state === 'error').map(l => l.location)));
+const cloudErrors = computed(() => new Set([...pageLines.value, ...storageLines.value].filter(l => l.state === 'error').map(l => l.location)));
 /** A device with more than one badge shows the cloud ones as icons, so that its name keeps room. */
 const crowded = (id: string) => (links.value.get(id)?.length ?? 0) > 1;
 const online = computed(() => props.devices.filter(isOnline).length);
@@ -341,11 +406,14 @@ const legend = computed(() => {
 	const always: LinkKind[] = ['ssh', 'rdp', 'web', ...(props.drives ? ['drive' as const] : [])];
 	return [
 		...(Object.keys(KINDS) as LinkKind[])
-			.filter(kind => !CLOUD_KINDS.includes(kind) && (always.includes(kind) || used.has(kind)))
+			.filter(kind => !AROUND_KINDS.includes(kind) && kind !== 'between' && (always.includes(kind) || used.has(kind)))
 			.map(kind => ({ label: kindName(kind), line: KINDS[kind].line })),
+		// One colour, through the server or not: the way of the line says that.
+		...(used.has('between') || used.has('direct') ? [{ label: t('Between devices'), line: 'text-app-pink' }] : []),
+		...(used.has('page') ? [{ label: t('Web pages'), line: 'text-app-pink' }] : []),
 		// Cloud storage: one colour for copies and cloud drives, and how a line looks when one needs someone.
 		...(props.storage ? [{ label: t('Cloud storage'), line: 'text-app-sky-line' }] : []),
-		...(cloudErrors.value.size ? [{ label: t('Cloud storage needs attention'), line: 'text-app-danger', dashed: true }] : []),
+		...(cloudErrors.value.size ? [{ label: cloudErrors.value.has(PAGES) ? t('Needs attention') : t('Cloud storage needs attention'), line: 'text-app-danger', dashed: true }] : []),
 		{ label: t('Connected, nothing open'), line: 'text-app-border-strong' },
 	];
 });

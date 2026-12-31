@@ -83,6 +83,9 @@
 	--color-app-teal-button: rgb(var(--app-teal-button));
 	--color-app-teal-button-hover: rgb(var(--app-teal-button-hover));
 	/* Cloud storage. The button has white text. */
+	/* Tunnels between devices and from web pages on the connection map. */
+	--color-app-pink: rgb(var(--app-pink));
+	--color-app-pink-bg: rgb(var(--app-pink-bg));
 	--color-app-sky: rgb(var(--app-sky));
 	--color-app-sky-bg: rgb(var(--app-sky-bg));
 	--color-app-sky-line: rgb(var(--app-sky-line));
@@ -164,6 +167,8 @@
         --app-teal-button: 15 118 110;
         --app-teal-button-hover: 17 94 89;
         /* Cloud storage: cyan, apart from SSH blue and drive teal. Text on -bg 5.2:1, -line for map lines. */
+        --app-pink: 190 24 93;
+        --app-pink-bg: 252 231 243;
         --app-sky: 14 116 144;
         --app-sky-bg: 236 254 255;
         --app-sky-line: 8 145 178;
@@ -208,6 +213,8 @@
         --app-teal-button: 15 118 110;
         --app-teal-button-hover: 17 128 119;
         /* Text on -bg 7.9:1. */
+        --app-pink: 244 114 182;
+        --app-pink-bg: 80 7 36;
         --app-sky: 34 211 238;
         --app-sky-bg: 8 47 58;
         --app-sky-line: 34 211 238;

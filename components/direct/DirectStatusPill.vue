@@ -1,0 +1,26 @@
+<template>
+	<!-- How a tunnel from web pages, or the direct connections of a device, are doing. Icon and words, never colour alone. -->
+	<span
+		:class="[
+			'inline-flex max-w-full items-start gap-1.5 rounded-md px-2 py-[3px] text-xs font-semibold',
+			{ ok: 'bg-app-ok-bg text-app-ok', neutral: 'bg-app-chip text-app-text-2', warn: 'bg-app-warn-bg text-app-warn', danger: 'bg-app-danger-bg text-app-danger' }[status.tone],
+		]"
+	>
+		<component
+			:is="{ ok: CircleCheck, neutral: CircleDashed, warn: TriangleAlert, danger: CircleAlert }[status.tone]"
+			class="mt-px h-3.5 w-3.5 shrink-0"
+			:stroke-width="2.4"
+			aria-hidden="true"
+		/>
+		<span class="sr-only">{{ t('Status:') }}</span>
+		<span class="min-w-0 [overflow-wrap:anywhere]">{{ status.label }}</span>
+	</span>
+</template>
+
+<script setup lang="ts">
+import { CircleAlert, CircleCheck, CircleDashed, TriangleAlert } from 'lucide-vue-next';
+import type { DirectStatusText } from '~/utils/direct';
+import { t } from '~/utils/i18n';
+
+defineProps<{ status: DirectStatusText }>();
+</script>

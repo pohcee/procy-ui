@@ -10,10 +10,11 @@
 			v-else
 			class="font-medium text-app-text"
 		>{{ place }}</span>
-		<span class="mt-0.5 block font-mono text-xs text-app-text-2 [overflow-wrap:anywhere]">{{ address }}</span>
+		<span :class="['mt-0.5 block text-xs text-app-text-2 [overflow-wrap:anywhere]', words ? '' : 'font-mono']">{{ address }}</span>
 	</div>
 </template>
 
 <script setup lang="ts">
-defineProps<{ place: string; address: string; deviceId?: string }>();
+/** `words`: `address` is no address. */
+defineProps<{ place: string; address: string; deviceId?: string; words?: boolean }>();
 </script>

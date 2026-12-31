@@ -36,7 +36,7 @@
 
 			<template v-if="view === 'map'">
 				<LoadFailures
-					:parts="[devicePart, between]"
+					:parts="[devicePart, between, web]"
 					@retry="load"
 				/>
 				<ConnectionMap
@@ -45,28 +45,20 @@
 					:tunnels="devicePart.items"
 					:drives="canMapDrives ? drives : null"
 					:storage="storage ? cloud : null"
+					:doors="between.items"
+					:webs="web.items"
 					:host="serverHostName"
 					:loading="!devicesLoaded"
 					:error="devicesError"
 					@update:model-value="pickDevice"
 				/>
-				<p
-					v-if="between.items.length"
-					class="-mt-2 text-[13px] text-app-text-3"
-				>
-					{{ t('The map shows tunnels to a device.') }}
-					<NuxtLink
-						:to="BETWEEN_LIST"
-						class="rounded font-medium text-app-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
-					>
-						{{ tn('Show the tunnel between devices', 'Show the {n} tunnels between devices', between.items.length) }}
-					</NuxtLink>
-				</p>
 				<MapDevice
 					v-if="mapDevice"
 					ref="mapDeviceCard"
 					:device="mapDevice"
 					:tunnels="mapTunnels"
+					:doors="mapDoors"
+					:web="web.items.find(w => w.clientId === mapDevice?.id) ?? null"
 					:drives="drives.filter(d => d.client_id === mapDevice?.id)"
 					:cloud-drives="cloud.drives.filter(d => d.client_id === mapDevice?.id)"
 					:copies="cloud.copies.filter(c => c.client_id === mapDevice?.id)"
@@ -100,6 +92,7 @@
 				<TunnelList
 					:device-part="devicePart"
 					:between-part="between"
+					:web-part="web"
 					:tunnels="rows"
 					:filter="filter"
 					:can-create="canCreate"
@@ -156,12 +149,12 @@ import { useTunnelList } from '~/composables/tunnels/useTunnelList';
 import { useTunnelHost } from '~/composables/useTunnelConnect';
 import type { Credential, Drive, SharedStorageSession, StorageOverview } from '~/types';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { t, tc, tn } from '~/utils/i18n';
+import { t, tc } from '~/utils/i18n';
 import { apiErrorMessage } from '~/utils/apiError';
 import { withSharedLocation } from '~/utils/sharedStorage';
 import { shareTitles, storageRows } from '~/utils/storage';
 import {
-	BETWEEN_LIST, filterFor, filterOfQuery, firstQuery, partOffered, tunnelFilters, viewOfQuery, type TunnelFilter, type TunnelStart,
+	filterFor, filterOfQuery, firstQuery, partOffered, tunnelFilters, viewOfQuery, type TunnelFilter, type TunnelStart,
 } from '~/utils/tunnelList';
 
 useHead({ title: () => t('Tunnels') });
@@ -177,7 +170,7 @@ const { canMapDrives } = useConnect();
 const { storage, credentials: credentialsOffered } = useCapabilities();
 const { ip: profileIp } = storeToRefs(profileStore);
 
-const { device: devicePart, between, deviceRows: rows, loading, load } = useTunnelList();
+const { device: devicePart, between, web, deviceRows: rows, loading, load } = useTunnelList();
 /** All devices: the map shows them, and the forms offer them. */
 const { devices, loading: devicesLoading, loaded: devicesLoaded, error: devicesError, load: loadDevices } = useAllDevices();
 
@@ -255,7 +248,7 @@ const reload = () => Promise.all([load(), loadDevices(), loadDrives()]);
 // --- the Drives list: mapped drives, cloud drives and copies ---
 
 const drivesOffered = computed(() => canMapDrives.value || storage.value);
-const listFilters = computed(() => tunnelFilters({ device: partOffered(devicePart.value), between: partOffered(between.value), drives: drivesOffered.value }));
+const listFilters = computed(() => tunnelFilters({ device: partOffered(devicePart.value), between: partOffered(between.value), web: partOffered(web.value), drives: drivesOffered.value }));
 const deviceNames = computed(() => Object.fromEntries(devices.value.map(d => [d.id, d.name || d.id])));
 const driveRows = computed(() => storageRows(
 	drives.value, cloud.value.copies, cloud.value.drives, cloud.value.locations, deviceNames.value, titles.value, sharedSessions.value, shared.settings.value?.name,
@@ -270,7 +263,7 @@ onMounted(() => {
 // --- map or list, and the filter: the URL's, else the view used last ---
 
 const VIEWS = computed(() => [{ value: 'list' as const, label: t('List'), icon: List }, { value: 'map' as const, label: t('Map'), icon: Network }]);
-// The list is first: the map has only the tunnels to a device. (An earlier key stored "map" for everybody.)
+// The list is first. (An earlier key stored "map" for everybody.)
 const storedView = useLocalStorage('procy-tunnels-first', 'list');
 const view = computed({
 	get: () => viewOfQuery(route.query) ?? (storedView.value === 'map' ? 'map' : 'list'),
@@ -302,6 +295,7 @@ const mapDeviceId = ref<string | null>(null);
 /** The picked device; else one that is in use. */
 const mapDevice = computed(() => devices.value.find(c => c.id === mapDeviceId.value)
 	?? devices.value.find(c => rows.value.some(r => r.client_id === c.id) || drives.value.some(d => d.client_id === c.id)
+		|| web.value.items.some(w => w.clientId === c.id) || between.value.items.some(d => [...d.entryIds, ...d.exitIds].includes(c.id))
 		|| cloud.value.copies.some(x => x.client_id === c.id) || cloud.value.drives.some(x => x.client_id === c.id)) ?? null);
 const mapDeviceCard = ref<InstanceType<typeof MapDevice> | null>(null);
 const pickDevice = async (id: string | null) => {
@@ -310,6 +304,7 @@ const pickDevice = async (id: string | null) => {
 	// On a phone or with many devices it is far below.
 	(mapDeviceCard.value?.$el as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 };
+const mapDoors = computed(() => between.value.items.filter(d => [...d.entryIds, ...d.exitIds].includes(mapDevice.value?.id ?? '')));
 const mapTunnels = computed(() => rows.value.filter(r => r.client_id === mapDevice.value?.id));
 
 // --- new tunnel ---
@@ -322,10 +317,11 @@ const openNew = (deviceId = '', start: TunnelStart | null = null) => {
 	newStart.value = start;
 	newOpen.value = true;
 };
-// ?new=between&device=ID opens the form, as ?new=ID of /local-doors did.
+// ?new=between&device=ID opens the form, as ?new=ID of /local-doors did, and ?new=web that of a tunnel from web pages.
 watch([() => route.query.new, kinds], ([wanted]) => {
-	if (wanted === undefined || !kinds.value.includes('between')) return;
-	openNew(firstQuery(route.query.device), 'between');
+	const start = firstQuery(wanted) === 'web' ? 'web' : 'between';
+	if (wanted === undefined || !kinds.value.includes(start)) return;
+	openNew(firstQuery(route.query.device), start);
 	void router.replace({ path: '/tunnels', query: { ...route.query, new: undefined, device: undefined } });
 }, { immediate: true });
 
@@ -347,7 +343,7 @@ const selectedKey = ref<string | null>(null);
 const keyOf = (tunnel: TunnelRow) => `${tunnel.client_id}/${tunnel.id}`;
 const picked = computed(() => rows.value.find(r => keyOf(r) === selectedKey.value) ?? null);
 const selected = computed(() => {
-	if (filterFor(filter.value, devicePart.value, between.value) === 'between') return null;
+	if (!['all', 'device'].includes(filterFor(filter.value, devicePart.value, between.value, web.value))) return null;
 	return picked.value ?? rows.value.find(r => r.isSsh || r.isRdp) ?? rows.value[0] ?? null;
 });
 /** Only after "Connect" or "Details". */

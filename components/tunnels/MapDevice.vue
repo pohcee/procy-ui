@@ -60,7 +60,7 @@
 			</div>
 		</div>
 		<ul
-			v-if="tunnels.length || drives.length || cloudDrives.length || copies.length"
+			v-if="tunnels.length || doors.length || web || drives.length || cloudDrives.length || copies.length"
 			class="mt-3.5"
 		>
 			<li
@@ -80,6 +80,34 @@
 						@close="$emit('close', tunnel)"
 					/>
 				</div>
+			</li>
+			<li
+				v-for="row in moreTunnels"
+				:key="row.key"
+				class="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-app-border py-2.5 text-[13px] last:pb-0"
+			>
+				<span class="min-w-[52px] rounded-md bg-app-pink-bg px-2 py-[3px] text-center text-xs font-semibold text-app-pink">{{ row.badge }}</span>
+				<NuxtLink
+					:to="row.to"
+					class="min-w-0 truncate font-medium text-app-text hover:text-app-link hover:underline"
+				>
+					{{ row.name }}
+				</NuxtLink>
+				<span class="min-w-0 truncate font-mono text-app-text-2">{{ row.path }}</span>
+				<span
+					v-if="row.way"
+					class="text-app-text-3"
+				>{{ row.way }}</span>
+				<DoorStatusPill
+					v-if="row.door"
+					:door="row.door"
+					class="ml-auto"
+				/>
+				<DirectStatusPill
+					v-else-if="web"
+					:status="webTunnelStatus(web)"
+					class="ml-auto"
+				/>
 			</li>
 			<li
 				v-for="drive in drives"
@@ -130,17 +158,26 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Cable, Cloud, CloudUpload, HardDrive } from 'lucide-vue-next';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import { isClientOnline, osLabel, relativeTime } from '~/components/device/deviceHelpers';
+import DirectStatusPill from '~/components/direct/DirectStatusPill.vue';
+import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import StateChip from '~/components/storage/StateChip.vue';
 import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import type { Client, Drive, StorageCopy, StorageDrive, StorageLocation } from '~/types';
+import { browsersText, webTunnelStatus, type WebTunnel } from '~/utils/direct';
+import { doorWay, type Door } from '~/utils/doors';
 import { driveTitle, mappedBy } from '~/utils/drives';
 import { t } from '~/utils/i18n';
 import { copySourceText, copyState, directionLabel, driveState, locationText, shareTitleOf, storageTab } from '~/utils/storage';
+import { betweenLink, webLink } from '~/utils/tunnelList';
 
 const props = withDefaults(defineProps<{
 	device: Client;
 	tunnels: TunnelRow[];
+	/** The tunnels between this device and others. */
+	doors?: Door[];
+	/** Its tunnel from web pages. */
+	web?: WebTunnel | null;
 	drives: Drive[];
 	/** The device's cloud drives and copies, and the locations they use. */
 	cloudDrives?: StorageDrive[];
@@ -148,13 +185,24 @@ const props = withDefaults(defineProps<{
 	locations?: StorageLocation[];
 	/** Saved shared drives' titles by `device/credential` (shareTitles of utils/storage.ts). */
 	shareTitles?: Record<string, string>;
-}>(), { cloudDrives: () => [], copies: () => [], locations: () => [], shareTitles: () => ({}) });
+}>(), { doors: () => [], web: null, cloudDrives: () => [], copies: () => [], locations: () => [], shareTitles: () => ({}) });
 defineEmits<{
 	(e: 'tunnel'): void;
 	(e: 'connect' | 'close', tunnel: TunnelRow): void;
 }>();
 
 const { canCreateTunnels, storage } = useCapabilities();
+const moreTunnels = computed(() => [
+	...props.doors.map(door => ({
+		key: `between/${door.id}`, badge: t('Between devices'), to: betweenLink(door.id), name: door.name, path: `${door.entryName} → ${door.exitName}`, way: doorWay(door), door: door as Door | null,
+	})),
+	...(props.web
+		? [{
+				key: 'web', badge: t('From web pages'), to: webLink(props.web.clientId), name: props.web.tunnel.name, path: `→ ${props.web.tunnel.target}`,
+				way: props.web.tunnel.enabled ? browsersText(props.web.browsers) : '', door: null,
+			}]
+		: []),
+]);
 const locationOf = (id: string) => props.locations.find(l => l.id === id) ?? null;
 const cloudRows = computed(() => [
 	...props.cloudDrives.map(drive => ({

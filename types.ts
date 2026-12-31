@@ -261,6 +261,8 @@ export interface ServerCapabilities {
 	filter_values?: boolean;
 	/** Backups: the newest set of a device's backup folder copied to an add-only location on a schedule (GET /backups). */
 	backups?: boolean;
+	/** Direct connections: `path` of tunnels between devices, /direct-tunnels, /clients/{id}/direct, /organization/direct. */
+	direct_connections?: boolean;
 }
 export interface TwoFa {
 	send_to: string;

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CARD_WIDTH, CLOUD_HEIGHT, CLOUD_WIDTH, HUB_SIZE, MAX_GROUPS, MIN_CLOUD_BOTH_SIDES, groupDevices, hubText, layoutMap, linkKind, linksOf, type MapDevice, type MapLink } from '../utils/connectionMap.ts';
+import { CARD_WIDTH, CLOUD_HEIGHT, CLOUD_WIDTH, HUB_SIZE, MAX_GROUPS, MIN_CLOUD_BOTH_SIDES, directPairs, doorWays, groupDevices, hubText, layoutMap, linkKind, linksOf, type MapDevice, type MapDoor, type MapLink } from '../utils/connectionMap.ts';
 
 const device = (id: string, city?: string, over: Partial<MapDevice> = {}): MapDevice => ({
 	id, name: id, connection_state: 'connected', disconnected_at: null, labels: city ? { city } : {}, ...over,
@@ -280,5 +280,44 @@ describe('cloud storage on the map', () => {
 		assert.equal(hubText(2, 1, { copies: 3, drives: 1 }), '2 tunnels, 1 drive, 1 cloud drive, 3 copies');
 		assert.equal(hubText(0, null, { copies: 1, drives: 0 }), '1 copy');
 		assert.equal(hubText(4, 2, { copies: 0, drives: 0 }), '4 tunnels, 2 drives');
+	});
+});
+
+describe('tunnels between devices and from web pages', () => {
+	const door = (over: Partial<MapDoor> = {}): MapDoor => ({ entryIds: ['a'], exitIds: ['b'], enabled: true, path: 'relay', openConnections: 0, openDirect: 0, ...over });
+
+	it('go the way of their open connections, else that of their setting', () => {
+		assert.deepEqual(doorWays(door()), { relay: true, direct: false });
+		assert.deepEqual(doorWays(door({ path: 'direct_first' })), { relay: false, direct: true });
+		assert.deepEqual(doorWays(door({ path: 'direct_first', openConnections: 2 })), { relay: true, direct: false });
+		assert.deepEqual(doorWays(door({ path: 'direct_first', openConnections: 2, openDirect: 1 })), { relay: true, direct: true });
+		assert.deepEqual(doorWays(door({ path: 'direct', enabled: false })), { relay: false, direct: false });
+	});
+	it('are shown at both devices', () => {
+		const result = linksOf([], [], undefined, [door(), door({ path: 'direct' })], ['b']);
+		assert.deepEqual(result.get('a')?.map(l => l.kind), ['between', 'direct']);
+		assert.deepEqual(result.get('b')?.map(l => l.kind), ['between', 'direct', 'page']);
+	});
+	it('have one line per pair of devices, whichever way round', () => {
+		assert.deepEqual(directPairs([door({ path: 'direct' }), door({ path: 'direct', entryIds: ['b'], exitIds: ['a'], openConnections: 1, openDirect: 1 }), door()]).map(p => p.active), [true]);
+		assert.equal(directPairs([door({ path: 'direct', entryIds: ['a', 'c'], exitIds: ['b', 'd'] })]).length, 4);
+	});
+	it('go around the hub when they are direct', () => {
+		const used = linksOf([], [], undefined, [door({ path: 'direct' }), door({ path: 'direct', entryIds: ['a'], exitIds: ['c'] })]);
+		const groups = groupDevices([device('a', 'Basel'), device('a2', 'Basel'), device('b', 'Zug'), device('c', 'Bern')], used, new Set());
+		const map = layoutMap(groups, 1200, used, undefined, directPairs([door({ path: 'direct' }), door({ path: 'direct', exitIds: ['c'] }), door({ path: 'direct', exitIds: ['gone'] })]));
+		assert.equal(map.directLines.length, 2);
+		assert.ok(map.lines.every(l => l.kind === null), 'nothing but the plain connection leads to the hub');
+		const sideOf = (id: string) => map.cards.find(c => c.group.devices.some(d => d.id === id))!.side;
+		for (const line of map.directLines) {
+			const [from, to] = line.key.split('<>');
+			if (sideOf(from!) === sideOf(to!)) continue;
+			const level = Number(/ L-?[\d.]+ (-?[\d.]+)/.exec(line.d)![1]);
+			assert.ok(level < map.hub.y - HUB_SIZE / 2 || level > map.hub.y + HUB_SIZE / 2, `${line.key} at ${level}`);
+			assert.ok(level > 0 && level < map.height);
+		}
+	});
+	it('are counted in the middle', () => {
+		assert.equal(hubText(1, 0, { copies: 0, drives: 0, between: 2, pages: 1 }), '1 tunnel, 2 between devices, 1 from web pages');
 	});
 });

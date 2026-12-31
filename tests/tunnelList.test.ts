@@ -2,9 +2,10 @@ import './support/appImports.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { $Fetch } from 'ofetch';
+import { parseDirectDevice, type WebTunnel } from '../utils/direct.ts';
 import { parseDoor, type Door } from '../utils/doors.ts';
 import {
-	betweenLink, deviceTabOf, emptyPart, filterFor, filterOfQuery, loadPart, localDoorsTarget, mergeTunnels, newTunnelKinds, partOffered,
+	betweenLink, deviceTabOf, emptyPart, filterFor, filterOfQuery, loadPart, localDoorsTarget, mergeTunnels, newTunnelKinds, partOffered, webLink,
 	tunnelFilters, viewOfQuery, type TunnelListRow, type TunnelPart,
 } from '../utils/tunnelList.ts';
 
@@ -13,11 +14,13 @@ const { default: DoorsModule } = await import('../repository/modules/doors.ts');
 const tunnel = (client_name: string, lport: number, id = '1') => ({ id, client_id: `id-${client_name}`, client_name, lport });
 const door = (id: string, name: string, exit: string): Door =>
 	parseDoor({ id, name, entry_client_id: 'e', exit_client_id: `id-${exit}`, exit_name: exit, listen: '192.0.2.20:104', target: '127.0.0.1:104' })!;
+const web = (name: string, device: string): WebTunnel =>
+	parseDirectDevice({ client_id: `id-${device}`, client_name: device, connected: true, supported: true, tunnel: { name, target: '127.0.0.1:8090', enabled: true } }) as WebTunnel;
 const failure = (status: number) => Object.assign(new Error(`status ${status}`), { name: 'FetchError', response: { status } });
 const failing = (e: unknown) => async () => {
 	throw e;
 };
-const names = (rows: TunnelListRow[]) => rows.map(r => (r.kind === 'device' ? `${r.tunnel.client_name}:${r.tunnel.lport}` : r.door.name));
+const names = (rows: TunnelListRow[]) => rows.map(r => (r.kind === 'device' ? `${r.tunnel.client_name}:${r.tunnel.lport}` : r.kind === 'between' ? r.door.name : `${r.web.clientName}/${r.web.tunnel.name}`));
 
 describe('the merged list', () => {
 	const tunnels = [tunnel('web-10', 20002), tunnel('web-2', 20010, '2'), tunnel('web-2', 20001, '1')];
@@ -29,6 +32,12 @@ describe('the merged list', () => {
 	it('shows one kind with a filter', () => {
 		assert.deepEqual(mergeTunnels(tunnels, doors, 'device').map(r => r.kind), ['device', 'device', 'device']);
 		assert.deepEqual(names(mergeTunnels(tunnels, doors, 'between')), ['Label printer', 'Warehouse to ERP']);
+	});
+	it('has the tunnels from web pages too', () => {
+		const webs = [web('Files', 'web-2')];
+		assert.deepEqual(names(mergeTunnels(tunnels, doors, 'all', webs)), ['Label printer', 'web-2:20001', 'web-2:20010', 'web-2/Files', 'Warehouse to ERP', 'web-10:20002']);
+		assert.deepEqual(names(mergeTunnels(tunnels, doors, 'web', webs)), ['web-2/Files']);
+		assert.deepEqual(names(mergeTunnels(tunnels, doors, 'between', webs)), ['Label printer', 'Warehouse to ERP']);
 	});
 	it('keeps tunnels apart that have the same number on two devices', () => {
 		const keys = mergeTunnels([tunnel('a', 1), tunnel('b', 2)], []).map(r => r.key);
@@ -138,5 +147,26 @@ describe('a new tunnel', () => {
 		assert.deepEqual(newTunnelKinds({ device: true, between: false }), ['device']);
 		assert.deepEqual(newTunnelKinds({ device: false, between: true }), ['between']);
 		assert.deepEqual(newTunnelKinds({ device: false, between: false }), []);
+	});
+});
+
+describe('tunnels from web pages', () => {
+	const there = { state: 'ready' as const };
+	const absent = { state: 'absent' as const };
+	it('are a choice of their own where the server has them', () => {
+		assert.deepEqual(tunnelFilters({ device: true, between: true, web: true, drives: false }).map(f => f.value), ['all', 'device', 'between', 'web']);
+		assert.deepEqual(tunnelFilters({ device: true, between: true, drives: false }).map(f => f.value), ['all', 'device', 'between']);
+		assert.equal(filterFor('web', there, there, there), 'web');
+		assert.equal(filterFor('web', there, there), 'all');
+		assert.equal(filterFor('all', absent, absent, there), 'web');
+	});
+	it('have an address of their own', () => {
+		assert.equal(filterOfQuery({ kind: 'web' }), 'web');
+		assert.equal(viewOfQuery({ kind: 'web' }), 'list');
+		assert.equal(webLink('a b'), '/tunnels/web?device=a%20b');
+	});
+	it('are created by those who may', () => {
+		assert.deepEqual(newTunnelKinds({ device: true, between: true, web: true }), ['device', 'between', 'web']);
+		assert.deepEqual(newTunnelKinds({ device: true, between: false }), ['device']);
 	});
 });

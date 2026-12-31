@@ -1,6 +1,7 @@
 import { formatTimeAgo, formatTimeAgoIntl, useDocumentVisibility, useIntervalFn, useNow } from '@vueuse/core';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import type { Tunnel } from '~/types';
+import { hasWebTunnel, type WebTunnel } from '~/utils/direct';
 import type { Door } from '~/utils/doors';
 import { intlLocale, language, t } from '~/utils/i18n';
 import { isOpenToAny } from '~/utils/tunnelActivity';
@@ -50,7 +51,7 @@ const opened = (owner: string | undefined, time: string) => ({
 });
 
 /**
- * The tunnels of both kinds, of the organization or of one device (`only`), each loaded on its own and kept up to date
+ * The tunnels of all kinds, of the organization or of one device (`only`), each loaded on its own and kept up to date
  * while the page is looked at.
  */
 export const useTunnelList = (only?: { id: string; name: string }) => {
@@ -58,6 +59,7 @@ export const useTunnelList = (only?: { id: string; name: string }) => {
 
 	const device = ref<TunnelPart<Tunnel>>(emptyPart()) as Ref<TunnelPart<Tunnel>>;
 	const between = ref<TunnelPart<Door>>(emptyPart()) as Ref<TunnelPart<Door>>;
+	const web = ref<TunnelPart<WebTunnel>>(emptyPart()) as Ref<TunnelPart<WebTunnel>>;
 	const names = ref<Record<string, string>>(only ? { [only.id]: only.name } : {});
 
 	const listDeviceTunnels = async (): Promise<Tunnel[]> => {
@@ -89,10 +91,22 @@ export const useTunnelList = (only?: { id: string; name: string }) => {
 		if (mine === betweenSeq) between.value = part;
 	};
 
+	const { directConnections } = useCapabilities();
+	let webSeq = 0;
+	const loadWeb = async () => {
+		const mine = ++webSeq;
+		const part = directConnections.value
+			? await loadPart('web', async () => (only ? [await $api.direct.get(only.id)] : await $api.direct.list()).filter(hasWebTunnel), web.value.items)
+			: { state: 'absent' as const, items: [], error: '' };
+		if (mine === webSeq) web.value = part;
+	};
+	// The server's status may come after the first load.
+	watch(directConnections, loadWeb);
+
 	const loading = ref(false);
 	const load = async () => {
 		loading.value = true;
-		await Promise.all([loadDevice(), loadBetween()]);
+		await Promise.all([loadDevice(), loadBetween(), loadWeb()]);
 		loading.value = false;
 	};
 
@@ -102,6 +116,7 @@ export const useTunnelList = (only?: { id: string; name: string }) => {
 		void loadDevice();
 		// A kind that isn't there doesn't come back by itself.
 		if (between.value.state === 'ready' || between.value.state === 'failed') void loadBetween();
+		if (web.value.state === 'ready' || web.value.state === 'failed') void loadWeb();
 	}, REFRESH_MS);
 	void load();
 
@@ -125,5 +140,5 @@ export const useTunnelList = (only?: { id: string; name: string }) => {
 		};
 	}));
 
-	return { device, between, deviceRows, loading, load, loadDevice };
+	return { device, between, web, deviceRows, loading, load, loadDevice };
 };

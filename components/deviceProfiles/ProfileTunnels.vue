@@ -20,7 +20,9 @@
 						>{{ t('Turned off') }}</span>
 					</p>
 					<p class="mt-0.5 text-[13px] text-app-text-2 [overflow-wrap:anywhere]">
-						{{ tunnelText(x, x.client_ids.map(nameOf)) }}
+						{{ tunnelText(x, x.client_ids.map(nameOf)) }}<template v-if="x.path && x.path !== 'relay'">
+							· {{ pathLabel(x.path) }}
+						</template>
 					</p>
 				</div>
 				<div class="flex flex-none gap-1">
@@ -86,6 +88,7 @@
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import ProfileTunnelForm from '~/components/deviceProfiles/ProfileTunnelForm.vue';
 import type { Client } from '~/types';
+import { pathLabel } from '~/utils/direct';
 import { t } from '~/utils/i18n';
 import { MAX_PROFILE_TUNNELS, tunnelText, type ProfileTunnel } from '~/utils/profileTunnels';
 

@@ -19,7 +19,7 @@
 			>{{ row.tunnel.name }}</span>
 			<span class="text-xs text-app-text-3">{{ t('To a device') }}</span>
 		</template>
-		<template v-else>
+		<template v-else-if="row.kind === 'between'">
 			<NuxtLink
 				:to="betweenLink(row.door.id)"
 				class="rounded text-[13px] font-medium text-app-text [overflow-wrap:anywhere] hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
@@ -32,6 +32,15 @@
 				class="text-xs text-app-text-3"
 			>{{ role(row.door, deviceId) }}</span>
 		</template>
+		<template v-else>
+			<NuxtLink
+				:to="webLink(row.web.clientId)"
+				class="rounded text-[13px] font-medium text-app-text [overflow-wrap:anywhere] hover:text-app-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+			>
+				{{ row.web.tunnel.name }}
+			</NuxtLink>
+			<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-app-text-3">{{ t('From web pages') }} <BetaChip /></span>
+		</template>
 	</div>
 </template>
 
@@ -40,7 +49,7 @@ import BetaChip from '~/components/doors/BetaChip.vue';
 import type { TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import { isGroup, type Door } from '~/utils/doors';
 import { t } from '~/utils/i18n';
-import { betweenLink, type TunnelListRow } from '~/utils/tunnelList';
+import { betweenLink, webLink, type TunnelListRow } from '~/utils/tunnelList';
 
 /** `deviceId`: the device whose page this is. */
 defineProps<{ row: TunnelListRow<TunnelRow>; deviceId?: string }>();

@@ -227,6 +227,19 @@
 				</div>
 			</fieldset>
 
+			<fieldset
+				v-if="directConnections"
+				class="flex min-w-0 flex-col gap-3 rounded-xl border border-app-border p-4"
+			>
+				<legend class="px-1 text-sm font-semibold text-app-text">
+					{{ t('How the data goes') }}
+				</legend>
+				<PathField
+					v-model="form.path"
+					:label="t('How the data goes')"
+				/>
+			</fieldset>
+
 			<label class="flex cursor-pointer items-center gap-3 text-sm text-app-text">
 				<input
 					v-model="form.enabled"
@@ -255,6 +268,7 @@
 </template>
 
 <script setup lang="ts">
+import PathField from '~/components/direct/PathField.vue';
 import DoorDevicesField from '~/components/doors/DoorDevicesField.vue';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';
@@ -272,6 +286,7 @@ const props = defineProps<{ modelValue: boolean; tunnel: ProfileTunnel | null; d
 const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'done', tunnel: ProfileTunnel): void }>();
 
 const uid = useId();
+const { directConnections } = useCapabilities();
 const form = reactive<TunnelForm>(emptyTunnelForm());
 const from = computed(() => form.direction === 'from_device');
 /** Problems show after the first try, and go away as they are fixed. */
@@ -338,7 +353,7 @@ const done = async () => {
 		document.getElementById(`${uid}-${first === 'moreOthers' ? 'others' : first}`)?.focus();
 		return;
 	}
-	emit('done', tunnelOfForm(form));
+	emit('done', tunnelOfForm(form, directConnections.value));
 	emit('update:modelValue', false);
 };
 </script>

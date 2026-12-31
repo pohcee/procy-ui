@@ -156,7 +156,7 @@
 				<DoorPath :door="door" />
 
 				<p class="text-[13px] text-app-text-2">
-					{{ doorsClaim() }}
+					{{ doorsClaim(door.path) }}
 					<a
 						:href="`${DOORS_DOCS_URL}#what-this-doesnt-cover`"
 						target="_blank"
@@ -173,11 +173,22 @@
 						<span class="break-words font-mono">{{ door.sources.map(sourceText).join(', ') || '—' }}</span>
 						<span class="mt-0.5 block text-app-text-3">{{ door.entryIds.length > 1 ? t('If the config of an entry device has a list too, a machine must be in both.') : t('If {device}’s own config has a list too, a machine must be in both.', { device: door.entryName }) }}</span>
 					</dd>
+					<template v-if="directConnections">
+						<dt class="text-app-text-3">
+							{{ t('How the data goes') }}
+						</dt>
+						<dd class="text-app-text">
+							{{ pathLabel(door.path) }}
+							<span class="mt-0.5 block text-app-text-3">{{ pathHelp(door.path) }}</span>
+						</dd>
+					</template>
 					<dt class="text-app-text-3">
 						{{ t('Open now') }}
 					</dt>
 					<dd class="text-app-text">
-						{{ tn('{n} connection', '{n} connections', door.openConnections, { n: formatCount(door.openConnections) }) }}
+						{{ tn('{n} connection', '{n} connections', door.openConnections, { n: formatCount(door.openConnections) }) }}<template v-if="door.path !== 'relay' && door.openConnections">
+							· {{ t('{n} of them direct', { n: formatCount(door.openDirect) }) }}
+						</template>
 					</dd>
 					<dt class="text-app-text-3">
 						{{ t('Today') }} <span class="text-xs">(UTC)</span>
@@ -276,6 +287,7 @@ import {
 import { doorIntoGated, leadsIntoGated } from '~/utils/accessRequests';
 import type { Client } from '~/types';
 import { activityLink } from '~/utils/tunnelActivity';
+import { pathHelp, pathLabel } from '~/utils/direct';
 import { formatBytes, formatCount } from '~/utils/usage';
 import { t, tn } from '~/utils/i18n';
 
@@ -287,7 +299,7 @@ const props = defineProps<{ door: Door; canChange: boolean; busy: boolean; edite
 defineEmits<{ (e: 'toggle' | 'edit' | 'delete'): void }>();
 
 const uid = useId();
-const { tunnelActivity } = useCapabilities();
+const { tunnelActivity, directConnections } = useCapabilities();
 const status = computed(() => doorStatus(props.door));
 const group = computed(() => isGroup(props.door));
 

@@ -100,6 +100,8 @@ export interface TunnelConnection {
 	/** Who opened it through a sign-in (procy, a browser terminal, a drive); '' for a public port or an older server. */
 	username: string;
 	encryption: Encryption;
+	/** Not through the Procy server. */
+	direct: boolean;
 	/** Operator lists only. */
 	org: string;
 	orgName: string;
@@ -165,6 +167,7 @@ export const parseConnection = (raw: unknown): TunnelConnection | null => {
 		sourceFamiliar: o.protocol === 'door' ? null : boolOrNull(o.source_familiar),
 		username: str(o.username),
 		encryption: isEncryption(o.encryption) ? o.encryption : '',
+		direct: o.path === 'direct',
 		org,
 		orgName: org ? orgDisplayName(org, str(o.org_name)) : '',
 	};
