@@ -13,7 +13,7 @@
 				v-list-scroll
 				class="relative hidden overflow-x-auto md:block"
 			>
-				<table class="w-full min-w-[720px] border-collapse text-left">
+				<table class="w-full border-collapse text-left">
 					<thead>
 						<tr class="bg-app-surface-2">
 							<th

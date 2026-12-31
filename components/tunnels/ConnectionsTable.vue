@@ -10,7 +10,7 @@
 			v-list-scroll="page"
 			class="relative hidden overflow-x-auto md:block"
 		>
-			<table class="w-full min-w-[1040px] border-collapse text-left">
+			<table class="w-full border-collapse text-left">
 				<caption
 					v-if="caption"
 					class="sr-only"

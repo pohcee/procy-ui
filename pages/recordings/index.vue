@@ -198,7 +198,7 @@
 							v-list-scroll="filters.page"
 							class="relative overflow-x-auto"
 						>
-							<table :class="['w-full border-collapse text-left', desktops ? 'min-w-[920px]' : 'min-w-[820px]', loading ? 'opacity-60' : '']">
+							<table :class="['w-full border-collapse text-left', loading ? 'opacity-60' : '']">
 								<caption class="sr-only">
 									{{ desktops ? t('Recordings of terminals and remote desktops, newest first') : t('Terminal recordings, newest first') }}
 								</caption>

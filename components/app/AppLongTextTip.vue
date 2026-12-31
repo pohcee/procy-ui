@@ -72,7 +72,10 @@ function hide() {
 
 async function show(el: HTMLElement) {
 	if (!el.isConnected || !cutOff(el)) return hide();
-	const full = el.innerText.trim();
+	// A cell of a list shows on one line what it otherwise stacks (assets/css/listScroll.css). Here it gets its lines.
+	el.toggleAttribute('data-whole-text', true);
+	const full = el.innerText.trim().replace(/\n{2,}/g, '\n');
+	el.removeAttribute('data-whole-text');
 	if (!full) return hide();
 	const titled = el.closest('[title]');
 	const title = titled?.getAttribute('title') ?? '';
@@ -126,7 +129,7 @@ if (import.meta.client) {
 	useEventListener(document, 'focusin', (event: FocusEvent) => {
 		const el = event.target;
 		if (!(el instanceof HTMLElement) || !el.matches(CONTROLS) || !el.matches(':focus-visible')) return;
-		aim(cutOff(el) ? el : [...el.querySelectorAll<HTMLElement>('*')].find(child => child instanceof HTMLElement && cutOff(child)) ?? null, SHOW_AFTER);
+		aim(cutOff(el) ? el : [...el.querySelectorAll<HTMLElement>('*')].find(child => child instanceof HTMLElement && cutOff(child)) ?? cutOffAround(el.closest('td')), SHOW_AFTER);
 		focused = !!anchor;
 	});
 	useEventListener(document, 'focusout', () => {

@@ -22,7 +22,7 @@
 				v-list-scroll
 				class="overflow-x-auto"
 			>
-				<table class="w-full min-w-[640px] border-collapse text-sm">
+				<table class="w-full border-collapse text-sm">
 					<thead>
 						<tr class="bg-app-surface-2">
 							<th

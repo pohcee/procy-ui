@@ -145,7 +145,7 @@
 						v-list-scroll
 						class="relative hidden overflow-x-auto md:block"
 					>
-						<table class="w-full min-w-[860px] border-collapse text-left">
+						<table class="w-full border-collapse text-left">
 							<caption class="sr-only">
 								Cross-organization tunnel sources
 							</caption>
@@ -299,7 +299,7 @@
 						v-list-scroll
 						class="relative overflow-x-auto"
 					>
-						<table class="w-full min-w-[620px] border-collapse text-left">
+						<table class="w-full border-collapse text-left">
 							<caption class="sr-only">
 								Tunnel activity by organization
 							</caption>

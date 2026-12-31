@@ -1,18 +1,18 @@
 <template>
-	<!-- Transfer of a table cell: to devices over from devices, with the chart colours of the two directions. -->
-	<span class="inline-flex flex-col items-end gap-0.5">
-		<span class="inline-flex items-center gap-1.5 font-medium text-app-text">
+	<!-- Transfer of a table cell: to devices and from devices, with the chart colours of the two directions. -->
+	<span class="whitespace-nowrap">
+		<span class="font-medium text-app-text">
 			<span
-				class="h-2 w-2 shrink-0 rounded-sm"
+				class="mr-1.5 inline-block h-2 w-2 rounded-sm"
 				:style="{ background: palette[0] }"
 				aria-hidden="true"
 			/>
 			<span class="sr-only">To devices</span>
 			{{ formatBytes(value.in) }}
 		</span>
-		<span class="inline-flex items-center gap-1.5 text-xs text-app-text-3">
+		<span class="ml-3 text-xs text-app-text-3">
 			<span
-				class="h-2 w-2 shrink-0 rounded-sm"
+				class="mr-1.5 inline-block h-2 w-2 rounded-sm"
 				:style="{ background: palette[1] }"
 				aria-hidden="true"
 			/>

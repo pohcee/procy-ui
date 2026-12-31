@@ -333,7 +333,7 @@
 								v-list-scroll="page"
 								class="relative hidden overflow-x-auto md:block"
 							>
-								<table :class="['w-full min-w-[760px] border-collapse text-left', devicesLoading ? 'opacity-60' : '']">
+								<table :class="['w-full border-collapse text-left', devicesLoading ? 'opacity-60' : '']">
 									<caption class="sr-only">
 										Devices with a live session on server {{ id }}
 									</caption>

@@ -26,4 +26,10 @@ describe('long lists', () => {
 			for (const tag of wrappers(readFileSync(file, 'utf8'))) assert.match(tag, /v-list-scroll/);
 		});
 	}
+	// Rows are one line and the columns fit the list (utils/listFit.ts): a minimum width would bring the sideways scrolling back.
+	for (const file of tables) {
+		it(`${file} gives its tables no minimum width`, () => {
+			for (const [tag] of readFileSync(file, 'utf8').matchAll(/<table\b[^>]*>/g)) assert.doesNotMatch(tag, /min-w-/);
+		});
+	}
 });
