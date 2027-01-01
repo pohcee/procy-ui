@@ -181,6 +181,10 @@
 									/>
 								</span>
 								<span :class="['min-w-0 flex-1 truncate font-mono text-[13px] font-medium', isOnline(device) ? 'text-app-text' : 'text-app-text-3']">{{ device.name || device.id }}</span>
+								<DirectStateIcon
+									v-if="direct?.[device.id]"
+									:outlook="direct[device.id]!"
+								/>
 								<span
 									v-for="link in links.get(device.id)"
 									:key="link.kind"
@@ -284,6 +288,19 @@
 				{{ entry.label }}
 			</li>
 			<li
+				v-for="state in states"
+				:key="state"
+				class="inline-flex items-center gap-1.5"
+			>
+				<component
+					:is="LOOKS[state].icon"
+					:class="['h-3.5 w-3.5 shrink-0', LOOKS[state].class]"
+					:stroke-width="2.2"
+					aria-hidden="true"
+				/>
+				{{ stateLabel(state) }}
+			</li>
+			<li
 				v-if="around || storage"
 				:class="['inline-flex items-center gap-1.5 sm:ml-auto', around ? '' : 'text-app-sky']"
 			>
@@ -303,12 +320,14 @@ import { useElementSize } from '@vueuse/core';
 import { AppWindow, ArrowLeftRight, Cloud, CloudUpload, MapPin, Monitor, Spline } from 'lucide-vue-next';
 import type { Component } from 'vue';
 import ClientIcon from '~/components/device/ClientIcon.vue';
+import DirectStateIcon from '~/components/direct/DirectStateIcon.vue';
+import { LOOKS } from '~/components/direct/stateLooks';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import type { Client, Drive, StorageCopy, StorageDrive, StorageLocation, Tunnel } from '~/types';
 import {
 	AROUND_KINDS, CARD_WIDTH, CLOUD_HEIGHT, CLOUD_WIDTH, HUB_SIZE, MIN_MAP_WIDTH, directPairs, doorWays, groupDevices, hubText, layoutMap, linksOf, type LinkKind,
 } from '~/utils/connectionMap';
-import { checkText, type WebTunnel } from '~/utils/direct';
+import { checkText, DIRECT_STATES, stateLabel, type DirectOutlook, type WebTunnel } from '~/utils/direct';
 import type { Door } from '~/utils/doors';
 import { WEB_LIST } from '~/utils/tunnelList';
 import { LOCATIONS_PAGE, cloudLinks } from '~/utils/storage';
@@ -326,6 +345,8 @@ const props = defineProps<{
 	doors?: Door[];
 	/** Tunnels from web pages. */
 	webs?: WebTunnel[];
+	/** What to expect of direct connections, by device; only those that use them. */
+	direct?: Record<string, DirectOutlook>;
 	/** What the hub is called: the server's host name. */
 	host: string;
 	loading?: boolean;
@@ -399,6 +420,9 @@ const cloudErrors = computed(() => new Set([...pageLines.value, ...storageLines.
 /** A device with more than one badge shows the cloud ones as icons, so that its name keeps room. */
 const crowded = (id: string) => (links.value.get(id)?.length ?? 0) > 1;
 const online = computed(() => props.devices.filter(isOnline).length);
+
+/** The states that are on the map. */
+const states = computed(() => DIRECT_STATES.filter(s => props.devices.some(d => props.direct?.[d.id]?.state === s)));
 
 // SSH, remote desktop, web and drives always, so that the colours can be learned; the others when there is one.
 const legend = computed(() => {

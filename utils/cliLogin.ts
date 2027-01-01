@@ -9,6 +9,7 @@
 
 import { isAccessRequestPath } from './accessRequests.ts';
 import { isConnectPath } from './connectSession.ts';
+import { CONNECT_APPLICATION_PATH, isConnectApplicationPath, keepApplicationRequest } from './directApplication.ts';
 import { t } from './i18n.ts';
 
 export const CLI_LOGIN_PATH = '/cli-login';
@@ -125,9 +126,14 @@ export const isCliLoginPath = (path: string): boolean =>
  * Where a signed-out visitor of `fullPath` signs in: the CLI sign-in page comes back to itself with its code
  * (`/auth?next=/cli-login?code=…`, which sign-in with a provider passes on as `return_to`), and so does a terminal
  * (`/connect/<device>`), and an access request that an email links to (`/access-requests/<id>`); any other page,
- * the sign-in page.
+ * the sign-in page. What an application asks for is too long for an address that goes through the provider: it waits in
+ * this tab (pages/connect-application.vue).
  */
 export const signInPathFor = (fullPath: string): string => {
+	if (isConnectApplicationPath(fullPath)) {
+		keepApplicationRequest(new URLSearchParams(fullPath.split('?')[1]?.split('#')[0]).get('request'));
+		return `/auth?${new URLSearchParams({ next: CONNECT_APPLICATION_PATH }).toString()}`;
+	}
 	if (!isCliLoginPath(fullPath) && !isConnectPath(fullPath) && !isAccessRequestPath(fullPath)) return '/auth';
 	return `/auth?${new URLSearchParams({ next: fullPath }).toString()}`;
 };

@@ -196,11 +196,11 @@ describe('sortClients', () => {
 describe('URL query round trip', () => {
 	it('omits defaults', () => {
 		assert.deepEqual(filtersToQuery(filters(), { key: 'name', dir: 'asc' }), {
-			q: undefined, status: undefined, group: undefined, os: undefined, version: undefined, updates: undefined, tags: undefined, sort: undefined,
+			q: undefined, status: undefined, group: undefined, os: undefined, version: undefined, updates: undefined, direct: undefined, tags: undefined, sort: undefined,
 		});
 	});
 	it('round-trips every filter and the sort', () => {
-		const f = filters({ q: 'web', status: 'online', group: 'edge', platforms: ['linux', 'windows'], version: 'outdated', updates: 'security', tags: ['a', 'b'] });
+		const f = filters({ q: 'web', status: 'online', group: 'edge', platforms: ['linux', 'windows'], version: 'outdated', updates: 'security', direct: 'works', tags: ['a', 'b'] });
 		const query = filtersToQuery(f, { key: 'version', dir: 'desc' });
 		assert.equal(query.sort, '-version');
 		assert.deepEqual(filtersFromQuery(query), { filters: f, sort: { key: 'version', dir: 'desc' } });

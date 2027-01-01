@@ -50,7 +50,25 @@ export interface DirectCheck {
 	portReached: boolean | null;
 	checkedAt: string;
 }
-export interface DirectWebTunnel { name: string; target: string; enabled: boolean; programGroup: string }
+export interface DirectWebTunnel {
+	name: string;
+	target: string;
+	enabled: boolean;
+	programGroup: string;
+	path: Path;
+	/** The ID of the application that set it up; '' when an administrator did. */
+	application: string;
+}
+
+export const DIRECT_STATES = ['works', 'depends', 'unlikely', 'unknown'] as const;
+export type DirectState = typeof DIRECT_STATES[number];
+/** What to expect of direct connections with a device, by its checks and the last connections (GET /direct-status). */
+export interface DirectOutlook {
+	state: DirectState;
+	reason: string;
+	checkedAt: string;
+	lastDirectAt: string;
+}
 export interface DirectForwarded { udpPort: number; outsidePort: number; outsideAddresses: string[] }
 
 /** One device: its tunnel from web pages, its forwarded port, and how it is. */
@@ -59,6 +77,9 @@ export interface DirectDevice {
 	clientName: string;
 	connected: boolean;
 	supported: boolean;
+	/** Its Procy client also takes web pages through the server. */
+	relayable: boolean;
+	outlook: DirectOutlook | null;
 	tunnel: DirectWebTunnel | null;
 	forwarded: DirectForwarded | null;
 	check: DirectCheck;
@@ -79,6 +100,44 @@ export const parseCheck = (raw: unknown): DirectCheck => {
 	};
 };
 
+const timeOf = (v: unknown): string => (str(v).startsWith('0001') ? '' : str(v));
+export const parseOutlook = (raw: unknown): DirectOutlook | null => {
+	const o = obj(raw);
+	return o ? { state: oneOf(DIRECT_STATES, o.state) || 'unknown', reason: str(o.reason), checkedAt: timeOf(o.checked_at), lastDirectAt: timeOf(o.last_direct_at) } : null;
+};
+/** GET /direct-status: by device. Devices that don't use direct connections aren't there. */
+export const parseDirectStatus = (raw: unknown): Record<string, DirectOutlook> => {
+	const data = obj(raw)?.data;
+	return Object.fromEntries((Array.isArray(data) ? data : []).flatMap((x) => {
+		const id = str(obj(x)?.client_id);
+		const outlook = parseOutlook(x);
+		return id && outlook ? [[id, outlook]] : [];
+	}));
+};
+export const stateLabel = (s: DirectState): string => ({
+	works: t('Works directly'),
+	depends: t('Directly with some networks'),
+	unlikely: t('Goes through Procy'),
+	unknown: t('Not checked lately'),
+})[s];
+const REASONS: Record<string, () => string> = {
+	offline: () => t('The device is offline.'),
+	update_needed: () => t('Its Procy client is too old for direct connections.'),
+	refused_by_device: () => t('The config of its Procy client doesn’t allow it.'),
+	device: () => t('Its Procy client reported an error.'),
+	no_answer: () => t('It didn’t answer the last check.'),
+	mixed: () => t('Some of the last connections were made directly, others weren’t.'),
+	failed: () => t('The last direct connection couldn’t be made.'),
+	device_udp: () => t('Its network blocks UDP.'),
+	network: () => t('Its router is a strict one, so it depends on the network at the other end.'),
+};
+/** Why, and since when that is known: one sentence each. `ago` writes a time as "5 minutes ago". */
+export const outlookDetails = (o: DirectOutlook, ago: (iso: string) => string): string[] => [
+	...(REASONS[o.reason] ? [REASONS[o.reason]!()] : []),
+	...(o.lastDirectAt ? [t('Last connected directly {time}.', { time: ago(o.lastDirectAt) })] : []),
+	...(o.checkedAt ? [t('Checked {time}.', { time: ago(o.checkedAt) })] : []),
+];
+
 export const parseDirectDevice = (raw: unknown): DirectDevice | null => {
 	const o = obj(raw);
 	const clientId = str(o?.client_id);
@@ -88,7 +147,13 @@ export const parseDirectDevice = (raw: unknown): DirectDevice | null => {
 	const state = obj(o.state);
 	return {
 		clientId, clientName: str(o.client_name) || clientId, connected: o.connected === true, supported: o.supported === true,
-		tunnel: web ? { name: str(web.name) || str(web.target), target: str(web.target), enabled: web.enabled === true, programGroup: str(web.program_group) } : null,
+		relayable: o.relayable === true, outlook: parseOutlook(o.outlook),
+		tunnel: web
+			? {
+					name: str(web.name) || str(web.target), target: str(web.target), enabled: web.enabled === true, programGroup: str(web.program_group),
+					path: oneOf(PATHS, web.path) || 'direct', application: str(web.application),
+				}
+			: null,
 		forwarded: port && num(port.udp_port)
 			? { udpPort: num(port.udp_port), outsidePort: num(port.outside_port), outsideAddresses: strings(port.outside_addresses) }
 			: null,
@@ -179,15 +244,15 @@ export const forwardedText = (f: DirectForwarded): string => {
 
 // ---- The form of a tunnel from web pages ----
 
-export interface WebForm { clientId: string; name: string; port: string; programGroup: string; enabled: boolean }
+export interface WebForm { clientId: string; name: string; port: string; programGroup: string; path: Path; enabled: boolean }
 export type WebFormErrors = Partial<Record<keyof WebForm, string>>;
-export const emptyWebForm = (): WebForm => ({ clientId: '', name: '', port: '', programGroup: '', enabled: true });
+export const emptyWebForm = (): WebForm => ({ clientId: '', name: '', port: '', programGroup: '', path: 'direct_first', enabled: true });
 
 const LOOPBACK = /^(?:(127(?:\.\d{1,3}){3})|\[(::1)\]):(\d{1,5})$/;
 /** The form has only a port; a loopback address other than 127.0.0.1 is written with it. */
 const portText = (target: string): string => target.replace(/^127\.0\.0\.1:/, '');
 export const formOfWeb = (d: WebTunnel): WebForm => ({
-	clientId: d.clientId, name: d.tunnel.name, port: portText(d.tunnel.target), programGroup: d.tunnel.programGroup, enabled: d.tunnel.enabled,
+	clientId: d.clientId, name: d.tunnel.name, port: portText(d.tunnel.target), programGroup: d.tunnel.programGroup, path: d.tunnel.path, enabled: d.tunnel.enabled,
 });
 const isPort = (s: string): boolean => /^\d{1,5}$/.test(s) && Number(s) >= 1 && Number(s) <= 65535;
 
@@ -220,11 +285,11 @@ export const checkWebForm = (f: WebForm): WebFormErrors => {
 	return errors;
 };
 export interface DirectDeviceInput {
-	tunnel?: { name: string; target: string; enabled: boolean; program_group: string } | null;
+	tunnel?: { name: string; target: string; enabled: boolean; program_group: string; path: Path } | null;
 	forwarded?: { udp_port: number; outside_port?: number; outside_addresses?: string[] } | null;
 }
-export const inputOfWeb = (f: WebForm): DirectDeviceInput => ({ tunnel: { name: f.name.trim(), target: targetOfPort(f.port), enabled: f.enabled, program_group: f.programGroup.trim() } });
-export const webTurned = (d: WebTunnel, enabled: boolean): DirectDeviceInput => ({ tunnel: { name: d.tunnel.name, target: d.tunnel.target, enabled, program_group: d.tunnel.programGroup } });
+export const inputOfWeb = (f: WebForm): DirectDeviceInput => ({ tunnel: { name: f.name.trim(), target: targetOfPort(f.port), enabled: f.enabled, program_group: f.programGroup.trim(), path: f.path } });
+export const webTurned = (d: WebTunnel, enabled: boolean): DirectDeviceInput => ({ tunnel: { name: d.tunnel.name, target: d.tunnel.target, enabled, program_group: d.tunnel.programGroup, path: d.tunnel.path } });
 
 // ---- The form of a forwarded port ----
 
@@ -263,8 +328,23 @@ export const inputOfPort = (f: PortForm): DirectDeviceInput => {
 // ---- The organization ----
 
 export interface DirectKey { id: string; key: string }
+/** A program that an administrator approved to set up its tunnels itself. */
+export interface DirectApplication {
+	id: string;
+	name: string;
+	keys: DirectKey[];
+	origins: string[];
+	/** The addresses on devices that it may set tunnels to. */
+	targets: string[];
+	/** 'direct', or 'direct_first': its data may go through the server too. */
+	path: Path;
+	enabled: boolean;
+	approvedAt: string;
+	approvedBy: string;
+}
 export interface OrgDirect {
 	keys: DirectKey[];
+	applications: DirectApplication[];
 	/** Pages that may ask, as "https://app.example.com". */
 	origins: string[];
 	procyPath: Path;
@@ -274,14 +354,23 @@ export interface OrgDirect {
 	updatedAt: string;
 	updatedBy: string;
 }
+const parseKeys = (raw: unknown): DirectKey[] => (Array.isArray(raw) ? raw : []).flatMap((k) => {
+	const x = obj(k);
+	return x && str(x.id) ? [{ id: str(x.id), key: str(x.key) }] : [];
+});
+const parseApplication = (raw: unknown): DirectApplication[] => {
+	const o = obj(raw);
+	if (!o || !str(o.id)) return [];
+	return [{
+		id: str(o.id), name: str(o.name) || str(o.id), keys: parseKeys(o.keys), origins: strings(o.origins), targets: strings(o.targets),
+		path: oneOf(PATHS, o.path) || 'direct', enabled: o.enabled === true, approvedAt: timeOf(o.approved_at), approvedBy: str(o.approved_by),
+	}];
+};
 export const parseOrgDirect = (raw: unknown): OrgDirect | null => {
 	const o = obj(obj(raw)?.data);
 	if (!o || !Array.isArray(o.keys)) return null;
 	return {
-		keys: o.keys.flatMap((k) => {
-			const x = obj(k);
-			return x && str(x.id) ? [{ id: str(x.id), key: str(x.key) }] : [];
-		}),
+		keys: parseKeys(o.keys), applications: (Array.isArray(o.applications) ? o.applications : []).flatMap(parseApplication),
 		origins: strings(o.origins), procyPath: parsePath(o.procy_path), path: str(o.path), stunServers: strings(o.stun_servers),
 		updatedAt: str(o.updated_at), updatedBy: str(o.updated_by),
 	};

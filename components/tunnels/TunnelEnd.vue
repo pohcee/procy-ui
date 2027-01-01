@@ -10,11 +10,19 @@
 			v-else
 			class="font-medium text-app-text"
 		>{{ place }}</span>
+		<DirectStateIcon
+			v-if="direct"
+			:outlook="direct"
+			class="ml-1.5 align-[-2px]"
+		/>
 		<span :class="['mt-0.5 block text-xs text-app-text-2 [overflow-wrap:anywhere]', words ? '' : 'font-mono']">{{ address }}</span>
 	</div>
 </template>
 
 <script setup lang="ts">
-/** `words`: `address` is no address. */
-defineProps<{ place: string; address: string; deviceId?: string; words?: boolean }>();
+import DirectStateIcon from '~/components/direct/DirectStateIcon.vue';
+import type { DirectOutlook } from '~/utils/direct';
+
+/** `words`: `address` is no address. `direct`: what to expect of the device's direct connections. */
+defineProps<{ place: string; address: string; deviceId?: string; words?: boolean; direct?: DirectOutlook }>();
 </script>

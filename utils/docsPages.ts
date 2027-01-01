@@ -37,6 +37,7 @@ const PAGES: Readonly<Record<string, string>> = {
 	'/cloud-storage': 'remote-access/cloud-storage/',
 	'/agent-access': 'automation/agent-access/',
 	'/cli-login': 'api-and-cli/cli/',
+	'/connect-application': 'devices/direct-connections/',
 	'/operator': 'self-hosting/multi-tenancy/',
 	'/operator/signups': 'self-hosting/multi-tenancy/#self-service-signup',
 	'/operator/requests': 'self-hosting/multi-tenancy/#operator-enabled-features',

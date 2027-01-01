@@ -26,7 +26,7 @@ describe('a device of the answer', () => {
 	it('reads the contract', () => {
 		const d = web();
 		assert.equal(hasWebTunnel(d), true);
-		assert.deepEqual(d.tunnel, { name: 'Files', target: '127.0.0.1:8090', enabled: true, programGroup: 'files' });
+		assert.deepEqual(d.tunnel, { name: 'Files', target: '127.0.0.1:8090', enabled: true, programGroup: 'files', path: 'direct', application: '' });
 		assert.equal(d.browsers, 2);
 		assert.equal(d.programFile, '/var/lib/procy-direct/program.json');
 		assert.equal(d.check.result, 'ready');
@@ -92,7 +92,7 @@ describe('the form of a tunnel from web pages', () => {
 		assert.deepEqual(checkWebForm(formOfWeb(web())), {});
 	});
 	it('sends the tunnel back as it was', () => {
-		const same = { tunnel: { name: 'Files', target: '127.0.0.1:8090', enabled: true, program_group: 'files' } };
+		const same = { tunnel: { name: 'Files', target: '127.0.0.1:8090', enabled: true, program_group: 'files', path: 'direct' } };
 		assert.deepEqual(inputOfWeb(formOfWeb(web())), same);
 		assert.deepEqual(webTurned(web(), false), { tunnel: { ...same.tunnel, enabled: false } });
 	});

@@ -47,6 +47,7 @@
 					:storage="storage ? cloud : null"
 					:doors="between.items"
 					:webs="web.items"
+					:direct="directStatus"
 					:host="serverHostName"
 					:loading="!devicesLoaded"
 					:error="devicesError"
@@ -59,6 +60,7 @@
 					:tunnels="mapTunnels"
 					:doors="mapDoors"
 					:web="web.items.find(w => w.clientId === mapDevice?.id) ?? null"
+					:direct="directStatus[mapDevice.id]"
 					:drives="drives.filter(d => d.client_id === mapDevice?.id)"
 					:cloud-drives="cloud.drives.filter(d => d.client_id === mapDevice?.id)"
 					:copies="cloud.copies.filter(c => c.client_id === mapDevice?.id)"
@@ -93,6 +95,7 @@
 					:device-part="devicePart"
 					:between-part="between"
 					:web-part="web"
+					:direct="directStatus"
 					:tunnels="rows"
 					:filter="filter"
 					:can-create="canCreate"
@@ -171,6 +174,7 @@ const { storage, credentials: credentialsOffered } = useCapabilities();
 const { ip: profileIp } = storeToRefs(profileStore);
 
 const { device: devicePart, between, web, deviceRows: rows, loading, load } = useTunnelList();
+const { status: directStatus } = useDirectStatus();
 /** All devices: the map shows them, and the forms offer them. */
 const { devices, loading: devicesLoading, loaded: devicesLoaded, error: devicesError, load: loadDevices } = useAllDevices();
 
