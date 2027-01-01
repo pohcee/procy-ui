@@ -34,6 +34,62 @@
 				/>
 			</section>
 
+			<section
+				v-if="setting.applications.length"
+				class="flex flex-col gap-2 border-t border-app-border-subtle pt-5"
+			>
+				<h4 class="text-sm font-semibold text-app-text">
+					{{ t('Approved applications') }}
+				</h4>
+				<p class="text-[13px] text-app-text-3">
+					{{ t('They set up their tunnels from web pages themselves. An application changes only its own tunnels.') }}
+				</p>
+				<ul
+					v-list-scroll
+					class="divide-y divide-app-border-subtle rounded-[10px] border border-app-border"
+				>
+					<li
+						v-for="a in setting.applications"
+						:key="a.id"
+						class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[13px]"
+					>
+						<div class="min-w-0 flex-1 basis-48">
+							<p class="truncate font-medium text-app-text">
+								{{ a.name }}
+								<span
+									v-if="!a.enabled"
+									class="font-normal text-app-warn"
+								>{{ t('(turned off)') }}</span>
+							</p>
+							<p
+								class="truncate text-app-text-3"
+								:title="applicationText(a)"
+							>
+								{{ applicationText(a) }}
+							</p>
+						</div>
+						<AppButton
+							size="sm"
+							variant="secondary"
+							:disabled="saving"
+							:aria-label="a.enabled ? t('Turn off {name}', { name: a.name }) : t('Turn on {name}', { name: a.name })"
+							@click="changeApplication(() => $api.direct.turnApplication(a.id, !a.enabled))"
+						>
+							{{ a.enabled ? t('Turn off') : t('Turn on') }}
+						</AppButton>
+						<AppButton
+							size="sm"
+							variant="ghost"
+							:disabled="saving"
+							:aria-label="t('Remove {name}', { name: a.name })"
+							@click="removing = a"
+						>
+							{{ t('Remove') }}
+						</AppButton>
+					</li>
+				</ul>
+			</section>
+
 			<section class="flex flex-col gap-4 border-t border-app-border-subtle pt-5">
 				<div class="flex flex-col gap-1">
 					<h4 class="text-sm font-semibold text-app-text">
@@ -196,16 +252,31 @@
 				</AppButton>
 			</div>
 		</form>
+		<Modal
+			:model-value="!!removing"
+			:title="t('Remove this application?')"
+			:ok-text="t('Remove')"
+			:cancel-text="t('Cancel')"
+			show-cancel
+			:ok-disabled="saving"
+			@update:model-value="removing = null"
+			@ok="removeApplication"
+		>
+			<p class="text-sm text-app-text-2">
+				{{ t('{name} loses its access, and the tunnels that it set up are deleted. Its open connections end.', { name: removing?.name ?? '' }) }}
+			</p>
+		</Modal>
 	</AppCard>
 </template>
 
 <script setup lang="ts">
 import { relativeTime } from '~/components/device/deviceHelpers';
 import PathField from '~/components/direct/PathField.vue';
+import Modal from '~/components/Modal.vue';
 import OpField from '~/components/operate/OpField.vue';
 import OpInput from '~/components/operate/OpInput.vue';
 import { apiBaseUrl } from '~/utils/apiBase';
-import { DIRECT_DOCS_URL, originOf, publicKeyOf, type DirectKey, type OrgDirect, type Path } from '~/utils/direct';
+import { DIRECT_DOCS_URL, originOf, pathLabel, publicKeyOf, type DirectApplication, type DirectKey, type OrgDirect, type Path } from '~/utils/direct';
 import { t } from '~/utils/i18n';
 
 const { $api } = useNuxtApp();
@@ -223,6 +294,32 @@ const keyErrors = reactive({ id: '', key: '' });
 const originError = ref('');
 const saving = ref(false);
 const error = ref('');
+
+const applicationText = (a: DirectApplication): string => [
+	...a.origins, ...a.targets, pathLabel(a.path), ...(a.approvedBy && a.approvedAt ? [t('approved by {person} {when}', { person: a.approvedBy, when: relativeTime(a.approvedAt) })] : []),
+].join(' · ');
+const removing = ref<DirectApplication | null>(null);
+/** What was typed in the form stays: only the applications change. */
+const changeApplication = async (change: () => Promise<OrgDirect>) => {
+	if (saving.value || !setting.value) return;
+	saving.value = true;
+	error.value = '';
+	try {
+		const { applications, updatedAt, updatedBy } = await change();
+		setting.value = { ...setting.value, applications, updatedAt, updatedBy };
+	}
+	catch (e) {
+		error.value = t('Couldn’t change the application: {error}', { error: apiErrorMessage(e) });
+	}
+	finally {
+		saving.value = false;
+	}
+};
+const removeApplication = async () => {
+	const id = removing.value?.id;
+	if (id) await changeApplication(() => $api.direct.removeApplication(id));
+	removing.value = null;
+};
 
 const reset = () => {
 	const s = setting.value;

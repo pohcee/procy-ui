@@ -231,7 +231,7 @@ import TunnelKindCell from '~/components/tunnels/TunnelKindCell.vue';
 import TunnelState from '~/components/tunnels/TunnelState.vue';
 import TunnelWho from '~/components/tunnels/TunnelWho.vue';
 import type { Tunnel } from '~/types';
-import { DIRECT_DOCS_URL, type WebTunnel } from '~/utils/direct';
+import { DIRECT_DOCS_URL, type DirectOutlook, type Path, type WebTunnel } from '~/utils/direct';
 import { DOORS_DOCS_URL, withOthers, type Door } from '~/utils/doors';
 import { doorWarning, leadsIntoGated } from '~/utils/accessRequests';
 import { t } from '~/utils/i18n';
@@ -250,6 +250,8 @@ const props = defineProps<{
 	device?: { id: string; name: string };
 	/** The Drives choice of the Tunnels page: mapped drives, cloud drives and copies. */
 	drivesOffered?: boolean;
+	/** What to expect of direct connections, by device; only those that use them. */
+	direct?: Record<string, DirectOutlook>;
 }>();
 defineEmits<{
 	(e: 'update:filter', value: TunnelFilter): void;
@@ -329,10 +331,13 @@ const rowClass = (row: Row) => {
 		props.selected?.id === row.tunnel.id && props.selected.client_id === row.tunnel.client_id ? 'shadow-[inset_3px_0_0_rgb(var(--app-accent))]' : '',
 	];
 };
+const waysOf = (path: Path): string => ({ relay: t('through Procy'), direct_first: t('directly when possible'), direct: t('directly') })[path];
+/** A device's place, with what to expect of its direct connections where the tunnel goes directly. */
+const directOf = (id: string, path: Path) => (path === 'relay' ? undefined : props.direct?.[id]);
 const fromOf = (row: Row) => (row.kind === 'device'
 	? { place: t('Procy server'), address: t('Port {port}', { port: String(row.tunnel.lport) }) }
-	: row.kind === 'web' ? { place: t('Web pages'), address: t('directly'), words: true } : { place: withOthers(row.door.entryName, row.door.entryIds), deviceId: row.door.entryId, address: row.door.listen });
+	: row.kind === 'web' ? { place: t('Web pages'), address: waysOf(row.web.tunnel.path), words: true } : { place: withOthers(row.door.entryName, row.door.entryIds), deviceId: row.door.entryId, address: row.door.listen, direct: directOf(row.door.entryId, row.door.path) });
 const toOf = (row: Row) => (row.kind === 'device'
 	? { place: row.tunnel.client_name, deviceId: row.tunnel.client_id, address: row.tunnel.destination.includes(':') ? row.tunnel.destination : t('Port {port}', { port: row.tunnel.destination }) }
-	: row.kind === 'web' ? { place: row.web.clientName, deviceId: row.web.clientId, address: row.web.tunnel.target } : { place: withOthers(row.door.exitName, row.door.exitIds), deviceId: row.door.exitId, address: row.door.target });
+	: row.kind === 'web' ? { place: row.web.clientName, deviceId: row.web.clientId, address: row.web.tunnel.target, direct: directOf(row.web.clientId, row.web.tunnel.path) } : { place: withOthers(row.door.exitName, row.door.exitIds), deviceId: row.door.exitId, address: row.door.target, direct: directOf(row.door.exitId, row.door.path) });
 </script>

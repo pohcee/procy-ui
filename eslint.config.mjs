@@ -2,6 +2,8 @@
 import withNuxt from './.nuxt/eslint.config.mjs';
 
 export default withNuxt([
+	// Built elsewhere: see its README.
+	{ ignores: ['vendor/**'] },
 	{
 		files: ['*.vue'],
 		rules: {

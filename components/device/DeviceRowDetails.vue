@@ -91,12 +91,15 @@ import { intlLocale, t, tn } from '~/utils/i18n';
 import { Copy } from 'lucide-vue-next';
 import { relativeTime } from '~/components/device/deviceHelpers';
 import { isOutdated } from '~/utils/deviceList';
+import { outlookDetails, stateLabel, type DirectOutlook } from '~/utils/direct';
 import type { Client } from '~/types';
 
 const props = defineProps<{
 	client: Client;
 	/** Newest client version: the fleet's or the published one. */
 	newest: string;
+	/** What to expect of its direct connections, where it uses them. */
+	direct?: DirectOutlook;
 }>();
 const emit = defineEmits<{
 	(e: 'copy-id'): void;
@@ -144,6 +147,7 @@ const facts = computed<Fact[]>(() => {
 		},
 	];
 	if (c.last_heartbeat_at) list.push({ label: t('Last heartbeat'), value: relativeTime(c.last_heartbeat_at), title: new Date(c.last_heartbeat_at).toLocaleString(intlLocale()) });
+	if (props.direct) list.push({ label: t('Direct connections'), value: stateLabel(props.direct.state), title: outlookDetails(props.direct, relativeTime).join(' ') || undefined });
 	if (c.timezone) list.push({ label: t('Timezone'), value: c.timezone });
 	return list;
 });

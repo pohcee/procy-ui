@@ -161,9 +161,24 @@
 								{{ t('How the data goes') }}
 							</dt>
 							<dd class="text-app-text">
-								{{ t('Only directly') }}
-								<span class="mt-0.5 block text-app-text-3">{{ t('Encrypted from the browser to the device. Procy only brings the two together.') }}</span>
+								{{ pathLabel(web.tunnel.path) }}
+								<span class="mt-0.5 block text-app-text-3">{{ web.tunnel.path === 'direct'
+									? t('Encrypted from the browser to the device. Procy only brings the two together.')
+									: t('Encrypted from the browser to the device either way: Procy can’t read it.') }}</span>
+								<span
+									v-if="web.tunnel.path !== 'direct' && web.supported && !web.relayable"
+									class="mt-0.5 block text-app-warn"
+								>{{ t('The Procy client on {name} is too old to go through Procy: until its update, only directly.', { name: web.clientName }) }}</span>
 							</dd>
+							<template v-if="web.tunnel.application">
+								<dt class="text-app-text-3">
+									{{ t('Set up by') }}
+								</dt>
+								<dd class="min-w-0 text-app-text [overflow-wrap:anywhere]">
+									{{ t('The application {name}', { name: web.tunnel.application }) }}
+									<span class="mt-0.5 block text-app-text-3">{{ t('It can change this tunnel by itself. Turn it off on the Organization page.') }}</span>
+								</dd>
+							</template>
 							<dt class="text-app-text-3">
 								{{ t('Open now') }}
 							</dt>
@@ -263,7 +278,7 @@ import BetaChip from '~/components/doors/BetaChip.vue';
 import Modal from '~/components/Modal.vue';
 import OpEmpty from '~/components/operate/OpEmpty.vue';
 import { httpStatusOf } from '~/utils/apiStatus';
-import { browsersText, DIRECT_DOCS_URL, hasWebTunnel, webTunnelStatus, webTurned, type DirectDevice, type DirectDeviceInput } from '~/utils/direct';
+import { browsersText, DIRECT_DOCS_URL, hasWebTunnel, pathLabel, webTunnelStatus, webTurned, type DirectDevice, type DirectDeviceInput } from '~/utils/direct';
 import { t } from '~/utils/i18n';
 import { firstQuery, TUNNELS_LIST, WEB_LIST } from '~/utils/tunnelList';
 

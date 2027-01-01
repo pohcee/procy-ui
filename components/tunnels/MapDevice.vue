@@ -17,6 +17,18 @@
 				<p class="mt-1 w-0 min-w-full truncate text-[13px] text-app-text-3">
 					{{ summary }}
 				</p>
+				<p
+					v-if="direct"
+					class="mt-1 flex items-start gap-1.5 text-[13px] text-app-text-3"
+				>
+					<component
+						:is="LOOKS[direct.state].icon"
+						:class="['mt-0.5 h-3.5 w-3.5 shrink-0', LOOKS[direct.state].class]"
+						:stroke-width="2.2"
+						aria-hidden="true"
+					/>
+					<span>{{ t('Direct connections: {state}.', { state: stateLabel(direct.state) }) }} {{ outlookDetails(direct, relativeTime).join(' ') }}</span>
+				</p>
 			</div>
 			<div class="flex max-w-full flex-none flex-wrap items-center gap-2.5">
 				<ConnectButton
@@ -158,13 +170,14 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Cable, Cloud, CloudUpload, HardDrive } from 'lucide-vue-next';
 import ConnectButton from '~/components/device/ConnectButton.vue';
 import { isClientOnline, osLabel, relativeTime } from '~/components/device/deviceHelpers';
+import { LOOKS } from '~/components/direct/stateLooks';
 import DirectStatusPill from '~/components/direct/DirectStatusPill.vue';
 import DoorStatusPill from '~/components/doors/DoorStatusPill.vue';
 import StateChip from '~/components/storage/StateChip.vue';
 import OpenToAnyBadge from '~/components/tunnels/OpenToAnyBadge.vue';
 import TunnelActions, { type TunnelRow } from '~/components/tunnels/TunnelActions.vue';
 import type { Client, Drive, StorageCopy, StorageDrive, StorageLocation } from '~/types';
-import { browsersText, webTunnelStatus, type WebTunnel } from '~/utils/direct';
+import { browsersText, outlookDetails, stateLabel, webTunnelStatus, type DirectOutlook, type WebTunnel } from '~/utils/direct';
 import { doorWay, type Door } from '~/utils/doors';
 import { driveTitle, mappedBy } from '~/utils/drives';
 import { t } from '~/utils/i18n';
@@ -178,6 +191,8 @@ const props = withDefaults(defineProps<{
 	doors?: Door[];
 	/** Its tunnel from web pages. */
 	web?: WebTunnel | null;
+	/** What to expect of its direct connections, where it uses them. */
+	direct?: DirectOutlook;
 	drives: Drive[];
 	/** The device's cloud drives and copies, and the locations they use. */
 	cloudDrives?: StorageDrive[];

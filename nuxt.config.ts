@@ -108,6 +108,8 @@ export default defineNuxtConfig({
 				'/access-requests',
 				// AI agents (administrators); its tabs are in the query.
 				'/agent-access',
+				// An application that asks to be approved (the request is in the query).
+				'/connect-application',
 				// Storage locations (cloud storage).
 				'/cloud-storage',
 				// Backups, and one backup's page (/backups/view?id=<id>: a query, as the server has no fallback for /backups/<id>).

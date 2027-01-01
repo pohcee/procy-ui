@@ -112,6 +112,16 @@
 						:invalid="!!errors.programGroup"
 					/>
 				</OpField>
+				<div class="flex flex-col gap-2">
+					<span class="text-[13px] font-medium text-app-text-2">{{ t('How the data goes') }}</span>
+					<PathField
+						v-model="form.path"
+						:label="t('How the data goes')"
+					/>
+					<p class="text-[13px] text-app-text-3">
+						{{ t('Encrypted from the browser to the device either way: Procy can’t read it. Your application can ask for less, such as only directly.') }}
+					</p>
+				</div>
 				<label class="flex cursor-pointer items-center gap-3 text-sm text-app-text">
 					<input
 						v-model="form.enabled"
@@ -152,6 +162,7 @@
 </template>
 
 <script setup lang="ts">
+import PathField from '~/components/direct/PathField.vue';
 import DevicePicker from '~/components/doors/DevicePicker.vue';
 import OpDialog from '~/components/operate/OpDialog.vue';
 import OpField from '~/components/operate/OpField.vue';

@@ -1,6 +1,6 @@
 import type { CommandResult, JobClientTags } from '~/types';
 import type { RunKind } from '~/utils/runKind';
-import { apiBaseUrl } from '~/utils/apiBase';
+import { socketBase } from '~/utils/apiBase';
 import { httpStatusOf } from '~/utils/apiStatus';
 import { readAuthToken } from '~/utils/authToken';
 import { t } from '~/utils/i18n';
@@ -38,12 +38,6 @@ const toBase64 = (text: string) => {
 		binary += String.fromCharCode(b);
 	});
 	return btoa(binary);
-};
-
-/** ws:// for an http API, wss:// for https (same origin when no API URL is configured). */
-const socketBase = (apiUrl: unknown) => {
-	const url = apiBaseUrl(apiUrl);
-	return `${url.protocol === 'http:' ? 'ws:' : 'wss:'}//${url.host}`;
 };
 
 /**

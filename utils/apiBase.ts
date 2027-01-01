@@ -7,3 +7,9 @@ export const apiBaseUrl = (configured?: unknown, origin: string = window.locatio
 	const value = typeof configured === 'string' ? configured.trim() : '';
 	return new URL(value || '/', origin);
 };
+
+/** ws:// for an http API, wss:// for https (same origin when no API URL is configured). */
+export const socketBase = (apiUrl: unknown): string => {
+	const url = apiBaseUrl(apiUrl);
+	return `${url.protocol === 'http:' ? 'ws:' : 'wss:'}//${url.host}`;
+};

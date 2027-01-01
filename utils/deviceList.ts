@@ -3,6 +3,7 @@
  * the filters live in. Pure functions with no Vue or Nuxt imports, so they run under
  * `node --test` (see tests/deviceList.test.ts).
  */
+import { DIRECT_STATES, stateLabel, type DirectState } from './direct.ts';
 import { t } from './i18n.ts';
 
 /** The client fields the device list works with (a subset of `Client`). */
@@ -19,9 +20,12 @@ export interface DeviceLike {
 	ipv4?: string[] | null;
 	groups?: string[] | null;
 	tags?: string[] | null;
+	/** What to expect of its direct connections, where it uses them (GET /direct-status). */
+	direct?: DirectState;
 	updates_status?: { updates_available?: number; security_updates_available?: number; reboot_pending?: boolean } | null;
 }
 
+export type DirectFilter = 'any' | DirectState;
 export type StatusFilter = 'any' | 'online' | 'offline';
 export type UpdatesFilter = 'any' | 'pending' | 'security' | 'reboot' | 'unreported';
 export type SortKey = 'name' | 'status' | 'ip' | 'version' | 'groups' | 'updates' | 'security';
@@ -39,6 +43,7 @@ export interface DeviceFilters {
 	/** '' (any), 'outdated' (older than the newest in the fleet) or an exact version. */
 	version: string;
 	updates: UpdatesFilter;
+	direct: DirectFilter;
 	/** A device must carry every one of these tags. */
 	tags: string[];
 }
@@ -50,6 +55,7 @@ export const DEFAULT_FILTERS: Readonly<DeviceFilters> = Object.freeze({
 	platforms: [],
 	version: '',
 	updates: 'any',
+	direct: 'any',
 	tags: [],
 });
 export const DEFAULT_SORT: Readonly<DeviceSort> = Object.freeze({ key: 'name', dir: 'asc' });
@@ -143,6 +149,7 @@ export function matchesFilters(client: DeviceLike, f: DeviceFilters, ctx: MatchC
 		else if (f.updates === 'security' && !(status.security_updates_available ?? 0)) return false;
 		else if (f.updates === 'reboot' && status.reboot_pending !== true) return false;
 	}
+	if (f.direct !== 'any' && client.direct !== f.direct) return false;
 	if (f.tags.length && !f.tags.every(tag => (client.tags ?? []).includes(tag))) return false;
 	const q = f.q.trim().toLowerCase();
 	if (q) {
@@ -232,6 +239,7 @@ const list = (v: QueryValue): string[] => (Array.isArray(v) ? v : first(v).split
 export function filtersFromQuery(query: Record<string, QueryValue>): { filters: DeviceFilters; sort: DeviceSort } {
 	const status = first(query.status) as StatusFilter;
 	const updates = first(query.updates) as UpdatesFilter;
+	const direct = first(query.direct) as DirectState;
 	const sortRaw = first(query.sort);
 	const sortKey = sortRaw.replace(/^-/, '') as SortKey;
 	return {
@@ -242,6 +250,7 @@ export function filtersFromQuery(query: Record<string, QueryValue>): { filters: 
 			platforms: list(query.os),
 			version: first(query.version),
 			updates: UPDATES_VALUES.includes(updates) ? updates : 'any',
+			direct: DIRECT_STATES.includes(direct) ? direct : 'any',
 			tags: list(query.tags),
 		},
 		sort: SORT_KEYS.includes(sortKey)
@@ -260,6 +269,7 @@ export function filtersToQuery(f: DeviceFilters, sort: DeviceSort): Record<strin
 		os: f.platforms.length ? f.platforms.join(',') : undefined,
 		version: f.version || undefined,
 		updates: f.updates === 'any' ? undefined : f.updates,
+		direct: f.direct === 'any' ? undefined : f.direct,
 		tags: f.tags.length ? f.tags.join(',') : undefined,
 		sort: isDefaultSort ? undefined : `${sort.dir === 'desc' ? '-' : ''}${sort.key}`,
 	};
@@ -270,7 +280,7 @@ export function filtersToQuery(f: DeviceFilters, sort: DeviceSort): Record<strin
 export interface FilterChip {
 	key: string;
 	label: string;
-	field: 'status' | 'group' | 'platforms' | 'version' | 'updates' | 'tags';
+	field: 'status' | 'group' | 'platforms' | 'version' | 'updates' | 'direct' | 'tags';
 	value: string;
 }
 
@@ -290,6 +300,7 @@ export function activeFilterChips(f: DeviceFilters, opts: { platformLabel?: (p: 
 	for (const p of f.platforms) chips.push({ key: `os:${p}`, label: opts.platformLabel?.(p) ?? p, field: 'platforms', value: p });
 	if (f.version) chips.push({ key: 'version', label: f.version === 'outdated' ? t('Outdated client') : t('Client {version}', { version: f.version }), field: 'version', value: f.version });
 	if (f.updates !== 'any') chips.push({ key: 'updates', label: updatesLabel(f.updates), field: 'updates', value: f.updates });
+	if (f.direct !== 'any') chips.push({ key: 'direct', label: stateLabel(f.direct), field: 'direct', value: f.direct });
 	for (const tag of f.tags) chips.push({ key: `tag:${tag}`, label: t('Tag: {tag}', { tag }), field: 'tags', value: tag });
 	return chips;
 }
@@ -306,5 +317,5 @@ export function removeFilterChip(f: DeviceFilters, chip: FilterChip): DeviceFilt
 
 /** Number of filters set beyond search, status and group (the ones in the "Filters" panel). */
 export function panelFilterCount(f: DeviceFilters): number {
-	return f.platforms.length + (f.version ? 1 : 0) + (f.updates !== 'any' ? 1 : 0) + f.tags.length;
+	return f.platforms.length + (f.version ? 1 : 0) + (f.updates !== 'any' ? 1 : 0) + (f.direct !== 'any' ? 1 : 0) + f.tags.length;
 }

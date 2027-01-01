@@ -243,6 +243,15 @@
 								:label="t('Updates')"
 								@update:model-value="filters.updates = $event"
 							/>
+							<ThemedSelect
+								v-if="anyDirect || filters.direct !== 'any'"
+								id="device-direct-filter"
+								:model-value="filters.direct"
+								:options="directOptions"
+								:label="t('Direct connections')"
+								class="mt-3"
+								@update:model-value="filters.direct = $event"
+							/>
 						</div>
 						<fieldset class="min-w-0">
 							<legend class="mb-1.5 text-[13px] font-medium text-app-text-2">
@@ -505,6 +514,11 @@
 												/>
 												{{ row.statusText }}
 											</span>
+											<DirectStateIcon
+												v-if="row.direct"
+												:outlook="row.direct"
+												class="ml-2 align-[-2px]"
+											/>
 											<div
 												v-if="row.updates.tone === 'security' || row.updates.tone === 'pending'"
 												:class="['ml-2 inline text-xs xl:hidden', updatesToneClass[row.updates.tone]]"
@@ -628,6 +642,7 @@
 											<DeviceRowDetails
 												:client="row.client"
 												:newest="newest"
+												:direct="row.direct"
 												@copy-id="onRowAction(row.client, 'copy-id')"
 												@group="filters.group = $event"
 												@tag="addTagFilter"
@@ -694,6 +709,10 @@
 										/>
 									</span>
 								</span>
+								<DirectStateIcon
+									v-if="row.direct"
+									:outlook="row.direct"
+								/>
 								<span :class="['inline-flex flex-none items-center gap-1.5 whitespace-nowrap text-xs font-medium', row.online ? 'text-app-ok' : 'text-app-text-3']">
 									<span
 										aria-hidden="true"
@@ -804,6 +823,7 @@ import DeleteDevicesDialog from '~/components/device/DeleteDevicesDialog.vue';
 import DeviceActionsMenu from '~/components/device/DeviceActionsMenu.vue';
 import MoveDeviceDialog from '~/components/device/MoveDeviceDialog.vue';
 import DeviceGroupPicker from '~/components/device/DeviceGroupPicker.vue';
+import DirectStateIcon from '~/components/direct/DirectStateIcon.vue';
 import DeviceRowDetails from '~/components/device/DeviceRowDetails.vue';
 import OpSegmented from '~/components/operate/OpSegmented.vue';
 import UpdatesCount from '~/components/operate/UpdatesCount.vue';
@@ -830,11 +850,13 @@ import {
 	removeFilterChip,
 	sortClients,
 	type DeviceFilters,
+	type DirectFilter,
 	type DeviceSort,
 	type SortKey,
 	type StatusFilter,
 	type UpdatesFilter,
 } from '~/utils/deviceList';
+import { DIRECT_STATES, stateLabel } from '~/utils/direct';
 import type { Client } from '~/types';
 import AppRich from '~/components/app/AppRich.vue';
 import { t, tc, tn } from '~/utils/i18n';
@@ -879,6 +901,11 @@ const updatesOptions = computed<{ value: UpdatesFilter; label: string }[]>(() =>
 	{ value: 'security', label: t('Security updates pending') },
 	{ value: 'reboot', label: t('Reboot pending') },
 	{ value: 'unreported', label: t('Not reported') },
+]);
+const { status: directStatus, any: anyDirect, load: loadDirect } = useDirectStatus();
+const directOptions = computed<{ value: DirectFilter; label: string }[]>(() => [
+	{ value: 'any', label: t('Any') },
+	...DIRECT_STATES.map(value => ({ value, label: stateLabel(value) })),
 ]);
 const densityOptions = computed<{ id: Density; label: string }[]>(() => [
 	{ id: 'condensed', label: t('Condensed, single line') },
@@ -944,7 +971,7 @@ async function loadGroups() {
 }
 
 async function refresh() {
-	await Promise.all([loadClients(), loadGroups()]);
+	await Promise.all([loadClients(), loadGroups(), loadDirect()]);
 }
 
 onMounted(refresh);
@@ -1034,7 +1061,7 @@ const panelCount = computed(() => panelFilterCount(filters));
 const rows = computed(() => {
 	const ctx = { isFavorite, newest: newest.value };
 	const expanded = new Set(expandedIds.value);
-	const matching = clients.value.filter(c => matchesFilters(c, filters, ctx));
+	const matching = clients.value.filter(c => matchesFilters({ ...c, direct: directStatus.value[c.id]?.state }, filters, ctx));
 	return sortClients(matching, sort.value.key, sort.value.dir).map((c) => {
 		const online = isClientOnline(c);
 		const seen = relativeTime(c.disconnected_at);
@@ -1052,6 +1079,7 @@ const rows = computed(() => {
 			moreGroups: groups.slice(1),
 			statusText: online ? t('Online') : (seen ? t('Offline · {seen}', { seen }) : t('Offline')),
 			updates: updatesInfo(c),
+			direct: directStatus.value[c.id],
 		};
 	});
 });
